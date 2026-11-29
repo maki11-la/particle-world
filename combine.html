@@ -1,0 +1,49 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>組み合わせデモ v0.2</title><style>
+*{box-sizing:border-box}body{margin:0;background:#18272e;color:#edf3f5;font:14px system-ui;user-select:none;-webkit-user-select:none}main{max-width:800px;margin:auto;padding:10px}h2{font-size:17px;margin:0 0 5px}p{margin:5px 0;color:#c2d0d5;font-size:13px}svg{display:block;width:100%;height:auto;max-height:62dvh;background:#a9c9d6;border-radius:8px;touch-action:none}button{font:inherit;color:inherit;background:#314650;border:1px solid #607985;padding:9px 13px;border-radius:8px;min-height:44px;touch-action:manipulation}button:disabled{opacity:.4}button:active{background:#567784}.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#status{min-height:36px} .part{cursor:grab;touch-action:none} .part.selected{filter:drop-shadow(0 0 2px #20a0ff)} .joint{cursor:pointer}
+</style></head><body><main><h2>組み合わせデモ v0.2</h2><p>部材をタップ・ドラッグ。重なる／接触する位置で「接続」。接続後はまとめて動く。</p>
+<svg id="scene" viewBox="0 0 360 245" xmlns="http://www.w3.org/2000/svg" aria-label="部材を組み立てる作業場">
+<rect width="360" height="245" fill="#c5dce4"/><path d="M0 180L68 124L117 172L209 93L300 161L360 110V245H0Z" fill="#a1bbc2"/><rect y="215" width="360" height="30" fill="#82956d"/>
+<g id="fallback"><rect x="35" y="105" width="100" height="15" rx="3" fill="#9a6c41"/><path d="M217 70L260 59Q278 87 260 115L217 104Z" fill="#81929f" stroke="#556b79"/><text x="85" y="99" text-anchor="middle" fill="#34434b" font-size="12">木の棒</text><text x="242" y="51" text-anchor="middle" fill="#34434b" font-size="12">刃</text></g>
+<g id="objects"></g><g id="links"></g><g id="fx"></g></svg>
+<p id="status">JavaScriptを起動しています。操作できない場合はSafariで開いてください。</p>
+<div class="row"><button id="connect" disabled>接続</button><button id="detach" disabled>分離</button><button id="left" disabled>↶ 回転</button><button id="right" disabled>↷ 回転</button><button id="swing" disabled>振る</button></div>
+<div class="row"><button id="stick">棒を追加</button><button id="blade">刃を追加</button><button id="stone">石を追加</button><button id="reset">初期化</button></div><p>接続位置・角度は自由。完成品判定やレシピはありません。振る操作は形状を保った回転の確認用です。</p></main><script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id),svg=$("scene"),obj=$("objects"),links=$("links"),fx=$("fx"),NS="http://www.w3.org/2000/svg";
+const shape={stick:{points:[[-50,-7],[50,-7],[50,7],[-50,7]],fill:"#a57547",name:"木の棒"},blade:{points:[[-20,-17],[18,-27],[31,-15],[35,0],[31,15],[18,27],[-20,17]],fill:"#a4b2bc",name:"刃"},stone:{points:[[-22,-9],[-12,-22],[13,-20],[23,-5],[17,18],[-10,22],[-24,10]],fill:"#778790",name:"石"}};
+let parts=[],joints=[],seq=0,selected=null,drag=null,notice="",anim=null,frameId=null;
+function node(tag,attrs={},parent){let n=document.createElementNS(NS,tag);for(let [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(parent)parent.appendChild(n);return n}
+function add(kind,x,y){let p={id:++seq,kind,x,y,a:0};parts.push(p);return p}
+function reset(){if(frameId)cancelAnimationFrame(frameId);frameId=null;anim=null;parts=[];joints=[];seq=0;selected=null;drag=null;add("stick",90,115);add("blade",235,82);add("stone",263,176);notice="部材をドラッグして近づける";render()}
+function byId(id){return parts.find(p=>p.id===id)}
+function rot(x,y,a){let c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c]}
+function world(p,x,y){let [u,v]=rot(x,y,p.a);return [p.x+u,p.y+v]}
+function local(p,x,y){return rot(x-p.x,y-p.y,-p.a)}
+function polygon(p){return shape[p.kind].points.map(([x,y])=>world(p,x,y))}
+function group(id){let seen=new Set([id]),q=[id];for(let k=0;k<q.length;k++)for(let j of joints){let n=j.a===q[k]?j.b:j.b===q[k]?j.a:null;if(n!==null&&!seen.has(n)){seen.add(n);q.push(n)}}return seen}
+function move(id,dx,dy){let ids=group(id);for(let p of parts)if(ids.has(p.id)){p.x+=dx;p.y+=dy}}
+function rotate(id,a,origin){let ids=group(id);for(let p of parts)if(ids.has(p.id)){let [x,y]=rot(p.x-origin.x,p.y-origin.y,a);p.x=origin.x+x;p.y=origin.y+y;p.a+=a}}
+function inside(p,x,y){let pts=polygon(p),yes=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){let [a,b]=pts[i],[c,d]=pts[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
+function project(p,a,b){let dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));return [a[0]+dx*t,a[1]+dy*t]}
+function closest(a,b){let A=polygon(a),B=polygon(b),best={d:Infinity};function test(P,Q,swap){for(let p of P){for(let i=0;i<Q.length;i++){let q=project(p,Q[i],Q[(i+1)%Q.length]);let d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<best.d)best={d,pa:swap?q:p,pb:swap?p:q}}}}test(A,B,false);test(B,A,true);
+for(let p of A)if(inside(b,...p))return {d:0,pa:p,pb:p};for(let p of B)if(inside(a,...p))return {d:0,pa:p,pb:p};
+// Detect crossed edges where neither polygon contains a vertex.
+for(let i=0;i<A.length;i++)for(let j=0;j<B.length;j++){let a=A[i],b=A[(i+1)%A.length],c=B[j],d=B[(j+1)%B.length],u=[b[0]-a[0],b[1]-a[1]],v=[d[0]-c[0],d[1]-c[1]],w=[c[0]-a[0],c[1]-a[1]],det=u[0]*v[1]-u[1]*v[0];if(Math.abs(det)<1e-8)continue;let t=(w[0]*v[1]-w[1]*v[0])/det,s=(w[0]*u[1]-w[1]*u[0])/det;if(t>=0&&t<=1&&s>=0&&s<=1){let p=[a[0]+u[0]*t,a[1]+u[1]*t];return {d:0,pa:p,pb:p}}}return best}
+function candidate(){if(!selected)return null;let ids=group(selected),best=null;for(let a of parts)if(ids.has(a.id))for(let b of parts)if(!ids.has(b.id)){let c=closest(a,b);if(c.d<=12&&(!best||c.d<best.d))best={...c,a,b}}return best}
+function connect(){let c=candidate();if(!c)return;move(selected,c.pb[0]-c.pa[0],c.pb[1]-c.pa[1]);let point=c.pb;joints.push({a:c.a.id,b:c.b.id,la:local(c.a,...point),lb:local(c.b,...point)});notice="接続した。角度はそのまま。";render()}
+function detach(){let j=joints.find(j=>j.a===selected||j.b===selected);if(!j)return;let idx=joints.indexOf(j);joints.splice(idx,1);notice="接続を解除した";render()}
+function render(){obj.replaceChildren();links.replaceChildren();fx.replaceChildren();let ids=selected?group(selected):new Set();
+for(let p of parts){let g=node("g",{transform:"translate("+p.x+" "+p.y+") rotate("+(p.a*180/Math.PI)+")","data-id":p.id,"class":"part"+(ids.has(p.id)?" selected":"")},obj);let pts=shape[p.kind].points.map(v=>v.join(",")).join(" ");node("polygon",{points:pts,fill:shape[p.kind].fill,stroke:ids.has(p.id)?"#207eb5":"#48575e","stroke-width":ids.has(p.id)?2:1},g);if(p.kind==="stick")node("path",{d:"M-43 -2H43M-29 3H25",stroke:"#704c30","stroke-width":1,opacity:.8},g);if(p.kind==="blade")node("path",{d:"M18 -27L31 -15L35 0L31 15L18 27",stroke:"#f5f8f9","stroke-width":3,fill:"none"},g)}
+for(let j of joints){let p=byId(j.a),q=world(p,...j.la);node("circle",{cx:q[0],cy:q[1],r:4.5,fill:"#56d3a1",stroke:"#275a4b","stroke-width":1.4},links)}
+let c=candidate();if(c){node("line",{x1:c.pa[0],y1:c.pa[1],x2:c.pb[0],y2:c.pb[1],stroke:"#147db7","stroke-width":2,"stroke-dasharray":"3 2"},fx);node("circle",{cx:c.pb[0],cy:c.pb[1],r:6,fill:"none",stroke:"#147db7","stroke-width":2},fx)}
+$("connect").disabled=!c||!!anim;$("detach").disabled=!selected||!joints.some(j=>j.a===selected||j.b===selected)||!!anim;for(let id of ["left","right","swing"])$(id).disabled=!selected||!!anim;
+$("status").textContent=(selected?shape[byId(selected).kind].name+"を選択 / "+ids.size+"部材 / "+joints.length+"接続　":"")+(c?"接続可能":notice)}
+function pos(e){let pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;let p=pt.matrixTransform(svg.getScreenCTM().inverse());return {x:p.x,y:p.y}}
+svg.addEventListener("pointerdown",e=>{if(anim)return;e.preventDefault();let p=pos(e),hit=parts.slice().reverse().find(a=>inside(a,p.x,p.y));if(!hit){selected=null;render();return}selected=hit.id;drag={id:hit.id,x:p.x,y:p.y,pointer:e.pointerId};svg.setPointerCapture(e.pointerId);notice="移動中";render()});
+svg.addEventListener("pointermove",e=>{if(!drag||drag.pointer!==e.pointerId)return;let p=pos(e);move(drag.id,p.x-drag.x,p.y-drag.y);drag.x=p.x;drag.y=p.y;render()});
+function end(){drag=null;notice="接続位置を調整して「接続」";render()}svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);svg.addEventListener("lostpointercapture",()=>{if(drag)end()});
+$("connect").onclick=connect;$("detach").onclick=detach;for(let [id,d] of [["left",-1],["right",1]])$(id).onclick=()=>{if(!selected)return;let p=byId(selected);rotate(selected,d*Math.PI/12,p);render()};
+$("swing").onclick=()=>{if(!selected||anim)return;let id=selected,p=byId(id),origin={x:p.x,y:p.y},start=performance.now(),prev=0;anim=true;function tick(t){let k=Math.min(1,(t-start)/450),a=Math.sin(k*Math.PI)*1.25;rotate(id,a-prev,origin);prev=a;render();if(k<1)frameId=requestAnimationFrame(tick);else{anim=null;frameId=null;notice="振るテスト完了";render()}}frameId=requestAnimationFrame(tick)};
+for(let kind of ["stick","blade","stone"])$(kind).onclick=()=>{if(anim)return;let p=add(kind,145+Math.random()*70,65+Math.random()*65);selected=p.id;notice="部材を追加";render()};$("reset").onclick=reset;
+reset();$("fallback").remove();
+})();</script></body></html>
