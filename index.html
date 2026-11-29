@@ -1,23 +1,30 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.4</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.5</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-</style></head><body><main><header><b>Particle World v0.4</b><small id="stats">計測中</small></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit">振る</button></div></div><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button id="reset">初期化</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">切断：画面をなぞって離す。黄色の線が切断範囲。破片は残ります。</small></main><script>
+</style></head><body><main><header><b>Particle World v0.5</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit">殴る</button></div></div><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button id="reset">初期化</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">木に近づいて殴ると、幹から枝葉へ衝撃が伝わります。落ちたリンゴは触れて回収。</small></main><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const W=620,H=132,V=264,N=W*H;
 const a=new Uint8Array(N),owner=new Int32Array(N),mark=new Int32Array(N),q=new Int32Array(N),searchMark=new Int32Array(N),searchQueue=new Int32Array(N),ground=new Int16Array(W);
 const mass=[0,1.6,4.5,.7,.9,1.6],colors=[[0,0,0],[121,87,57],[105,115,120],[222,185,113],[157,106,60],[100,142,72]];
 const pix=g.createImageData(V,H),buf=pix.data,keys={};
-let p,cam=0,tool=0,groups=[],serial=0,searchSerial=0,dirty=false,cool=0,dash=0,slash=null,tick=0,aim=null,power=100,vy=0,xrem=0,yrem=0,blocked='',cutNotice='',noticeTime=0;
+let p,cam=0,tool=0,groups=[],serial=0,searchSerial=0,dirty=false,cool=0,dash=0,slash=null,tick=0,aim=null,power=100,vy=0,xrem=0,yrem=0,blocked='',cutNotice='',noticeTime=0,trees=[],fruit=[],collected=0,punch=null,ripples=[];
 function inside(x,y){return x>=0&&x<W&&y>=0&&y<H}
 function put(x,y,m,id=0){if(inside(x,y)){let i=x+y*W;a[i]=m;owner[i]=m?id:0}}
 function get(x,y){if(x<0||x>=W||y>=H)return 2;if(y<0)return 0;return a[x+y*W]}
 function body(x,y,px=p.x,py=p.y){return x>=px&&x<px+p.w&&y>=py&&y<py+p.h}
-function init(){a.fill(0);owner.fill(0);groups=[];for(let x=0;x<W;x++){let h=Math.round(97+5*Math.sin(x*.034)+3*Math.sin(x*.083));ground[x]=h;for(let y=h;y<H;y++)put(x,y,y===h?5:y>h+17?2:1)}
+function init(){a.fill(0);owner.fill(0);groups=[];trees=[];fruit=[];collected=0;punch=null;ripples=[];document.getElementById('fruitCount').textContent='リンゴ 0';for(let x=0;x<W;x++){let h=Math.round(97+5*Math.sin(x*.034)+3*Math.sin(x*.083));ground[x]=h;for(let y=h;y<H;y++)put(x,y,y===h?5:y>h+17?2:1)}
 for(let x=180;x<218;x++)for(let y=ground[x];y<119;y++)put(x,y,0);
 for(let x=170;x<227;x++)for(let y=94;y<97;y++)put(x,y,4);
 for(let x=254;x<276;x++)for(let y=73;y<ground[x];y++)put(x,y,2);
 for(let x=92;x<126;x++)for(let y=ground[x]-Math.max(0,Math.floor((17-Math.abs(x-109))*1.3));y<ground[x];y++)put(x,y,3,-1);
-for(let x of [57,148,307,389,470,558]){let h=ground[x];for(let i=-2;i<=2;i++)for(let y=h-25;y<h;y++)put(x+i,y,4);for(let i=-12;i<=12;i++)for(let j=-10;j<=10;j++)if(i*i/144+j*j/100<=1)put(x+i,h-28+j,5)}
+for(let x of [57,148,307,389,470,558]){
+ let h=ground[x],t={x,h,cells:[],energy:0,leafEnergy:0,age:0,events:[],dir:1,shift:0};
+ for(let i=-2;i<=2;i++)for(let y=h-25;y<h;y++){put(x+i,y,4);t.cells.push({x:x+i,y,m:4})}
+ for(let i=-12;i<=12;i++)for(let j=-10;j<=10;j++)if(i*i/144+j*j/100<=1){put(x+i,h-28+j,5);t.cells.push({x:x+i,y:h-28+j,m:5})}
+ t.cells=t.cells.filter(v=>get(v.x,v.y)===v.m);
+ trees.push(t);
+ for(let [dx,dy,strength] of [[-12,-25,.65],[12,-24,1.15],[8,-19,1.7]])fruit.push({tree:t,dx,dy,strength,x:x+dx,y:h+dy,vx:0,vy:0,attached:true,picked:false});
+}
 p={x:23,y:ground[23]-17,w:7,h:16,dir:1,on:false};while(rectOccupied(p.x,p.y))p.y--;cam=0;vy=0;xrem=0;yrem=0;dash=0;cool=0;slash=null;aim=null;blocked='';cutNotice='';noticeTime=0;dirty=false;tick=0;Object.keys(keys).forEach(k=>keys[k]=false);rebuild()}
 function rebuild(){serial++;const newGroups=[];for(let i=0;i<N;i++){if(!a[i]||owner[i]<0||mark[i]===serial)continue;let old=owner[i],head=0,tail=1,anchored=false;q[0]=i;mark[i]=serial;while(head<tail){let j=q[head++],x=j%W,y=(j/W)|0;if(y===H-1&&old===0)anchored=true;for(let d=0;d<4;d++){let n=d===0?(x>0?j-1:-1):d===1?(x<W-1?j+1:-1):d===2?j-W:j+W;if(n<0||n>=N||mark[n]===serial||!a[n]||owner[n]!==old)continue;mark[n]=serial;q[tail++]=n}}let id=anchored?0:newGroups.length+1,cells=anchored?null:new Int32Array(tail),materials=anchored?null:new Uint8Array(tail);for(let j=0;j<tail;j++){let n=q[j];owner[n]=id;if(cells){cells[j]=n;materials[j]=a[n]}}if(cells)newGroups.push({id,cells,materials})}groups=newGroups;dirty=false}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(get(i,j))return true;return false}
@@ -57,10 +64,111 @@ function cutLine(x0,y0,x1,y1,r=1){
   slash={x0,y0,x1,y1,t:24};
   return targets.length;
 }
+// An impulse is separate from damage. It can travel to other attached objects.
+function impulseTree(t,force,dir){
+ t.energy=Math.min(3,t.energy+force);t.age=0;t.dir=dir;
+ t.events.push({delay:5,force:force*.86,dir});
+}
+function detachFruit(f,force,dir){
+ f.attached=false;f.vx=(Math.sign(f.dx)*.65+dir*.35)*Math.min(2,force);f.vy=-.45;
+}
+function treeAt(x,y){
+ return trees.find(t=>Math.abs(x-t.x)<=12&&y>=t.h-39&&y<t.h&&((get(x,y)===4&&Math.abs(x-t.x)<=2)||get(x,y)===5)&&owner[x+y*W]===0);
+}
 function swing(){
-  if(cool>0)return;
-  let x0=p.dir>0?p.x+p.w:p.x-1,y0=p.y+5,x1=x0+p.dir*28,y1=p.y+10;
-  cutLine(x0,y0,x1,y1,2);cool=12;
+ if(cool>0)return;cool=15;
+ let x0=p.dir>0?p.x+p.w:p.x-1,y0=p.y+8,hit=null;
+ for(let d=0;d<=13&&!hit;d++){
+  let x=x0+p.dir*d;
+  for(let dy of [0,-1,1,-2,2,-3,3]){
+   let y=y0+dy;if(!inside(x,y))continue;
+   let f=fruit.find(f=>!f.picked&&!f.attached&&Math.abs(f.x-x)<=2&&Math.abs(f.y-y)<=2);
+   if(f){hit={x,y,f};break}
+   if(get(x,y)){hit={x,y};break}
+  }
+ }
+ punch={x:hit?hit.x:x0+p.dir*8,y:hit?hit.y:y0,dir:p.dir,t:12,hit:!!hit};
+ if(!hit)return;
+ ripples.push({x:hit.x,y:hit.y,t:14});
+ if(hit.f){hit.f.vx=p.dir*2.5;hit.f.vy=-1.5;cutNotice='リンゴに衝撃';noticeTime=100;return}
+ let t=treeAt(hit.x,hit.y),force=dash?2.5:1;
+ if(t){impulseTree(t,force,p.dir);cutNotice='打撃 → 幹に衝撃';noticeTime=100}
+ else{
+  let i=hit.x+hit.y*W;
+  if(owner[i]===-1){
+   // Displace loose grains without deleting material.
+   let next=hit.x+p.dir,ny=hit.y;
+   for(let [xx,yy] of [[next,ny],[next,ny-1],[hit.x,ny-1]]){
+    if(inside(xx,yy)&&!get(xx,yy)&&!body(xx,yy)){put(xx,yy,a[i],-1);put(hit.x,hit.y,0);break}
+   }
+  }
+  cutNotice='打撃：'+(['空気','土','石','砂','木','葉'][get(hit.x,hit.y)]||'物体');noticeTime=75;
+ }
+}
+function fruitSolid(x,y){
+ return get(Math.round(x),Math.round(y))!==0;
+}
+function reactionStep(){
+ if(punch&&--punch.t<=0)punch=null;
+ ripples=ripples.filter(r=>--r.t>0);
+ for(let t of trees){
+  t.age++;t.energy*=.86;t.leafEnergy*=.93;
+  for(let ev of t.events){
+   if(--ev.delay===0){
+    t.leafEnergy=Math.min(3,t.leafEnergy+ev.force);
+    cutNotice='衝撃 → 枝葉が揺れる';noticeTime=100;
+    ripples.push({x:t.x,y:t.h-28,t:12});
+   }
+  }
+  t.events=t.events.filter(ev=>ev.delay>0);
+  t.shift=Math.round(Math.sin(t.age*.75)*t.leafEnergy*3*t.dir);
+ }
+ for(let f of fruit){
+  if(f.picked)continue;
+  let t=f.tree;
+  if(f.attached){
+   f.x=t.x+f.dx+t.shift;f.y=t.h+f.dy;
+   // Crown attachment must still exist. Sustained vibration can overcome stronger attachments.
+   let ax=t.x+Math.sign(f.dx)*Math.min(8,Math.abs(f.dx)),ay=t.h+f.dy-3;
+   let attachedToLeaf=false;
+   for(let j=-2;j<=2&&!attachedToLeaf;j++)for(let i=-2;i<=2;i++)if(inside(ax+i,ay+j)&&get(ax+i,ay+j)===5&&owner[ax+i+(ay+j)*W]===0){attachedToLeaf=true;break}
+   if(!attachedToLeaf||t.leafEnergy>=f.strength){
+    detachFruit(f,Math.max(.7,t.leafEnergy),t.dir);cutNotice='枝葉の振動 → リンゴが落下';noticeTime=120;
+   }
+   continue;
+  }
+  f.vy=Math.min(3.6,f.vy+.13);
+  let steps=Math.max(1,Math.ceil(Math.max(Math.abs(f.vx),Math.abs(f.vy))));
+  for(let i=0;i<steps;i++){
+   let nx=f.x+f.vx/steps,ny=f.y+f.vy/steps;
+   if(nx>=2&&nx<W-2&&!fruitSolid(nx+Math.sign(f.vx)*2,f.y)){f.x=nx}
+   else f.vx*=-.38;
+   if(ny<H-2&&!fruitSolid(f.x,ny+Math.sign(f.vy)*2)){f.y=ny}
+   else{if(f.vy>.6)ripples.push({x:f.x,y:f.y+2,t:10});f.vy=Math.abs(f.vy)>.6?-f.vy*.34:0;f.vx*=.72;break}
+  }
+  f.vx*=.985;
+  if(Math.abs(f.vx)<.035)f.vx=0;
+  if(f.x>=p.x-2&&f.x<=p.x+p.w+2&&f.y>=p.y-2&&f.y<=p.y+p.h+2){
+   f.picked=true;collected++;document.getElementById('fruitCount').textContent='リンゴ '+collected;
+   cutNotice='リンゴを回収（'+collected+'個）';noticeTime=100;
+  }
+ }
+}
+function drawReactions(){
+ for(let f of fruit){
+  if(f.picked||f.x<cam-5||f.x>cam+V+5)continue;
+  let x=Math.round(f.x-cam),y=Math.round(f.y);
+  g.fillStyle='#723d30';g.fillRect(x,y-4,1,2);
+  g.fillStyle='#b43b39';g.fillRect(x-2,y-2,5,4);g.fillRect(x-1,y-3,3,6);
+  g.fillStyle='#f27655';g.fillRect(x-1,y-2,2,2);g.fillStyle='#91aa5a';g.fillRect(x+1,y-4,2,1);
+ }
+ for(let r of ripples){g.globalAlpha=r.t/14;g.strokeStyle='#fff2b9';g.lineWidth=.8;g.beginPath();g.arc(r.x-cam,r.y,2+(14-r.t)*.48,0,Math.PI*2);g.stroke();g.globalAlpha=1}
+ if(punch){
+  let x=punch.x-cam,y=punch.y;
+  g.save();g.translate(x,y);g.scale(punch.dir,1);g.globalAlpha=punch.t/12;
+  if(punch.hit){g.strokeStyle='#fff0a2';g.lineWidth=1.2;for(let k=0;k<5;k++){let ang=(k-2)*.75;g.beginPath();g.moveTo(Math.cos(ang)*4,Math.sin(ang)*4);g.lineTo(Math.cos(ang)*8,Math.sin(ang)*8);g.stroke()}}
+  g.fillStyle='#735244';g.fillRect(-9,-4,11,8);g.fillRect(-6,-5,7,2);g.fillStyle='#f2cba0';g.fillRect(-8,-3,9,6);g.fillRect(-5,-4,5,2);g.fillStyle='#a77c60';g.fillRect(-1,-3,1,6);g.fillRect(-4,1,4,1);g.restore();
+ }
 }
 function groupStep(){for(let b of groups){let can=true,visible=false;for(let i of b.cells){let x=i%W,y=(i/W)|0,n=i+W;if(x>=cam-30&&x<=cam+V+30)visible=true;if(y===H-1||body(x,y+1)||(a[n]&&owner[n]!==b.id)){can=false;break}}if(!can||!visible)continue;for(let i of b.cells){a[i]=0;owner[i]=0}for(let j=0;j<b.cells.length;j++){let n=b.cells[j]+W;b.cells[j]=n;a[n]=b.materials[j];owner[n]=b.id}}}
 function looseStep(){let lo=Math.max(1,cam-30),hi=Math.min(W-2,cam+V+30);for(let y=H-2;y>=0;y--){let rev=Math.random()<.5;for(let z=lo;z<=hi;z++){let x=rev?hi+lo-z:z,i=x+y*W;if(!a[i]||owner[i]!==-1)continue;let d=Math.random()<.5?-1:1;for(let k=0;k<3;k++){let nx=x+(k===0?0:k===1?d:-d),ny=y+1,n=nx+ny*W;if(a[n]||body(nx,ny))continue;a[n]=a[i];owner[n]=-1;a[i]=0;owner[i]=0;break}}}}
@@ -76,8 +184,24 @@ c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);if(!tool
 c.onpointermove=e=>{if(aim)touch(e)};
 c.onpointerup=e=>{if(cutStart&&aim&&!tool){let end=coords(e);cutLine(cutStart.x,cutStart.y,end.x,end.y,2)}cutStart=null;aim=null};
 c.onpointercancel=c.onlostpointercapture=()=>{cutStart=null;aim=null};
-function sim(){tick++;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=grounded();let d=(keys.right?1:0)-(keys.left?1:0);if(d)p.dir=d;if(keys.hit)swing();if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0){vy=-3.8;yrem=0;p.on=false}xrem+=dash?p.dir*3:d*1.25;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0}else vy=Math.min(4.5,vy+.17);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x-V*.42-cam)*.12)));if(tick%2===0)groupStep();looseStep()}
-function draw(){for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033);for(let y=0;y<H;y++){let i=wx+y*W,v=a[i],k=(x+y*V)*4,col=colors[v],s=((wx*13+y*17+wx*y*7)&15)-7;if(!v){col=y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15];s=0}else if(owner[i]===-1){s+=16;}else{let id=owner[i];let edge=(wx>0&&a[i-1]&&owner[i-1]!==id)||(wx<W-1&&a[i+1]&&owner[i+1]!==id)||(y>0&&a[i-W]&&owner[i-W]!==id)||(y<H-1&&a[i+W]&&owner[i+W]!==id);if(edge)s-=35;}buf[k]=col[0]+s;buf[k+1]=col[1]+s;buf[k+2]=col[2]+s;buf[k+3]=255}}g.putImageData(pix,0,0);if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}let x=p.x-cam,y=p.y;g.fillStyle='#273b48';g.fillRect(x,y,7,4);g.fillStyle='#efc7a4';g.fillRect(x+1,y+4,5,4);g.fillStyle='#3e638e';g.fillRect(x,y+8,7,5);g.fillStyle='#293841';g.fillRect(x,y+13,3,3);g.fillRect(x+4,y+13,3,3);g.fillStyle='#704c31';g.fillRect(x+(p.dir>0?6:-5),y+9,6,2);g.font='7px monospace';g.fillStyle='#263946';g.fillText('x:'+p.x,5,9)}
-init();let last=0,acc=0,frames=0,elapsed=0;function frame(t){let dt=last?Math.min(80,t-last):16.67;last=t;acc+=dt;elapsed+=dt;frames++;while(acc>=1000/60){sim();acc-=1000/60}draw();if(elapsed>=700){let count=0;for(let i=0;i<N;i++)if(a[i])count++;document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 粒子 '+count.toLocaleString();document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice+'（粒子総数維持）':'切断は画面をなぞって離す。振るは近接切断。';elapsed=0;frames=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function sim(){tick++;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=grounded();let d=(keys.right?1:0)-(keys.left?1:0);if(d)p.dir=d;if(keys.hit)swing();if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0){vy=-3.8;yrem=0;p.on=false}xrem+=dash?p.dir*3:d*1.25;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0}else vy=Math.min(4.5,vy+.17);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x-V*.42-cam)*.12)));if(tick%2===0)groupStep();looseStep();reactionStep()}
+function draw(){for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033);for(let y=0;y<H;y++){let i=wx+y*W,v=a[i],k=(x+y*V)*4,col=colors[v],s=((wx*13+y*17+wx*y*7)&15)-7;if(!v){col=y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15];s=0}else if(owner[i]===-1){s+=16;}else{let id=owner[i];let edge=(wx>0&&a[i-1]&&owner[i-1]!==id)||(wx<W-1&&a[i+1]&&owner[i+1]!==id)||(y>0&&a[i-W]&&owner[i-W]!==id)||(y<H-1&&a[i+W]&&owner[i+W]!==id);if(edge)s-=35;}buf[k]=col[0]+s;buf[k+1]=col[1]+s;buf[k+2]=col[2]+s;buf[k+3]=255}}// Shift only the rendered crown pixels, not the underlying collision grid.
+ for(let t of trees){
+  if(t.x<cam-16||t.x>cam+V+16||!t.shift)continue;
+  for(let v of t.cells){
+   if(v.m!==5||get(v.x,v.y)!==5||owner[v.x+v.y*W]!==0||v.x<cam||v.x>=cam+V)continue;
+   let k=(v.x-cam+v.y*V)*4,m=83-16*Math.sin(v.x*.016)-9*Math.cos(v.x*.033);
+   let col=v.y>m?[122,154,151]:[169-v.y*.2,202-v.y*.18,213-v.y*.15];
+   buf[k]=col[0];buf[k+1]=col[1];buf[k+2]=col[2];
+  }
+  for(let v of t.cells){
+   if(v.m!==5||get(v.x,v.y)!==5||owner[v.x+v.y*W]!==0)continue;
+   let x=v.x+t.shift-cam;if(x<0||x>=V)continue;
+   let k=(x+v.y*V)*4,shade=((v.x*13+v.y*17+v.x*v.y*7)&15)-7;
+   buf[k]=100+shade;buf[k+1]=142+shade;buf[k+2]=72+shade;
+  }
+ }
+ g.putImageData(pix,0,0);drawReactions();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}let x=p.x-cam,y=p.y;g.fillStyle='#273b48';g.fillRect(x,y,7,4);g.fillStyle='#efc7a4';g.fillRect(x+1,y+4,5,4);g.fillStyle='#3e638e';g.fillRect(x,y+8,7,5);g.fillStyle='#293841';g.fillRect(x,y+13,3,3);g.fillRect(x+4,y+13,3,3);g.fillStyle='#efc7a4';g.fillRect(x+(p.dir>0?5:-1)+(punch?p.dir:0),y+9,3,3);g.font='7px monospace';g.fillStyle='#263946';g.fillText('x:'+p.x,5,9)}
+init();let last=0,acc=0,frames=0,elapsed=0;function frame(t){let dt=last?Math.min(80,t-last):16.67;last=t;acc+=dt;elapsed+=dt;frames++;while(acc>=1000/60){sim();acc-=1000/60}draw();if(elapsed>=700){let count=0;for(let i=0;i<N;i++)if(a[i])count++;document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 粒子 '+count.toLocaleString();document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'木の幹を殴る → 枝葉が揺れる → リンゴが落ちる。';elapsed=0;frames=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();</script></body></html>
 
