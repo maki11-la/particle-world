@@ -190,7 +190,7 @@ function swing(){
   let t=treeAt(hit.x,hit.y);if(t)impulseTree(t,force,p.dir);
   let result=impact(hit.x,hit.y,force,p.dir);
   cutNotice=v.name+' → '+result.chips+'粒子剥離 / '+result.affected+'粒子に伝播';noticeTime=120;
-  document.getElementById('toolResult').textContent=v.name+'｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜砂移動 '+result.loose;
+  document.getElementById('toolResult').textContent=v.name+'｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜砂に伝播 '+result.loose;
   return;
  }
  let x0=p.dir>0?p.x+p.w:p.x-1,y0=p.y+8,hit=findPunch();
@@ -306,7 +306,7 @@ function comparisonInit(){
  for(let x=12;x<155;x++)for(let y=0;y<H;y++){put(x,y,y>=105?(y>122?2:1):0);ground[x]=105}
  trees=trees.filter(t=>t.x<12||t.x>=155);fruit=fruit.filter(f=>trees.includes(f.tree));
  for(let [sx,m] of [[46,4],[82,2],[118,3]])for(let x=sx;x<sx+8;x++)for(let y=85;y<105;y++)put(x,y,m,m===3?-1:0);
- p.x=31;p.y=89;p.dir=1;cam=0;vy=0;rebuild();
+ p.x=36;p.y=89;p.dir=1;cam=0;vy=0;rebuild();
  document.getElementById('toolResult').textContent='比較場：左から木・石・砂。道具を変える際は比較場を初期化。';
 }
 document.getElementById('heldTool').onchange=e=>{heldTool=+e.target.value;cool=0;toolFlash=null;punch=null;document.getElementById('hitButton').textContent=heldTool?'振る':'殴る';document.getElementById('toolResult').textContent=heldTool?toolShapes[heldTool].name+'｜相対重量 '+toolWeight(toolShapes[heldTool]).toFixed(1)+'｜接触時の衝撃を比較':'素手を選択';};
