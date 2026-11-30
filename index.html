@@ -442,9 +442,9 @@ function movePartDrag(pos){
  let dx=x-part.x,dy=y-part.y,group=freeBundle(part);freeMotion.delete(freeKey(part));for(let b of group){b.x+=dx;b.y+=dy}
 }
 function pickPart(){
- if(heldParts.length){let o=grip(),bundle=++nextPart;for(let b of heldParts){b.bundle=bundle;b.cells=b.cells.map(c=>({x:p.dir*c.x,y:c.y}));b.x=o.x+p.dir*b.x;b.y=o.y+b.y;freeParts.push(b)}selectedPart=heldParts[0];heldParts=[];heldAnchor=null;syncAssembly('組立を置いた');return}
+ if(heldParts.length){if(heldParts.some(b=>worldCells(b,true).some(c=>!inside(c.x,c.y)||get(c.x,c.y)||body(c.x,c.y)))){syncAssembly('空いている場所で置く');return}let o=grip(),bundle=++nextPart;for(let b of heldParts){b.bundle=bundle;b.cells=b.cells.map(c=>({x:p.dir*c.x,y:c.y}));b.x=o.x+p.dir*b.x;b.y=o.y+b.y;freeParts.push(b)}selectedPart=heldParts[0];heldParts=[];heldAnchor=null;syncAssembly('組立を置いた');return}
  if(!selectedPart||!nearPart(selectedPart)){syncAssembly('近くの部材をタップ');return}
- let b=selectedPart,group=freeBundle(b),left=Math.min(...group.flatMap(v=>worldCells(v).map(c=>c.x))),cy=b.y;freeParts=freeParts.filter(v=>!group.includes(v));for(let v of group){v.x=v.x-left+1;v.y-=cy;v.bundle=null}heldParts=group;heldAnchor=heldParts.flatMap(b=>b.cells.map(c=>({x:b.x+c.x,y:b.y+c.y}))).reduce((a,b)=>Math.hypot(a.x-1,a.y)<Math.hypot(b.x-1,b.y)?a:b);selectedPart=null;syncAssembly('部材を持った。別の部材を近づける');
+ let b=selectedPart,group=freeBundle(b),cells=group.flatMap(v=>worldCells(v)),left=Math.min(...cells.map(c=>c.x)),anchor=cells.filter(c=>c.x===left).reduce((a,c)=>Math.abs(a.y-b.y)<=Math.abs(c.y-b.y)?a:c);freeMotion.delete(freeKey(b));freeParts=freeParts.filter(v=>!group.includes(v));for(let v of group){v.x=v.x-anchor.x+1;v.y-=anchor.y;v.bundle=null}heldParts=group;heldAnchor={x:1,y:0};selectedPart=null;revalidateHeld();syncAssembly('部材を持った。別の部材を近づける');
 }
 function rotatePart(){if(!selectedPart){syncAssembly('回転する部材を選ぶ');return}freeMotion.delete(freeKey(selectedPart));let ox=selectedPart.x,oy=selectedPart.y;for(let b of freeBundle(selectedPart)){let dx=b.x-ox,dy=b.y-oy;b.x=ox-dy;b.y=oy+dx;b.cells=b.cells.map(c=>({x:-c.y,y:c.x}))}syncAssembly('回転した')}
 function joinPart(){
@@ -557,6 +557,8 @@ function groupStep(){
   if(!b.rigid){let cells=Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j],slot:j}));b.rigid=rigidState(cells,b.vx,b.vy,b.omega)}
   let s=b.rigid,blockedAt=(x,y)=>!inside(x,y)||body(x,y)||(a[x+y*W]&&owner[x+y*W]!==b.id);
   if(!stepRigid(s,blockedAt))continue;
+  b.vx=s.vx;b.vy=s.vy;b.omega=s.omega;
+  if(s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))continue;
   let scars=Array.from(b.cells,i=>damage[i]);
   for(let i of b.cells){a[i]=0;owner[i]=0;damage[i]=0}
   for(let c of s.current){let n=c.x+c.y*W,j=c.slot;b.cells[j]=n;a[n]=b.materials[j];owner[n]=b.id;damage[n]=scars[j]}
