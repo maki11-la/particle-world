@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.8</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.9</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-</style></head><body><main><header><b>Particle World v0.8</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="比較する道具"><option value="0">素手</option><option value="1">木の棒</option><option value="2">棒＋石</option><option value="3">棒＋鉄</option></select><button id="comparison">比較場を初期化</button></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button id="reset">初期化</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
+</style></head><body><main><header><b>Particle World v0.9</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="比較する道具"><option value="0">素手</option><option value="1">木の棒</option><option value="2">棒＋石</option><option value="3">棒＋鉄</option></select><button id="comparison">比較場を初期化</button></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button id="reset">初期化</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const W=620,H=132,V=264,N=W*H;
@@ -12,7 +12,7 @@ const pix=g.createImageData(V,H),buf=pix.data,keys={};
 const toolShapes=[null,{name:'木の棒',length:13,head:0,headMass:0,hard:2},{name:'棒＋石',length:15,head:2,headMass:4.5,hard:9},{name:'棒＋鉄',length:15,head:2,headMass:7.8,hard:13}];
 let heldTool=0,toolFlash=null,compare=false;
 function toolWeight(v){return 20*mass[4]+(v.head?9*v.headMass:0)}
-function toolForce(v,head=true){return (1+Math.sqrt(toolWeight(v)/18)*.85)*(head&&v.head?1+Math.min(.45,(v.hard-2)*.04):1)}
+function toolForce(v,head=true){return (1+Math.pow(toolWeight(v)/18,1.22)*1.4)*(head&&v.head?1+Math.min(.5,(v.hard-2)*.045):1)}
 let p,cam=0,tool=0,groups=[],serial=0,searchSerial=0,dirty=false,cool=0,dash=0,slash=null,tick=0,aim=null,power=100,vy=0,xrem=0,yrem=0,blocked='',cutNotice='',noticeTime=0,trees=[],fruit=[],collected=0,punch=null,ripples=[];
 function inside(x,y){return x>=0&&x<W&&y>=0&&y<H}
 function put(x,y,m,id=0){if(inside(x,y)){let i=x+y*W;a[i]=m;owner[i]=m?id:0;damage[i]=0;kicks.delete(i)}}
@@ -95,11 +95,12 @@ function grainVariation(i){
 const transmission=[0,.66,.76,.72,.78,.58];
 function impact(x,y,force,dir){
  const origin=x+y*W,initial=force*3.4,minimum=.23;
+ const stress=Math.max(0,Math.min(1,(force-2)/10)),falloff=1-stress*.28,limit=Math.round(320+stress*380);
  if(!inside(x,y)||!a[origin])return {chips:0,scarred:0,loose:0,affected:0};
  // Max-energy path propagation; only occupied, touching neighbours can conduct.
  // Collect the response before mutating the grid so fracture cannot affect this same impulse.
  let best=new Map([[origin,initial]]),pending=[[origin,initial]],done=new Set(),response=[];
- while(pending.length&&response.length<320){
+ while(pending.length&&response.length<limit){
   let bi=0;for(let k=1;k<pending.length;k++)if(pending[k][1]>pending[bi][1])bi=k;
   const [i,energy]=pending[bi];pending[bi]=pending[pending.length-1];pending.pop();
   if(done.has(i)||energy<best.get(i)-1e-6)continue;
@@ -111,7 +112,7 @@ function impact(x,y,force,dir){
    let contact=owner[i]===owner[n]?1:.73;
    let material=m===nm?1:.8;
    let direction=dx===dir?1:dx===-dir?.69:.90;
-   let next=energy*Math.sqrt(transmission[m]*transmission[nm])*contact*material*direction*(.88+.18*grainVariation(n));
+   let next=energy*Math.pow(Math.sqrt(transmission[m]*transmission[nm])*contact*material*direction*(.88+.18*grainVariation(n)),falloff);
    if(next<minimum||next<=(best.get(n)||0)+1e-6)continue;
    best.set(n,next);pending.push([n,next]);
   }
@@ -120,7 +121,7 @@ function impact(x,y,force,dir){
  for(let [i,energy] of response){
   let m=a[i];
   if(owner[i]===-1){
-   loose++;release.push([i,Math.min(3,energy*.68),dir]);continue;
+   loose++;release.push([i,Math.min(8,energy*.68),dir]);continue;
   }
   if(!resistance[m])continue;
   // Damage accumulates fractionally; grain strength is stable between hits.
@@ -128,7 +129,7 @@ function impact(x,y,force,dir){
   damage[i]+=energy*.86;scarred++;
   if(damage[i]>=threshold){
    owner[i]=-1;damage[i]=0;chips++;dirty=true;
-   release.push([i,Math.min(2.6,energy*.6),-dir]);
+   release.push([i,Math.min(7.5,energy*.6),-dir]);
   }
  }
  // Prefer exposed particles so buried grains can follow into newly opened space.
@@ -183,7 +184,7 @@ function swing(){
  if(cool>0)return;cool=15;
  if(heldTool){
   let v=toolShapes[heldTool],hit=findToolContact(v),force=toolForce(v,hit?hit.head:true)*(dash?2.5:1);
-  toolFlash={t:12,angle:hit?hit.angle:0,hit:!!hit,x:hit?.x,y:hit?.y};
+  toolFlash={t:14,angle:hit?hit.angle:0,hit:!!hit,x:hit?.x,y:hit?.y,force};
   if(!hit){document.getElementById('toolResult').textContent=v.name+'：空振り';return}
   ripples.push({x:hit.x,y:hit.y,t:14});
   if(hit.f){hit.f.vx=p.dir*2.5*force;hit.f.vy=-1.5;return}
@@ -201,7 +202,7 @@ function swing(){
  let i=hit.x+hit.y*W,m=a[i],t=treeAt(hit.x,hit.y),force=dash?2.5:1;
  if(t)impulseTree(t,force,p.dir);
  let result=impact(hit.x,hit.y,force,p.dir);
- document.getElementById('toolResult').textContent='素手｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜砂移動 '+result.loose;
+ document.getElementById('toolResult').textContent='素手｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜砂に伝播 '+result.loose;
  cutNotice=(t?'木':(['空気','土','石','砂','木','葉'][m]||'物体'))+'に打撃 → '+result.affected+'粒子に伝播'+(result.chips?' / '+result.chips+'粒子が剥離':result.loose?' / 粒子が移動':' / 傷が残る');noticeTime=100;
 }
 function kickStep(){
@@ -219,7 +220,7 @@ function kickStep(){
   for(let j=1;j<=n;j++){
    let stepY=Math.trunc(dy*j/n)-Math.trunc(dy*(j-1)/n);
    let stepX=Math.trunc(dx*j/n)-Math.trunc(dx*(j-1)/n);
-   if(stepY){if(free(xx,yy+stepY)||(xx===x&&yy+stepY===y)){yy+=stepY}else{if(stepY>0)hitGround=true;k.vy=stepY>0?-Math.abs(k.vy)*.19:.18;k.ry=0;dy=0;break}}
+   if(stepY){if(free(xx,yy+stepY)||(xx===x&&yy+stepY===y)){yy+=stepY}else{if(stepY>0)hitGround=true;k.vy=stepY>0?-Math.abs(k.vy)*.19:.18;k.ry=0;dy=0}}
    if(stepX){if(free(xx+stepX,yy)||(xx+stepX===x&&yy===y)){xx+=stepX}else{k.vx*=-.24;k.rx=0;dx=0;break}}
   }
   let dest=xx+yy*W;
@@ -293,12 +294,12 @@ function drawReactions(){
  }
 }
 function drawHeldTool(){
- if(!heldTool)return;let v=toolShapes[heldTool],x=p.dir>0?p.x+p.w:p.x-1,y=p.y+8,ang=toolFlash?toolFlash.angle: -.12;
+ if(!heldTool)return;let v=toolShapes[heldTool],x=p.dir>0?p.x+p.w:p.x-1,y=p.y+8,ang=toolFlash?toolFlash.angle-Math.sin((14-toolFlash.t)/14*Math.PI)*.85: -.12;
  g.save();g.translate(x-cam,y);g.scale(p.dir,1);g.rotate(ang);
  g.fillStyle='#68482d';g.fillRect(0,-1,v.length,3);g.fillStyle='#bc8b52';g.fillRect(0,-1,v.length,1);
  if(v.head){g.fillStyle=heldTool===2?'#77858b':'#c2d3dd';g.fillRect(v.length-4,-3,5,7);g.fillStyle=heldTool===2?'#a7b2b6':'#f3f8fb';g.fillRect(v.length-3,-3,4,1);g.fillStyle='#567764';g.fillRect(v.length-4,-1,1,3)}
  g.restore();
- if(toolFlash?.hit){let r=(12-toolFlash.t)*.55+2;g.strokeStyle='#ffe8a0';g.lineWidth=1.3;g.beginPath();g.arc(toolFlash.x-cam,toolFlash.y,r,0,Math.PI*2);g.stroke()}
+ if(toolFlash?.hit){let age=14-toolFlash.t,r=2+age*.72*Math.sqrt(toolFlash.force),x=toolFlash.x-cam,y=toolFlash.y;g.save();g.globalAlpha=toolFlash.t/14;g.strokeStyle='#ffe8a0';g.lineWidth=1.5;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();for(let i=0;i<Math.min(12,Math.ceil(toolFlash.force));i++){let a=i*2.399;g.beginPath();g.moveTo(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55);g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);g.stroke()}g.restore()}
 }
 // Identical resettable targets: three separated walls plus a loose sand pile.
 function comparisonInit(){
