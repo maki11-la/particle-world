@@ -753,7 +753,7 @@ function revalidateHeld(force=0,cut=null){
 // Structural load: a cross-section must carry the mass and bending moment on its
 // unsupported side. The strength is supplied by actual adjacent material cells.
 const loadStrength={1:{compression:55,bending:180},2:{compression:170,bending:410},3:{compression:12,bending:18},4:{compression:110,bending:650},5:{compression:16,bending:65},6:{compression:390,bending:1800},7:{compression:80,bending:240}};
-function weakestSection(cells,supports){
+function weakestSection(cells,supports,linkFactor=()=>1){
  if(cells.length<3||cells.length>5000||!supports.length)return null;
  const map=new Map(cells.map(c=>[c.x+','+c.y,c]));let best=null;
  for(let axis of ['x','y']){
@@ -766,7 +766,7 @@ function weakestSection(cells,supports){
    let k=c[axis]-low,w=mass[c.m];weight[k]+=w;moment[k]+=w*c.x;
    let d=map.get((c.x+(axis==='x'?1:0))+','+(c.y+(axis==='y'?1:0)));if(!d)continue;
    let sa=loadStrength[c.m],sb=loadStrength[d.m];
-   force[k]+=Math.min(sa.compression,sb.compression);bend[k]+=Math.min(sa.bending,sb.bending);joint[k]+=(c.x+d.x)*.5;count[k]++;min[k]=Math.min(min[k],c[cross]);max[k]=Math.max(max[k],c[cross]);
+   let remaining=linkFactor(c,d);if(remaining<=0)continue;force[k]+=Math.min(sa.compression,sb.compression)*remaining;bend[k]+=Math.min(sa.bending,sb.bending)*remaining;joint[k]+=(c.x+d.x)*.5;count[k]++;min[k]=Math.min(min[k],c[cross]);max[k]=Math.max(max[k],c[cross]);
   }
   let total=0,mx=0;for(let k=0;k<n;k++){total+=weight[k];mx+=moment[k]}
   let w0=0,m0=0;
@@ -798,7 +798,7 @@ function supportFracture(s,blockedBelow,fixed=false){
  if(tick%8!==0||Math.abs(s.vx)>.7||Math.abs(s.vy)>.8||Math.abs(s.omega)>.06||s.grace>0)return null;
  let cells=s.current,own=new Set(cells.map(c=>c.x+','+c.y));
  let supports=cells.filter(c=>!own.has(c.x+','+(c.y+1))&&blockedBelow(c.x,c.y+1));
- let graph=rigidBondGraph(s),cut=weakestSection(cells,supports);
+ let graph=rigidBondGraph(s),cut=weakestSection(cells,supports,(c,d)=>{let e=graph.edges(c.bid).find(e=>e.to===d.bid);return e?1-graph.damage(e):0});
  // Game-scale margin: transient local damage should not immediately snap a whole building.
  if(cut&&fixed)cut.ratio/=1.45;
  if(!cut||cut.ratio<=1)return null;
@@ -810,7 +810,7 @@ function supportFracture(s,blockedBelow,fixed=false){
   crossing.push({c,d,e});
  }
  if(!crossing.length)return null;
- let stress=cut.ratio*crossing.length/Math.max(1,crossing.reduce((n,{e})=>n+1-graph.damage(e),0));
+ let stress=cut.ratio;
  let broken=0;
  for(let {c,d,e} of crossing){
   let old=graph.damage(e),weak=bondCapacity(c.m,d.m,e.axis,0,1,e.key);
@@ -922,6 +922,7 @@ function loadGridScars(s){
  let graph=rigidBondGraph(s);for(let c of s.current)for(let e of graph.edges(c.bid)){let d=graph.node(e.to);let v=gridBond(c.x+c.y*W,d.x+d.y*W);if(v)graph.set(e,v)}
 }
 function writeGridScars(s){
+ if(!s.links.size)return;
  let graph=rigidBondGraph(s);for(let [key,v] of s.links){let n=s.ref.length,c=graph.node(Math.floor(key/n)),d=graph.node(key%n);if(!c||!d)continue;let i=c.x+c.y*W,j=d.x+d.y*W;if(neighborIndices(i).includes(j))bondScars.set(gridKey(i,j),v)}
 }
 function inheritLinks(parent,child,oldCells){
