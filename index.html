@@ -412,7 +412,7 @@ function comparisonInit(){
  for(let x=12;x<230;x++)for(let y=0;y<H;y++){put(x,y,y>=105?(y>122?2:1):0);ground[x]=105}
  trees=trees.filter(t=>t.x<12||t.x>=230);fruit=fruit.filter(f=>trees.includes(f.tree));
  for(let [sx,m] of [[46,targetMaterial],[82,2],[118,3],[158,6],[196,7]])for(let x=sx;x<sx+8;x++)for(let y=85;y<105;y++)put(x,y,m,m===3?-1:0);
- p.x=heldTool===0?36:heldTool===1?28:25;p.y=89;p.dir=1;cam=0;vy=0;rebuild();
+ p.x=(heldTool===0?36:heldTool===1?28:25)+(strikeAngle>0?(heldTool===0?2:6):strikeAngle<0?2:0);p.y=89;p.dir=1;cam=0;vy=0;rebuild();
  document.getElementById('toolResult').textContent='目の前の比較対象：'+properties[targetMaterial].name+'。振ると衝撃の伝わり方が光で見える。';
 }
 document.getElementById('heldTool').onchange=e=>{if(+e.target.value===5){assemblyInit();return}assemblyMode=false;freeParts=[];heldParts=[];selectedPart=null;document.getElementById('assemblyControls').style.display='none';heldTool=+e.target.value;headCells=9;headWear=0;recoil=0;cool=0;toolFlash=null;punch=null;showMaterial();document.getElementById('hitButton').textContent=heldTool?'振る':'殴る';document.getElementById('toolResult').textContent=heldTool?toolShapes[heldTool].name+'｜相対重量 '+toolWeight(toolShapes[heldTool]).toFixed(1)+'｜接触時の衝撃を比較':'素手を選択';};
