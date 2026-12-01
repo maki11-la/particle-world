@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.19</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.20</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-</style></head><body><main><header><b>Particle World v0.19</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="比較する道具"><option value="0">素手</option><option value="1">木の棒</option><option value="2">棒＋石</option><option value="3">棒＋鉄</option><option value="4">棒＋ゴム</option><option value="5">自由組立</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="打撃方向"><option value="0">正面</option><option value="-0.58">斜め上</option><option value="0.58">斜め下</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly">組立場</button><button id="cascadeDemo">連鎖破壊テスト</button><small id="assemblyHint">部材を接続して試す</small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
+</style></head><body><main><header><b>Particle World v0.20</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="比較する道具"><option value="0">素手</option><option value="1">木の棒</option><option value="2">棒＋石</option><option value="3">棒＋鉄</option><option value="4">棒＋ゴム</option><option value="5">自由組立</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly">組立場</button><button id="cascadeDemo">連鎖破壊テスト</button><small id="assemblyHint">部材を接続して試す</small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const W=620,H=132,V=264,N=W*H;
@@ -25,7 +25,7 @@ let waveEffects=[],showWave=true,targetMaterial=4;
 let assemblyMode=false,freeParts=[],heldParts=[],selectedPart=null,partDrag=null;
 let heldAnchor=null,freeMotion=new Map(),strikeMotion=new Map();
 let collisionBursts=[],cascadeBudget=0,cascadeCount=0;
-let scene='world',rngState=123456789,newDebris=new Set(),strikeAngle=0,activeSwing=null;
+let scene='world',rngState=123456789,newDebris=new Set(),strikeAngle='auto',activeSwing=null;
 function random(){rngState=(Math.imul(rngState,1664525)+1013904223)>>>0;return rngState/4294967296}
 let nextPart=0,assemblyView={x:0,y:0,scale:1};
 function effectiveTool(){if(heldTool===5)return customTool();let v=toolShapes[heldTool];return v&&v.head&&headCells===0?toolShapes[1]:v}
@@ -78,7 +78,38 @@ p={x:23,y:ground[23]-17,w:7,h:16,dir:1,on:false};while(rectOccupied(p.x,p.y))p.y
 function rebuild(){serial++;const newGroups=[],previous=new Map(groups.map(b=>[b.id,b]));for(let i=0;i<N;i++){if(!a[i]||owner[i]<0||mark[i]===serial)continue;let old=owner[i],head=0,tail=1,anchored=false;q[0]=i;mark[i]=serial;while(head<tail){let j=q[head++],x=j%W,y=(j/W)|0;if(y===H-1&&old===0)anchored=true;for(let d=0;d<4;d++){let n=d===0?(x>0?j-1:-1):d===1?(x<W-1?j+1:-1):d===2?j-W:j+W;if(n<0||n>=N||mark[n]===serial||!a[n]||owner[n]!==old)continue;mark[n]=serial;q[tail++]=n}}let id=anchored?0:newGroups.length+1,cells=anchored?null:new Int32Array(tail),materials=anchored?null:new Uint8Array(tail);for(let j=0;j<tail;j++){let n=q[j];owner[n]=id;if(cells){cells[j]=n;materials[j]=a[n]}}if(cells){let prior=previous.get(old),b={id,cells,materials,debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};let impulse=0,torque=0,weight=0,cy=0;for(let j=0;j<tail;j++){let n=cells[j],m=mass[materials[j]];weight+=m;cy+=((n/W)|0)*m}cy/=weight;for(let n of cells){let f=strikeMotion.get(n)||0;impulse+=f;torque-=(((n/W)|0)-cy)*f}let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));newGroups.push(b)}}groups=newGroups;strikeMotion.clear();newDebris.clear();dirty=false}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(get(i,j))return true;return false}
 function findSpace(src,px,py,dx,dy){searchSerial++;let head=0,tail=1,sx=src%W,sy=(src/W)|0;searchQueue[0]=src;searchMark[src]=searchSerial;let dirs=dx?[[dx,0],[0,-1],[0,1],[-dx,0]]:[[0,dy],[1,0],[-1,0],[0,-dy]];while(head<tail){let i=searchQueue[head++],x=i%W,y=(i/W)|0;if(i!==src&&!a[i]&&!body(x,y,px,py))return i;for(let d of dirs){let nx=x+d[0],ny=y+d[1];if(!inside(nx,ny)||Math.abs(nx-sx)+Math.abs(ny-sy)>20)continue;let n=nx+ny*W;if(searchMark[n]===searchSerial||(a[n]&&owner[n]>=0))continue;searchMark[n]=searchSerial;searchQueue[tail++]=n}}return -1}
-function tryMove(dx,dy){let nx=p.x+dx,ny=p.y+dy;if(nx<0||nx+p.w>W||ny<0||ny+p.h>H)return false;let obstacles=[],cost=0,changes=[];for(let y=ny;y<ny+p.h;y++)for(let x=nx;x<nx+p.w;x++){let i=x+y*W;if(!a[i])continue;if(owner[i]>=0){blocked='固体';return false}obstacles.push(i)}function rollback(){for(let j=changes.length-1;j>=0;j--){let v=changes[j];a[v[0]]=v[2];owner[v[0]]=-1;a[v[1]]=0;owner[v[1]]=0}}for(let i of obstacles){if(!a[i])continue;let n=findSpace(i,nx,ny,dx,dy);if(n<0){rollback();blocked='押しのける空間がない';return false}let distance=Math.abs(i%W-n%W)+Math.abs(((i/W)|0)-((n/W)|0));cost+=mass[a[i]]*(1+distance*.045);if(cost>power*(dash?1.8:1)){rollback();blocked='重すぎる';return false}let m=a[i];changes.push([i,n,m]);a[n]=m;owner[n]=-1;a[i]=0;owner[i]=0}for(let [src,dest] of changes){kicks.delete(src);kicks.delete(dest);damage[src]=0;damage[dest]=0}p.x=nx;p.y=ny;blocked='';return true}
+function tryMoveGrid(dx,dy){let nx=p.x+dx,ny=p.y+dy;if(nx<0||nx+p.w>W||ny<0||ny+p.h>H)return false;let obstacles=[],cost=0,changes=[];for(let y=ny;y<ny+p.h;y++)for(let x=nx;x<nx+p.w;x++){let i=x+y*W;if(!a[i])continue;if(owner[i]>=0){blocked='固体';return false}obstacles.push(i)}function rollback(){for(let j=changes.length-1;j>=0;j--){let v=changes[j];a[v[0]]=v[2];owner[v[0]]=-1;a[v[1]]=0;owner[v[1]]=0}}for(let i of obstacles){if(!a[i])continue;let n=findSpace(i,nx,ny,dx,dy);if(n<0){rollback();blocked='押しのける空間がない';return false}let distance=Math.abs(i%W-n%W)+Math.abs(((i/W)|0)-((n/W)|0));cost+=mass[a[i]]*(1+distance*.045);if(cost>power*(dash?1.8:1)){rollback();blocked='重すぎる';return false}let m=a[i];changes.push([i,n,m]);a[n]=m;owner[n]=-1;a[i]=0;owner[i]=0}for(let [src,dest] of changes){kicks.delete(src);kicks.delete(dest);damage[src]=0;damage[dest]=0}p.x=nx;p.y=ny;blocked='';return true}
+// Small broken clusters remain intact, but the player can nudge them out of the walking path.
+function tryMove(dx,dy){
+ if(!dx)return tryMoveGrid(dx,dy);
+ let nx=p.x+dx,ny=p.y+dy;if(nx<0||nx+p.w>W||ny<0||ny+p.h>H)return false;
+ let ids=new Set();
+ for(let y=ny;y<ny+p.h;y++)for(let x=nx;x<nx+p.w;x++){let i=x+y*W;if(!a[i]||owner[i]<0)continue;if(owner[i]===0){blocked='固体';return false}ids.add(owner[i])}
+ if(!ids.size)return tryMoveGrid(dx,dy);
+ let touched=groups.filter(b=>ids.has(b.id)),plans=[],total=0;
+ if(touched.length!==ids.size)return false;
+ for(let b of touched){let weight=0;for(let m of b.materials)weight+=mass[m];total+=weight;
+  if(!b.debris||b.cells.length>24||weight>95||total>power*(dash?1.8:1)){blocked='大きな塊';return false}
+ }
+ // Apply a bounded displacement of the whole fragment, and roll back if movement fails.
+ function undo(){for(let z=plans.length-1;z>=0;z--){let t=plans[z],b=t.b;for(let i of b.cells){a[i]=0;owner[i]=0;damage[i]=0}b.cells=t.cells;b.rigid=t.rigid;b.vx=t.vx;b.vy=t.vy;b.omega=t.omega;b.rest=t.rest;for(let j=0;j<b.cells.length;j++){let i=b.cells[j];a[i]=b.materials[j];owner[i]=b.id;damage[i]=t.scars[j]}}}
+ for(let b of touched){
+  let candidates=[];for(let d=1;d<=5;d++)for(let up=0;up<=Math.min(4,d);up++)candidates.push([dx*d,-up]);for(let up=1;up<=5;up++)candidates.push([0,-up]);
+  candidates.sort((u,v)=>Math.abs(u[0])+Math.abs(u[1])*1.25-Math.abs(v[0])-Math.abs(v[1])*1.25);
+  let chosen=null;for(let [sx,sy] of candidates){let ok=true;let steps=Math.max(Math.abs(sx),Math.abs(sy));
+   for(let k=1;k<=steps&&ok;k++)for(let i of b.cells){let x=i%W+Math.round(sx*k/steps),y=((i/W)|0)+Math.round(sy*k/steps),j=x+y*W;if(!inside(x,y)||(a[j]&&owner[j]!==b.id)||(k===steps&&body(x,y,nx,ny))){ok=false;break}}
+   if(ok){chosen=[sx,sy];break}}
+  if(!chosen){undo();blocked='破片を押しのける空間がない';return false}
+  let [sx,sy]=chosen,old=b.cells.slice(),scars=Array.from(old,i=>damage[i]);
+  plans.push({b,cells:old,scars,rigid:b.rigid,vx:b.vx,vy:b.vy,omega:b.omega,rest:b.rest});
+  for(let i of old){a[i]=0;owner[i]=0;damage[i]=0}
+  b.cells=Int32Array.from(old,i=>i+sx+sy*W);
+  for(let j=0;j<b.cells.length;j++){let i=b.cells[j];a[i]=b.materials[j];owner[i]=b.id;damage[i]=scars[j]}
+  b.rigid=null;b.rest=0;b.vx=dx*(dash?1.8:.8);b.vy=-.5;b.omega=dx*.045;
+ }
+ if(!tryMoveGrid(dx,dy)){undo();return false}
+ return true;
+}
 function horizontal(dx){if(tryMove(dx,0))return true;if(p.on){for(let h=1;h<=2;h++)if(!rectOccupied(p.x,p.y-h)&&!rectOccupied(p.x+dx,p.y-h)){p.x+=dx;p.y-=h;blocked='';return true}}return false}
 function cutLine(x0,y0,x1,y1,r=1){
   const area=new Set(), targets=[];
@@ -266,25 +297,39 @@ function swingPixels(v){
 }
 function swingPose(s,t){
  let u=Math.max(0,Math.min(1,t)),ease=u*u*(3-2*u);
- return s.v?{angle:s.start+(s.end-s.start)*ease,reach:0}:{angle:s.aim,reach:7*ease};
+ return s.v?{angle:s.start+(s.end-s.start)*ease,reach:s.reachStart+(s.reachEnd-s.reachStart)*ease}:{angle:s.aim,reach:7*ease};
 }
 function posePoint(s,c,pose,o){
  let lx=c.lx+pose.reach,ly=c.ly,cos=Math.cos(pose.angle),sin=Math.sin(pose.angle);
  return {x:o.x+s.dir*(lx*cos-ly*sin),y:o.y+lx*sin+ly*cos};
 }
+const swingStyles=[{name:'横振り',aim:0,start:-.44,end:.16,reachStart:-3,reachEnd:2},{name:'振り上げ',aim:-.58,start:.20,end:-1.02,reachStart:-1,reachEnd:0},{name:'振り下ろし',aim:.58,start:-.55,end:1.0,reachStart:-1,reachEnd:0}];
+function selectSwing(v){
+ if(strikeAngle!=='auto')return swingStyles[strikeAngle<0?1:strikeAngle>0?2:0];
+ let o=grip(),r=Math.min(45,v?(v.custom?v.radius:v.length)+3:8),found=[];
+ // Search only near the player at strike start. Ignore little debris and the floor directly underfoot.
+ for(let [index,angle] of [[0,0],[1,-.65],[2,.66]]){
+  let best=Infinity;
+  for(let d=3;d<=r;d++)for(let off of [0,-2,2]){let x=Math.round(o.x+p.dir*(d*Math.cos(angle)-off*Math.sin(angle))),y=Math.round(o.y+d*Math.sin(angle)+off*Math.cos(angle));if(!inside(x,y)||body(x,y)||!get(x,y))continue;let id=owner[x+y*W];if(id<0)continue;if(id>0){let b=groups.find(b=>b.id===id);if(b?.debris&&b.cells.length<=24)continue}
+   if(index===2&&grounded()&&y>=p.y+p.h)continue;
+   best=Math.min(best,d);
+  }
+  if(best<Infinity)found.push({index,d:best+(index===0?-4:0)});
+ }
+ found.sort((a,b)=>a.d-b.d);return swingStyles[found[0]?.index??0];
+}
 function swing(){
  if(cool>0||activeSwing)return;
- let v=effectiveTool(),aim=strikeAngle,dir=p.dir,sign=aim<-.15?-1:1;
- let start=aim-sign*.92,end=aim+sign*(aim===0?.24:.42);
+ let v=effectiveTool(),style=selectSwing(v),{aim,start,end,reachStart,reachEnd}=style,dir=p.dir;
  if(!v)start=end=aim;
  let duration=v?Math.max(7,Math.min(15,Math.round(toolCooldown(v)*.42))):7;
- activeSwing={v,dir,aim,start,end,duration,age:0,pose:v?{angle:start,reach:0}:{angle:aim,reach:0},origin:grip(),pixels:swingPixels(v),seen:new Set(),loss:0,budget:(v?toolForce(v,4):1)*(dash?2.5:1),dash:!!dash,hit:false,recover:0};
+ activeSwing={v,style,dir,aim,start,end,reachStart,reachEnd,duration,age:0,pose:v?{angle:start,reach:reachStart}:{angle:aim,reach:0},origin:grip(),pixels:swingPixels(v),seen:new Set(),loss:0,budget:(v?toolForce(v,4):1)*(dash?2.5:1),dash:!!dash,hit:false,recover:0};
  cool=v?toolCooldown(v)+5:17;
- document.getElementById('toolResult').textContent=v?v.name+'：振っている':'素手：打撃中';
+ document.getElementById('toolResult').textContent=(v?v.name:'素手')+'：'+style.name;
 }
 function advanceSwing(){
  let s=activeSwing;if(!s)return;
- if(s.recover>0){if(--s.recover<=0)activeSwing=null;return}
+ if(s.recover>0){s.pose.angle+=(0-s.pose.angle)/s.recover;s.pose.reach+=(0-s.pose.reach)/s.recover;if(--s.recover<=0)activeSwing=null;return}
  let next=swingPose(s,(s.age+1)/s.duration),o=grip(),old=s.pose,prevO=s.origin;
  let radius=s.v?s.v.custom?s.v.radius:s.v.length+3:8;
  let steps=Math.max(1,Math.min(48,Math.ceil((Math.abs(next.angle-old.angle)*radius+Math.abs(next.reach-old.reach)+Math.hypot(o.x-prevO.x,o.y-prevO.y))*2)));
@@ -326,7 +371,7 @@ function resolveSwing(s,hit){
   if(bounce>.5){recoil=-p.dir*bounce*4.8;vy=Math.min(vy,-2.8);yrem=0;}
   showMaterial();
   cutNotice=v.name+' → '+result.chips+'粒子剥離 / '+result.affected+'粒子に伝播';noticeTime=120;
-  document.getElementById('toolResult').textContent=v.name+'｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜広がり '+result.width+'×'+result.height+'｜砂に伝播 '+result.loose+(chipped?'｜先端が '+chipped+' 粒子欠けた':'')+(bounce>.5?'｜反動で跳ね返る':'')+sweepNote(hit);
+  document.getElementById('toolResult').textContent=v.name+'｜'+s.style.name+'｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜広がり '+result.width+'×'+result.height+'｜砂に伝播 '+result.loose+(chipped?'｜先端が '+chipped+' 粒子欠けた':'')+(bounce>.5?'｜反動で跳ね返る':'')+sweepNote(hit);
   return;
  }
  let x0=p.dir>0?p.x+p.w:p.x-1,y0=p.y+8;
@@ -337,7 +382,7 @@ function resolveSwing(s,hit){
  let i=hit.x+hit.y*W,m=a[i],t=treeAt(hit.x,hit.y),force=Math.max(.08,(s.dash?2.5:1)*Math.max(.35,Math.min(1.5,hit.speed/1.4))-(hit.loss||0));
  if(t)impulseTree(t,force,p.dir);
  let result=impact(hit.x,hit.y,force,p.dir,hit);
- document.getElementById('toolResult').textContent='素手｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜広がり '+result.width+'×'+result.height+'｜砂に伝播 '+result.loose+sweepNote(hit);
+ document.getElementById('toolResult').textContent='素手｜'+s.style.name+'｜衝撃 '+force.toFixed(1)+'｜剥離 '+result.chips+'｜伝播 '+result.affected+'｜広がり '+result.width+'×'+result.height+'｜砂に伝播 '+result.loose+sweepNote(hit);
  cutNotice=(t?'木':(['空気','土','石','砂','木','葉'][m]||'物体'))+'に打撃 → '+result.affected+'粒子に伝播'+(result.chips?' / '+result.chips+'粒子が剥離':result.loose?' / 粒子が移動':' / 傷が残る');noticeTime=100;
 }
 function kickStep(){
@@ -430,8 +475,8 @@ function drawReactions(){
 }
 function drawSwingFist(){if(!activeSwing||activeSwing.v)return;let s=activeSwing,o=grip();g.fillStyle='#eac098';for(let c of s.pixels){let q=posePoint(s,c,s.pose,o);g.fillRect(Math.round(q.x)-cam,Math.round(q.y),1,1)}}
 function drawHeldTool(){
- if(!heldTool||!effectiveTool())return;let v=effectiveTool(),x=p.dir>0?p.x+p.w:p.x-1,y=p.y+8,ang=activeSwing?.v?activeSwing.pose.angle:(strikeAngle|| (v.custom?0:-.12));
- g.save();g.translate(x-cam,y);g.scale(p.dir,1);g.rotate(ang);
+ if(!heldTool||!effectiveTool())return;let v=effectiveTool(),x=p.dir>0?p.x+p.w:p.x-1,y=p.y+8,ang=activeSwing?.v?activeSwing.pose.angle:(v.custom?0:-.12);
+ g.save();g.translate(x-cam,y);g.scale(p.dir,1);g.rotate(ang);if(activeSwing?.v)g.translate(activeSwing.pose.reach,0);
  if(v.custom){for(let part of heldParts)for(let c of part.cells){g.fillStyle='rgb('+colors[part.m].join(',')+')';g.fillRect(part.x+c.x,part.y+c.y,1,1)}}else{g.fillStyle='#68482d';g.fillRect(0,-1,v.length,3);g.fillStyle='#bc8b52';g.fillRect(0,-1,v.length,1);
  if(v.head){let hh=Math.max(2,Math.round(7*headCells/9));let rgb=colors[v.head];g.fillStyle='rgb('+rgb.join(',')+')';g.fillRect(v.length-4,-Math.floor(hh/2),5,hh);g.fillStyle=v.head===7?'#a0debf':'#dbe3e8';g.fillRect(v.length-3,-Math.floor(hh/2),4,1);g.fillStyle='#567764';g.fillRect(v.length-4,-1,1,3)}}
  g.restore();
@@ -448,7 +493,7 @@ function comparisonInit(){
 }
 document.getElementById('heldTool').onchange=e=>{activeSwing=null;if(+e.target.value===5){assemblyInit();return}assemblyMode=false;freeParts=[];heldParts=[];selectedPart=null;document.getElementById('assemblyControls').style.display='none';heldTool=+e.target.value;headCells=9;headWear=0;recoil=0;cool=0;toolFlash=null;punch=null;showMaterial();document.getElementById('hitButton').textContent=heldTool?'振る':'殴る';document.getElementById('toolResult').textContent=heldTool?toolShapes[heldTool].name+'｜相対重量 '+toolWeight(toolShapes[heldTool]).toFixed(1)+'｜接触時の衝撃を比較':'素手を選択';};
 document.getElementById('comparison').onclick=comparisonInit;
-document.getElementById('strikeAngle').onchange=e=>{strikeAngle=+e.target.value;if(!activeSwing)cool=0};
+document.getElementById('strikeAngle').onchange=e=>{strikeAngle=e.target.value==='auto'?'auto':+e.target.value;if(!activeSwing)cool=0};
 document.getElementById('dustTest').onclick=()=>{comparisonInit();let x=44,y=p.y+8;for(let i=0;i<3;i++)put(x-i%2,y+i-1,i===1?4:3,-1);swing()};
 document.getElementById('targetMaterial').onchange=e=>{targetMaterial=+e.target.value;if(assemblyMode){if(p.x+p.w>=108&&p.x<116){document.getElementById('assemblyHint').textContent='対象から離れて変更する';return}for(let x=108;x<116;x++)for(let y=85;y<105;y++)put(x,y,targetMaterial,targetMaterial===3?-1:0);rebuild();return}comparisonInit()};
 document.getElementById('waveToggle').onclick=e=>{showWave=!showWave;waveEffects=[];e.target.textContent='衝撃表示 '+(showWave?'ON':'OFF')};
