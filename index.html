@@ -290,7 +290,9 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false){
     let value=Math.min(1,old+cost/cap);if(value>old){graph.set(e,value);used+=cost;if(value>=1&&old<1)cracked++}
    }
    spent+=used;
-   let outgoing=edges.filter(e=>!visited.has(e.to)&&graph.damage(e)<1);
+   // The current impulse crosses bonds that were intact at the start of this packet;
+   // fracture prevents subsequent packets, not the impulse that caused it.
+   let outgoing=edges.filter(e=>!visited.has(e.to));
    let sum=outgoing.reduce((n,e)=>n+e.weight,0),available=Math.max(0,energy-used)*(.83+charge*.11);
    if(sum)for(let e of outgoing){let amount=available*e.weight/sum;let d=graph.node(e.to);amount*=.70+.30*Math.min(bondMaterial[c.m][3],bondMaterial[d.m][3]);if(amount>=.035)next.set(e.to,(next.get(e.to)||0)+amount)}
   }
@@ -923,7 +925,7 @@ function writeGridScars(s){
  let graph=rigidBondGraph(s);for(let [key,v] of s.links){let n=s.ref.length,c=graph.node(Math.floor(key/n)),d=graph.node(key%n);if(!c||!d)continue;let i=c.x+c.y*W,j=d.x+d.y*W;if(neighborIndices(i).includes(j))bondScars.set(gridKey(i,j),v)}
 }
 function inheritLinks(parent,child,oldCells){
- let oldGraph=rigidBondGraph(parent),byPos=new Map(oldCells.map(c=>[c.x+','+c.y,c.bid])),graph=rigidBondGraph(child);
+ let byPos=new Map(oldCells.map(c=>[c.x+','+c.y,c.bid])),graph=rigidBondGraph(child);
  for(let c of child.current)for(let e of graph.edges(c.bid)){let d=graph.node(e.to),u=byPos.get(c.x+','+c.y),v=byPos.get(d.x+','+d.y);if(u===undefined||v===undefined)continue;let oldKey=Math.min(u,v)*parent.ref.length+Math.max(u,v),scar=parent.links.get(oldKey)||0;if(scar)graph.set(e,scar)}
 }
 function collisionFracture(s){
