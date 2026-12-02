@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.48</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.49</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-</style></head><body><main><header><b>Particle World v0.48</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="比較する道具"><option value="0">素手</option><option value="1">木の棒</option><option value="2">棒＋石</option><option value="3">棒＋鉄</option><option value="4">棒＋ゴム</option><option value="5">自由組立</option><option value="6">形状テスト：薄い刃</option><option value="7">形状テスト：尖った部材</option><option value="8">形状テスト：幅広い板</option><option value="9">自重テスト：細い柱と太い柱</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly">組立場</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="buildingDemo">ビル倒壊デモ</button><small id="assemblyHint">部材を接続して試す</small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
+</style></head><body><main><header><b>Particle World v0.49</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="比較する道具"><option value="0">素手</option><option value="1">木の棒</option><option value="2">棒＋石</option><option value="3">棒＋鉄</option><option value="4">棒＋ゴム</option><option value="5">自由組立</option><option value="6">形状テスト：薄い刃</option><option value="7">形状テスト：尖った部材</option><option value="8">形状テスト：幅広い板</option><option value="9">自重テスト：細い柱と太い柱</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly">組立場</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="buildingDemo">ビル倒壊デモ</button><small id="assemblyHint">部材を接続して試す</small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const W=620,H=132,V=264,N=W*H;
@@ -76,7 +76,7 @@ for(let x of [57,148,307,389,470,558]){
  for(let [dx,dy,strength] of [[-12,-25,.65],[12,-24,1.15],[8,-19,1.7]])fruit.push({tree:t,dx,dy,strength,x:x+dx,y:h+dy,vx:0,vy:0,attached:true,picked:false});
 }
 p={x:23,y:ground[23]-17,w:7,h:16,dir:1,on:false};while(rectOccupied(p.x,p.y))p.y--;cam=0;vy=0;xrem=0;yrem=0;dash=0;cool=0;slash=null;aim=null;blocked='';cutNotice='';noticeTime=0;dirty=false;tick=0;Object.keys(keys).forEach(k=>keys[k]=false);rebuild()}
-function rebuild(){serial++;const newGroups=[],previous=new Map(groups.map(b=>[b.id,b]));for(let i=0;i<N;i++){if(!a[i]||owner[i]<0||mark[i]===serial)continue;let old=owner[i],head=0,tail=1,anchored=false;q[0]=i;mark[i]=serial;while(head<tail){let j=q[head++],x=j%W,y=(j/W)|0;if(y===H-1&&old===0)anchored=true;for(let d=0;d<4;d++){let n=d===0?(x>0?j-1:-1):d===1?(x<W-1?j+1:-1):d===2?j-W:j+W;if(n<0||n>=N||mark[n]===serial||!a[n]||owner[n]!==old||gridBond(j,n)>=1)continue;mark[n]=serial;q[tail++]=n}}let id=anchored?0:newGroups.length+1,cells=anchored?null:new Int32Array(tail),materials=anchored?null:new Uint8Array(tail);for(let j=0;j<tail;j++){let n=q[j];owner[n]=id;if(cells){cells[j]=n;materials[j]=a[n]}}if(cells){let prior=previous.get(old),b={id,cells,materials,debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};let impulse=0,torque=0,weight=0,cy=0;for(let j=0;j<tail;j++){let n=cells[j],m=mass[materials[j]];weight+=m;cy+=((n/W)|0)*m}cy/=weight;for(let n of cells){let f=strikeMotion.get(n)||0;impulse+=f;torque-=(((n/W)|0)-cy)*f}b.foundation=prior?.foundation&&!newDebris.has(old)?Array.from(cells).filter(n=>prior.foundation.includes(n)):[];let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));if(b.foundation.length){b.vx=b.vy=b.omega=0;}else if(tail<=32){let ex=0,ey=0,work=0;for(let n of cells){let v=spallMotion.get(n);if(v){ex+=v.x*v.energy;ey+=v.y*v.energy;work+=v.energy}}if(work>0){let len=Math.hypot(ex,ey)||1,speed=Math.min(5.2,Math.sqrt(2*work/Math.max(.1,weight)));b.vx=ex/len*speed;b.vy=ey/len*speed;b.omega=0;b.debris=true;b.rest=0;}}if(!b.foundation.length&&tail<=4&&Array.from(cells).some(n=>spallMotion.has(n)||neighborIndices(n).some(j=>gridBond(n,j)>=1))){for(let n of cells){emitDust(n%W+.5,((n/W)|0)+.5,a[n],b.vx,b.vy);burning.delete(n);heat.delete(n);a[n]=0;owner[n]=0;damage[n]=0;clearBondCell(n);kicks.delete(n)}}else {if(prior?.rigid){let oldByCell=new Map(prior.rigid.current.map(c=>[c.x+c.y*W,c]));let subset=Array.from(cells,n=>oldByCell.get(n));if(subset.every((c,j)=>c&&c.m===materials[j])){if(tail===prior.cells.length){b.cells=prior.cells;b.materials=prior.materials;b.rigid=prior.rigid;b.rigid.vx=b.vx;b.rigid.vy=b.vy;b.rigid.omega=b.omega;loadGridScars(b.rigid)}else{b.rigid=fragmentState(prior.rigid,subset,b.vx,b.vy,b.omega);loadGridScars(b.rigid)}}}newGroups.push(b)}}}groups=newGroups;for(let [key] of bondScars){let u=Math.floor(key/N),v=key%N;if(!a[u]||!a[v]||owner[u]<0||owner[u]!==owner[v])bondScars.delete(key)}strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false}
+function rebuild(){for(let b of groups)if(b.rigid){let s=b.rigid;let graph=rigidBondGraph(s);for(let c of s.current){let i=c.x+c.y*W;if(!a[i]||owner[i]!==b.id)continue;for(let e of graph.edges(c.bid)){let d=graph.node(e.to),j=d.x+d.y*W;if(a[j]&&owner[j]===b.id){let v=graph.damage(e);if(v>gridBond(i,j))bondScars.set(gridKey(i,j),v)}}}}serial++;const newGroups=[],previous=new Map(groups.map(b=>[b.id,b]));for(let i=0;i<N;i++){if(!a[i]||owner[i]<0||mark[i]===serial)continue;let old=owner[i],head=0,tail=1,anchored=false;q[0]=i;mark[i]=serial;while(head<tail){let j=q[head++],x=j%W,y=(j/W)|0;if(y===H-1&&old===0)anchored=true;for(let d=0;d<4;d++){let n=d===0?(x>0?j-1:-1):d===1?(x<W-1?j+1:-1):d===2?j-W:j+W;if(n<0||n>=N||mark[n]===serial||!a[n]||owner[n]!==old||gridBond(j,n)>=1)continue;mark[n]=serial;q[tail++]=n}}let id=anchored?0:newGroups.length+1,cells=anchored?null:new Int32Array(tail),materials=anchored?null:new Uint8Array(tail);for(let j=0;j<tail;j++){let n=q[j];owner[n]=id;if(cells){cells[j]=n;materials[j]=a[n]}}if(cells){let prior=previous.get(old),b={id,cells,materials,debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};let impulse=0,torque=0,weight=0,cy=0;for(let j=0;j<tail;j++){let n=cells[j],m=mass[materials[j]];weight+=m;cy+=((n/W)|0)*m}cy/=weight;for(let n of cells){let f=strikeMotion.get(n)||0;impulse+=f;torque-=(((n/W)|0)-cy)*f}b.foundation=prior?.foundation&&!newDebris.has(old)?Array.from(cells).filter(n=>prior.foundation.includes(n)):[];let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));if(b.foundation.length){b.vx=b.vy=b.omega=0;}else if(tail<=32){let ex=0,ey=0,work=0;for(let n of cells){let v=spallMotion.get(n);if(v){ex+=v.x*v.energy;ey+=v.y*v.energy;work+=v.energy}}if(work>0){let len=Math.hypot(ex,ey)||1,speed=Math.min(5.2,Math.sqrt(2*work/Math.max(.1,weight)));b.vx=ex/len*speed;b.vy=ey/len*speed;b.omega=0;b.debris=true;b.rest=0;}}if(!b.foundation.length&&tail<=4&&Array.from(cells).some(n=>spallMotion.has(n)||neighborIndices(n).some(j=>gridBond(n,j)>=1))){for(let n of cells){emitDust(n%W+.5,((n/W)|0)+.5,a[n],b.vx,b.vy);burning.delete(n);heat.delete(n);a[n]=0;owner[n]=0;damage[n]=0;clearBondCell(n);kicks.delete(n)}}else {if(prior?.rigid){let oldByCell=new Map(prior.rigid.current.map(c=>[c.x+c.y*W,c]));let subset=Array.from(cells,n=>oldByCell.get(n));if(subset.every((c,j)=>c&&c.m===materials[j])){if(tail===prior.cells.length){b.cells=prior.cells;b.materials=prior.materials;b.rigid=prior.rigid;b.rigid.vx=b.vx;b.rigid.vy=b.vy;b.rigid.omega=b.omega;loadGridScars(b.rigid)}else{b.rigid=fragmentState(prior.rigid,subset,b.vx,b.vy,b.omega);loadGridScars(b.rigid)}}}newGroups.push(b)}}}groups=newGroups;for(let [key] of bondScars){let u=Math.floor(key/N),v=key%N;if(!a[u]||!a[v]||owner[u]<0||owner[u]!==owner[v])bondScars.delete(key)}strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false}
 function solidAt(x,y){return !inside(x,y)?get(x,y)!==0:!!a[x+y*W]&&owner[x+y*W]>=0}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(solidAt(i,j))return true;return false}
 function findSpace(src,px,py,dx,dy){searchSerial++;let head=0,tail=1,sx=src%W,sy=(src/W)|0;searchQueue[0]=src;searchMark[src]=searchSerial;let dirs=dx?[[dx,0],[0,-1],[0,1],[-dx,0]]:[[0,dy],[1,0],[-1,0],[0,-dy]];while(head<tail){let i=searchQueue[head++],x=i%W,y=(i/W)|0;if(i!==src&&!a[i]&&!body(x,y,px,py))return i;for(let d of dirs){let nx=x+d[0],ny=y+d[1];if(!inside(nx,ny)||Math.abs(nx-sx)+Math.abs(ny-sy)>20)continue;let n=nx+ny*W;if(searchMark[n]===searchSerial||(a[n]&&owner[n]>=0))continue;searchMark[n]=searchSerial;searchQueue[tail++]=n}}return -1}
@@ -282,7 +282,9 @@ const heatPalette=Array.from({length:101},(_,i)=>{let t=i/100,stops=[[0,[100,30,
 function hotRGB(t){return heatPalette[Math.max(0,Math.min(100,Math.round(t*100)))]}
 function heatValue(c){return c.part?0:(c.heat??heat.get(c.x+c.y*W)??0)}
 function heatStrength(m,t){return 1-(heatSoftening[m]||0)*Math.max(0,Math.min(1,(t-.12)/.88))}
-function bondHeat(c,d){return Math.min(heatStrength(c.m,heatValue(c)),heatStrength(d.m,heatValue(d)))}
+function fatigueStrength(v){return 1-.78*Math.max(0,Math.min(1,v||0))}
+function fatigueValue(c){return c.fatigue??(c.part?0:damage[c.x+c.y*W])}
+function bondHeat(c,d){return Math.min(heatStrength(c.m,heatValue(c)),heatStrength(d.m,heatValue(d)))*fatigueStrength(Math.max(fatigueValue(c),fatigueValue(d)))}
 function bondCapacity(a,b,axis,ux,uy,key){
  let pa=bondMaterial[a]||bondMaterial[1],pb=bondMaterial[b]||bondMaterial[1],along=Math.abs(axis===0?ux:uy),shear=Math.sqrt(Math.max(0,1-along*along));
  let cap=Math.min(pa[0],pb[0])*.35+Math.min(pa[1],pb[1])*.65*along+Math.min(pa[2],pb[2])*.65*shear;
@@ -316,6 +318,8 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false){
     let value=Math.min(1,old+cost/cap);if(value>old){graph.set(e,value);used+=cost;if(value>=1&&old<1)cracked++}
    }
    spent+=used;
+   // A fraction of absorbed impact leaves lasting local material fatigue.
+   if(used>0&&graph.wear)graph.wear(i,Math.min(.30,used/(18+mass[c.m]*9)));
    // The current impulse crosses bonds that were intact at the start of this packet;
    // fracture prevents subsequent packets, not the impulse that caused it.
    let outgoing=edges.filter(e=>!visited.has(e.to));
@@ -327,9 +331,20 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false){
  return {cracked,spent,touched,visual};
 }
 function worldBondGraph(){
- return {node:i=>a[i]?{x:i%W,y:(i/W)|0,m:a[i]}:null,
- edges:i=>neighborIndices(i).filter(j=>a[j]&&owner[i]>=0&&owner[j]===owner[i]).map(j=>({to:j,key:gridKey(i,j),axis:Math.abs(j-i)===1?0:1})),
- damage:e=>bondScars.get(e.key)||0,set:(e,v)=>bondScars.set(e.key,v)};
+ // Read and write original rigid bonds even when their displayed grid cells
+ // are no longer immediate neighbours after rotation.
+ let byId=new Map(groups.filter(b=>b.rigid).map(b=>[b.id,b])),cache=new Map();
+ function local(i){let b=byId.get(owner[i]);if(!b)return null;
+  let entry=cache.get(b.id);if(!entry){entry={s:b.rigid,g:rigidBondGraph(b.rigid),ids:new Map(b.rigid.current.map(c=>[c.x+c.y*W,c.bid]))};cache.set(b.id,entry)}
+  let bid=entry.ids.get(i);return bid===undefined?null:{...entry,bid}
+ }
+ return {node:i=>a[i]?{x:i%W,y:(i/W)|0,m:a[i],fatigue:damage[i]}:null,
+ edges:i=>{let l=local(i);if(l)return l.g.edges(l.bid).map(e=>{let c=l.g.node(e.to),j=c.x+c.y*W;return {to:j,key:gridKey(i,j),axis:e.axis,local:l.g,edge:e}}).filter(e=>a[e.to]&&owner[e.to]===owner[i]);
+  return neighborIndices(i).filter(j=>a[j]&&owner[i]>=0&&owner[j]===owner[i]).map(j=>({to:j,key:gridKey(i,j),axis:Math.abs(j-i)===1?0:1}))},
+ damage:e=>Math.max(bondScars.get(e.key)||0,e.local?e.local.damage(e.edge):0),
+ set:(e,v)=>{if(e.local)e.local.set(e.edge,v);bondScars.set(e.key,v)},
+ wear:(i,v)=>{damage[i]=Math.min(.95,damage[i]+v);let l=local(i);if(l){l.g.node(l.bid).fatigue=damage[i];l.s.ref[l.bid].fatigue=damage[i]}}
+ };
 }
 // Surface chipping consumes a reserved share of the same finite impact budget.
  // Only cells exposed to a real free neighbour may shed their remaining bonds.
@@ -494,6 +509,14 @@ function swing(charge=1){
  cool=v?toolCooldown(v)+5:17;
  document.getElementById('toolResult').textContent=(v?v.name:'素手')+'：'+style.name+(charge>1.05?'（広範囲チャージ '+Math.round((charge-1)*50)+'%）':'');
 }
+function yieldFragileRubble(i,vx,vy){
+ if(owner[i]<=0||damage[i]<.38)return false;
+ let b=groups.find(b=>b.id===owner[i]);if(!b||b.foundation?.length||b.cells.length>8)return false;
+ if(!b.cells.every(j=>a[j]&&owner[j]===b.id))return false;
+ let mean=Array.from(b.cells).reduce((n,j)=>n+damage[j],0)/b.cells.length;if(mean<.32)return false;
+ for(let j of b.cells){emitDust(j%W+.5,((j/W)|0)+.5,a[j],vx,vy);put(j%W,(j/W)|0,0)}
+ dirty=true;return true;
+}
 function advanceSwing(){
  let s=activeSwing;if(!s)return;
  if(s.recover>0){s.pose.angle+=(0-s.pose.angle)/s.recover;s.pose.reach+=(0-s.pose.reach)/s.recover;if(--s.recover<=0)activeSwing=null;return}
@@ -509,7 +532,7 @@ function advanceSwing(){
    if(!inside(x,y)||body(x,y))continue;let i=x+y*W;if(seen.has(i))continue;seen.add(i);
    let vx=(pos.x-prevPos.x)*steps,vy=(pos.y-prevPos.y)*steps,speed=Math.hypot(vx,vy);
    let q={...c,x,y,i,angle:pose.angle,radius:Math.hypot(c.lx,c.ly),speed,ux:speed>.01?vx/speed:s.dir,uy:speed>.01?vy/speed:0};
-   if(a[i]&&owner[i]>=0){if(s.cleared.has(i)&&owner[i]>0)continue;if((s.profile==='point'||s.profile==='edge')&&s.strikes&&owner[i]>0&&(newDebris.has(owner[i])||groups.some(b=>b.id===owner[i]&&b.debris&&b.cells.length<=24))){if(!s.seen.has(i)){s.seen.add(i);s.loss+=.025*mass[a[i]]}continue}contacts.push(q);continue}
+   if(a[i]&&owner[i]>=0){if(yieldFragileRubble(i,q.ux*Math.min(3,speed),q.uy*Math.min(2,speed)))continue;if(s.cleared.has(i)&&owner[i]>0)continue;if((s.profile==='point'||s.profile==='edge')&&s.strikes&&owner[i]>0&&(newDebris.has(owner[i])||groups.some(b=>b.id===owner[i]&&b.debris&&b.cells.length<=24))){if(!s.seen.has(i)){s.seen.add(i);s.loss+=.025*mass[a[i]]}continue}contacts.push(q);continue}
    if(a[i]&&owner[i]===-1&&!s.seen.has(i))grains.push(q);
    else if(!fruitHit&&!a[i]){let f=fruit.find(f=>!f.picked&&!f.attached&&Math.abs(f.x-x)<=1&&Math.abs(f.y-y)<=1);if(f)fruitHit={...q,f}}
   }
@@ -881,7 +904,7 @@ function supportFracture(s,blockedBelow,fixed=false,loads=null){
  for(let {c,d,e} of crossing){
   let old=graph.damage(e),weak=bondCapacity(c.m,d.m,e.axis,0,1,e.key)*bondHeat(c,d);
   let inc=Math.max(0,stress-1)*.14*(8/Math.max(3,weak))*(1+old*1.5);
-  let v=Math.min(1,old+inc);if(v>old)graph.set(e,v);if(v>=1&&old<1)broken++;
+  let v=Math.min(1,old+inc);if(v>old){graph.set(e,v);graph.wear?.(c.bid,(v-old)*.13);graph.wear?.(d.bid,(v-old)*.13)}if(v>=1&&old<1)broken++;
  }
  if(!broken)return null;
  let parts=connectedFragments(s,graph);if(parts){cascadeCount++;cutNotice='荷重で亀裂がつながり分離';noticeTime=150}
@@ -903,7 +926,7 @@ document.getElementById('pickPart').onclick=pickPart;document.getElementById('ro
 // Discrete rigid-pixel motion. Each pose is reconstructed from a stable reference,
 // assigning a distinct cell to every particle. No pixels are discarded during rotation.
 function rigidState(cells,vx=0,vy=0,omega=0){
- cells=cells.map((c,bid)=>({...c,bid}));
+ cells=cells.map((c,bid)=>({...c,bid,fatigue:c.fatigue??(c.part?0:damage[c.x+c.y*W])}));
  let weight=0,x=0,y=0;for(let c of cells){let m=mass[c.m];weight+=m;x+=c.x*m;y+=c.y*m}x/=weight;y/=weight;
  return {x,y,weight,angle:0,vx,vy,omega,radius:Math.max(1,...cells.map(c=>Math.hypot(c.x-x,c.y-y))),prevPose:{x,y,angle:0},links:new Map(),ref:cells.map(c=>({...c,rx:c.x-x,ry:c.y-y})),current:cells};
 }
@@ -995,7 +1018,7 @@ const fractureSpeed=[Infinity,1.8,1.55,Infinity,2.25,1.45,5.6,9];
 function rigidBondGraph(s){
  let nodes=new Map(s.current.map(c=>[c.bid,c])),ref=new Map(s.ref.map(c=>[c.x+','+c.y,c])),adj=new Map(),n=s.ref.length;
  for(let c of s.ref){let es=[];for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let d=ref.get((c.x+dx)+','+(c.y+dy));if(d)es.push({to:d.bid,key:Math.min(c.bid,d.bid)*n+Math.max(c.bid,d.bid),axis:dx?0:1})}adj.set(c.bid,es)}
- return {node:i=>nodes.get(i),edges:i=>adj.get(i)||[],damage:e=>s.links.get(e.key)||0,set:(e,v)=>s.links.set(e.key,v)};
+ return {node:i=>nodes.get(i),edges:i=>adj.get(i)||[],damage:e=>s.links.get(e.key)||0,set:(e,v)=>s.links.set(e.key,v),wear:(i,v)=>{let c=nodes.get(i);if(!c)return;c.fatigue=Math.min(.95,(c.fatigue||0)+v);s.ref[i].fatigue=c.fatigue}};
 }
 // Preserve the original continuous orientation and local shape on separation.
 function fragmentState(parent,oldCells,vx,vy,omega){
@@ -1020,17 +1043,18 @@ function loadGridScars(s){
 }
 function writeGridScars(s){
  if(!s.links.size)return;
- let graph=rigidBondGraph(s);for(let [key,v] of s.links){let n=s.ref.length,c=graph.node(Math.floor(key/n)),d=graph.node(key%n);if(!c||!d)continue;let i=c.x+c.y*W,j=d.x+d.y*W;if(neighborIndices(i).includes(j))bondScars.set(gridKey(i,j),v)}
+ let graph=rigidBondGraph(s);for(let [key,v] of s.links){let n=s.ref.length,c=graph.node(Math.floor(key/n)),d=graph.node(key%n);if(!c||!d)continue;let i=c.x+c.y*W,j=d.x+d.y*W;bondScars.set(gridKey(i,j),v)}
 }
 function inheritLinks(parent,child,oldCells){
  let byPos=new Map(oldCells.map(c=>[c.x+','+c.y,c.bid])),graph=rigidBondGraph(child);
  for(let c of child.current)for(let e of graph.edges(c.bid)){let d=graph.node(e.to),u=byPos.get(c.x+','+c.y),v=byPos.get(d.x+','+d.y);if(u===undefined||v===undefined)continue;let oldKey=Math.min(u,v)*parent.ref.length+Math.max(u,v),scar=parent.links.get(oldKey)||0;if(scar)graph.set(e,scar)}
 }
 function collisionFracture(s){
- let hit=s.contact,n=s.current.length;if(!hit||n<3||cascadeBudget<=0)return null;
+ let hit=s.contact,n=s.current.length;if(!hit||n<2||cascadeBudget<=0)return null;
  let graph=rigidBondGraph(s),seed=s.current.reduce((a,b)=>(a.x-hit.x)**2+(a.y-hit.y)**2<(b.x-hit.x)**2+(b.y-hit.y)**2?a:b);
- let ratio=hit.speed/(fractureSpeed[hit.m]*Math.sqrt(heatStrength(seed.m,heatValue(seed))));if(ratio<1)return null;
- let energy=Math.min(1800,s.weight*hit.speed*hit.speed*.18),result=waveDamage(graph,[seed.bid],energy,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false);
+ let ratio=hit.speed/(fractureSpeed[hit.m]*Math.sqrt(heatStrength(seed.m,heatValue(seed))*fatigueStrength(fatigueValue(seed))));
+ // Modest impacts leave scars without requiring immediate separation. Resting gravity contacts never qualify.
+ let energy=Math.min(1800,s.weight*hit.speed*hit.speed*.18)*Math.min(1,ratio*ratio),result=waveDamage(graph,[seed.bid],energy,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false);
  if(!result.cracked)return null;
  let parts=connectedFragments(s,graph);if(!parts)return null;
  cascadeBudget--;cascadeCount++;
@@ -1071,7 +1095,7 @@ function crushContacts(loads){
  let next=new Map(),failed=[];
  for(let [i,p] of loads.pressure||[]){
   if(!a[i]||owner[i]<0)continue;
-  let m=a[i],id=owner[i],force=Math.max(p.top,p.bottom),capacity=loadStrength[m].compression*1.30*heatStrength(m,heat.get(i)||0);
+  let m=a[i],id=owner[i],force=Math.max(p.top,p.bottom),capacity=loadStrength[m].compression*1.30*heatStrength(m,heat.get(i)||0)*fatigueStrength(damage[i]);
   // A broad anchored substrate can spread the load into neighbouring ground.
   // A narrow anchored protrusion gets no such bonus.
   if(id===0){
@@ -1392,7 +1416,7 @@ function groupStep(stackLoads=new Map()){
   if(!b.cells.length||!b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30)){next.push(b);continue}
   if(!b.rigid){let cells=Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j],slot:j}));b.rigid=rigidState(cells,b.vx,b.vy,b.omega);b.rigid.rest=b.rest||0;loadGridScars(b.rigid)}
   if(b.foundation?.length)b.foundation=b.foundation.filter(i=>a[i]&&owner[i]===b.id&&i+W<N&&a[i+W]&&owner[i+W]===0);
-  let s=b.rigid,expand=0;for(let c of s.current){let t=heat.get(c.x+c.y*W)||0;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let blockedAt=(x,y)=>!inside(x,y)||body(x,y)||(a[x+y*W]&&owner[x+y*W]!==b.id);
+  let s=b.rigid,expand=0;for(let c of s.current){let i=c.x+c.y*W,t=heat.get(i)||0;c.fatigue=damage[i];s.ref[c.bid].fatigue=c.fatigue;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let blockedAt=(x,y)=>!inside(x,y)||body(x,y)||(a[x+y*W]&&owner[x+y*W]!==b.id);
   if(s.scale!==oldScale){let candidate=rasterPose(s,s.x,s.y,s.angle,blockedAt);if(candidate)s.current=candidate;else s.scale=oldScale}
   // A building's original foundation is a constraint, not merely floor friction.
   // Local damage can release a component; attached components cannot slide or fly.
@@ -1401,8 +1425,8 @@ function groupStep(stackLoads=new Map()){
   else{moved=stepRigid(s,blockedAt)||moved;fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&owner[x+y*W]>=0&&owner[x+y*W]!==b.id,false,stackLoads.get(b.id))}
   b.vx=s.vx;b.vy=s.vy;b.omega=s.omega;
   // Resting rubble stays a solid fragment; time alone does not change its material state.
-  if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){writeGridScars(s);next.push(b);continue}
-  let scars=Array.from(b.cells,i=>damage[i]),fires=Array.from(b.cells,i=>burning.get(i)),temps=Array.from(b.cells,i=>heat.get(i)||0);
+  if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){for(let c of s.current)damage[b.cells[c.slot]]=Math.max(damage[b.cells[c.slot]],c.fatigue||0);writeGridScars(s);next.push(b);continue}
+  let scars=Array.from(b.cells,i=>damage[i]),fires=Array.from(b.cells,i=>burning.get(i)),temps=Array.from(b.cells,i=>heat.get(i)||0);for(let c of s.current)scars[c.slot]=Math.max(scars[c.slot],c.fatigue||0);
   for(let i of b.cells){clearBondCell(i);burning.delete(i);heat.delete(i)}
   for(let i of b.cells){a[i]=0;owner[i]=0;damage[i]=0}
   if(!fragments){
@@ -1412,7 +1436,7 @@ function groupStep(stackLoads=new Map()){
   for(let f of fragments){
    {
     let id=nextId++,cells=f.cells.map(c=>({x:c.x,y:c.y,m:c.m})),materials=Uint8Array.from(cells,c=>c.m),indices=Int32Array.from(cells,c=>c.x+c.y*W);
-    for(let j=0;j<indices.length;j++){let i=indices[j];a[i]=materials[j];owner[i]=id;damage[i]=0;let oldFire=fires[f.cells[j].slot];if(oldFire)burning.set(i,oldFire);let t=temps[f.cells[j].slot];if(t>.008)heat.set(i,t)}
+    for(let j=0;j<indices.length;j++){let i=indices[j];a[i]=materials[j];owner[i]=id;damage[i]=scars[f.cells[j].slot];let oldFire=fires[f.cells[j].slot];if(oldFire)burning.set(i,oldFire);let t=temps[f.cells[j].slot];if(t>.008)heat.set(i,t)}
     let foundation=b.foundation?.length?Array.from(indices).filter(i=>b.foundation.includes(i)):[];let vx=foundation.length?0:f.vx,vy=foundation.length?0:f.vy,omega=foundation.length?0:f.omega;
     if(!foundation.length&&cells.length<=4){for(let c of cells){let i=c.x+c.y*W;emitDust(c.x+.5,c.y+.5,c.m,vx,vy);burning.delete(i);heat.delete(i);a[i]=0;owner[i]=0;damage[i]=0;clearBondCell(i)}continue}
     let state=fragmentState(s,f.cells,vx,vy,omega);writeGridScars(state);
