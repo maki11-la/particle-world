@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.54</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.55</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-</style></head><body><main><header><b>Particle World v0.54</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="buildingDemo">ビル倒壊デモ</button><button id="combatDemo">戦闘デモ</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
+</style></head><body><main><header><b>Particle World v0.55</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="buildingDemo">ビル倒壊デモ</button><button id="combatDemo">戦闘デモ</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const W=620,H=132,V=264,N=W*H;
@@ -535,6 +535,7 @@ function posePoint(s,c,pose,o){
 }
 const swingStyles=[{name:'横振り',aim:0,start:-.44,end:.16,reachStart:-3,reachEnd:2},{name:'振り上げ',aim:-.58,start:.20,end:-1.02,reachStart:-1,reachEnd:0},{name:'振り下ろし',aim:.58,start:-.55,end:1.0,reachStart:-1,reachEnd:0}];
 function selectSwing(v){
+ if(battle&&strikeAngle==='auto'){let o=grip(),near=enemies.filter(e=>e.hp>0&&(e.x+e.w*.5-o.x)*p.dir>=-2).sort((a,b)=>Math.abs(a.x+a.w*.5-o.x)-Math.abs(b.x+b.w*.5-o.x))[0];let aim=near?Math.max(-.55,Math.min(.55,Math.atan2(near.y+near.h*.48-o.y,Math.max(5,(near.x+near.w*.5-o.x)*p.dir)))):0;return {...swingStyles[0],aim}}
  if(strikeAngle!=='auto')return swingStyles[strikeAngle<0?1:strikeAngle>0?2:0];
  let o=grip(),r=Math.min(45,v?(v.custom?v.radius:v.length)+3:8),found=[];
  // Search only near the player at strike start. Ignore little debris and the floor directly underfoot.
@@ -583,7 +584,7 @@ function impactFeel(hit,force,m){
 function drawAttackFeel(){
  g.save();
  for(let i=1;i<swingTrail.length;i++){let a=swingTrail[i-1],b=swingTrail[i];if(Math.hypot(a.x-b.x,a.y-b.y)>14)continue;g.globalAlpha=Math.min(.63,b.t/9*.66);g.fillStyle='#fff1cd';g.beginPath();g.moveTo(a.rx-cam,a.ry);g.lineTo(a.x-cam,a.y);g.lineTo(b.x-cam,b.y);g.lineTo(b.rx-cam,b.ry);g.closePath();g.fill();g.strokeStyle='#fffbea';g.lineWidth=1.25;g.beginPath();g.moveTo(a.x-cam,a.y);g.lineTo(b.x-cam,b.y);g.stroke()}
- for(let e of impactFX){let age=e.life-e.t,x=e.x-cam,y=e.y,r=(3+age*.92)*e.force;g.globalAlpha=e.t/e.life;g.strokeStyle=e.m===6?'#e8f7ff':'#ffda91';g.lineWidth=1.3;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
+ for(let e of impactFX){let age=e.life-e.t,x=e.x-cam,y=e.y,r=(3+age*.92)*e.force;g.globalAlpha=e.t/e.life;g.strokeStyle=e.combat?'#ffe572':e.m===6?'#e8f7ff':'#ffda91';g.lineWidth=1.3;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
   if(age<4){g.fillStyle='#fff8d8';g.globalAlpha=(1-age/4)*.92;g.fillRect(x-2*e.force,y-2*e.force,4*e.force,4*e.force)}
   for(let p of e.rays){g.globalAlpha=e.t/e.life*.95;g.strokeStyle=e.m===6?'#fff2b2':e.m===2?'#e4e6df':'#f9cd8b';g.lineWidth=.85;g.beginPath();g.moveTo(p.x-cam-p.vx*.8,p.y-p.vy*.8);g.lineTo(p.x-cam,p.y);g.stroke()}
  }
@@ -631,13 +632,14 @@ function advanceSwing(){
  for(let k=1;k<=steps;k++){
   let t=k/steps,prev=(k-1)/steps,pose=mixPose(old,next,t),before=mixPose(old,next,prev);
   let origin={x:prevO.x+(o.x-prevO.x)*t,y:prevO.y+(o.y-prevO.y)*t},prior={x:prevO.x+(o.x-prevO.x)*prev,y:prevO.y+(o.y-prevO.y)*prev};
-  let contacts=[],seen=new Set(),grains=[],fruitHit=null,enemyHits=new Map();
+  // Combat attacks use a dedicated forgiving sweep; terrain never consumes them.
+  if(battle){s.pose=pose;s.origin=origin;traceSwing(s);combatSweep(s,before,prior);continue}
+  let contacts=[],seen=new Set(),grains=[],fruitHit=null;
   for(let c of s.pixels){
    let pos=posePoint(s,c,pose,origin),prevPos=posePoint(s,c,before,prior),x=Math.round(pos.x),y=Math.round(pos.y);
    if(!inside(x,y)||body(x,y))continue;let i=x+y*W;if(seen.has(i))continue;seen.add(i);
    let vx=(pos.x-prevPos.x)*steps,vy=(pos.y-prevPos.y)*steps,speed=Math.hypot(vx,vy);
    let q={...c,x,y,i,angle:pose.angle,radius:Math.hypot(c.lx,c.ly),speed,ux:speed>.01?vx/speed:s.dir,uy:speed>.01?vy/speed:0};
-   if(battle&&!a[i]&&(!s.v?.kind||c.head&&c.lx>=5)){let e=enemies.find(e=>e.hp>0&&x>=e.x&&x<e.x+e.w&&y>=e.y&&y<e.y+e.h);if(e&&!s.hitOwners?.has(e.id)){let old=enemyHits.get(e.id);if(!old||q.speed>old.q.speed)enemyHits.set(e.id,{e,q})}}
    if(a[i]&&owner[i]>=0){if(s.v?.kind&&(!c.head||c.lx<5))continue;if(s.contacted?.has(i))continue;if(yieldFragileRubble(i,q.ux*Math.min(3,speed),q.uy*Math.min(2,speed))){if(!s.rubbleFeel){s.rubbleFeel=true;impactFeel({...q,solid:true},Math.min(2,s.budget),q.material||4)}continue}if(s.cleared.has(i)&&owner[i]>0)continue;if((s.profile==='point'||s.profile==='edge')&&s.strikes&&owner[i]>0&&(newDebris.has(owner[i])||groups.some(b=>b.id===owner[i]&&b.debris&&b.cells.length<=24))){if(!s.seen.has(i)){s.seen.add(i);s.loss+=.025*mass[a[i]]}continue}contacts.push(q);continue}
    if(a[i]&&owner[i]===-1&&!s.seen.has(i))grains.push(q);
    else if(!fruitHit&&!a[i]){let f=fruit.find(f=>!f.picked&&!f.attached&&Math.abs(f.x-x)<=1&&Math.abs(f.y-y)<=1);if(f)fruitHit={...q,f}}
@@ -645,7 +647,6 @@ function advanceSwing(){
   for(let q of grains){s.seen.add(q.i);let cost=.008+.012*Math.sqrt(mass[a[q.i]]);s.loss=Math.min(s.budget*.08,s.loss+cost);yieldLoose(q.i,q.ux*Math.min(3,q.speed),q.uy*Math.min(2,q.speed))}
   s.pose=pose;s.origin=origin;
   traceSwing(s);
-  if(enemyHits.size){for(let {e,q} of enemyHits.values()){if((s.energy??1)<=.10)break;hitEnemy(s,e,q);s.hit=true;} }
   if(contacts.length||fruitHit){
    contacts.sort((a,b)=>b.speed-a.speed);let hit=contacts[0]||fruitHit||grains[grains.length-1];
    if(hit){hit.contacts=contacts;hit.solid=!!contacts.length;hit.loss=Math.min(s.loss,s.budget*.08);let follow=resolveSwing(s,hit);s.hit=true;s.strikes++;if(follow&&s.strikes<3&&(s.energy??1)>.10&&effectiveTool()){for(let c of contacts)s.contacted?.add(c.i);s.pixels=swingPixels(s.v);if(dirty)rebuild();continue}finishSwing(s,!!hit.solid&&!follow);return}
@@ -842,7 +843,7 @@ function combatInit(){
  for(let x=0;x<W;x++){ground[x]=112;for(let y=0;y<H;y++)put(x,y,y>=112?(y>126?2:1):0)}
  trees=[];fruit=[];p.x=64;p.y=96;p.dir=1;cam=0;vy=xrem=yrem=0;rebuild();
  battle={hp:100,max:100,wave:1,cleared:0,delay:0,result:'',notice:'敵の赤い予告を見て回避',noticeT:150};document.getElementById('combatHUD').hidden=false;document.getElementById('dashButton').textContent='回避';
- spawnWave();showMaterial();updateBattleHUD();document.getElementById('toolResult').textContent='戦闘デモ：3ウェーブを突破。地形の直接編集は停止。';
+ spawnWave();showMaterial();updateBattleHUD();document.getElementById('toolResult').textContent='戦闘：青マーカー＝自分、赤＝敵。攻撃は敵専用。地形破壊は別デモで。';
 }
 document.getElementById('combatDemo').onclick=combatInit;
 const enemyKinds={scout:{hp:34,w:8,h:15,speed:.55,range:12,wind:26,recover:40,power:12,color:'#708899'},guard:{hp:64,w:11,h:19,speed:.33,range:16,wind:39,recover:50,power:21,color:'#685d78'}};
@@ -867,6 +868,26 @@ function hurtPlayer(e){
  impactFeel({x:p.x+3,y:p.y+8,solid:true,ux:e.attackDir,uy:0},e.power/5,6);damageLabels.push({x:p.x+3,y:p.y-1,n:e.power,t:38,color:'#ff9a85'});battleNotice('被弾！ 回避で攻撃をかわそう');
  if(!battle.hp){battle.result='lose';dash=0;recoil=0;pendingCharge=null;}updateBattleHUD();return true
 }
+function combatSweep(s,previous,prior){
+ // The weapon arc is swept continuously using the same animated hand/weapon
+ // pose. A narrow forgiving capsule includes the near part of the arc, so
+ // adjacent enemies do not fall into a dead zone beneath a long weapon.
+ let length=s.v?.length||1,tip=posePoint(s,{lx:length,ly:0},s.pose,s.origin),start=posePoint(s,{lx:0,ly:0},s.pose,s.origin);
+ let oldTip=posePoint(s,{lx:length,ly:0},previous,prior),dx=tip.x-start.x,dy=tip.y-start.y;
+ let pad=s.v?.kind==='spear'?1.7:s.v?.kind==='hammer'?3.0:2.3;
+ let samples=Math.max(1,Math.ceil(Math.hypot(dx,dy)/1.3));
+ for(let e of enemies){
+  if(e.hp<=0||s.hitOwners?.has(e.id))continue;
+  if((e.x+e.w*.5-(p.x+p.w*.5))*s.dir< -1)continue;
+  if(e.x>Math.max(start.x,tip.x)+pad||e.x+e.w<Math.min(start.x,tip.x)-pad||e.y>Math.max(start.y,tip.y)+pad||e.y+e.h<Math.min(start.y,tip.y)-pad)continue;
+  for(let n=0;n<=samples;n++){let t=n/samples,x=start.x+dx*t,y=start.y+dy*t;if(x<e.x-pad||x>e.x+e.w+pad||y<e.y-pad||y>e.y+e.h+pad)continue;
+   let cx=Math.max(e.x+.5,Math.min(e.x+e.w-.5,x)),cy=Math.max(e.y+.5,Math.min(e.y+e.h-.5,y));
+   if(Math.hypot(cx-x,cy-y)>pad||!lineClear(s.origin.x,s.origin.y,cx,cy))continue;
+   let q={x:cx,y:cy,ux:s.dir,uy:Math.max(-1,Math.min(1,dy/(length||1))),speed:Math.max(.9,Math.hypot(tip.x-oldTip.x,tip.y-oldTip.y)*2.4)};
+   if(hitEnemy(s,e,q)){s.hit=true;break}
+  }
+ }
+}
 function hitEnemy(s,e,q){
  if(e.hp<=0||s.hitOwners?.has(e.id))return false;
  if(!lineClear(s.origin.x,s.origin.y,q.x,q.y))return false;
@@ -874,20 +895,20 @@ function hitEnemy(s,e,q){
  let dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));e.hp=Math.max(0,e.hp-dealt);e.flash=9;e.vx=s.dir*(s.v?.kind==='hammer'?1.6:.85);
  if(e.kind!=='guard'||s.v?.kind==='hammer'||e.state!=='wind'){e.state='stun';e.stun=s.v?.kind==='hammer'?18:10;e.timer=0}
  if(!e.hp){e.state='dead';e.death=35;battle.cleared++;battleNotice('撃破！');}
- if(s.energy!==undefined)s.energy=Math.max(0,s.energy-s.budget*.42);
- impactFeel({...q,solid:true},Math.max(1,power/5),6);damageLabels.push({x:e.x+e.w*.5,y:e.y-2,n:dealt,t:38,color:'#fff2bd'});return true;
+ impactFeel({...q,solid:true},Math.max(1,power/5),6);let fx=impactFX[impactFX.length-1];if(fx)fx.combat=true;damageLabels.push({x:e.x+e.w*.5,y:e.y-5,n:dealt,t:38,color:'#ffdf82'});document.getElementById('toolResult').textContent=(s.v?.name||'素手')+'｜敵に命中 '+dealt+' DAMAGE';return true;
 }
+function enemyAttackBox(e){let cx=e.x+e.w*.5,reach=e.range+e.w*.5;return {x:e.attackDir>0?cx-2:cx-reach,y:e.y+1,w:reach+2,h:e.h-1}}
 function combatStep(){
  if(!battle)return;if(playerInv>0)playerInv--;if(playerStun>0)playerStun--;if(dodgeCooldown>0)dodgeCooldown--;if(battle.noticeT>0)battle.noticeT--;
  for(let e of enemies){
-  if(e.flash)e.flash--;if(!e.hp){if(e.death)e.death--;continue}if(battle.result)continue;
+  if(e.flash)e.flash--;if(e.attackFlash>0)e.attackFlash--;if(!e.hp){if(e.death)e.death--;continue}if(battle.result)continue;
   let dx=p.x+p.w*.5-(e.x+e.w*.5),dy=p.y+p.h*.5-(e.y+e.h*.5),walk=0;
   if(e.state==='stun'){if(--e.stun<=0){e.state='recover';e.timer=12}}
   else if(e.state==='recover'){if(--e.timer<=0)e.state='approach'}
   else if(e.state==='wind'){
-   if(--e.timer<=0){let ahead=(p.x+p.w*.5-(e.x+e.w*.5))*e.attackDir;
-    if(ahead>=-2&&ahead<=e.range+e.w*.5&&Math.abs(dy)<e.h*.75&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))hurtPlayer(e);
-    e.state='recover';e.timer=e.recover;e.flash=4;
+   if(--e.timer<=0){let z=enemyAttackBox(e);
+    if(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))hurtPlayer(e);
+    e.state='recover';e.timer=e.recover;e.flash=4;e.attackFlash=5;
    }
   }else{
    e.dir=dx>=0?1:-1;
@@ -906,16 +927,17 @@ function combatStep(){
 function drawEnemies(){
  g.save();for(let e of enemies){let x=e.x-cam,y=e.y,w=e.w,h=e.h;if(x<-25||x>V+25)continue;
  if(!e.hp){g.globalAlpha=e.death/35;g.fillStyle='#708899';g.fillRect(x,y+h-3,w,3);g.globalAlpha=1;continue}
- if(e.state==='wind'){let start=e.attackDir>0?x+w*.5:x+w*.5-e.range;g.fillStyle='rgba(224,67,57,.20)';g.fillRect(start,y+2,e.range,h-2);g.strokeStyle='#d94d45';g.lineWidth=.7;g.strokeRect(start,y+2,e.range,h-2);g.fillStyle='#da5044';g.fillRect(x,y-7,w,2);g.fillStyle='#ffdbad';g.fillRect(x,y-7,w*(1-e.timer/e.wind),2)}
- let col=e.flash&&e.state==='stun'?'#fff4d3':e.color,lean=e.state==='wind'?-e.dir:0;
+ if(e.state==='wind'||e.attackFlash>0){let z=enemyAttackBox(e),start=z.x-cam;g.fillStyle=e.attackFlash>0?'rgba(232,65,42,.65)':'rgba(224,67,57,.22)';g.fillRect(start,z.y,z.w,z.h);g.strokeStyle='#b22f28';g.lineWidth=.85;g.strokeRect(start,z.y,z.w,z.h);if(e.state==='wind'){g.fillStyle='#d94d45';g.fillRect(x,y-9,w,2);g.fillStyle='#fff0bd';g.fillRect(x,y-9,w*(1-e.timer/e.wind),2)}}
+ let col=e.flash&&e.state==='stun'?'#fff4d3':e.kind==='guard'?'#a44935':'#c45e35',lean=e.state==='wind'?-e.dir:0;
+ g.fillStyle='#472824';g.fillRect(x-1,y,w+2,h);
  g.fillStyle='#283741';g.fillRect(x+1,y+h-5,2,5);g.fillRect(x+w-3,y+h-5,2,5);
  g.fillStyle='#344350';g.fillRect(x,y+5,w,h-8);g.fillStyle=col;g.fillRect(x+1+lean,y+5,w-2,h-9);g.fillRect(x+1+lean,y+1,w-2,5);g.fillStyle=e.state==='wind'?'#ff634e':'#f3c56c';g.fillRect(x+(e.dir>0?w-3:1)+lean,y+3,2,1);
  let arm=x+w*.5+e.dir*3;g.fillStyle='#374953';g.fillRect(arm-1,y+7,3,5);g.fillStyle='#c0cbd1';g.fillRect(arm+(e.dir>0?1:-4),y+(e.state==='wind'?5:10),4,2);
- g.fillStyle='#34404b';g.fillRect(x,y-4,w,2);g.fillStyle='#c65751';g.fillRect(x,y-4,w*e.hp/e.max,2);
+ g.fillStyle='#422b2a';g.fillRect(x-2,y-5,w+4,3);g.fillStyle='#f25f51';g.fillRect(x-1,y-4,(w+2)*e.hp/e.max,1.6);g.fillStyle='#af2922';g.beginPath();g.moveTo(x+w*.5-2,y-12);g.lineTo(x+w*.5+2,y-12);g.lineTo(x+w*.5,y-9);g.closePath();g.fill();
  }g.restore();
 }
 function drawBattleOverlay(){
- g.save();g.font='6px monospace';for(let d of damageLabels){g.globalAlpha=Math.min(1,d.t/12);g.fillStyle=d.color;g.fillText(String(d.n),d.x-cam,d.y)}
+ g.save();g.font='bold 8px monospace';for(let d of damageLabels){g.globalAlpha=Math.min(1,d.t/12);g.strokeStyle='#302329';g.lineWidth=2;g.strokeText(String(d.n),d.x-cam,d.y);g.fillStyle=d.color;g.fillText(String(d.n),d.x-cam,d.y)}
  g.globalAlpha=1;if(battle.result){g.fillStyle='rgba(20,28,35,.80)';g.fillRect(48,43,168,44);g.textAlign='center';g.fillStyle=battle.result==='win'?'#b5f0b6':'#ff9c91';g.font='bold 13px monospace';g.fillText(battle.result==='win'?'CLEAR':'GAME OVER',132,60);g.font='7px monospace';g.fillStyle='#fff';g.fillText('撃破 '+battle.cleared+' / 5',132,72);g.fillText('戦闘デモ / 初期化で再挑戦',132,81)}
  else if(battle.noticeT){g.fillStyle='#253943';g.fillText(battle.notice,5,19)}
  g.restore();
@@ -1784,7 +1806,7 @@ function draw(alpha=1){let smooth=groups.filter(b=>b.rigid&&!b.foundation?.lengt
    buf[k]=100+shade;buf[k+1]=142+shade;buf[k+2]=72+shade;
   }
  }
- g.putImageData(pix,0,0);drawContinuousBodies(smooth,alpha);drawLiquid();drawDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();if(!battle||battle.hp>0){g.save();if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore()}if(battle)drawBattleOverlay();g.font='7px monospace';g.fillStyle='#263946';g.fillText('x:'+p.x,5,9);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
+ g.putImageData(pix,0,0);drawContinuousBodies(smooth,alpha);drawLiquid();drawDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();if(!battle||battle.hp>0){g.save();if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}if(battle)drawBattleOverlay();g.font='7px monospace';g.fillStyle='#263946';g.fillText('x:'+p.x,5,9);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
 if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else init();let last=0,acc=0,frames=0,elapsed=0;function frame(t){let dt=last?Math.min(80,t-last):16.67;last=t;acc+=dt;elapsed+=dt;frames++;while(acc>=1000/60){if(hitPause>0)hitPause--;else sim();acc-=1000/60}if(c.style){shakePhase++;let dx=shake>.1?Math.sin(shakePhase*2.4)*shake:0,dy=shake>.1?Math.cos(shakePhase*1.8)*shake*.55:0;c.style.transform=shake>.1?'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)':'';shake*=.72}draw(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)));if(elapsed>=700){let count=0;for(let i=0;i<N;i++)if(a[i])count++;document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 粒子 '+(count+dust.length+molten.size).toLocaleString();document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();</script></body></html>
 
