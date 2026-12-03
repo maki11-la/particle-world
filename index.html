@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.62</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.63</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}</style></head><body><main><header><b>Particle World v0.62</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="buildingDemo">ビル倒壊デモ</button><button id="combatDemo">戦闘デモ</button><button id="cinematicDemo">全粒子施設</button><button id="matteDemo">部材テスト</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
+body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}</style></head><body><main><header><b>Particle World v0.63</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="buildingDemo">ビル倒壊デモ</button><button id="combatDemo">戦闘デモ</button><button id="cinematicDemo">全粒子施設</button><button id="matteDemo">部材テスト</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="reset">同じマップを初期化</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
@@ -847,14 +847,14 @@ function matteInit(){
  init(2);if(document.body?.classList){document.body.classList.add('cinematic');document.body.classList.add('matte')}
  scene='facility';compare=false;assemblyMode=false;tool=0;strikeAngle='auto';heldTool=4;
  document.getElementById('heldTool').value='4';document.getElementById('strikeAngle').value='auto';document.getElementById('hitButton').textContent='振る';
- const floor=112*R;facility={matte:true,art:false,roomWidth:V,props:[],partIds:new Int16Array(N).fill(-1),broken:0,lastFootX:0,notice:'',noticeUntil:0};
+ const floor=112*R;facility={matte:true,art:false,roomWidth:V,props:[],partIds:new Int16Array(N).fill(-1),broken:0,lastFootX:0,notice:'',noticeUntil:0,waterDrops:[],waterCells:new Set(),waterRemaining:1600,waterDrained:0};
  for(let x=0;x<V;x++){ground[x]=floor;for(let y=floor;y<H;y++)put(x,y,y>=126*R?2:6,0)}
  function part(name,variant,m,x,y,w,h,shape,anchor=true){
   let id=facility.props.length,f={kind:'module',name,variant,x:x*R,y:y*R,w:w*R,h:h*R,shell:[],openings:[],missing:0,cracks:0,broken:false};
   for(let yy=0;yy<f.h;yy++)for(let xx=0;xx<f.w;xx++){
    if(!shape(xx/R,yy/R))continue;let i=f.x+xx+(f.y+yy)*W;put(f.x+xx,f.y+yy,m,id+1);facility.partIds[i]=id;f.shell.push({i,m});
   }
-  f.anchor=anchor;facility.props.push(f);
+  f.anchor=anchor;facility.props.push(f);if(variant==='pipe')initGameWater(f);
  }
  part('コンクリ壁','wall',2,38,89,12,23,()=>true);
  part('柱','pillar',2,77,82,6,30,()=>true);
@@ -1037,11 +1037,103 @@ function facilityParticle(x,y,type,k=0){
  let f=grainVariation(Math.floor(x*73+y*197+tick*31+k*23)),q=grainVariation(Math.floor(x*11+y*83+tick*71+k*59)),life=type==='vapor'?48+Math.floor(q*35):type==='spark'?8+Math.floor(q*14):30+Math.floor(q*25);
  facilityFX.push({x,y,vx:R*(type==='vapor'?.30+f*.55:(f-.5)*2.7),vy:R*(type==='vapor'?-.20-q*.48:type==='spark'?-q*1.5:(q-.7)*2.1),life,t:life,type,size:R*(type==='vapor'?.55+f*1.4:.3+q*.6)});
 }
+// Lightweight, dimensionless water for this fictional game fixture.
+// The original exterior is a mask, not a fixed set of effects. Only
+// damaged surface cells can become emitters. No utility-network model.
+function initGameWater(f){
+ let shape=new Set(f.shell.map(c=>c.i)),outer=new Set(),queue=[];
+ let x0=f.x-1,x1=f.x+f.w,y0=f.y-1,y1=f.y+f.h;
+ const add=(x,y)=>{if(x<x0||x>x1||y<y0||y>y1||!inside(x,y))return;let i=x+y*W;if(shape.has(i)||outer.has(i))return;outer.add(i);queue.push(i)};
+ for(let x=x0;x<=x1;x++){add(x,y0);add(x,y1)}
+ for(let y=y0;y<=y1;y++){add(x0,y);add(x1,y)}
+ for(let k=0;k<queue.length;k++){let i=queue[k],x=i%W,y=(i/W)|0;add(x-1,y);add(x+1,y);add(x,y-1);add(x,y+1)}
+ f.waterSkin=[];
+ for(let {i,m} of f.shell){let x=i%W,y=(i/W)|0;
+  for(let [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])if(outer.has(i+dx+dy*W)&&inside(x+dx,y+dy))f.waterSkin.push({i,m,dx,dy});
+ }
+ f.waterMask=shape;f.waterPorts=[];f.waterCursor=0;f.waterCarry=0;
+}
+function refreshGameWaterPorts(f){
+ let ports=[];
+ for(let edge of f.waterSkin){let {i,m,dx,dy}=edge,x=i%W,y=(i/W)|0,j=i+dx+dy*W;if(!inside(x+dx,y+dy)||a[j])continue;
+  let hole=a[i]!==m||owner[i]===-1,scar=0;
+  if(hole){
+   // Retain a source only beside surviving original material, so a
+   // completely removed prop cannot spray into empty space.
+   let nearby=false;for(let yy=-2;yy<=2&&!nearby;yy++)for(let xx=-2;xx<=2;xx++){let k=i+xx+yy*W;if(f.waterMask.has(k)&&a[k]===m&&owner[k]>=0){nearby=true;break}}
+   if(!nearby)continue;
+  }else{
+   for(let k of neighborIndices(i))if(f.waterMask.has(k))scar=Math.max(scar,gridBond(i,k));
+   if(scar<.48)continue;
+  }
+  ports.push({i,x:x+dx+.5,y:y+dy+.5,dx,dy,weight:hole?3:1,hole});
+ }
+ f.waterPorts=ports;
+}
+function gameWaterFree(x,y){
+ return x>=0&&x<facility.roomWidth&&y>=0&&y<H&&!a[x+y*W]&&!facility.waterCells.has(x+y*W);
+}
+function gameWaterStep(){
+ let world=facility,pipe=world.props.find(f=>f.variant==='pipe');
+ if(pipe&&tick%4===0)refreshGameWaterPorts(pipe);
+ let ports=pipe?.waterPorts||[];
+ if(ports.length&&world.waterRemaining>0){
+  let strength=ports.reduce((s,p)=>s+p.weight,0);
+  pipe.waterCarry=Math.min(6,pipe.waterCarry+Math.min(3.4,strength*.10));
+  let amount=Math.min(world.waterRemaining,Math.floor(pipe.waterCarry));pipe.waterCarry-=amount;
+  for(let n=0;n<amount;n++){
+   let k=(pipe.waterCursor++)%strength,port=ports[0];for(let p of ports){k-=p.weight;if(k<0){port=p;break}}
+   let {x,y,dx,dy,hole}=port;if(!gameWaterFree(Math.floor(x),Math.floor(y)))continue;
+   let spread=(random()-.5)*(hole?.72:.19),speed=R*(hole?.85+random()*.9:.38+random()*.4);
+   world.waterDrops.push({x,y,vx:dx*speed-dy*spread*R,vy:dy*speed+dx*spread*R});
+   world.waterRemaining--;
+  }
+ }
+ let next=[];
+ for(let d of world.waterDrops){
+  d.vy=Math.min(3.4*R,d.vy+.12*R);
+  let steps=Math.max(1,Math.ceil(Math.max(Math.abs(d.vx),Math.abs(d.vy))*2)),sx=d.vx/steps,sy=d.vy/steps,landed=false;
+  for(let n=0;n<steps;n++){
+   let x=d.x+sx,y=d.y+sy,ix=Math.floor(x),iy=Math.floor(y);
+   if(ix<0||ix>=world.roomWidth||iy>=H){world.waterDrained++;landed=true;break}
+   if(iy<0){d.vy=Math.abs(d.vy)*.2;break}
+   if(!gameWaterFree(ix,iy)){
+    let px=Math.floor(d.x),py=Math.floor(d.y);
+    if(gameWaterFree(px,py)){world.waterCells.add(px+py*W);landed=true;}
+    else{let placed=false;for(let [ox,oy] of [[0,-1],[-1,0],[1,0],[0,1]])if(gameWaterFree(px+ox,py+oy)){world.waterCells.add(px+ox+(py+oy)*W);placed=true;break}
+     if(placed)landed=true;else{d.vx*=.25;d.vy=0}
+    }
+    break;
+   }
+   d.x=x;d.y=y;
+  }
+  if(!landed)next.push(d);
+ }
+ world.waterDrops=next;
+ if(tick%2===0&&world.waterCells.size){
+  let entries=[...world.waterCells].sort((a,b)=>b-a),side=tick%4===0?1:-1;
+  for(let i of entries){
+   if(!world.waterCells.has(i))continue;let x=i%W,y=(i/W)|0;
+   let choices=[[0,1],[side,1],[-side,1],[side,0],[-side,0]];
+   // A sparse cellular liquid: fall, then spread over the floor.
+   for(let [dx,dy] of choices){let nx=x+dx,ny=y+dy;if(!gameWaterFree(nx,ny))continue;
+    if(!dy&&!a[nx+(ny+1)*W]&&!world.waterCells.has(nx+(ny+1)*W)&&ny>=H-1)continue;
+    world.waterCells.delete(i);world.waterCells.add(nx+ny*W);break;
+   }
+  }
+ }
+}
+function drawGameWater(){
+ let world=facility;g.save();g.fillStyle='#568db2';g.globalAlpha=.85;g.beginPath();
+ for(let i of world.waterCells){let x=i%W-cam,y=(i/W)|0;if(x>=0&&x<V)g.rect(x,y,1,1)}
+ g.fill();g.globalAlpha=.88;g.strokeStyle='#8fc4e0';g.lineWidth=.85;
+ g.beginPath();for(let d of world.waterDrops){let x=d.x-cam;if(x<0||x>V)continue;g.moveTo(x,d.y);g.lineTo(x-d.vx*.42,d.y-d.vy*.42)}g.stroke();g.restore();
+}
 function facilityStep(){
  for(let f of facility.props){
   if(f.kind==='module'){
    if(tick%6===0&&Math.abs(f.x+f.w/2-p.x)<200*R)updateModule(f);
-   if(tick%5===0&&Math.abs(f.x-p.x)<150*R&&(facility.matte?f.variant==='pipe':!facility.art||f.variant==='cooler'||f.variant==='console'||f.variant==='pipe'))for(let o of f.openings)for(let k=0;k<R;k++)facilityParticle(o.x,o.y,f.variant==='console'?'spark':'vapor',k);
+   if(tick%5===0&&Math.abs(f.x-p.x)<150*R&&!facility.matte&&(!facility.art||f.variant==='cooler'||f.variant==='console'||f.variant==='pipe'))for(let o of f.openings)for(let k=0;k<R;k++)facilityParticle(o.x,o.y,f.variant==='console'?'spark':'vapor',k);
    continue;
   }
   let pts=f.points,last=pts.length-1;
@@ -1054,7 +1146,7 @@ function facilityStep(){
   if((facility.matte?tick%32===0:tick%11<2))for(let i=0;i<f.links.length;i++){if(!f.links[i].cut)continue;for(let v of [pts[i],pts[i+1]])if(Math.abs(v.x-p.x)<150*R)facilityParticle(v.x,v.y,'spark',i)}
  }
  for(let e of facilityFX){e.x+=e.vx;e.y+=e.vy;e.t--;if(e.type==='vapor'){e.vx*=.98;e.vy-=.004*R}else{e.vy+=.11*R;e.vx*=.98;if(e.y>111*R){e.y=111*R;e.vy*=-.23;e.vx*=.65}}}
- facilityFX=facilityFX.filter(e=>e.t>0);if(tick%6===0)facilitySound();
+ facilityFX=facilityFX.filter(e=>e.t>0);if(facility.matte)gameWaterStep();if(tick%6===0)facilitySound();
 }
 function drawFacilityBack(){
  if(facility?.matte||facility?.reconstructed||artReady())return;
@@ -1077,6 +1169,7 @@ function artTexture(f,x,y){let im=facilityArtImage,[sx,sy,sw,sh]=f.texture;g.ima
 function drawFixedArtSurfaces(smoothIds){if(!artReady())return;for(let f of facility.props){if(!f.texture||f.x+f.w<cam||f.x>cam+V)continue;g.save();g.beginPath();let any=false;for(let y=f.y;y<f.y+f.h;y++){let start=-1;for(let x=f.x;x<=f.x+f.w;x++){let i=x+y*W,solid=x<f.x+f.w&&a[i]&&owner[i]>0&&!smoothIds.has(owner[i]);if(solid&&start<0)start=x;if(!solid&&start>=0){g.rect(start-cam,y,x-start,1);any=true;start=-1}}}if(any){g.clip();artTexture(f,f.x-cam,f.y)}g.restore()}}
 function drawFragmentArt(s){if(!artReady()&&!reconArtReady())return;let parts=new Map();for(let c of s.ref){if(c.artProp<0||c.artProp===undefined)continue;let list=parts.get(c.artProp);if(!list)parts.set(c.artProp,list=[]);list.push(c)}for(let [id,cells] of parts){let f=facility.props[id];if(!f?.texture)continue;let first=cells[0];g.save();g.beginPath();for(let c of cells)g.rect(c.rx-.5,c.ry-.5,1,1);g.clip();artTexture(f,f.x+first.rx-first.artX-.5,f.y+first.ry-first.artY-.5);g.restore()}}
 function drawFacilityFront(){
+ if(facility.matte)drawGameWater();
  g.save();g.lineCap='round';
  for(let f of facility.props){let x=f.x-cam,y=f.y;if(x<-45*R||x>V+45*R||(facility.reconstructed&&f.layer!==facility.layer))continue;
   if(f.kind==='module')continue; // The actual material cells and fragments are drawn by the world renderer.
