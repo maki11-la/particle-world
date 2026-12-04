@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.66</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.67</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}</style></head><body><main><header><b>Particle World v0.66</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="buildingDemo" aria-pressed="false">ビル</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false">部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>断面表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
+body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}</style></head><body><main><header><b>Particle World v0.67</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="buildingDemo" aria-pressed="false">ビル</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false">部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>断面表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
@@ -48,6 +48,7 @@ function weaponPixels(kind){
 }
 function fixedWeapon(name,kind,profile,power,cooldown,duration,weight){let pixels=weaponPixels(kind);return {name,kind,profile,power,cooldown,duration,weight,pixels,head:6,length:Math.max(...pixels.map(c=>c.lx)),radius:Math.max(...pixels.map(c=>Math.hypot(c.lx,c.ly)))}}
 const toolShapes=[null,fixedWeapon('ウォーハンマー','hammer','blunt',9.0,30,13,96),fixedWeapon('バトルアックス','axe','edge',7.0,23,10,64),fixedWeapon('槍','spear','point',5.0,20,8,38),fixedWeapon('大剣','sword','edge',8.0,27,11,82)];
+const testRod={kind:'rod',name:'木の棒',profile:'blunt',length:17.5,weight:18,power:4,cooldown:20,duration:12,pixels:Array.from({length:19},(_,i)=>({lx:i-1,ly:0,material:4,head:true}))};
 const assemblyEnabled=false;
 let heldTool=0,toolFlash=null,compare=false,headCells=9,headWear=0,recoil=0;
 let facility=null,facilityFX=[],facilityAudio=null,facilityArtImage=null;
@@ -62,7 +63,7 @@ let collisionBursts=[],cascadeBudget=0,cascadeCount=0;
 let scene='world',rngState=123456789,newDebris=new Set(),strikeAngle='auto',activeSwing=null,shapeTest=0,heldLoad={},footLastY=-1,chargeTicks=-1,pendingCharge=null,jumpLoad=0;
 function random(){rngState=(Math.imul(rngState,1664525)+1013904223)>>>0;return rngState/4294967296}
 let nextPart=0,assemblyView={x:0,y:0,scale:1};
-function effectiveTool(){if(assemblyEnabled&&heldTool===5)return customTool();return toolShapes[heldTool]||null}
+function effectiveTool(){if(facility?.matte)return testRod;if(assemblyEnabled&&heldTool===5)return customTool();return toolShapes[heldTool]||null}
 function toolWeight(v){return v.kind?v.weight:v.custom?v.weight:20*mass[4]+(v.head?headCells*mass[v.head]:0)}
 function toolCooldown(v){if(v.kind)return v.cooldown;return Math.round(9+Math.sqrt(v.custom?v.inertia:toolWeight(v)/18)*7)}
 function toolForce(v,head=true){
@@ -572,7 +573,7 @@ const contactNames={point:'突き',edge:'切断',plate:'押す',blunt:'打撃'};
 // One animation pose drives the hand, weapon collision and body drawing.
 function mixPose(a,b,t){let out={};for(let k of ['angle','reach','hx','hy','lean','crouch','stance'])out[k]=(a[k]||0)+((b[k]||0)-(a[k]||0))*t;return out}
 function smooth01(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-function readyPose(v){return {angle:v?.kind==='spear'?-.08:v?.kind==='sword'?-.64:v?-.48:0,reach:0,hx:-.7,hy:0,lean:0,crouch:0,stance:0}}
+function readyPose(v){if(v?.kind==='rod')return {angle:-1.57,reach:0,hx:-1.4,hy:0,lean:0,crouch:0,stance:0};return {angle:v?.kind==='spear'?-.08:v?.kind==='sword'?-.64:v?-.48:0,reach:0,hx:-.7,hy:0,lean:0,crouch:0,stance:0}}
 function weaponMotion(v,aim,variant=0){
  let kind=v?.kind||'fist',wind,drive,end,prep;
  if(kind==='hammer'){prep=5;wind={angle:aim-1.95,reach:0,hx:-3.3,hy:-5.0,lean:-1.1,crouch:.8,stance:1};drive={angle:aim+.12,reach:0,hx:1.0,hy:-.4,lean:1.4,crouch:1.4,stance:1.3};end={angle:aim+.88,reach:0,hx:.5,hy:1.5,lean:1.1,crouch:1.8,stance:1.3}}
@@ -644,6 +645,7 @@ function impactFeel(hit,force,m){
  swingSound(force,m||4);
 }
 function drawAttackFeel(){
+ if(facility?.matte)return;
  g.save();
  for(let i=1;i<swingTrail.length;i++){let a=swingTrail[i-1],b=swingTrail[i];if(Math.hypot(a.x-b.x,a.y-b.y)>14)continue;g.globalAlpha=Math.min(.63,b.t/9*.66);g.fillStyle='#fff1cd';g.beginPath();g.moveTo(a.rx-cam,a.ry);g.lineTo(a.x-cam,a.y);g.lineTo(b.x-cam,b.y);g.lineTo(b.rx-cam,b.ry);g.closePath();g.fill();g.strokeStyle='#fffbea';g.lineWidth=1.25;g.beginPath();g.moveTo(a.x-cam,a.y);g.lineTo(b.x-cam,b.y);g.stroke()}
  for(let e of impactFX){if(e.terrain){g.globalAlpha=e.t/e.life*.85;g.fillStyle='rgb('+e.rgb.join(',')+')';for(let p of e.rays)g.fillRect(p.x-cam,p.y,1,1);continue}let age=e.life-e.t,x=e.x-cam,y=e.y,r=(3+age*.92)*e.force;g.globalAlpha=e.t/e.life;g.strokeStyle=e.combat?'#ffe572':e.m===6?'#e8f7ff':'#ffda91';g.lineWidth=1.3;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
@@ -653,6 +655,7 @@ function drawAttackFeel(){
  g.restore();
 }
 function swing(charge=1){
+ if(facility?.matte){if(!activeSwing&&!cool)startRodSwing(charge);return}
  if(cool>0||activeSwing||(battle&&(battle.result||playerStun||dash)))return;
  let v=effectiveTool(),pixels=swingPixels(v),profile=v?(v.profile||contactGeometry(pixels)):'blunt',style=selectSwing(v),{aim,start,end,reachStart,reachEnd}=style,dir=p.dir;
  if(profile==='point'){style={name:'突き',aim};start=end=aim;reachStart=-6;reachEnd=4}
@@ -685,7 +688,7 @@ function finishSwing(s,blocked=false){
  s.recover=blocked?(s.v?.kind==='hammer'?8:s.v?.kind==='sword'?6:4):(s.v?.kind==='hammer'?6:3);s.recoverTotal=s.recover;s.recoveryFrom={...s.pose};s.blocked=blocked;comboUntil=tick+25;comboPose={...s.pose};
 }
 function advanceSwing(){
- let s=activeSwing;if(!s)return;
+ let s=activeSwing;if(!s)return;if(s.rod){advanceRodSwing(s);return}
  if(s.recover>0){let target=readyPose(s.v);s.pose=mixPose(s.pose,target,1/s.recover);s.origin=grip();s.recover--;if(pendingCharge!==null&&s.recover<=Math.floor(s.recoverTotal*.45)){let mult=pendingCharge;pendingCharge=null;comboPose={...s.pose};activeSwing=null;swing(mult);return}if(s.recover<=0){comboPose={...s.pose};activeSwing=null}return}
  if(s.motion&&s.prepAge<s.prep){s.prepAge++;s.pose=mixPose(s.prepStart,s.motion.wind,smooth01(s.prepAge/s.prep));s.origin=grip();if(s.prepAge===s.prep){swingTrail=[];traceSwing(s);swingSound(s.budget,0)}return}
  let next=swingPose(s,(s.age+1)/s.duration),o=grip(),old=s.pose,prevO=s.origin;
@@ -877,7 +880,7 @@ function drawCharacter(q){
 function drawHeldTool(q){
  let {v,pose,o,dir}=q;if(!v)return;
  g.save();g.translate(o.x-cam+dir*(pose.hx||0),o.y+(pose.hy||0));g.scale(dir,1);g.rotate(pose.angle);g.translate(pose.reach,0);
- if(v.kind){for(let cell of v.pixels){g.fillStyle=cell.color;g.fillRect(cell.lx-.5,cell.ly-.5,1,1)}}
+ if(v.kind==='rod'){g.fillStyle='#c8aa80';g.fillRect(-1.5,-.85,19,1.7)}else if(v.kind){for(let cell of v.pixels){g.fillStyle=cell.color;g.fillRect(cell.lx-.5,cell.ly-.5,1,1)}}
  else if(v.custom){for(let part of heldParts)for(let c of part.cells){g.fillStyle='rgb('+colors[part.m].join(',')+')';g.fillRect(part.x+c.x,part.y+c.y,1,1)}}
  g.restore();
 }
@@ -929,8 +932,8 @@ function matteInit(){
  const mk=(kind,points,x,y,w,h,name)=>{let f=flexibleProp(kind,points.map(v=>({...v,px:v.x,py:v.y})),x,y,w,h);f.name=name;facility.props.push(f)};
  mk('cable',Array.from({length:13},(_,i)=>({x:196+i*1.5,y:78+Math.sin(i*Math.PI/12)*15})),196,78,18,15,'ケーブル');
  mk('lamp',[{x:232,y:66},{x:232,y:74},...Array.from({length:8},(_,i)=>({x:232+i*2,y:82})),{x:246,y:74},{x:246,y:66}],232,66,14,16,'照明');
- p.x=12*R;p.y=floor-p.h;p.dir=1;cam=0;vy=xrem=yrem=0;facility.lastFootX=p.x;
- document.getElementById('sectionView').hidden=false;document.getElementById('sectionView').textContent='断面表示';document.getElementById('fruitCount').textContent='部材テスト';document.getElementById('toolResult').textContent='移動・ジャンプ・攻撃。部材を壊して比較。';showMaterial();syncPrimaryDemo('matte');
+ p.x=16*R;p.y=floor-p.h;p.dir=1;cam=0;vy=xrem=yrem=0;facility.lastFootX=p.x;
+ document.getElementById('sectionView').hidden=false;document.getElementById('sectionView').textContent='断面表示';document.getElementById('fruitCount').textContent='部材テスト';document.getElementById('toolResult').textContent='木の棒｜壁・箱・配管に近づいて振る。接触で停止・反発。';showMaterial();syncPrimaryDemo('matte');
 }
 document.getElementById('matteDemo').onclick=matteInit;document.getElementById('sectionView').onclick=()=>{if(!facility?.matte)return;facility.section=!facility.section;document.getElementById('sectionView').textContent=facility.section?'外観表示':'断面表示';};
 function matteColor(m,id=-1){return matteColors[facility?.props[id]?.variant]||(m===2?[151,155,157]:m===6?[99,119,131]:colors[m])}
@@ -1117,7 +1120,7 @@ function updateModule(f){
   if(scar>.82&&neighborIndices(i).some(j=>!a[j])&&!openings.some(o=>Math.hypot(x-o.x,y-o.y)<4*R))openings.push({x,y});
  }
  f.openings=openings.slice(0,5);f.cracks=cracks;f.missing=missing;
- if(missing||cracks)facilityNotice(f,(facility.matte?f.name:'装置')+(facility.matte?'：結合が損傷':'：粒子の欠損・亀裂が残る'));
+ if((missing||cracks)&&!facility.matte)facilityNotice(f,(facility.matte?f.name:'装置')+(facility.matte?'：結合が損傷':'：粒子の欠損・亀裂が残る'));
 }
 function facilityParticle(x,y,type,k=0){
  if(facilityFX.length>=(R===2?560:260))return;
@@ -1230,7 +1233,7 @@ function facilityStep(){
    a.x+=dx*c*wa/sum;a.y+=dy*c*wa/sum;b.x-=dx*c*wb/sum;b.y-=dy*c*wb/sum;
   }
   for(let i=1;i<last;i++){let v=pts[i];if(v.y>111*R){v.y=111*R;v.py=Math.min(v.py,111*R)}let x=Math.round(v.x),y=Math.round(v.y);if(inside(x,y)&&solidAt(x,y)){v.x=v.px;v.y=v.py}}
-  if((facility.matte?tick%32===0:tick%11<2))for(let i=0;i<f.links.length;i++){if(!f.links[i].cut)continue;for(let v of [pts[i],pts[i+1]])if(Math.abs(v.x-p.x)<150*R)facilityParticle(v.x,v.y,'spark',i)}
+  if(!facility.matte&&tick%11<2)for(let i=0;i<f.links.length;i++){if(!f.links[i].cut)continue;for(let v of [pts[i],pts[i+1]])if(Math.abs(v.x-p.x)<150*R)facilityParticle(v.x,v.y,'spark',i)}
  }
  for(let e of facilityFX){e.x+=e.vx;e.y+=e.vy;e.t--;if(e.type==='vapor'){e.vx*=.98;e.vy-=.004*R}else{e.vy+=.11*R;e.vx*=.98;if(e.y>111*R){e.y=111*R;e.vy*=-.23;e.vx*=.65}}}
  facilityFX=facilityFX.filter(e=>e.t>0);if(facility.matte)gameWaterStep();if(tick%6===0)facilitySound();
@@ -1308,6 +1311,111 @@ function hurtPlayer(e){
 }
 // Terrain receives a separate, bounded cosmetic/gameplay impact budget.
 // No material contact cancels an actor attack or causes actor hit-stop.
+// Fictional game-scale contact solver: shared drawn rectangle, swept
+// against occupied cells, then apply a bounded impulse at the first contact.
+function rodBox(s,pose,o){
+ let c=posePoint(s,{lx:8,ly:0},pose,o),ex=s.dir*Math.cos(pose.angle),ey=Math.sin(pose.angle),fx=-s.dir*Math.sin(pose.angle),fy=Math.cos(pose.angle),L=9.5*R,B=.85*R;
+ return {...c,ex,ey,fx,fy,L,B,hx:Math.abs(ex)*L+Math.abs(fx)*B,hy:Math.abs(ey)*L+Math.abs(fy)*B};
+}
+function rodCell(b,x,y){
+ let dx=x+.5-b.x,dy=y+.5-b.y;
+ return Math.abs(dx)<b.hx+.5&&Math.abs(dy)<b.hy+.5&&Math.abs(dx*b.ex+dy*b.ey)<b.L+.5*(Math.abs(b.ex)+Math.abs(b.ey))&&Math.abs(dx*b.fx+dy*b.fy)<b.B+.5*(Math.abs(b.fx)+Math.abs(b.fy));
+}
+function rodOverlap(s,pose,o,flex=true){
+ let b=rodBox(s,pose,o),hits=[];
+ for(let y=Math.floor(b.y-b.hy);y<=Math.ceil(b.y+b.hy);y++)for(let x=Math.floor(b.x-b.hx);x<=Math.ceil(b.x+b.hx);x++){
+  if(!inside(x,y)||body(x,y)||!rodCell(b,x,y))continue;let i=x+y*W;if(!a[i]||owner[i]<0)continue;
+  let dx=x+.5-b.x,dy=y+.5-b.y;hits.push({i,x,y,lx:8+(dx*b.ex+dy*b.ey)/R,ly:(dx*b.fx+dy*b.fy)/R,m:a[i]});
+ }
+ if(flex)for(let f of facility.props){if(f.kind==='module')continue;
+  for(let i=0;i<f.links.length;i++){let l=f.links[i];if(l.cut)continue;let u=f.points[i],v=f.points[i+1],n=Math.max(1,Math.ceil(Math.hypot(v.x-u.x,v.y-u.y)/(.5*R))),rad=(l.tube?2:1.2)*R;
+   for(let k=0;k<=n;k++){let x=u.x+(v.x-u.x)*k/n,y=u.y+(v.y-u.y)*k/n,dx=x-b.x,dy=y-b.y,lx=dx*b.ex+dy*b.ey,ly=dx*b.fx+dy*b.fy;
+    if(Math.hypot(Math.max(0,Math.abs(lx)-b.L),Math.max(0,Math.abs(ly)-b.B))>rad)continue;
+    hits.push({f,link:i,x,y,lx:8+lx/R,ly:ly/R,m:l.tube?6:7});break
+   }
+  }
+ }
+ return hits;
+}
+function rodPose(angle,hx=-1.4){return {angle,reach:0,hx,hy:0,lean:0,crouch:0,stance:0}}
+function startRodSwing(charge){
+ let aim=strikeAngle==='auto'?0:Number(strikeAngle),up=aim<0;
+ let wind=up?.24:-1.60,end=up?-1.57:aim>0?.92:.25;
+ let pose=readyPose(testRod);
+ activeSwing={rod:true,v:testRod,dir:p.dir,pose,origin:grip(),wind:rodPose(wind),end:rodPose(end,0),phase:'wind',progress:0,charge:Math.max(1,Math.min(3,charge)),rate:1,history:[pose],contacts:0,hit:false,prep:0,pixels:testRod.pixels};
+ dash=0;recoil=0;swingTrail=[];impactFX=[];facility.rodContact=null;
+ document.getElementById('toolResult').textContent='木の棒：振る';
+}
+function rodSweep(s,to,o){
+ let from=s.pose,oldO=s.origin,travel=Math.abs(to.angle-from.angle)*19*R+Math.hypot((to.hx-from.hx)*R,(to.hy-from.hy)*R)+Math.hypot(o.x-oldO.x,o.y-oldO.y),n=Math.max(1,Math.ceil(travel/.40)),safe=from,so=oldO;
+ let key=q=>q.f?q.f.name+':'+q.link:q.i,initial=new Set(rodOverlap(s,from,oldO).map(key));
+ for(let k=1;k<=n;k++){
+  let t=k/n,pose=mixPose(from,to,t),origin={x:oldO.x+(o.x-oldO.x)*t,y:oldO.y+(o.y-oldO.y)*t};
+  let hits=rodOverlap(s,pose,origin),fresh=hits.filter(q=>!initial.has(key(q)));
+  if(fresh.length){
+   let q=fresh.map(q=>{let a=posePoint(s,q,safe,so),b=posePoint(s,q,pose,origin),vx=(b.x-a.x)*n/R,vy=(b.y-a.y)*n/R;
+    if(!q.f){let best=0,nx=0,ny=0;for(let [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let score=vx*dx+vy*dy;if(score>best&&!get(q.x-dx,q.y-dy)){best=score;nx=dx;ny=dy}}if(best>0){vx=nx*best;vy=ny*best}}
+    return {...q,vx,vy,speed:Math.hypot(vx,vy)}}).sort((a,b)=>b.speed-a.speed)[0];
+   s.pose=safe;s.origin=so;return {q,blocked:true};
+  }
+  initial=new Set(hits.map(key).filter(k=>initial.has(k)));safe=pose;so=origin;
+ }
+ s.pose=to;s.origin=o;return {blocked:false};
+}
+function rodImpact(s,q){
+ let speed=q.speed,ux=q.vx/Math.max(.001,speed),uy=q.vy/Math.max(.001,speed),fixed=true,broken=false,moved=false;
+ let force=Math.min(2.8,Math.max(.02,speed*.38*(1+.23*(s.charge-1))*s.rate)),name=q.m===2?'コンクリート':q.m===6?'金属':'床';
+ if(q.f){let f=q.f,l=f.links[q.link],pts=f.points,J=Math.min(2.6,force)*R;name=f.name;
+  for(let j of [q.link,q.link+1])if(j>0&&j<pts.length-1){pts[j].px-=ux*J;pts[j].py-=uy*J}
+  l.wear+=force*(l.tube?.5:.18);if(l.wear>=1){l.cut=true;broken=true}moved=true;fixed=false;
+ }else if(owner[q.i]>0){
+  let b=groups.find(b=>b.id===owner[q.i]);if(b){
+   let prop=b.rigid?.ref[0]?.artProp;name=facility.props[prop]?.name||name;
+   fixed=!!b.foundation?.length;
+   // Free objects primarily translate/rotate. Strong or repeated hits on
+   // constrained objects may exhaust a coherent section's bond work.
+   let graph=worldBondGraph(),budget=force*145*R*R*(fixed?(q.m===6?.10:.18):.012)*(1+.35*(s.charge-1));
+   if(force>.15){let result=chunkFracture(graph,Array.from(b.cells),q.i,budget,ux,uy,'blunt');
+    broken=result.cracked>0;if(broken){dirty=true;rebuild();b=groups.find(b=>b.id===owner[q.i])||b}}
+   fixed=!!b.foundation?.length;
+   if(!fixed){
+    let m=b.rigid?.weight||b.materials.reduce((n,m)=>n+mass[m],0),cx=b.rigid?.x??Array.from(b.cells).reduce((n,i)=>n+i%W,0)/b.cells.length,cy=b.rigid?.y??Array.from(b.cells).reduce((n,i)=>n+((i/W)|0),0)/b.cells.length;
+    let push=Math.min(4*R,force*R*420/Math.max(80,m)),radius=b.rigid?.radius||10*R,turn=Math.max(-.12,Math.min(.12,((q.x-cx)*uy-(q.y-cy)*ux)*push/Math.max(20,radius*radius*.42)));
+    b.vx+=ux*push;b.vy+=uy*push;b.omega+=turn;
+    if(b.rigid){b.rigid.vx=b.vx;b.rigid.vy=b.vy;b.rigid.omega=b.omega;b.rigid.rest=0}
+    moved=push>.04;
+   }
+  }
+ }
+ facility.rodContact={x:q.x+.5,y:q.y+.5,until:tick+35,force,speed,fixed,broken,moved,lx:q.lx,name};
+ s.hit=true;s.contacts++;s.rate*=fixed&&!broken?.25:broken?.55:.60;
+ swingSound(force,q.m);
+ document.getElementById('toolResult').textContent='接触：'+name+'｜'+(broken?'分離':moved?'移動・回転':'停止・反発');
+}
+function rodRecover(s){s.phase='recover';s.recoverIndex=s.history.length-2}
+function advanceRodSwing(s){
+ let o=grip();
+ if(s.phase==='contact'){if(--s.wait>0)return;if(!s.canFollow||s.contacts>=2){rodRecover(s);return}s.phase='drive';return}
+ if(s.phase==='recover'){
+  if(s.recoverIndex<0){activeSwing=null;return}
+  let pose=s.history[s.recoverIndex--],result=rodSweep(s,pose,o);
+  if(result.blocked){let back=mixPose(s.pose,readyPose(testRod),.25);rodSweep(s,back,o)}
+  return;
+ }
+ let winding=s.phase==='wind',next=Math.min(1,s.progress+(winding?.25:.13*Math.max(.4,s.rate)*(1+.13*(s.charge-1))));
+ let target=mixPose(winding?readyPose(testRod):s.wind,winding?s.wind:s.end,smooth01(next)),result=rodSweep(s,target,o);
+ s.history.push({...s.pose});
+ if(result.blocked){
+  if(winding){document.getElementById('toolResult').textContent='振りかぶりが障害物に接触';rodRecover(s);return}
+  rodImpact(s,result.q);s.phase='contact';s.wait=4;s.canFollow=facility.rodContact.moved||facility.rodContact.broken;return;
+ }
+ s.progress=next;
+ if(next>=1){if(winding){s.phase='drive';s.progress=0}else{if(!s.hit)document.getElementById('toolResult').textContent='木の棒：空振り';rodRecover(s)}}
+}
+function drawRodContact(){
+ let c=facility?.rodContact;if(!c||tick>=c.until)return;
+ g.save();g.strokeStyle='#efca84';g.lineWidth=.7*R;g.beginPath();g.arc(c.x-cam,c.y,2.2*R,0,Math.PI*2);g.stroke();g.restore();
+}
 function combatTerrainContact(s,previous,prior,steps){
  if(!s.terrainContacts){s.terrainContacts=new Set();s.terrainBudget=(s.v?.power||1.5)*(facility?.95:.40);s.terrainHits=0}
  if(s.terrainBudget<.12||s.terrainHits>=2)return;
@@ -2138,7 +2246,7 @@ function groupStep(stackLoads=new Map()){
   if(!b.cells.length||!b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30)){next.push(b);continue}
   if(!b.rigid){let cells=Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j],slot:j}));b.rigid=rigidState(cells,b.vx,b.vy,b.omega);b.rigid.rest=b.rest||0;loadGridScars(b.rigid)}
   if(b.foundation?.length)b.foundation=b.foundation.filter(i=>a[i]&&owner[i]===b.id&&i+W<N&&a[i+W]&&owner[i+W]===0);
-  let s=b.rigid,expand=0;for(let c of s.current){let i=c.x+c.y*W,t=heat.get(i)||0;c.fatigue=damage[i];s.ref[c.bid].fatigue=c.fatigue;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let blockedAt=(x,y)=>!inside(x,y)||body(x,y)||(a[x+y*W]&&owner[x+y*W]!==b.id);
+  let s=b.rigid,expand=0;for(let c of s.current){let i=c.x+c.y*W,t=heat.get(i)||0;c.fatigue=damage[i];s.ref[c.bid].fatigue=c.fatigue;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let rod=facility?.matte&&activeSwing?.rod?rodBox(activeSwing,activeSwing.pose,activeSwing.origin):null;let blockedAt=(x,y)=>!inside(x,y)||body(x,y)||(a[x+y*W]&&owner[x+y*W]!==b.id)||(rod&&owner[x+y*W]!==b.id&&rodCell(rod,x,y));
   if(s.scale!==oldScale){let candidate=rasterPose(s,s.x,s.y,s.angle,blockedAt);if(candidate)s.current=candidate;else s.scale=oldScale}
   // A building's original foundation is a constraint, not merely floor friction.
   // Local damage can release a component; attached components cannot slide or fly.
@@ -2200,6 +2308,7 @@ function freePhysics(stackLoads=new Map()){
  for(let k of freeMotion.keys())if(!visited.has(k))freeMotion.delete(k);
 }
 function drawCollisionBursts(){
+ if(facility?.matte)return;
  g.save();for(let b of collisionBursts){let age=14-b.t,r=2+age*.48*Math.sqrt(b.force),x=b.x-cam,y=b.y;g.globalAlpha=b.t/14*.65;g.strokeStyle='#ffda83';g.lineWidth=1;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();for(let k=0;k<5;k++){let a=k*2.399;g.beginPath();g.moveTo(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6);g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);g.stroke()}}
  g.restore();
 }
@@ -2230,9 +2339,9 @@ function chargeUI(){
  b.style.background=chargeTicks>=0?'linear-gradient(90deg,#b98739 '+pct+'%,#2e444e '+pct+'%)':'';
  b.textContent=chargeTicks>=0?'溜め '+pct+'%':effectiveTool()?'振る':'殴る';
 }
-function beginCharge(){unlockSound();if(chargeTicks>=0||(battle&&(battle.result||playerStun||dash)))return;chargeTicks=0;pendingCharge=null;let v=effectiveTool();chargeMotion=weaponMotion(v,selectSwing(v).aim,comboKind===heldTool&&tick<=comboUntil?comboIndex%2:0);chargePreview=readyPose(v);chargeUI()}
+function beginCharge(){unlockSound();if(facility?.matte){if(chargeTicks<0&&!activeSwing){chargeTicks=0;pendingCharge=null;chargeMotion=null;chargePreview=null;chargeUI()}return}if(chargeTicks>=0||(battle&&(battle.result||playerStun||dash)))return;chargeTicks=0;pendingCharge=null;let v=effectiveTool();chargeMotion=weaponMotion(v,selectSwing(v).aim,comboKind===heldTool&&tick<=comboUntil?comboIndex%2:0);chargePreview=readyPose(v);chargeUI()}
 function releaseCharge(cancel=false){if(chargeTicks<0)return;let mult=chargeMultiplier(chargeTicks);chargeTicks=-1;chargeUI();if(cancel){chargePreview=null;chargeMotion=null;return}if(cool>0||activeSwing)pendingCharge=mult;else swing(mult)}
-function action(k){if(facility)unlockSound();if(battle&&(battle.result||playerStun))return;if(k==='jump')startJump();if(k==='dash'){if(battle)combatDodge();else dash=12;}if(k==='hit')beginCharge()}
+function action(k){if(facility)unlockSound();if(battle&&(battle.result||playerStun))return;if(k==='jump'&&!activeSwing?.rod)startJump();if(k==='dash'){if(battle)combatDodge();else dash=12;}if(k==='hit')beginCharge()}
 function endAction(k,cancel=false){keys[k]=false;if(k==='hit')releaseCharge(cancel)}
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!keys[k])action(k);keys[k]=true};b.onpointerup=()=>endAction(k);b.onpointercancel=b.onlostpointercapture=()=>endAction(k,true)});
 const km={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'jump',' ':'jump',Shift:'dash',f:'hit'};
@@ -2248,7 +2357,7 @@ c.onpointerdown=e=>{e.preventDefault();if(facility){unlockSound();return}if(batt
 c.onpointermove=e=>{if(facility||battle)return;if(tool>=8){if(tool===11&&aim)aim=coords(e);return}if(assemblyMode){movePartDrag(coords(e));return}if(aim)touch(e)};
 c.onpointerup=e=>{if(facility||battle)return;if(tool>=8){aim=null;return}if(assemblyMode){partDrag=null;return}if(cutStart&&aim&&!tool){let end=coords(e);cutLine(cutStart.x,cutStart.y,end.x,end.y,2)}cutStart=null;aim=null};
 c.onpointercancel=c.onlostpointercapture=()=>{partDrag=null;cutStart=null;aim=null};
-function sim(){tick++;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=grounded();let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing)p.dir=d;if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir:0;let mobility=sw&&!sw.recover?(sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result))d=0;xrem+=R*((dash?(battle?dodgeDir*2.1:p.dir*3):d*1.25*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;advanceSwing();if(battle)combatStep();if(facility)facilityStep();thermalStep();if(dirty)rebuild();let lo=facility?.reconstructed?facility.layer*facility.roomWidth:0;cam=Math.round(Math.max(lo,Math.min(lo+(facility?.roomWidth||W)-V,cam+(p.x-V*.42-cam)*.12)));if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();reactionStep()}
+function sim(){tick++;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=grounded();let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing)p.dir=d;if(activeSwing?.rod){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir:0;let mobility=sw&&!sw.recover?(sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result))d=0;xrem+=R*((dash?(battle?dodgeDir*2.1:p.dir*3):d*1.25*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;advanceSwing();if(battle)combatStep();if(facility)facilityStep();thermalStep();if(dirty)rebuild();let lo=facility?.reconstructed?facility.layer*facility.roomWidth:0;cam=Math.round(Math.max(lo,Math.min(lo+(facility?.roomWidth||W)-V,cam+(p.x-V*.42-cam)*.12)));if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();reactionStep()}
 // Render moving bodies from continuous local coordinates, while the collision grid
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha){
@@ -2284,7 +2393,7 @@ function draw(alpha=1){if(facility?.reconstructed)reconTexture();let photo=artRe
    buf[k]=100+shade;buf[k+1]=142+shade;buf[k+2]=72+shade;
   }
  }
- if(R===2){gridCtx.putImageData(pix,0,0);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,0,V,H)}else g.putImageData(pix,0,0);if(facility)drawFacilityBack();if(photo)drawFixedArtSurfaces(smoothIds);if(facility?.matte)drawPipeFaces(alpha);drawContinuousBodies(smooth,alpha);drawLiquid();drawDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();if(facility)drawFacilityFront();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();if(!battle||battle.hp>0){g.save();if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}if(battle)drawBattleOverlay();g.font=(7*R)+'px monospace';g.fillStyle=facility?'#c1d5df':'#263946';if(facility?.matte){}else if(facility?.reconstructed)g.fillText(facility.layer?'奥の物理層':'前の物理層',5*R,9*R);else if(!facility?.art)g.fillText(facility?'SECTOR '+String(1+Math.floor(p.x/(124*R))).padStart(2,'0'):'x:'+p.x,5*R,9*R);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
+ if(R===2){gridCtx.putImageData(pix,0,0);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,0,V,H)}else g.putImageData(pix,0,0);if(facility)drawFacilityBack();if(photo)drawFixedArtSurfaces(smoothIds);if(facility?.matte)drawPipeFaces(alpha);drawContinuousBodies(smooth,alpha);drawLiquid();drawDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();if(facility)drawFacilityFront();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();if(!battle||battle.hp>0){g.save();if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(facility?.matte)drawRodContact();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}if(battle)drawBattleOverlay();g.font=(7*R)+'px monospace';g.fillStyle=facility?'#c1d5df':'#263946';if(facility?.matte){}else if(facility?.reconstructed)g.fillText(facility.layer?'奥の物理層':'前の物理層',5*R,9*R);else if(!facility?.art)g.fillText(facility?'SECTOR '+String(1+Math.floor(p.x/(124*R))).padStart(2,'0'):'x:'+p.x,5*R,9*R);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
 function openPrimaryDemo(id,initFn){initFn();try{let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');history.replaceState(null,'',url.href)}catch(e){}}
 document.getElementById('buildingDemo').onclick=()=>openPrimaryDemo('building',buildingInit);document.getElementById('combatDemo').onclick=()=>openPrimaryDemo('combat',combatInit);document.getElementById('matteDemo').onclick=()=>openPrimaryDemo('matte',matteInit);
 if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='matte')matteInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='cinematic')reconstructedInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='photo')facilityInit(2,true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='facility')facilityInit(new URLSearchParams(location.search).get('hd')==='0'?1:2);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='world')init();else buildingInit();let last=0,acc=0,frames=0,elapsed=0;function frame(t){let dt=last?Math.min(80,t-last):16.67;last=t;acc+=dt;elapsed+=dt;frames++;while(acc>=1000/60){if(hitPause>0)hitPause--;else sim();acc-=1000/60}if(c.style){shakePhase++;let dx=shake>.1?Math.sin(shakePhase*2.4)*shake:0,dy=shake>.1?Math.cos(shakePhase*1.8)*shake*.55:0;c.style.transform=shake>.1?'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)':'';shake*=.72}draw(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)));if(elapsed>=700){let count=0;for(let i=0;i<N;i++)if(a[i])count++;document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 粒子 '+(count+dust.length+molten.size).toLocaleString();document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
