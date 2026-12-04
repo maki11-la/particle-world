@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.86</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v0.87</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}</style></head><body><main><header><b>Particle World v0.86</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
+body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}</style></head><body><main><header><b>Particle World v0.87</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
@@ -1141,7 +1141,7 @@ function matteInit(startAtParts=false,res=destructionResolution){
  destructionResolution=res===3?3:res===1?1:2;init(destructionResolution,true);
  scene='building';compare=false;assemblyMode=false;tool=0;strikeAngle='auto';heldTool=startAtParts?6:1;
  document.getElementById('heldTool').value=String(heldTool);document.getElementById('strikeAngle').value='auto';document.getElementById('hitButton').textContent='振る';
- const floor=112*R,offset=205;facility={matte:true,unified:true,art:false,roomWidth:470*R,props:[],partIds:new Int16Array(N).fill(-1),broken:0,lastFootX:0,notice:'',noticeUntil:0,waterDrops:[],waterMist:[],waterCells:new Set(),waterRemaining:Math.round(1600*R*R/4),waterDrained:0,section:false};
+ const floor=112*R,offset=205;facility={matte:true,unified:true,art:false,roomWidth:470*R,props:[],partIds:new Int16Array(N).fill(-1),broken:0,lastFootX:0,notice:'',noticeUntil:0,waterDrops:[],waterMist:[],waterRemaining:Math.round(1600*R*R/4),waterDrained:0,section:false};
  for(let x=0;x<facility.roomWidth;x++){ground[x]=floor;for(let y=floor;y<H;y++)put(x,y,y>=126*R?2:6,0)}
  addBuildingFixture();
  function part(name,variant,m,x,y,w,h,shape,anchor=true){
@@ -1406,117 +1406,135 @@ function refreshGameWaterPorts(f){
  f.waterOutlets=outlets;
 }
 function gameWaterFree(x,y){
- return x>=0&&x<facility.roomWidth&&y>=0&&y<H&&!a[x+y*W]&&!facility.waterCells.has(x+y*W);
+ return x>=0&&x<facility.roomWidth&&y>=0&&y<H&&!a[x+y*W];
+}
+// Local double-density relaxation (game-scale position-based liquid).
+// Compact spatial buckets keep neighbour work proportional to active water.
+function waterPairs(ds,radius,fn){
+ let bins=new Map(),stride=W+4;
+ for(let i=0;i<ds.length;i++){let p=ds[i],bx=Math.floor(p.x/radius),by=Math.floor(p.y/radius),key=bx+by*stride;let list=bins.get(key);if(!list)bins.set(key,list=[]);list.push(i)}
+ for(let i=0;i<ds.length;i++){
+  let p=ds[i],bx=Math.floor(p.x/radius),by=Math.floor(p.y/radius);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   let list=bins.get(bx+dx+(by+dy)*stride);if(!list)continue;
+   for(let j of list){if(j<=i)continue;let q=ds[j],x=q.x-p.x,y=q.y-p.y,d2=x*x+y*y;if(d2>=radius*radius)continue;
+    let d=Math.sqrt(d2),nx=d>1e-5?x/d:((i+j)&1?1:-1),ny=d>1e-5?y/d:0;
+    fn(p,q,1-d/radius,nx,ny,d);
+   }
+  }
+ }
+}
+// Swept movement against real solid grid cells. No water-to-sand conversion.
+function waterMove(p,dx,dy,impulses=null){
+ let n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.45)),sx=dx/n,sy=dy/n,bx=false,by=false;
+ function contact(x,y,vx,vy){if(!impulses||!inside(x,y))return;let id=owner[x+y*W];if(id<=0)return;let q=impulses.get(id)||{x:0,y:0};q.x+=vx;q.y+=vy;impulses.set(id,q)}
+ for(let k=0;k<n;k++){
+  if(!bx&&sx){let x=p.x+sx,ix=Math.floor(x),iy=Math.floor(p.y);if(gameWaterFree(ix,iy)){p.x=x}else{contact(ix,iy,p.vx,0);bx=true}}
+  if(!by&&sy){let y=p.y+sy,ix=Math.floor(p.x),iy=Math.floor(y);if(gameWaterFree(ix,iy)){p.y=y}else{contact(ix,iy,0,p.vy);by=true}}
+ }
+ return {bx,by};
+}
+function waterRelax(world){
+ let ds=world.waterDrops;if(!ds.length)return;
+ let radius=2.35,impulses=new Map(),substeps=2,dt=1/substeps;
+ // A newly occupied cell can displace liquid, not delete it.
+ for(let p of ds){
+  p.px=p.x;p.py=p.y;
+  if(!gameWaterFree(Math.floor(p.x),Math.floor(p.y))){
+   let x=Math.floor(p.x),y=Math.floor(p.y),found=false;
+   for(let r=1;r<=5&&!found;r++)for(let dy=-r;dy<=r&&!found;dy++)for(let dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r||!gameWaterFree(x+dx,y+dy))continue;
+    p.x=x+dx+.5;p.y=y+dy+.5;found=true;break;
+   }
+  }
+ }
+ for(let step=0;step<substeps;step++){
+  // Pairwise symmetric viscosity, local pressure and near pressure.
+  waterPairs(ds,radius,(p,q,w,nx,ny)=>{
+   let u=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny,f=.055*w*u;
+   p.vx+=f*nx;p.vy+=f*ny;q.vx-=f*nx;q.vy-=f*ny;
+  });
+  for(let p of ds){
+   p.ox=p.x;p.oy=p.y;p.vy=Math.min(3.4*R,p.vy+.12*R*dt);
+   p.vx=Math.max(-3.4*R,Math.min(3.4*R,p.vx));
+   let hit=waterMove(p,p.vx*dt,p.vy*dt,impulses);p.hitX=hit.bx;p.hitY=hit.by;
+  }
+  for(let pass=0;pass<2;pass++){
+   for(let p of ds){p.rho=0;p.near=0;p.cx=0;p.cy=0}
+   waterPairs(ds,radius,(p,q,w)=>{let s=w*w,t=s*w;p.rho+=s;q.rho+=s;p.near+=t;q.near+=t});
+   // Negative pressure is limited to mild cohesion, avoiding tensile clumping.
+   for(let p of ds){p.press=Math.max(-.035,Math.min(1.15,(p.rho-1.65)*.28));p.nearPress=Math.min(.8,p.near*.35)}
+   waterPairs(ds,radius,(p,q,w,nx,ny,d)=>{
+    let f=((p.press+q.press)*w+(p.nearPress+q.nearPress)*w*w)*.19;
+    if(d<.55)f+=.16*(.55-d)/.55;
+    f=Math.max(-.018,Math.min(.22,f));
+    p.cx-=nx*f;p.cy-=ny*f;q.cx+=nx*f;q.cy+=ny*f;
+   });
+   for(let p of ds){let len=Math.hypot(p.cx,p.cy),scale=len>.6?.6/len:1;let hit=waterMove(p,p.cx*scale,p.cy*scale);p.hitX||=hit.bx;p.hitY||=hit.by}
+  }
+  for(let p of ds){
+   let vx=(p.x-p.ox)/dt,vy=(p.y-p.oy)/dt;
+   p.vx=Math.max(-3.4*R,Math.min(3.4*R,vx))*.996;
+   p.vy=Math.max(-3.4*R,Math.min(3.4*R,vy))*.996;
+   if(p.hitX)p.vx*=.75;if(p.hitY&&p.vy>0)p.vy=0;
+  }
+ }
+ for(let [id,q] of impulses){let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||!b.rigid)continue;let m=Math.max(30,b.rigid.weight),vx=Math.max(-.30*R,Math.min(.30*R,q.x*.25/m)),vy=Math.max(-.30*R,Math.min(.30*R,q.y*.25/m));b.vx+=vx;b.vy+=vy;b.rigid.vx=b.vx;b.rigid.vy=b.vy;if(Math.abs(vx)+Math.abs(vy)>.02)b.rigid.rest=0}
 }
 function gameWaterStep(){
  let world=facility,pipe=world.props.find(f=>f.variant==='pipe');
  if(pipe&&tick%4===0)refreshGameWaterPorts(pipe);
- let ports=pipe?.waterPorts||[];
- if(ports.length&&world.waterRemaining>0){
-  // Connected base pieces receive sustained flow; detached pieces retain
-  // a small bounded residual volume per original edge. All draw from the
-  // same finite fictional reservoir.
+ if(pipe?.waterPorts.length&&world.waterRemaining>0){
   let available=[];
-  for(let outlet of pipe.waterOutlets)for(let port of outlet.ports){let key=port.i+':'+Math.round(port.dx*4)+':'+Math.round(port.dy*4);if(!outlet.fed&&(pipe.residualUsed.get(port.i)||0)>=3)continue;available.push({port,outlet,key})}
+  for(let outlet of pipe.waterOutlets)for(let port of outlet.ports){if(!outlet.fed&&(pipe.residualUsed.get(port.i)||0)>=3)continue;available.push({port,outlet})}
   if(available.length){
-   let rate=Math.min(11,.32+available.length*.22);
-   pipe.waterCarry=Math.min(12,pipe.waterCarry+rate);
+   let rate=Math.min(10,.32+available.length*.22);pipe.waterCarry=Math.min(12,pipe.waterCarry+rate);
    let amount=Math.min(world.waterRemaining,Math.floor(pipe.waterCarry));pipe.waterCarry-=amount;
    for(let n=0;n<amount;n++){
-    let item=available[(pipe.waterCursor++)%available.length],{port,outlet}=item,{x,y,dx,dy}=port;
+    let {port,outlet}=available[(pipe.waterCursor++)%available.length],{x,y,dx,dy}=port;
     if(!outlet.fed&&(pipe.residualUsed.get(port.i)||0)>=3)continue;
     if(!gameWaterFree(Math.floor(x),Math.floor(y)))continue;
-    let spread=(random()-.5)*(outlet.kind==='wide'?1.0:outlet.kind==='tear'?.55:.16),speed=R*((outlet.kind==='wide'?.95:1.45)+random()*.8);
-    world.waterDrops.push({x,y,vx:dx*speed-dy*spread*R,vy:dy*speed+dx*spread*R,splashed:false});
+    let spread=(random()-.5)*(outlet.kind==='wide'?.55:outlet.kind==='tear'?.30:.08),speed=R*((outlet.kind==='wide'?.8:1.2)+random()*.4);
+    world.waterDrops.push({x,y,vx:dx*speed-dy*spread*R,vy:dy*speed+dx*spread*R});
     world.waterRemaining--;if(!outlet.fed)pipe.residualUsed.set(port.i,(pipe.residualUsed.get(port.i)||0)+1);
    }
   }
  }
- let waterImpulses=new Map();
- let next=[];
- for(let d of world.waterDrops){
-  d.px=d.x;d.py=d.y;
-  d.vy=Math.min(3.4*R,d.vy+.045*R);
-  let steps=Math.max(1,Math.ceil(Math.max(Math.abs(d.vx),Math.abs(d.vy))*2)),sx=d.vx/steps,sy=d.vy/steps,landed=false;
-  for(let n=0;n<steps;n++){
-   let x=d.x+sx,y=d.y+sy,ix=Math.floor(x),iy=Math.floor(y);
-   if(ix<0||ix>=world.roomWidth||iy>=H){world.waterDrained++;landed=true;break}
-   if(iy<0){d.vy=Math.abs(d.vy)*.2;break}
-   if(!gameWaterFree(ix,iy)){
-    let id=owner[ix+iy*W],v=Math.hypot(d.vx,d.vy);
-    // Small bounded momentum transfer, only on actual water/solid contact.
-    if(id>0&&v>.5){let q=waterImpulses.get(id)||{x:0,y:0};q.x+=d.vx;q.y+=d.vy;waterImpulses.set(id,q)}
-    if(!d.splashed&&a[ix+iy*W]&&v>1.8*R){
-     d.splashed=true;
-     // Rebound the existing drop, conserving the simulated water count.
-     let nx=gameWaterFree(ix,Math.floor(d.y))?0:1,ny=nx?0:1;
-     if(nx){d.vx*=-.34;d.vy-=.22*R}else{d.vy*=-.38;d.vx+=(random()-.5)*.8*R}
-     for(let k=0;k<2&&world.waterMist.length<120;k++)world.waterMist.push({x:d.x,y:d.y,vx:(random()-.5)*1.1*R,vy:-random()*.75*R,t:12});
-     break;
-    }
-    let px=Math.floor(d.x),py=Math.floor(d.y);
-    if(gameWaterFree(px,py)){world.waterCells.add(px+py*W);landed=true;}
-    else{let placed=false;for(let [ox,oy] of [[0,-1],[-1,0],[1,0],[0,1]])if(gameWaterFree(px+ox,py+oy)){world.waterCells.add(px+ox+(py+oy)*W);placed=true;break}
-     if(placed)landed=true;else{d.vx*=.25;d.vy=0}
-    }
-    break;
-   }
-   d.x=x;d.y=y;
-  }
-  if(!landed)next.push(d);
- }
- world.waterDrops=next;
- for(let [id,q] of waterImpulses){let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||!b.rigid)continue;let m=Math.max(30,b.rigid.weight),vx=Math.max(-.35*R,Math.min(.35*R,q.x*.7/m)),vy=Math.max(-.35*R,Math.min(.35*R,q.y*.7/m));b.vx+=vx;b.vy+=vy;b.rigid.vx=b.vx;b.rigid.vy=b.vy;if(Math.abs(vx)+Math.abs(vy)>.02)b.rigid.rest=0}
- for(let d of world.waterMist){d.x+=d.vx;d.y+=d.vy;d.vy+=.05*R;d.t--}
- world.waterMist=world.waterMist.filter(d=>d.t>0);
- if(tick%2===0&&world.waterCells.size){
-  let entries=[...world.waterCells].sort((a,b)=>b-a),side=tick%4===0?1:-1,visited=new Set();
-  // Gravity first, then transfer fluid sideways to lower surfaces.
-  // Horizontal runs can flow across several empty cells in a step, but
-  // never across a solid. A level, supported pool stays level.
-  for(let i of entries){
-   if(!world.waterCells.has(i)||visited.has(i))continue;
-   let x=i%W,y=(i/W)|0;if(y>=H-1)continue;
-   let dest=-1;
-   for(let dx of [0,side,-side])if(gameWaterFree(x+dx,y+1)){dest=x+dx+(y+1)*W;break}
-   if(dest<0){
-    for(let dir of [side,-side]){
-     for(let d=1;d<=4*R;d++){
-      let nx=x+dir*d;if(nx<0||nx>=world.roomWidth||a[nx+y*W])break;
-      if(world.waterCells.has(nx+y*W))continue;
-      if(gameWaterFree(nx,y+1)){dest=nx+(y+1)*W;break}
-      // Extend the edge of the pool only when a higher column supplies it.
-      if(world.waterCells.has(i-W)&&gameWaterFree(nx,y)){dest=nx+y*W;break}
-     }
-     if(dest>=0)break;
-    }
-   }
-   if(dest>=0){world.waterCells.delete(i);world.waterCells.add(dest);visited.add(dest)}
-  }
- }
-
+ waterRelax(world);
 }
 function drawGameWater(){
- let world=facility;if(!world.waterCells.size&&!world.waterDrops.length&&!world.waterMist.length)return;
- g.save();
- // Contiguous filled runs plus one highlight along exposed water surfaces.
- // The occupied fluid volume is unchanged; no synthetic water particles.
- let rows=new Map(),surface=new Map();
- function append(map,y,x){let r=map.get(y);if(!r)map.set(y,r=[]);r.push(x)}
- for(let i of world.waterCells){let x=i%W-cam,y=(i/W)|0;if(x<0||x>=V)continue;append(rows,y,x);if(!world.waterCells.has(i-W)&&!a[i-W])append(surface,y,x)}
- function runs(map,fn){for(let [y,xs] of map){xs.sort((a,b)=>a-b);let l=xs[0],r=l;for(let k=1;k<xs.length;k++){if(xs[k]===r+1)r=xs[k];else{fn(l,y,r-l+1);l=r=xs[k]}}fn(l,y,r-l+1)}}
- g.globalAlpha=.72;g.fillStyle='#357d9b';g.beginPath();runs(rows,(x,y,w)=>g.rect(x,y,w,1));g.fill();
- g.globalAlpha=.80;g.strokeStyle='#b4e3ee';g.lineWidth=Math.max(.45,.33*R);g.beginPath();runs(surface,(x,y,w)=>{g.moveTo(x,y+.18);g.lineTo(x+w,y+.18)});g.stroke();
- // The actual travelled segment is rendered as a smooth translucent
- // ribbon with rounded ends, rather than individual bright grid specks.
- let drops=world.waterDrops.filter(d=>d.x-cam>=-4*R&&d.x-cam<=V+4*R);
- g.lineCap='round';g.lineJoin='round';
- for(let pass=0;pass<2;pass++){
-  g.globalAlpha=pass?.62:.55;g.strokeStyle=pass?'#c4edf4':'#489abb';g.lineWidth=R*(pass?.42:1.15);
-  g.beginPath();for(let d of drops){let x=d.x-cam,y=d.y,px=(d.px??d.x)-cam,py=d.py??d.y;g.moveTo(px,py);g.lineTo(x,y);if(Math.hypot(x-px,y-py)<.01)g.lineTo(x+.05,y)}g.stroke();
+ let ds=facility.waterDrops;if(!ds.length)return;
+ // Reconstruct a continuous free surface from the particle density field.
+ // A compact marching-triangle contour is clipped to the actual solid grid.
+ let field=new Map(),cells=new Set(),stride=V+4,iso=.43;
+ for(let p of ds){
+  let x=p.x-cam,y=p.y;if(x<-2||x>V+2)continue;
+  for(let iy=Math.floor(y-1.7);iy<=Math.ceil(y+1.7);iy++)for(let ix=Math.floor(x-1.7);ix<=Math.ceil(x+1.7);ix++){
+   if(ix<0||ix>V||iy<0||iy>H)continue;
+   let r2=((ix-x)**2+(iy-y)**2)/2.89;if(r2>=1)continue;
+   let k=ix+iy*stride,w=(1-r2)**2;field.set(k,(field.get(k)||0)+w);
+   for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++)if(ix+ox>=0&&ix+ox<V&&iy+oy>=0&&iy+oy<H)cells.add(ix+ox+(iy+oy)*stride);
+  }
  }
- g.fillStyle='#c6e8ef';for(let d of world.waterMist){g.globalAlpha=d.t/12*.35;g.beginPath();g.arc(d.x-cam,d.y,.24*R,0,Math.PI*2);g.fill()}
- g.restore();
+ g.save();g.fillStyle='#4a9fbd';g.globalAlpha=.73;g.beginPath();let edges=[];
+ function triangle(a,b,c){
+  let ps=[a,b,c],poly=[],cuts=[];
+  for(let k=0;k<3;k++){let u=ps[k],v=ps[(k+1)%3],insideU=u[2]>=iso,insideV=v[2]>=iso;if(insideU)poly.push(u);
+   if(insideU!==insideV){let t=(iso-u[2])/(v[2]-u[2]),z=[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t];poly.push(z);cuts.push(z)}
+  }
+  if(poly.length>=3){g.moveTo(poly[0][0],poly[0][1]);for(let k=1;k<poly.length;k++)g.lineTo(poly[k][0],poly[k][1]);g.closePath()}
+  if(cuts.length===2)edges.push(cuts);
+ }
+ for(let k of cells){
+  let x=k%stride,y=Math.floor(k/stride);if(a[x+cam+y*W])continue;
+  let aa=field.get(k)||0,bb=field.get(k+1)||0,cc=field.get(k+1+stride)||0,dd=field.get(k+stride)||0;
+  if(Math.max(aa,bb,cc,dd)<iso)continue;
+  if(Math.min(aa,bb,cc,dd)>=iso){g.rect(x,y,1,1);continue}
+  let A=[x,y,aa],B=[x+1,y,bb],C=[x+1,y+1,cc],D=[x,y+1,dd],M=[x+.5,y+.5,(aa+bb+cc+dd)/4];
+  triangle(A,B,M);triangle(B,C,M);triangle(C,D,M);triangle(D,A,M);
+ }
+ g.fill();g.globalAlpha=.65;g.lineWidth=.38*R;g.strokeStyle='#c0e9ef';g.lineCap='round';g.beginPath();
+ for(let [a,b] of edges){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();g.restore();
 }
 
 function facilityStep(){
