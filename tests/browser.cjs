@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {harness}=require('./harness.cjs');
+(async()=>{
+ const h=await harness(),errors=[];h.page.on('pageerror',e=>errors.push(e.message));
+ const run=code=>h.page.evaluate(code=>window.__test.run(code),code);
+ try{
+  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.waitForTimeout(350);
+  assert.equal(await run('!!adventure'),true);
+  // Real keyboard swings must connect, kill, and produce a persistent reward.
+  await run('p.x=95;p.y=96;p.dir=1;gamePaused=false;enemies[0].x=121;enemies[0].y=97;enemies[0].speed=0;enemies[0].power=0');
+  for(let k=0;k<7&&await run('enemies.some(e=>e.hp>0)');k++){await h.page.keyboard.down('f');await h.page.waitForTimeout(120);await h.page.keyboard.up('f');await h.page.waitForTimeout(800)}
+  assert.equal(await run('enemies.some(e=>e.hp>0)'),false,'real F attacks defeat first enemy');
+  await run('p.x=121;p.y=96');await h.page.waitForTimeout(100);
+  assert.ok(await run('profile.inventory.length')>0,'walking collects dropped loot');
+  await h.page.getByRole('button',{name:'装備・所持品',exact:true}).click();
+  assert.equal(await h.page.locator('dialog').evaluate(el=>el.open),true);
+  const tick=await run('tick');await h.page.waitForTimeout(100);assert.equal(await run('tick'),tick,'inventory pauses simulation');
+  await h.page.getByRole('button',{name:'編集を閉じる'}).click();
+  await h.page.getByRole('button',{name:'外見編集',exact:true}).click();
+  await h.page.getByLabel('髪型',{exact:true}).selectOption('2');
+  await h.page.getByLabel('回転',{exact:true}).fill('45');
+  assert.equal(await run('profile.appearance.hair'),2);
+  const saved=await run('JSON.stringify(profile)');
+  await h.page.getByRole('button',{name:'編集を閉じる'}).click();
+  await h.page.reload();assert.equal(await run('JSON.stringify(profile)'),saved,'reload preserves appearance, items and progression');
+  // Exercise actual damage/reward path deterministically across remaining rooms.
+  await run(`gamePaused=true;for(let room=1;room<=3;room++){p.x=(room-1)*190+65;p.y=75;for(let e of enemies){e.hp=1;e.x=p.x+12;e.y=p.y;let swing={origin:{x:p.x+7,y:p.y+8},dir:1,v:toolShapes[4],hitOwners:new Set()};if(!hitEnemy(swing,e,{x:e.x,y:e.y+8,speed:2,ux:1,uy:0}))throw Error("test attack blocked in room "+room);}expeditionStep();for(let d of [...adventure.drops])collectDrop(d);p.x=adventure.exit-2;expeditionInteract();} `);
+  assert.equal(await run('battle.result'),'win');assert.equal(await run('profile.runs'),1);
+  assert.ok(await run('profile.shards')>=10);
+  await h.page.getByRole('button',{name:'新しい遠征',exact:true}).click();
+  assert.equal(await run('adventure.room'),1);assert.equal(await run('battle.result'),'');assert.equal(await run('gamePaused'),false);
+  await h.page.setViewportSize({width:390,height:844});await h.page.getByRole('button',{name:'装備・所持品',exact:true}).click();
+  assert.ok(await h.page.locator('dialog').evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+  await h.page.getByRole('button',{name:'編集を閉じる'}).click();
+  fs.mkdirSync('test-results',{recursive:true});await h.page.screenshot({path:'test-results/adventure-mobile-viewport.png',fullPage:true});
+  await h.page.getByRole('button',{name:'破壊テスト',exact:true}).click();assert.equal(await run('R'),2);assert.equal(await run('effectiveTool().kind'),'launcher');assert.equal(await run('adventure'),null);
+  await h.page.getByRole('button',{name:'戦闘',exact:true}).click();assert.equal(await run('scene'),'combat');assert.equal(await run('adventure'),null);
+  assert.deepEqual(errors,[]);console.log('PASS browser: real attack -> loot; equip UI/pause; appearance and reload; three-room victory/replay; mobile viewport; separate demos; no runtime errors');
+ }finally{await h.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,26 @@
+{
+  "name": "particle-world",
+  "version": "1.8.0",
+  "description": "ブラウザだけで動く、自己完結型のパーティクルゲームです。外部アセットは使いません。",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/model.cjs && node tests/materials.cjs && node tests/browser.cjs",
+    "test:perf": "node tests/profile.cjs final"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maki11-la/particle-world.git"
+  },
+  "keywords": [],
+  "author": "",
+  "bugs": {
+    "url": "https://github.com/maki11-la/particle-world/issues"
+  },
+  "homepage": "https://github.com/maki11-la/particle-world#readme",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  },
+  "private": true
+}

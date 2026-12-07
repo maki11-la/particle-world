@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const m=require('../expedition.js');
+let s=m.fresh();
+assert.equal(m.stats(s).damage,0);
+for(let k=0;k<100;k++){let i=m.roll(7,()=>k/100);assert.ok(m.defs[i.base]);assert.ok(i.affixes.length<=2);assert.ok(i.level===7);}
+const rare=m.roll(3,()=>.97);s.inventory.push(rare);m.equip(s,rare.id);assert.equal(s.equipped[m.defs[rare.base].slot],rare.id);assert.ok(m.stats(s).damage>0||m.stats(s).armor>0||m.stats(s).health>0);
+assert.equal(m.salvage(s,rare.id),false,'equipped item cannot be destroyed');
+let cosmetic=JSON.stringify(m.stats(s));s.appearance.hairColor='#ff0000';assert.equal(JSON.stringify(m.stats(s)),cosmetic);
+let restored=m.restore(JSON.stringify(s));assert.deepEqual(restored,s);
+assert.deepEqual(m.restore('{bad'),m.fresh());
+assert.deepEqual(m.restore('{"version":99}'),m.fresh());
+let poison=m.restore(JSON.stringify({version:1,level:-10,shards:Infinity,appearance:{skin:'url(evil)',accessoryScale:1e9},inventory:[{base:'fake'}],equipped:{weapon:'bad'}}));
+assert.equal(poison.level,1);assert.equal(poison.appearance.skin,m.fresh().appearance.skin);assert.ok(poison.appearance.accessoryScale<=2);assert.equal(poison.inventory.length,0);assert.equal(poison.equipped.weapon,null);
+let normal=m.roll(1,()=>.1);s.inventory.push(normal);let old=s.shards;assert.equal(m.salvage(s,normal.id),true);assert.ok(s.shards>old);
+console.log('PASS model: rolling, equipment, salvage, cosmetic separation, save validation');
