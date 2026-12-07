@@ -6,8 +6,9 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node tests/model.cjs && node tests/materials.cjs && node tests/browser.cjs",
-    "test:perf": "node tests/profile.cjs final"
+    "test": "node tests/model.cjs && node tests/materials.cjs && node tests/browser.cjs && node tests/audio.cjs",
+    "test:perf": "node tests/profile.cjs final",
+    "test:playthrough": "node tests/playthrough.cjs"
   },
   "repository": {
     "type": "git",

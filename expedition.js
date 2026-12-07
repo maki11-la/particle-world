@@ -30,7 +30,7 @@ function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
- const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,36):[]){if(!i||!defs[i.base]||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>affixes[a?.key]).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
+ const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,36):[]){if(!i||!Object.hasOwn(defs,i.base)||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }

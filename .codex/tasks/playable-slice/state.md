@@ -2,8 +2,8 @@ goal: playable integrated destruction/combat/customization/loot slice
 completion criteria: TASKS.md; browser evidence, tests, commits, push SHA match, verified Pages
 scope: existing Canvas game, no paid services, preserve demos/assets
 completed batches: baseline profiling; sparse impact rebuild; playable three-sector expedition; original layered portrait/editor; equipment and save model
-current batch: integrated browser and conservation gate, then first milestone commit
-last successful verification: model tests; real browser F attack -> drop -> pickup; equipment/editor pause; persistence/reload; three-room reward path/replay; mobile viewport; four material solid counts and ownership
-unresolved failures: no real phone evidence; long tasks remain in initial body preparation and thermal/full rebuild; improve authoritative fire/water fixtures
-next concrete action: commit tested slice, profile active visible fire/water and warm steady frames; optimize remaining measured hotspots; publish verified fast-forward
-relevant revision: b60e3ed
+current batch: tested performance milestone, review and publication of playable slice
+last successful verification: model/material/browser/audio suites; actor-input full playthrough (5 enemies, 5 items, final exit); simultaneous touch pointers; sleeping support wake; rotated-bond topology; archive baseline/current benchmark; expedition 59.6fps and p95 16.8ms
+unresolved failures: impact p95 100ms; extreme debris 28.6fps/p95 116.7ms; test:perf exits 1 for these known failures; no real phone or perceptual audio evidence
+next concrete action: review and publish functional slice with explicit open performance gates; verify remote/main and Pages; record external status. Next implementation batch: split/offload large-body connectivity/fracture, rerun retained gates.
+relevant revision: a87a575 (pushed; remote SHA match); performance changes currently uncommitted
