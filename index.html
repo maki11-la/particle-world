@@ -1,6 +1,6 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.03</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.04</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
-body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}</style></head><body><main><header><b>Particle World v1.03</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">衝撃表示 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
+body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}</style></head><body><main><header><b>Particle World v1.04</b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small></div><div style="height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpBar" style="background:#6ac99a;width:100%;height:100%"></div></div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="facility-art.js"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
@@ -577,10 +577,10 @@ function drawBondCracks(smoothIds=new Set()){
  }g.restore();
 }
 function drawStress(){
- if(!showWave)return;
+ if(!showWave||facility?.unified)return;
  g.save();
  for(let wave of waveEffects){
- if(wave.contactPulse){drawContactPulse(wave);continue}
+ if(wave.elastic||wave.contactPulse)continue
  for(let cell of wave.cells){
   let age=tick-wave.born-cell.t,x=cell.x-cam;
   if(age<0||age>17||x<0||x>=V)continue;
@@ -589,18 +589,6 @@ function drawStress(){
   g.fillRect(x,cell.y,1,1);
  }}
  g.restore();
-}
-function drawContactPulse(wave){
- if(facility?.officeFloors&&wave.layer!==facility.layer)return;
- let age0=tick-wave.born;if(age0>22)return;
- function paint(cell,x,y){let age=age0-cell.t;if(age<0||age>12||x<cam||x>=cam+V||y<officeViewY()||y>=officeViewY()+(facility?.officeFloors?60*R:H))return;
-  let amplitude=cell.power*Math.pow(1-age/13,1.4);if(amplitude<.055)return;
-  g.globalAlpha=Math.min(.98,amplitude*1.6);g.fillStyle=cell.m===6?'#e2f8ff':cell.m===7?'#c5ffe6':amplitude>.65?'#fff8d4':'#ffc76d';g.fillRect(x-cam,y,1,1);
- }
- for(let cell of wave.cells)if(get(cell.x,cell.y)===cell.m)paint(cell,cell.x,cell.y);
- if(wave.byOrigin.size)for(let b of groups){let s=b.rigid;if(!s||s.x+s.radius<cam||s.x-s.radius>cam+V||s.y+s.radius<officeViewY()||s.y-s.radius>officeViewY()+(facility?.officeFloors?60*R:H))continue;
-  for(let c of s.current){let cell=wave.byOrigin.get(c.artX+c.artY*W);if(cell&&cell.m===c.m)paint(cell,c.x,c.y)}
- }
 }
 // Displace loose grains along the strike path; solid surfaces still stop it.
 function sweepContact(path,budget,looseOnly=false){
@@ -852,7 +840,7 @@ function contactFeedback(hit,m,force){
  let volume=.45+strength*6.1,amplitude=.15+strength*2.3;
  swingSound(volume,m);
  if(strongFeel)shake=Math.max(shake,amplitude);
- if(facility?.unified){let count=emitContactLight(hit,m,strength),wave=recordContactPulse(hit,value);return {strength,volume,shake:amplitude,particles:count,wave}}
+ if(facility?.unified){let count=emitContactLight(hit,m,strength),elastic=hit.elasticRecorded?0:recordElasticContact(hit,value);return {strength,volume,shake:amplitude,particles:count,elastic}}
  let fx=addContactFlash(hit,strength,m);
  return {strength,volume,shake:amplitude,flash:fx?{radius:fx.radius,life:fx.life,rays:fx.spikes}:null};
 }
@@ -874,10 +862,11 @@ function emitContactLight(hit,m,strength){
  }
  return count;
 }
-// Read-only use of the existing game bond propagation solver. This is a
-// visualization of a transient load, not a second destructive impact.
-function recordContactPulse(hit,force){
- if(!showWave||!Number.isFinite(hit.x)||!Number.isFinite(hit.y)||force<=.02)return 0;
+// Sparse, damped spring state for real material cells. Collision and
+// fracture still use the conservative original integer occupancy grid.
+const elasticFlex={1:.7,2:.42,3:.35,4:1.25,5:1.45,6:.48,7:2.4};
+function recordElasticContact(hit,force){
+ if(!showWave||!facility?.unified||!Number.isFinite(hit.x)||!Number.isFinite(hit.y)||force<=.15)return 0;
  let x=Math.floor(hit.x),y=Math.floor(hit.y),seed=-1,best=Infinity;
  for(let dy=-2*R;dy<=2*R;dy++)for(let dx=-2*R;dx<=2*R;dx++){
   let xx=x+dx,yy=y+dy,d=dx*dx+dy*dy;
@@ -886,19 +875,86 @@ function recordContactPulse(hit,force){
   seed=xx+yy*W;best=d;
  }
  if(seed<0)return 0;
- let graph=worldBondGraph(),ux=hit.ux??hit.nx??1,uy=hit.uy??hit.ny??0;
- let budget=Math.min(24,force)*35*R*R,reach=Math.ceil((4+Math.min(12,Math.sqrt(force)*2.5))*R);
- let result=waveDamage({...graph,set:()=>{},wear:()=>{}},[seed],budget,reach,ux,uy,0,false,false);
- let b=groups.find(b=>b.id===owner[seed]),identity=b?.rigid?new Map(b.rigid.current.map(c=>[c.x+c.y*W,c.artX+c.artY*W])):null;
- let cells=[],byOrigin=new Map();
- for(let p of result.visual){
-  let power=Math.min(1,Math.sqrt(p.energy/(16*R*R)));
-  if(power<.07)continue;
-  let c={x:p.i%W,y:Math.floor(p.i/W),m:a[p.i],power,t:Math.max(0,Math.floor(p.depth/(2*R))-1)};
-  if(identity?.has(p.i))byOrigin.set(identity.get(p.i),c);else cells.push(c);
+ let nx=hit.nx??hit.ux??0,ny=hit.ny??hit.uy??0,n=Math.hypot(nx,ny);
+ if(n<.01)return 0;nx/=n;ny/=n;
+ let target=groups.find(b=>b.id===owner[seed]);
+ if(target&&!target.rigid){target.rigid=rigidState(Array.from(target.cells,(i,k)=>({x:i%W,y:(i/W)|0,m:target.materials[k],slot:k})),target.vx,target.vy,target.omega);target.rigid.rest=target.rest||0;loadGridScars(target.rigid)}
+ let s=target?.rigid,graph=worldBondGraph(),originals=s?new Map(s.current.map(c=>[c.x+c.y*W,c.artX+c.artY*W])):null;
+ let reach=Math.ceil((4+Math.min(4,Math.sqrt(force)))*R),queue=[seed],nodes=[],seen=new Map([[seed,0]]);
+ for(let k=0;k<queue.length&&nodes.length<640;k++){
+  let idx=queue[k],depth=seen.get(idx),m=a[idx],flex=elasticFlex[m]||.5;
+  nodes.push({i:idx,m,origin:originals?.get(idx),depth,dx:0,dy:0,vx:0,vy:0,cap:flex*R,links:[],fixed:owner[idx]===0&&Math.floor(idx/W)>=H-2});
+  if(depth>=reach)continue;
+  for(let e of graph.edges(idx)){if(seen.has(e.to)||graph.damage(e)>=1||queue.length>=640)continue;seen.set(e.to,depth+1);queue.push(e.to)}
  }
- if(cells.length||byOrigin.size){waveEffects.push({born:tick,cells,byOrigin,contactPulse:true,layer:facility.officeFloors?officeLayer(x):null});if(waveEffects.length>4)waveEffects.shift()}
- return cells.length+byOrigin.size;
+ let byIndex=new Map(nodes.map((d,k)=>[d.i,k]));
+ for(let d of nodes){
+  for(let e of graph.edges(d.i)){let k=byIndex.get(e.to),wear=graph.damage(e);if(k!==undefined&&wear<1)d.links.push({k,w:1-wear})}
+  if(d.depth<=2*R&&!d.fixed){let projection=(d.i%W-seed%W)*nx+(Math.floor(d.i/W)-Math.floor(seed/W))*ny;
+   let f=Math.max(0,1-d.depth/(2*R+1))*Math.exp(-Math.max(0,projection)/R)*Math.min(1,force/15);
+   d.vx=nx*d.cap*f*.95;d.vy=ny*d.cap*f*.95}
+ }
+ let e={born:tick,elastic:true,layer:facility.officeFloors?officeLayer(x):null,nodes,angle:s?.angle||0,lastTick:tick-1};
+ stepElasticPatch(e);waveEffects.push(e);while(waveEffects.length>4)waveEffects.shift();return nodes.length;
+}
+function stepElasticPatch(e){
+ if(e.lastTick===tick)return;e.lastTick=tick;
+ for(let step=0;step<2;step++){
+  for(let d of e.nodes){
+   let ax=0,ay=0;for(let l of d.links){let q=e.nodes[l.k];ax+=(q.dx-d.dx)*l.w;ay+=(q.dy-d.dy)*l.w}
+   let soft=d.m===7,stiff=soft?.075:d.m===6||d.m===2?.16:.11,restore=soft?.045:.085;
+   d.nvx=(d.vx+(ax*stiff-d.dx*restore)*.5)*(soft?.86:.76);d.nvy=(d.vy+(ay*stiff-d.dy*restore)*.5)*(soft?.86:.76);
+  }
+  for(let d of e.nodes){if(d.fixed){d.dx=d.dy=d.vx=d.vy=0;continue}
+   d.vx=d.nvx;d.vy=d.nvy;d.dx+=d.vx*.5;d.dy+=d.vy*.5;
+   let len=Math.hypot(d.dx,d.dy);if(len>d.cap){d.dx*=d.cap/len;d.dy*=d.cap/len}}
+ }
+}
+function elasticRenderState(){
+ let offsets=new Map(),ids=new Set(),quads=new Map();
+ if(!facility?.unified||!showWave)return {ids,quads};
+ let wanted=new Map(),add=(idx,dx,dy,m)=>{
+  if(!a[idx]||a[idx]!==m||Math.hypot(dx,dy)<.025)return;
+  let o=offsets.get(idx)||{dx:0,dy:0};o.dx+=dx;o.dy+=dy;
+  let cap=(elasticFlex[m]||.5)*R,len=Math.hypot(o.dx,o.dy);if(len>cap){o.dx*=cap/len;o.dy*=cap/len}
+  offsets.set(idx,o);
+ };
+ for(let e of waveEffects){
+  if(!e.elastic||tick-e.born>24||facility.officeFloors&&e.layer!==facility.layer)continue;
+  for(let d of e.nodes){if(d.origin!==undefined){let list=wanted.get(d.origin)||[];list.push({d,e});wanted.set(d.origin,list)}else if(owner[d.i]===0)add(d.i,d.dx,d.dy,d.m)}
+ }
+ if(wanted.size)for(let b of groups){
+  let s=b.rigid;if(!s||facility.officeFloors&&officeLayer(b.cells[0]%W)!==facility.layer||s.x+s.radius<cam-4*R||s.x-s.radius>cam+V+4*R||s.y+s.radius<officeViewY()-4*R||s.y-s.radius>officeViewY()+(facility.officeFloors?60*R:H)+4*R)continue;
+  for(let c of s.current){let list=wanted.get(c.artX+c.artY*W);if(!list)continue;for(let {d,e} of list){if(d.m!==c.m)continue;let t=s.angle-e.angle,co=Math.cos(t),si=Math.sin(t);add(c.x+c.y*W,d.dx*co-d.dy*si,d.dx*si+d.dy*co,c.m)}}
+ }
+ let candidates=new Set();
+ for(let idx of offsets.keys()){let x=idx%W,y=Math.floor(idx/W);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy,j=xx+yy*W;if(inside(xx,yy)&&a[j]&&owner[j]===owner[idx])candidates.add(j)}}
+ for(let idx of candidates){
+  let x=idx%W,y=Math.floor(idx/W),id=owner[idx];
+  if(x<cam||x>=cam+V||y<officeViewY()||y>=officeViewY()+(facility.officeFloors?60*R:H))continue;
+  let corners=[[0,0],[1,0],[1,1],[0,1]].map(([cx,cy])=>{
+   let sx=0,sy=0,n=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){
+    let xx=x+cx+dx,yy=y+cy+dy,j=xx+yy*W;if(!inside(xx,yy)||!a[j]||owner[j]!==id)continue;
+    n++;let o=offsets.get(j);if(o){sx+=o.dx;sy+=o.dy}
+   }return [x-cam+cx+sx/Math.max(1,n),y+cy+sy/Math.max(1,n)];
+  });
+  if(corners.some(([xx,yy],k)=>Math.abs(xx-(x-cam+(k===1||k===2?1:0)))+Math.abs(yy-(y+(k>=2?1:0)))>.025)){quads.set(idx,{corners});ids.add(id)}
+ }
+ return {ids,quads};
+}
+function drawElasticCells(state){
+ if(!state.quads.size)return;g.save();g.lineWidth=.10;
+ for(let {corners,col} of state.quads.values()){if(!col)continue;g.fillStyle=g.strokeStyle='rgb('+col.join(',')+')';g.beginPath();for(let k=0;k<4;k++){let [x,y]=corners[k];k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.fill();g.stroke()}
+ g.restore();
+}
+function queueElasticHammer(s,hits){
+ if(!facility?.unified||!showWave)return false;
+ let hit=hits.map(hammerContactFrame).sort((a,b)=>b.normal*(b.head?1:.48)-a.normal*(a.head?1:.48))[0];
+ let speed=hit.normal/R;if(speed<=.1)return false;
+ let target=groups.find(b=>b.id===owner[hit.i]),weight=target?.rigid?.weight||Infinity,resistance=!target||target.foundation?.length?1:weight/(weight+96);
+ let force=Math.min(s.energy??Infinity,toolForce(s.v,hit.head)*1.65*speed/(speed+1.15)*(s.dash?2.5:1))*(1+.65*((s.charge||1)-1));
+ if(!recordElasticContact(hit,force*(.32+.68*resistance)))return false;
+ s.elasticPending={until:tick+2,hits:hits.map(q=>({...q,m:a[q.i],id:owner[q.i]}))};return true;
 }
 function addContactFlash(hit,strength,m){
  if(strength<=.001||!Number.isFinite(hit.x)||!Number.isFinite(hit.y))return null;
@@ -967,7 +1023,7 @@ function localShockFracture(graph,b,origin,budget,ux,uy){
  for(let {e} of best.cut){let old=graph.damage(e),v=fraction>=.999999?1:Math.min(.999,old+(1-old)*fraction);graph.set(e,v);if(v===1&&old<1)cracked++}
  return {cracked,spent,touched:best.cut.length};
 }
-function hammerContact(s,hits){
+function hammerContact(s,hits,elasticRecorded=false){
  let framed=hits.map(hammerContactFrame).sort((a,b)=>b.normal*(b.head?1:.48)-a.normal*(a.head?1:.48)),hit=framed[0];
  let target=groups.find(b=>b.id===owner[hit.i]),fixed=!target||!!target.foundation?.length,m=a[hit.i],state=target?.rigid;
  let speed=hit.normal/R,ux=hit.ux,uy=hit.uy;
@@ -1004,13 +1060,13 @@ function hammerContact(s,hits){
  s.hit=true;s.strikes++;s.energy=Math.max(0,(s.energy??s.budget)-transfer);
  s.hammerContact={x:hit.x,y:hit.y,fixed,force,weight,broken,fragments:groups.length-oldCount,moved:pieces.length,maxPush,ux,uy,normal:speed,nx:hit.nx,ny:hit.ny};
  s.hammerLast={x:hit.x,y:hit.y};s.hammerRate=Math.max(.42,1-.50*resistance);
- s.hammerContact.feedback=contactFeedback(hit,m,transfer);
+ s.hammerContact.feedback=contactFeedback({...hit,elasticRecorded},m,transfer);
  document.getElementById('toolResult').textContent='ハンマー｜'+(speed<.1?'接触・振り抜けない':pieces.length?'塊に力が伝わる':broken?'破断・反動':target?'接触・損傷':'固定面で停止')+'｜衝撃 '+force.toFixed(1);
  if(pieces.length&&s.strikes<2&&s.energy>.10){s.hammerWait=2;return}
  hammerRecoil(s);
 }
 function advanceSwing(){
- let s=activeSwing;if(!s)return;if(s.rod){advanceRodSwing(s);return}
+ let s=activeSwing;if(!s)return;if(s.elasticPending){if(tick<s.elasticPending.until)return;let hits=s.elasticPending.hits.filter(q=>a[q.i]===q.m&&owner[q.i]===q.id);s.elasticPending=null;if(hits.length)hammerContact(s,hits,true);else hammerRecoil(s);return}if(s.rod){advanceRodSwing(s);return}
  let hammer=scene==='building'&&s.v?.kind==='hammer';
  if(hammer&&s.hammerWait>0){s.hammerWait--;return}
  if(hammer&&s.recover>0&&s.hammerRewind?.length){
@@ -1036,7 +1092,7 @@ function advanceSwing(){
    if(hits.length){
     s.pose=before;s.origin=prior;traceSwing(s);
     if(s.hammerLast&&hits.some(q=>Math.hypot(q.x-s.hammerLast.x,q.y-s.hammerLast.y)<7)){hammerRecoil(s);return}
-    hammerContact(s,hits);return;
+    if(!queueElasticHammer(s,hits))hammerContact(s,hits);return;
    }
    s.pose=pose;s.origin=origin;traceSwing(s);if(facility?.unified)facilitySweep(s,before,prior,steps);
    if(!s.hammerPath)s.hammerPath=[];
@@ -1145,7 +1201,7 @@ function fruitSolid(x,y){
 function reactionStep(){
  swingTrail=swingTrail.filter(e=>--e.t>0);impactFX=impactFX.filter(e=>--e.t>0);for(let e of impactFX)for(let p of e.rays){p.x+=p.vx;p.y+=p.vy;p.vx*=.80;p.vy=p.vy*.80+.09}
  if(punch&&--punch.t<=0)punch=null;if(toolFlash&&--toolFlash.t<=0)toolFlash=null;
- ripples=ripples.filter(r=>--r.t>0);waveEffects=waveEffects.filter(w=>tick-w.born<=44);
+ ripples=ripples.filter(r=>--r.t>0);waveEffects=waveEffects.filter(w=>tick-w.born<=(w.elastic?24:44));for(let w of waveEffects)if(w.elastic)stepElasticPatch(w);
  for(let t of trees){
   t.age++;t.energy*=.91;t.leafEnergy*=.95;
   for(let ev of t.events){
@@ -2147,7 +2203,7 @@ document.getElementById('fireDemo').onclick=thermalInit;
 document.getElementById('strikeAngle').onchange=e=>{strikeAngle=e.target.value==='auto'?'auto':+e.target.value;if(!activeSwing)cool=0};
 document.getElementById('dustTest').onclick=()=>{comparisonInit();let x=44,y=p.y+8;for(let i=0;i<3;i++)put(x-i%2,y+i-1,i===1?4:3,-1);swing()};
 document.getElementById('targetMaterial').onchange=e=>{targetMaterial=+e.target.value;if(assemblyMode){if(p.x+p.w>=108&&p.x<116){document.getElementById('assemblyHint').textContent='対象から離れて変更する';return}for(let x=108;x<116;x++)for(let y=85;y<105;y++)put(x,y,targetMaterial,targetMaterial===3?-1:0);rebuild();return}comparisonInit()};
-document.getElementById('waveToggle').onclick=e=>{showWave=!showWave;waveEffects=[];e.target.textContent='衝撃表示 '+(showWave?'ON':'OFF')};
+document.getElementById('waveToggle').onclick=e=>{showWave=!showWave;waveEffects=[];e.target.textContent='局所変形 '+(showWave?'ON':'OFF')};
 // Fixed assembly: free parts are manipulable pixel clusters, held parts use grip-local coordinates.
 // Only connected parts are included in tool mass, inertia and collision geometry.
 function grip(){return {x:p.dir>0?p.x+p.w:p.x-R,y:p.y+8*R}}
@@ -2722,7 +2778,7 @@ function gameShock(x,y){
   b.vx+=dir.x*push;b.vy+=dir.y*push;b.rest=0;if(st){st.vx=b.vx;st.vy=b.vy;st.rest=0}moved++;maxPush=Math.max(maxPush,push);
  }
  seedShockFlame(x,y);
- contactFeedback({x,y,nx:0,ny:-1},4,18);
+ contactFeedback({x,y,nx:0,ny:-1,elasticRecorded:true},4,18);
  let priorFire=burning.size;igniteAt(x,y);let ignited=burning.size-priorFire;
  document.getElementById('toolResult').textContent='爆発｜分離・移動 '+moved+' 塊'+(ignited?'｜着火':'');
  return {moved,maxPush,fragments:groups.length-old};
@@ -3074,9 +3130,9 @@ function drawContinuousBodies(bodies,alpha){
   g.restore()
  }
 }
-function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let smooth=groups.filter(b=>b.rigid&&!b.foundation?.length&&b.cells.some(i=>i%W>=cam-12&&i%W<=cam+V+12)),smoothIds=new Set(smooth.map(b=>b.id));for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033);for(let y=officeViewY();y<(facility?.officeFloors?officeViewY()+60*R:H);y++){let i=wx+y*W,v=smoothIds.has(owner[i])?0:a[i],k=(x+y*V)*4,col=scene==='building'&&v===4&&owner[i]!==0?(buildingTint.has(i)?[99,125,139]:[174,181,185]):colors[v],s=((wx*13+y*17+wx*y*7)&15)-7;if(facility?.matte){let f=facility.props[facility.partIds[i]];col=!v?[39,45,51]:owner[i]===0&&v?[83,91,98]:facility.unified&&v===4&&buildingTint.has(i)?[99,125,139]:f?.variant==='pipe'?(pipeRGB[pipeCellKind(f,i)]||pipeRGB.tube):matteColor(v,facility.partIds[i]);s=v&&v===2?((wx*13+y*17)&3)-1:0;
+function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),smooth=groups.filter(b=>b.rigid&&!b.foundation?.length&&!elasticState.ids.has(b.id)&&b.cells.some(i=>i%W>=cam-12&&i%W<=cam+V+12)),smoothIds=new Set(smooth.map(b=>b.id));for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033);for(let y=officeViewY();y<(facility?.officeFloors?officeViewY()+60*R:H);y++){let i=wx+y*W,v=smoothIds.has(owner[i])?0:a[i],k=(x+y*V)*4,col=scene==='building'&&v===4&&owner[i]!==0?(buildingTint.has(i)?[99,125,139]:[174,181,185]):colors[v],s=((wx*13+y*17+wx*y*7)&15)-7;if(facility?.matte){let f=facility.props[facility.partIds[i]];col=!v?[39,45,51]:owner[i]===0&&v?[83,91,98]:facility.unified&&v===4&&buildingTint.has(i)?[99,125,139]:f?.variant==='pipe'?(pipeRGB[pipeCellKind(f,i)]||pipeRGB.tube):matteColor(v,facility.partIds[i]);s=v&&v===2?((wx*13+y*17)&3)-1:0;
  if(facility.officeFloors&&facility.layer===1&&!v&&!a[i]){let inner=i-180*R,m=a[inner];if(m){let f=facility.props[facility.partIds[inner]],c=f?.variant==='pipe'?pipeRGB[pipeCellKind(f,inner)]||pipeRGB.tube:matteColor(m,facility.partIds[inner]);col=c.map(v=>Math.round(v*.67))}}
- }else if(facility?.reconstructed){let z=wx-facility.layer*facility.roomWidth,ri=z+facility.roomWidth+y*W,rv=!facility.layer&&!v&&y<112*R&&z>=0&&z<facility.roomWidth?a[ri]:0;if(v){col=reconCellColor(i,v);s=0}else if(rv){col=reconCellColor(ri,rv).map(q=>Math.round(q*.62));s=0}else{col=[16+Math.floor(y/(8*R)),21+Math.floor(y/(8*R)),25+Math.floor(y/(7*R))];s=0}}else if(scene==='building'){if(!v){col=[48,59,68];s=0}else if(owner[i]===0){col=y>=126?[83,90,95]:[109,115,119];s=0}else{s=v===4?((wx+y*3)&3)-1:0}}else if(!v){col=facility?facility.backdrop[(Math.floor(wx/R)%124)+Math.floor(y/R)*124]:(y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15]);s=0}else if(facility&&y>=112*R&&owner[i]===0){col=y<113*R?[109,123,129]:y<116*R?[67,81,89]:[47,58,66];s*=.40}else if(facility&&v===2&&y<112*R){col=[100,122,136];s*=.6}else if(owner[i]===-1){s+=kicks.has(i)?35:20;}else{let id=owner[i];let edge=(wx>0&&a[i-1]&&owner[i-1]!==id)||(wx<W-1&&a[i+1]&&owner[i+1]!==id)||(y>0&&a[i-W]&&owner[i-W]!==id)||(y<H-1&&a[i+W]&&owner[i+W]!==id);if(edge)s-=35;}let t=v&&heat.size?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=photo&&((!v&&y<112*R)||(v&&y>=112*R&&owner[i]===0))?0:255}}// Shift only the rendered crown pixels, not the underlying collision grid.
+ }else if(facility?.reconstructed){let z=wx-facility.layer*facility.roomWidth,ri=z+facility.roomWidth+y*W,rv=!facility.layer&&!v&&y<112*R&&z>=0&&z<facility.roomWidth?a[ri]:0;if(v){col=reconCellColor(i,v);s=0}else if(rv){col=reconCellColor(ri,rv).map(q=>Math.round(q*.62));s=0}else{col=[16+Math.floor(y/(8*R)),21+Math.floor(y/(8*R)),25+Math.floor(y/(7*R))];s=0}}else if(scene==='building'){if(!v){col=[48,59,68];s=0}else if(owner[i]===0){col=y>=126?[83,90,95]:[109,115,119];s=0}else{s=v===4?((wx+y*3)&3)-1:0}}else if(!v){col=facility?facility.backdrop[(Math.floor(wx/R)%124)+Math.floor(y/R)*124]:(y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15]);s=0}else if(facility&&y>=112*R&&owner[i]===0){col=y<113*R?[109,123,129]:y<116*R?[67,81,89]:[47,58,66];s*=.40}else if(facility&&v===2&&y<112*R){col=[100,122,136];s*=.6}else if(owner[i]===-1){s+=kicks.has(i)?35:20;}else{let id=owner[i];let edge=(wx>0&&a[i-1]&&owner[i-1]!==id)||(wx<W-1&&a[i+1]&&owner[i+1]!==id)||(y>0&&a[i-W]&&owner[i-W]!==id)||(y<H-1&&a[i+W]&&owner[i+W]!==id);if(edge)s-=35;}let t=v&&heat.size?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=photo&&((!v&&y<112*R)||(v&&y>=112*R&&owner[i]===0))?0:255;let quad=elasticState.quads.size?elasticState.quads.get(i):null;if(quad&&v){quad.col=[buf[k],buf[k+1],buf[k+2]];let bg=[39,45,51];if(facility.officeFloors&&facility.layer===1){let inner=i-180*R,m=a[inner];if(m)bg=matteColor(m,facility.partIds[inner]).map(v=>Math.round(v*.67))}buf[k]=bg[0];buf[k+1]=bg[1];buf[k+2]=bg[2]}}}// Shift only the rendered crown pixels, not the underlying collision grid.
  for(let t of trees){
   if(t.x<cam-16||t.x>cam+V+16||!t.shift)continue;
   for(let v of t.cells){
@@ -3092,7 +3148,7 @@ function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facili
    buf[k]=100+shade;buf[k+1]=142+shade;buf[k+2]=72+shade;
   }
  }
- if(R>1||facility?.officeFloors){gridCtx.putImageData(pix,0,0);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,0,V,H)}else g.putImageData(pix,0,0);if(facility)drawFacilityBack();if(photo)drawFixedArtSurfaces(smoothIds);drawContinuousBodies(smooth,alpha);drawLiquid();drawDust();drawCollapseDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();if(facility)drawFacilityFront();drawOfficeCeilingMask();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawGameRockets();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();if(!battle||battle.hp>0){g.save();if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(facility?.matte&&!facility.unified)drawRodContact();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}if(battle)drawBattleOverlay();g.font=(7*R)+'px monospace';g.fillStyle=facility?'#c1d5df':'#263946';if(facility?.matte){}else if(facility?.reconstructed)g.fillText(facility.layer?'奥の物理層':'前の物理層',5*R,9*R);else if(!facility?.art)g.fillText(facility?'SECTOR '+String(1+Math.floor(p.x/(124*R))).padStart(2,'0'):'x:'+p.x,5*R,9*R);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
+ if(R>1||facility?.officeFloors){gridCtx.putImageData(pix,0,0);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,0,V,H)}else g.putImageData(pix,0,0);if(facility)drawFacilityBack();if(photo)drawFixedArtSurfaces(smoothIds);drawContinuousBodies(smooth,alpha);drawElasticCells(elasticState);drawLiquid();drawDust();drawCollapseDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();if(facility)drawFacilityFront();drawOfficeCeilingMask();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawGameRockets();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();if(!battle||battle.hp>0){g.save();if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(facility?.matte&&!facility.unified)drawRodContact();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}if(battle)drawBattleOverlay();g.font=(7*R)+'px monospace';g.fillStyle=facility?'#c1d5df':'#263946';if(facility?.matte){}else if(facility?.reconstructed)g.fillText(facility.layer?'奥の物理層':'前の物理層',5*R,9*R);else if(!facility?.art)g.fillText(facility?'SECTOR '+String(1+Math.floor(p.x/(124*R))).padStart(2,'0'):'x:'+p.x,5*R,9*R);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
 function openPrimaryDemo(id,initFn){initFn();try{let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');history.replaceState(null,'',url.href)}catch(e){}}
 document.getElementById('detailToggle').onclick=()=>{destructionResolution=R===1?2:R===2?3:1;buildingInit();try{let u=new URL(location.href);u.searchParams.set('detail',String(R));u.searchParams.set('scene','building');history.replaceState(null,'',u.href)}catch(e){}};if(typeof location!=='undefined'){let detail=Number(new URLSearchParams(location.search).get('detail'));if([1,2,3].includes(detail))destructionResolution=detail;}
 document.getElementById('buildingDemo').onclick=()=>openPrimaryDemo('building',buildingInit);document.getElementById('combatDemo').onclick=()=>openPrimaryDemo('combat',combatInit);document.getElementById('matteDemo').onclick=()=>openPrimaryDemo('building',()=>matteInit(true));
