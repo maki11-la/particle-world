@@ -104,14 +104,24 @@ try {
 }
 
 function compare(current, baseline) {
+  assert.match(current[0].fpsAfterStall, /^2 FPS\b/, 'FPS display includes an 800 ms stall');
   for (const kind of ['idle', 'impact', 'load']) {
     assert.deepEqual(current.map(run => run[kind].fingerprint),
       baseline.map(run => run[kind].fingerprint), kind + ' simulation fingerprint');
   }
+  for (const [index, tiles] of current[0].waterAppearance.entries()) {
+    const prior = baseline[0].waterAppearance[index];
+    for (const [tileIndex, coverage] of tiles.entries()) {
+      const expected = prior[tileIndex];
+      assert.ok(Math.abs(coverage - expected) <= Math.max(2, expected * .03),
+        'Water opacity coverage at resolution ' + (index + 1) + ', tile ' + tileIndex);
+    }
+  }
   const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
   for (const [label, select, limit] of [
     ['Impact rebuild total', run => run.impact.work.rebuild.total, .85],
-    ['Mixed-load flame and smoke draw total', run => run.load.work.drawThermal.total, .6]
+    ['Mixed-load flame and smoke draw total', run => run.load.work.drawThermal.total, .6],
+    ['Mixed-load water draw total', run => run.load.work.drawGameWater.total, .5]
   ]) {
     const prior = median(baseline.map(select)), next = median(current.map(select));
     console.error(label + ' median: ' + prior + ' → ' + next + ' ms');
@@ -231,5 +241,34 @@ function runScenarios() {
   check(battle.wave === 1 && enemies.length > 0, 'Combat demo starts with enemies');
   sim();
   draw();
+  results[0].waterAppearance = [1, 2, 3].map(resolution => {
+    matteInit(false, resolution);
+    switchOfficeFloor(1);
+    const top = officeViewY();
+    for (let y = top + 5; y < top + 60 * R; y += 9) {
+      for (let x = cam + 5; x < cam + V; x += 9) {
+        if (!gameWaterFree(x, y)) continue;
+        facility.waterDrops.push({ x: x + .2, y: y + .4, vx: 0, vy: 0 });
+        facility.waterDrops.push({ x: x + 2.2, y: y + 1.4, vx: 0, vy: 0 });
+      }
+    }
+    g.clearRect(0, top, V, 60 * R);
+    drawGameWater();
+    const pixels = g.getImageData(0, 0, c.width, c.height).data;
+    check(facility.waterDrops.length > 50 && pixels.some((v, i) => i % 4 === 3 && v > 0),
+      'Water is visible at resolution ' + resolution);
+    // Antialiasing changes with path batching. Compare opacity coverage per tile
+    // in units of fully opaque pixels, independently of the physics fingerprint.
+    const coverage = Array(36).fill(0);
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      const tile = Math.floor(6 * x / c.width) + 6 * Math.floor(6 * y / c.height);
+      coverage[tile] += pixels[4 * (x + y * c.width) + 3];
+    }
+    return coverage.map(total => total / 255);
+  });
+  matteInit(false, 2);
+  frame(100);
+  frame(900);
+  results[0].fpsAfterStall = document.getElementById('stats').textContent;
   return results;
 }

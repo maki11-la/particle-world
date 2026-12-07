@@ -1885,7 +1885,25 @@ function drawGameWater(){
    for(let oy=-1;oy<=0;oy++)for(let ox=-1;ox<=0;ox++)if(ix+ox>=0&&ix+ox<V&&iy+oy>=0&&iy+oy<H)cells.add(ix+ox+(iy+oy)*stride);
   }
  }
- g.save();g.fillStyle='#4a9fbd';g.globalAlpha=.73;g.beginPath();let edges=[];
+ // Independent puddles can be rasterized separately. Keep nearby cells together
+ // so antialiasing and translucent outlines still composite as a single shape.
+ const regions=[];
+ if(facility.officeFloors&&cells.size>128){
+  const reach=R===2?1:2,offsets=[];
+  for(let dy=-reach;dy<=reach;dy++)for(let dx=-reach;dx<=reach;dx++)if(dx||dy)offsets.push(dx+dy*stride);
+  for(const seed of cells){
+   const region=[seed];
+   cells.delete(seed);
+   for(let i=0;i<region.length;i++){
+    for(const offset of offsets){
+     const next=region[i]+offset;
+     if(cells.delete(next))region.push(next);
+    }
+   }
+   regions.push(region);
+  }
+ }else regions.push(cells);
+ const edges=[];
  function triangle(a,b,c){
   let ps=[a,b,c],poly=[],cuts=[];
   for(let k=0;k<3;k++){let u=ps[k],v=ps[(k+1)%3],insideU=u[2]>=iso,insideV=v[2]>=iso;if(insideU)poly.push(u);
@@ -1894,16 +1912,24 @@ function drawGameWater(){
   if(poly.length>=3){g.moveTo(poly[0][0],poly[0][1]);for(let k=1;k<poly.length;k++)g.lineTo(poly[k][0],poly[k][1]);g.closePath()}
   if(cuts.length===2)edges.push(cuts);
  }
- for(let k of cells){
-  let x=k%stride,y=Math.floor(k/stride);if(a[x+cam+y*W])continue;
-  let aa=field.get(k)||0,bb=field.get(k+1)||0,cc=field.get(k+1+stride)||0,dd=field.get(k+stride)||0;
-  if(Math.max(aa,bb,cc,dd)<iso)continue;
-  if(Math.min(aa,bb,cc,dd)>=iso){g.rect(x,y,1,1);continue}
-  let A=[x,y,aa],B=[x+1,y,bb],C=[x+1,y+1,cc],D=[x,y+1,dd],M=[x+.5,y+.5,(aa+bb+cc+dd)/4];
-  triangle(A,B,M);triangle(B,C,M);triangle(C,D,M);triangle(D,A,M);
+ g.save();
+ g.fillStyle='#4a9fbd';g.lineWidth=.38*R;g.strokeStyle='#c0e9ef';g.lineCap='round';
+ for(const region of regions){
+  edges.length=0;
+  g.globalAlpha=.73;g.beginPath();
+  for(let k of region){
+   let x=k%stride,y=Math.floor(k/stride);if(a[x+cam+y*W])continue;
+   let aa=field.get(k)||0,bb=field.get(k+1)||0,cc=field.get(k+1+stride)||0,dd=field.get(k+stride)||0;
+   if(Math.max(aa,bb,cc,dd)<iso)continue;
+   if(Math.min(aa,bb,cc,dd)>=iso){g.rect(x,y,1,1);continue}
+   let A=[x,y,aa],B=[x+1,y,bb],C=[x+1,y+1,cc],D=[x,y+1,dd],M=[x+.5,y+.5,(aa+bb+cc+dd)/4];
+   triangle(A,B,M);triangle(B,C,M);triangle(C,D,M);triangle(D,A,M);
+  }
+  g.fill();g.globalAlpha=.65;g.beginPath();
+  for(let [a,b] of edges){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
+  g.stroke();
  }
- g.fill();g.globalAlpha=.65;g.lineWidth=.38*R;g.strokeStyle='#c0e9ef';g.lineCap='round';g.beginPath();
- for(let [a,b] of edges){g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();g.restore();
+ g.restore();
 }
 
 function facilityStep(){
@@ -3237,6 +3263,7 @@ function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facili
 function openPrimaryDemo(id,initFn){initFn();try{let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');history.replaceState(null,'',url.href)}catch(e){}}
 document.getElementById('detailToggle').onclick=()=>{destructionResolution=R===1?2:R===2?3:1;buildingInit();try{let u=new URL(location.href);u.searchParams.set('detail',String(R));u.searchParams.set('scene','building');history.replaceState(null,'',u.href)}catch(e){}};if(typeof location!=='undefined'){let detail=Number(new URLSearchParams(location.search).get('detail'));if([1,2,3].includes(detail))destructionResolution=detail;}
 document.getElementById('buildingDemo').onclick=()=>openPrimaryDemo('building',buildingInit);document.getElementById('combatDemo').onclick=()=>openPrimaryDemo('combat',combatInit);document.getElementById('matteDemo').onclick=()=>openPrimaryDemo('building',()=>matteInit(true));
-if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='matte')matteInit(true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='cinematic')reconstructedInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='photo')facilityInit(2,true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='facility')facilityInit(new URLSearchParams(location.search).get('hd')==='0'?1:2);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='world')init();else buildingInit();let last=0,acc=0,frames=0,elapsed=0;function frame(t){let dt=last?Math.min(80,t-last):16.67;last=t;acc+=dt;elapsed+=dt;frames++;let steps=0,limit=facility?.unified?2:5;let workStart=Date.now();while(acc>=1000/60&&steps++<limit){if(hitPause>0)hitPause--;else sim();acc-=1000/60;if(facility?.unified&&(Date.now()-workStart>12||pendingRocketContacts.some(q=>q.due>tick)))break}if(acc>=1000/60)acc%=1000/60;if(c.style){shakePhase++;let dx=shake>.1?Math.sin(shakePhase*2.4)*shake:0,dy=shake>.1?Math.cos(shakePhase*1.8)*shake*.55:0;c.style.transform=shake>.1?'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)':'';shake*=.72}draw(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)));if(elapsed>=700){let count=0;for(let i=0;i<N;i++)if(a[i])count++;document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 粒子 '+(count+dust.length+molten.size).toLocaleString();document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='matte')matteInit(true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='cinematic')reconstructedInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='photo')facilityInit(2,true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='facility')facilityInit(new URLSearchParams(location.search).get('hd')==='0'?1:2);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='world')init();else buildingInit();let last=0,acc=0,frames=0,elapsed=0;function frame(t){let dt=last?t-last:16.67;last=t;acc+=Math.min(80,dt);elapsed+=dt;frames++;let steps=0,limit=facility?.unified?2:5;let workStart=Date.now();while(acc>=1000/60&&steps++<limit){if(hitPause>0)hitPause--;else sim();acc-=1000/60;if(facility?.unified&&(Date.now()-workStart>12||pendingRocketContacts.some(q=>q.due>tick)))break}if(acc>=1000/60)acc%=1000/60;if(c.style){shakePhase++;let dx=shake>.1?Math.sin(shakePhase*2.4)*shake:0,dy=shake>.1?Math.cos(shakePhase*1.8)*shake*.55:0;c.style.transform=shake>.1?'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)':'';shake*=.72}draw(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)));if(elapsed>=700){let count=0;for(let i=0;i<N;i++)if(a[i])count++;document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 粒子 '+(count+dust.length+molten.size).toLocaleString();document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=acc=frames=elapsed=0}});
 })();</script></body></html>
 
