@@ -7,9 +7,10 @@ window.createExpeditionUI=function(api){
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="lookOpen">外見編集</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　跳ぶ Space　回避 Shift　攻撃 F（長押しで溜め）。光る装備へ近づくと回収。外見は能力に影響しません。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
- let panel='',notice='';
+ let panel='',lastObjective='';
+ function renderObjective(){const warning=api.storageError?.()?'保存できません（このタブ内のみ保持）':'';$('objective').textContent=lastObjective+(warning?' / '+warning:'')}
  const $=id=>document.getElementById(id);
- function persist(){notice=api.persist()?'':'保存できません（ブラウザの保存領域を確認）';refresh()}
+ function persist(){api.persist();refresh()}
  function close(){modal.close();api.pause(false);panel=''}
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
  function open(kind){panel=kind;api.pause(true);$('panelTitle').textContent=kind==='pack'?'装備と所持品':'探索者の外見';kind==='pack'?pack():editor();if(!modal.open)modal.showModal()}
@@ -38,7 +39,7 @@ window.createExpeditionUI=function(api){
   for(let key of Object.keys(s.appearance)){let label=document.createElement('label');label.className='appearanceField';label.textContent=labels[key];let input;if(selects[key]){input=document.createElement('select');selects[key].forEach((name,i)=>{let option=document.createElement('option');option.value=i;option.textContent=name;input.append(option)})}else{input=document.createElement('input');input.type=typeof s.appearance[key]==='string'?'color':'range';if(input.type==='range'){let [lo,hi,step]=key==='accessoryScale'?[.4,2,.05]:key==='accessoryRotation'?[-180,180,1]:[-60,60,1];input.min=lo;input.max=hi;input.step=step}}input.value=s.appearance[key];input.setAttribute('aria-label',labels[key]);input.oninput=()=>{s.appearance[key]=input.type==='color'?input.value:Number(input.value);persist();$('editorPortrait').innerHTML=M.portrait(s.appearance)};label.append(input);$('appearanceFields').append(label)}
   $('editorPortrait').innerHTML=M.portrait(s.appearance);
  }
- function refresh(){portrait.innerHTML=M.portrait(s.appearance);$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;if(notice)$('objective').textContent=notice}
+ function refresh(){portrait.innerHTML=M.portrait(s.appearance);$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
  function mode(active){bar.hidden=portrait.hidden=!active;document.body.classList.toggle('expedition',active);if(!active&&modal.open)close();refresh()}
- return {mode,refresh,objective:text=>{$('objective').textContent=text+(notice?' / '+notice:'')},open,paused:()=>modal.open};
+ return {mode,refresh,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };

@@ -1959,7 +1959,7 @@ function drawFacilityFront(){
 const saveKey='particle-world-expedition-v1';
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 try{profile=Expedition.restore(localStorage.getItem(saveKey))}catch{saveWarning=true}
-function persistProfile(){try{localStorage.setItem(saveKey,JSON.stringify(profile));saveWarning=false;return true}catch{saveWarning=true;return false}}
+function persistProfile(){try{localStorage.setItem(saveKey,JSON.stringify(profile));saveWarning=false;expeditionUI?.refresh();return true}catch{saveWarning=true;expeditionUI?.refresh();return false}}
 function applyEquipment(){
  if(!adventure)return;const stats=Expedition.stats(profile),weapon=profile.inventory.find(i=>i.id===profile.equipped.weapon),oldMax=battle.max;
  document.getElementById('heldTool').disabled=true;heldTool=weapon?Expedition.defs[weapon.base].tool:4;document.getElementById('heldTool').value=heldTool;
@@ -2028,7 +2028,7 @@ function drawExpeditionBackdrop(){
  g.globalAlpha=.5;g.fillStyle='#182c36';for(let x=-(cam*.55)%88;x<V;x+=88){g.fillRect(x,83,52,4);g.fillRect(x+5,87,3,25);g.fillRect(x+45,87,3,25)}g.restore();
 }
 function initExpeditionUI(){
- expeditionUI=createExpeditionUI({save:profile,persist:persistProfile,start:()=>openPrimaryDemo('adventure',expeditionInit),interact:expeditionInteract,equipment:applyEquipment,pause:paused=>{gamePaused=paused;Object.keys(keys).forEach(k=>keys[k]=false);releaseCharge(true);pendingCharge=null},canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
+ expeditionUI=createExpeditionUI({save:profile,persist:persistProfile,storageError:()=>saveWarning,start:()=>openPrimaryDemo('adventure',expeditionInit),interact:expeditionInteract,equipment:applyEquipment,pause:paused=>{gamePaused=paused;Object.keys(keys).forEach(k=>keys[k]=false);releaseCharge(true);pendingCharge=null},canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
  const button=document.createElement('button');button.id='adventureDemo';button.textContent='遠征 / LOOT';button.onclick=()=>openPrimaryDemo('adventure',expeditionInit);document.getElementById('demoNav').prepend(button);
  if(saveWarning)expeditionUI.objective('保存領域を利用できません。今回の進行はこのタブ内に保持します。');
 }

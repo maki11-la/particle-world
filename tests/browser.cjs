@@ -45,6 +45,10 @@ const {harness}=require('./harness.cjs');
   fs.mkdirSync('test-results',{recursive:true});await h.page.screenshot({path:'test-results/adventure-mobile-viewport.png',fullPage:true});
   await h.page.getByRole('button',{name:'破壊テスト',exact:true}).click();assert.equal(await run('R'),2);assert.equal(await run('effectiveTool().kind'),'launcher');assert.equal(await run('adventure'),null);
   await h.page.getByRole('button',{name:'戦闘',exact:true}).click();assert.equal(await run('scene'),'combat');assert.equal(await run('adventure'),null);
+  await h.page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Storage denied','QuotaExceededError')}});
+  await h.page.goto(h.url+'/?scene=adventure');
+  assert.equal(await run('!!adventure'),true,'denied storage does not prevent playing');
+  assert.match(await h.page.locator('#objective').textContent(),/保存できません/,'storage failure stays visible with the objective');
   assert.deepEqual(errors,[]);console.log('PASS browser: real attack -> loot; equip UI/pause; appearance and reload; three-room victory/replay; mobile viewport; separate demos; no runtime errors');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
