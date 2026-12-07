@@ -28,6 +28,8 @@ const {harness}=require('./harness.cjs');
    ({rest,start,end});
   `));
   assert.ok(wake.rest>=6,'fixture actually entered resting state');assert.ok(wake.end>wake.start,'removing support wakes the sleeping solid');
+  const pending=await h.page.evaluate(()=>window.__test.run(`put(10,10,2,0);dirty=true;gameShock(103,105,true);({owner:owner[10+10*W],dirty})`));
+  assert.ok(pending.owner>0&&!pending.dirty,'impact resolves pending terrain edits before taking a sparse shortcut');
   assert.deepEqual(errors,[]);console.log('PASS materials: wood/stone/iron/rubber impacts; solid conservation; ownership; untouched body reuse');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

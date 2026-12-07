@@ -11,3 +11,5 @@ Reviewed scope: feature branch from b60e3ed, functional milestone a87a575 and pe
 Required fixes found and resolved: rotated rigid connectivity was incorrectly interpreted as grid adjacency; full rebuild could alias rewritten group IDs; saved-item definition lookups accepted inherited properties; initial objectives could overwrite a storage failure warning. Regression coverage was added for these boundaries.
 
 Functional shipping checks pass. Follow-up work and failed performance acceptance are retained in TASKS.md and PERFORMANCE.md rather than relabeled PASS.
+
+Integration review: concurrent main b925978/963ba2c was merged without dropping its water/flame optimizations, tool or historical records. New module dependencies were added to the retained tool fixture. A new regression ensures pending terrain edits bypass the sparse rebuild shortcut. Grid-aligned direction-bit BFS and rotated original-bond connectivity both pass the material suite. Integrated desktop gates pass five of six scenarios; extreme debris p95 remains FAIL.

@@ -2,21 +2,84 @@
 
 Environment: Windows desktop, Intel Core i7-8700, headless Chromium 159, 1280x800, no CPU throttle, 2x office detail. Real `requestAnimationFrame` intervals and PerformanceObserver long tasks, **not phone evidence**. 2.2-second preparation is recorded separately, followed by five-second scenarios. Host load and contact/physics scheduling cause run-to-run variation; these are short samples, not a soak guarantee.
 
-Authoritative same-fixture comparison (`benchmarks/v1.07-baseline.json` / `v1.08-desktop.json`):
+Authoritative same-fixture comparison (`benchmarks/v1.07-baseline.json` / `v1.08-integrated.json`):
 
 | Scenario | v1.07 FPS / p95 ms | v1.08 FPS / p95 ms | v1.08 max frame ms / long tasks | Gate |
 |---|---:|---:|---:|---|
 | Idle | 60.0 / 16.7 | 60.0 / 16.7 | 16.8 / 0 | PASS |
-| Repeated visible impacts, 800ms cadence | 17.8 / 200.0 | 36.1 / 100.0 | 166.7 / 17 | FAIL tail latency |
-| Debris + impacts every 400ms | 12.1 / 349.9 | 28.6 / 116.7 | 316.7 / 21 | FAIL FPS and tail latency |
-| Visible burning | 55.0 / 16.8 | 58.2 / 16.7 | 99.9 / 2 | PASS |
-| Broken pipe, actual water emitted | 49.3 / 33.4 | 58.6 / 16.8 | 100.0 / 0 | PASS |
-| Expedition with repeated actor attacks | No equivalent | 59.2 / 16.8 | 66.6 / 1 | PASS |
+| Repeated visible impacts, 800ms cadence | 17.8 / 200.0 | 47.6 / 33.4 | 200.0 / 9 | PASS (rare long frames remain) |
+| Debris + impacts every 400ms | 12.1 / 349.9 | 38.5 / 83.4 | 133.4 / 19 | FAIL tail latency |
+| Visible burning | 55.0 / 16.8 | 59.0 / 16.8 | 66.7 / 1 | PASS |
+| Broken pipe, actual water emitted | 49.3 / 33.4 | 59.4 / 16.8 | 66.7 / 0 | PASS |
+| Expedition with repeated actor attacks | No equivalent | 59.6 / 16.7 | 49.9 / 1 | PASS |
 
-The 400ms probe deliberately exceeds the launcher's 42-tick cooldown (700ms at 60 simulation ticks/s). It is retained as a failing stress gate, not removed to obtain a pass. The gate requires mean >=55fps and p95 <=18.5ms for normal scenes, >=30fps and p95 <=34ms under load. `npm run test:perf` returns nonzero on these failures. Sample counts, preparation spikes, actual executed impact counts, burning/water state and function costs are in the JSON. A final cosmetic sprite followup measured the expedition at 59.6fps / 16.8ms p95 / 50ms max.
+The 400ms probe deliberately exceeds the launcher's 42-tick cooldown (700ms at 60 simulation ticks/s). It is retained as a failing stress gate, not removed to obtain a pass. The gate requires mean >=55fps and p95 <=18.5ms for normal scenes, >=30fps and p95 <=34ms under load. `npm run test:perf` returns nonzero on the retained extreme-load tail-latency failure. Sample counts, preparation spikes, actual executed impact counts, burning/water state and function costs are in the JSON. The earlier pre-integration sample remains archived as v1.08-desktop.json; the table above supersedes it.
 
 Changes: sparse impact/thermal rebuild; preserve original rigid bonds across rotation and untouched group identity; lazy adjacency and shared fragment indexes; local support/load cache with verified wake after support removal; office view culling; absent-grain fast path; round-robin debris updates with a 3ms soft budget; cached water surface reconstruction at 20Hz while liquid physics continues; bounded local game contact propagation; actual elapsed-time FPS display. Scheduling may slow debris simulation under overload; an indivisible large-body calculation can still exceed the soft budget. Solids are not deleted to meet it.
 
 Audio: one reused AudioContext, bounded synthesized voices, ended-source cleanup, gesture resume and mute verified in Chromium. Headless tests do not establish audible continuity, Safari behavior or mobile audio interruptions. Hidden tabs and equipment/editor dialogs pause simulation.
 
+Combined upstream work: retain the disconnected water-contour batches and pixel-buffer flame rendering from 963ba2c/b925978. For rebuilds, use direction-bit BFS only for grid-aligned bodies and original rigid connectivity for rotated/scaled bodies; pending terrain edits force a full rebuild. The retained upstream synchronous harness passed its internal firing, pending-edit, floor/layer/combat and 1x/2x/3x visible-water checks after copying the new local module dependencies. Its historical exact fingerprint baseline is not a current acceptance claim because the new scheduler/game contact tuning changes trajectories.
+
 Remaining P0: split/offload large-body topology/fracture work and reduce composite-load long tasks without losing bonds or material; repeat on a connected phone and run longer sustained load. Preliminary easier fixtures gave much smaller rebuild numbers (2.2ms) but are superseded by the representative data above. No claim of full performance acceptance.
+
+
+## Concurrent upstream work retained (b925978 / 963ba2c)
+
+Historical measurements below describe the separate upstream phase and its synchronous harness, not the combined slice. Revalidate after integration. The upstream tools/measure-performance.mjs is preserved.
+
+# パフォーマンス開発記録
+
+## 2026-12-08 · フェーズ1の初回計測
+
+比較元は `b60e3ed`。Windows 版 Chromium Headless Shell 159、横向き 844×390 CSS px、DPR 2、破壊デモの粒子2倍。各シナリオを24ステップ準備してから72ステップ測り、各3回の中央値を使った。各ステップはシミュレーション1回と Canvas 描画1回。ミリ秒は同期処理の時間で、実機の表示間隔や音声出力の測定値ではない。
+
+| 指標（ms） | 変更前 | 変更後 |
+| --- | ---: | ---: |
+| 通常時のステップ p95 | 37.6 | 34.7 |
+| 各試行の最長着弾ステップ | 77.7 | 61.4 |
+| 着弾シナリオの再構築合計 | 149.4 | 77.7 |
+| 複合負荷のステップ p95 | 171.0 | 176.1 |
+| 複合負荷の炎・煙描画合計 | 787.7 | 180.3 |
+| 複合負荷の水面描画合計 | 2168.6 | 2299.5 |
+
+着弾は同じ部材テスト位置で3回。各試行の最長着弾ステップは変更前 297.3 / 77.7 / 69.0 ms、変更後 158.7 / 61.4 / 52.4 ms。最初の着弾には大きなばらつきがあり、停止解消の判定は保留。複合負荷には開始時点で炎セル1,820、煙282、水滴282を入れた。炎の描画は軽くなったが、複合負荷全体は改善を確認できず、水面の輪郭描画が最大の残存負荷。
+
+### 実装と検証
+
+- 再構築では、完全に切れた四近傍の結合を一度だけ方向ビットへ展開する。土台の所有IDは再書き込みせず、土台を変更する保留中の編集がない着弾では、土台の連結探索も省く。
+- オフィスの炎セルを可視範囲内の画素バッファにまとめて合成する。既存の炎の位置、色、明度と粒子密度はそのまま使う。半透明画素の丸めには Canvas と ImageData の差があり得る。
+- 水面用に別のソフトウェア Canvas を作る案は、同条件の水面描画中央値が約 2,043 ms から約 2,511 ms に悪化したため取り消した。
+- 全3シナリオの粒子素材・所有ID・疲労・結合ダメージ・水滴座標のフィンガープリントが基準版と一致。発射入力から着弾、着弾による結合損傷、地形編集の保留がある場合の再構築、破壊後の移動、フロア・前後レイヤー切替、戦闘デモの敵出現を自動検証した。
+- 再構築合計を基準版比85%以下、炎・煙描画合計を60%以下にする比較ゲートに合格。スマートフォンの実測FPS、着弾時の聴感、タッチでの遊びやすさは未検証。
+
+### 再計測
+
+Node.js 22 と Chromium 系の実行ファイルを使う。Windows では `npx playwright install chromium --only-shell` で入れた標準のキャッシュを自動検出する。その他の配置では `PARTICLE_BROWSER` に実行ファイルのパスを設定する。
+
+比較元の `index.html` と `facility-art.js` を同じフォルダに取り出し、先に基準版を計測する。次に基準版の出力JSONパスを環境変数 `PARTICLE_BASELINE` に設定し、作業版を同じマシンで計測する。
+
+```powershell
+node tools/measure-performance.mjs 'C:/path/to/baseline/index.html' | Set-Content -Encoding utf8 baseline.json
+$env:PARTICLE_BASELINE = (Resolve-Path baseline.json).Path
+node tools/measure-performance.mjs
+```
+
+## 2026-12-08 · 水面の描画バッチ
+
+水面の密度場、輪郭を作る三角形、色、物理更新を共用したまま、十分離れた水たまりを別々のパスで描く。隣接する輪郭をまとめる余白を設け、輪郭線の重なりを維持した。表示FPSは実際のフレーム間隔で計算し、シミュレーションの差分時間だけ80 msで制限する。タブ復帰時は計測を初期化する。
+
+初回と同じ環境・シナリオによる最終比較。3回の中央値。
+
+| 指標（ms） | 基準版 `b60e3ed` | 作業版 |
+| --- | ---: | ---: |
+| 通常時のステップ p95 | 31.8 | 33.0 |
+| 各試行の最長着弾ステップ | 76.7 | 53.4 |
+| 着弾シナリオの再構築合計 | 136.6 | 66.5 |
+| 複合負荷のステップ p95 | 170.4 | 45.9 |
+| 複合負荷の炎・煙描画合計 | 787.8 | 163.4 |
+| 複合負荷の水面描画合計 | 2151.4 | 308.0 |
+
+- 水面描画は実行順を逆にした再計測でも基準版 2291.5 ms、作業版 313.5 ms。最終計測の各試行で最長着弾は基準版 294.3 / 74.0 / 76.7 ms、作業版 144.0 / 51.2 / 53.4 ms。作業版の別試行で初回着弾の最大 688.4 ms を観測しており、停止解消は未達成。
+- 再構築・炎煙描画・水面描画の比較ゲート（基準版比85%・60%・50%以下）に全て合格。物理状態のフィンガープリントが全ケース一致。粒子1・2・3倍別に水面の不透明度を36領域で比較し、基準差が各領域で3%または2画素相当以内であることを確認した。
+- 800 msのフレーム停止を含む区間で 2 FPS と表示されることを確認した。実機の通常FPS・高負荷FPS・音切れ・操作感は未観測。次は初回着弾の再構築・破断処理を細分計測し、長い同期処理を特定する。
