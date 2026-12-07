@@ -13,3 +13,5 @@ Required fixes found and resolved: rotated rigid connectivity was incorrectly in
 Functional shipping checks pass. Follow-up work and failed performance acceptance are retained in TASKS.md and PERFORMANCE.md rather than relabeled PASS.
 
 Integration review: concurrent main b925978/963ba2c was merged without dropping its water/flame optimizations, tool or historical records. New module dependencies were added to the retained tool fixture. A new regression ensures pending terrain edits bypass the sparse rebuild shortcut. Grid-aligned direction-bit BFS and rotated original-bond connectivity both pass the material suite. Integrated desktop gates pass five of six scenarios; extreme debris p95 remains FAIL.
+
+Public smoke: Pages built code commit ea45952, HTTP 200, displayed v1.08 expedition, opened the 16-field/3-preset portrait editor, verified no injected test hooks, and switched to the separate launcher-only 2x office demo (528x240). Main local/remote code SHA equality was mechanically verified. No actual-phone or audible playback claim is made.

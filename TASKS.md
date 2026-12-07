@@ -18,7 +18,7 @@ Goal: explore -> fight using destructible terrain -> collect -> compare/equip/sa
 - Additional PASS: actor-input-only full expedition clears five enemies, collects five items and reaches the final exit; two simultaneous Chromium touch pointers move/attack and release correctly; audio lifecycle/voice cleanup/mute/context reuse; full/sparse topology equivalence after rotated fracture; sleeping solid wakes when its support is removed.
 - Review PASS for the functional slice: expected-failure mutation catches broken equipped-item protection; storage quota denial leaves the game playable and displays a persistent warning; see REVIEW.md. Full P0 performance acceptance remains open.
 - P0 next: time-slice or offload large-body fracture/connectivity work; retain per-material counts and original bonds; rerun existing failing impact/debris Quality Gates. Keep 2x office detail. Do not present the current slice as full performance completion.
-- Publication gate pending: review tested feature branch, safe fast-forward to main, normal push and mechanical remote SHA match, Pages build/source and public browser smoke.
+- Published functional slice: code commit `ea45952aa518e330d06986828a2f6076a2e22de4` includes concurrent upstream `963ba2c`; main was pushed normally and its remote SHA matched local HEAD. Pages reports built at this code commit, public URL returns HTTP 200, and public-browser smoke confirms the expedition/editor (16 fields, 3 presets), absent test hooks, and separate launcher-only 2x office demo (528x240 canvas). Full P0 performance acceptance remains open.
 - Limits: no actual-phone measurement or perceptual audio evidence in this run. Continue independent work.
 
 
