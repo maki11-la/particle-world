@@ -26,12 +26,19 @@ const map={
  width:310,
  rooms:[
   {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,
-   objects:[[19,3,24,6],[105,22,4,4],[108,3,8,6],[124,3,8,6],[153,16,6,4],[165,3,10,6],[190,7,5,6],[204,8,5,6],[266,12,10,4]],
+   objects:[{type:'bench',x:40,name:'待合ベンチ'},{type:'crate',x:167,name:'手荷物箱'}],
    enemies:[['scout',117],['guard',211]]},
   {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
-   objects:[[16,7,22,6],[25,18,4,6],[44,8,9,4],[99,20,4,6],[101,3,9,6],[116,3,9,6],[142,8,12,4],[151,8,7,4],[172,5,26,6],[192,18,5,4],[222,9,12,6],[265,14,8,4],[280,12,8,4]],
+   objects:[{type:'crate',x:45,name:'部品箱'},{type:'workbench',x:146,name:'作業台'},{type:'cabinet',x:211,name:'工具棚'}],
    enemies:[['scout',119],['guard',189],['scout',270]]}
  ]
+};
+// One set of rects creates both visible and collidable material.
+const furniture={
+ bench:{width:22,height:5,parts:[[0,0,22,2,6],[2,2,2,3,6],[18,2,2,3,6],[1,0,20,1,4]]},
+ crate:{width:12,height:5,parts:[[0,0,12,5,4]]},
+ workbench:{width:22,height:6,parts:[[0,0,22,2,4],[2,2,2,4,6],[18,2,2,4,6]]},
+ cabinet:{width:9,height:12,parts:[[0,0,9,12,6]]}
 };
 const rarities=[{name:'COMMON',color:'#c6d3d5',scale:1},{name:'RARE',color:'#65d6ee',scale:1.4},{name:'EPIC',color:'#d5a0ff',scale:1.9}];
 const affixes={damage:{name:'猛攻',unit:'攻撃',step:2},armor:{name:'堅牢',unit:'防御',step:1},health:{name:'生命',unit:'HP',step:6},leech:{name:'吸収',unit:'命中回復',step:1},fire:{name:'火花',unit:'熱',step:1},crit:{name:'鋭利',unit:'会心%',step:4}};
@@ -63,5 +70,5 @@ function portrait(a){
  const face=[30,34,38][a.face],eye=[2.5,4,6][a.eyes],brow=[-5,0,5][a.brows],width=[45,54,63][a.body];
  return `<svg viewBox="0 0 168 222" role="img" aria-label="探索者のレイヤー肖像"><defs><linearGradient id="portrait-shade" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs><path fill="${a.hairColor}" d="${hair}"/><path fill="${a.clothColor}" stroke="#152b33" stroke-width="3" d="M${84-width} 220 L${88-width} 160 Q60 145 69 138 L99 138 Q115 146 ${80+width} 163 L${84+width} 220Z"/><path fill="${a.skin}" stroke="#573e3c" stroke-width="1.5" d="M71 121 L70 148 Q84 163 100 148 L97 120Z"/><ellipse fill="${a.skin}" stroke="#573e3c" stroke-width="1.5" cx="84" cy="92" rx="${face}" ry="46"/><path fill="#fff7ec" d="M55 88 Q65 ${80-eye} 76 88 Q65 ${89+eye} 55 88M92 88 Q103 ${80-eye} 114 88 Q104 ${89+eye} 92 88"/><g fill="${a.eyeColor}" stroke="#293340" stroke-width="1"><ellipse cx="66" cy="87" rx="4" ry="${eye+1}"/><ellipse cx="103" cy="87" rx="4" ry="${eye+1}"/></g><g fill="#fff"><circle cx="67" cy="85" r="1.5"/><circle cx="104" cy="85" r="1.5"/></g><g fill="none" stroke="${a.hairColor}" stroke-width="2.5" stroke-linecap="round"><path d="M54 ${77+brow} Q65 72 76 77M93 77 Q103 72 115 ${77+brow}"/></g><path fill="none" stroke="#9e625b" stroke-linecap="round" d="M84 92 L81 104 87 104M75 116 Q84 121 94 115"/><path fill="${a.hairColor}" d="M40 71 Q39 24 86 25 Q134 22 131 74 L119 54 Q90 76 54 59 L49 89Z"/><path fill="${a.accent}" d="${a.clothing===1?'M48 156 L78 172 84 205 91 172 121 155 111 184 57 184Z':a.clothing===2?'M47 159 L69 163 63 215 48 214ZM100 163 L121 158 121 215 106 215Z':'M67 149 L84 163 101 149 109 158 84 177 59 158Z'}"/><path fill="url(#portrait-shade)" d="M37 162 Q82 143 132 164 L137 222 30 222Z"/>${a.accessory?`<g transform="translate(${a.accessoryX} ${a.accessoryY}) translate(119 70) rotate(${a.accessoryRotation}) scale(${a.accessoryScale})"><path fill="${a.accent}" stroke="#273944" stroke-width="1.5" d="${a.accessory===1?'M-10 -5 L0 -12 10 -5 5 6 -5 6Z':'M-15 -4 L-3 -8 12 -4 9 7 -9 7Z'}"/><circle fill="${a.eyeColor}" r="3"/></g>`:''}</svg>`;
 }
-const api={defs,weaponVariants,map,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore,portrait};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={defs,weaponVariants,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore,portrait};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
