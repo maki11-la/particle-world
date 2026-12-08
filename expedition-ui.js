@@ -1,4 +1,4 @@
-/* Original reusable editor. All edits compose existing SVG layers locally. */
+/* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
  const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css';document.head.append(style);
@@ -30,16 +30,68 @@ window.createExpeditionUI=function(api){
    let salvage=document.createElement('button');salvage.textContent=`分解 +${2+item.rarity*3}破片`;salvage.disabled=current===item;salvage.onclick=()=>{if(M.salvage(s,item.id)){persist();pack()}};card.append(salvage);el.append(card);
   }
  }
- function editor(el=$('panelContent')){
-  el.innerHTML='<div class="characterLayout"><div id="editorPortrait"></div><div><div class="buttons" id="presets"></div><div id="appearanceFields"></div></div></div>';
-  M.presets.forEach((preset,i)=>{let button=document.createElement('button');button.textContent='プリセット '+(i+1);button.onclick=()=>{s.appearance={...preset};persist();editor(el)};$('presets').append(button)});
-  const selects={face:['細い','標準','丸い'],eyes:['切れ長','標準','丸い'],brows:['上がり','標準','下がり'],hair:['ショート','ロング','スパイク'],body:['細身','標準','がっしり'],clothing:['襟付き','胸当て','ベスト'],accessory:['なし','髪飾り','ゴーグル']};
-  const labels={face:'輪郭',eyes:'目',brows:'眉',hair:'髪型',body:'体型',clothing:'服',accessory:'アクセサリー',skin:'肌',hairColor:'髪色',eyeColor:'瞳',clothColor:'服の色',accent:'差し色',accessoryX:'アクセサリー X',accessoryY:'アクセサリー Y',accessoryRotation:'回転',accessoryScale:'倍率'};
-  for(let key of Object.keys(s.appearance)){let label=document.createElement('label');label.className='appearanceField';label.textContent=labels[key];let input;if(selects[key]){input=document.createElement('select');selects[key].forEach((name,i)=>{let option=document.createElement('option');option.value=i;option.textContent=name;input.append(option)})}else{input=document.createElement('input');input.type=typeof s.appearance[key]==='string'?'color':'range';if(input.type==='range'){let [lo,hi,step]=key==='accessoryScale'?[.4,2,.05]:key==='accessoryRotation'?[-180,180,1]:[-60,60,1];input.min=lo;input.max=hi;input.step=step}}input.value=s.appearance[key];input.setAttribute('aria-label',labels[key]);input.oninput=()=>{s.appearance[key]=input.type==='color'?input.value:Number(input.value);persist();$('editorPortrait').innerHTML=M.portrait(s.appearance)};label.append(input);$('appearanceFields').append(label)}
-  $('editorPortrait').innerHTML=M.portrait(s.appearance);
+ function editor(el){
+  el.innerHTML='<div class="characterLayout"><div id="editorPortrait"></div><div class="characterControls"><div class="buttons" id="presets" aria-label="プリセット"></div><div id="appearanceFields"></div></div></div>';
+  const draw=createCharacterPortrait($('editorPortrait'));
+  const inputs=new Map();
+  const groups=[
+   ['素体とパーツ',[
+    ['sex','素体',['男性','女性']],['body','体型',['細身','標準','がっしり']],
+    ['hair','髪型',CharacterArt.labels.hair],['face','表情',CharacterArt.labels.face],
+    ['eyes','目',CharacterArt.labels.eyes],['brows','眉',CharacterArt.labels.brows],
+    ['clothing','衣服',CharacterArt.labels.clothing],['accessory','アクセサリー',CharacterArt.labels.accessory]
+   ]],
+   ['色', [['skin','肌'],['hairColor','髪の色'],['eyeColor','瞳'],['clothColor','服の色'],['accent','差し色']]],
+   ['アクセサリーの調整',[
+    ['accessoryX','横位置',[-60,60,1]],['accessoryY','縦位置',[-60,60,1]],
+    ['accessoryRotation','回転',[-180,180,1]],['accessoryScale','倍率',[.4,2,.05]]
+   ]]
+  ];
+  const update=()=>{persist();draw(s.appearance)};
+  M.presets.forEach((preset,i)=>{
+   let button=document.createElement('button');
+   button.textContent=['測量士','観測員','整備士'][i];
+   button.onclick=()=>{
+    s.appearance={...preset};
+    for(const [key,input] of inputs) input.value=s.appearance[key];
+    update();
+   };
+   $('presets').append(button);
+  });
+  for(const [title,fields] of groups){
+   const group=document.createElement('fieldset');
+   const legend=document.createElement('legend');
+   legend.textContent=title;
+   group.append(legend);
+   for(const [key,name,options] of fields){
+    const label=document.createElement('label');
+    label.className='appearanceField';
+    label.textContent=name;
+    let input;
+    if(typeof options?.[0]==='string'){
+     input=document.createElement('select');
+     options.forEach((text,i)=>input.add(new Option(text,i)));
+    }else{
+     input=document.createElement('input');
+     input.type=options?'range':'color';
+     if(options) [input.min,input.max,input.step]=options;
+    }
+    input.value=s.appearance[key];
+    input.setAttribute('aria-label',name);
+    input.oninput=()=>{
+     s.appearance[key]=input.type==='color'?input.value:Number(input.value);
+     update();
+    };
+    inputs.set(key,input);
+    label.append(input);
+    group.append(label);
+   }
+   $('appearanceFields').append(group);
+  }
+  draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
  function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active&&modal.open)close();refresh()}
- function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">左の立ち絵を確認しながら、右の項目で外見を編集。ゲームプレイには操作キャラの外見だけが反映されます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
+ function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
  return {mode,refresh,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };

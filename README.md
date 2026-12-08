@@ -7,7 +7,7 @@ A dependency-free Canvas 2D destruction/action loot slice. Explore three office 
 - Move: A/D or arrows. Jump: Space. Dodge: Shift. Attack: F (hold to charge). Touch supports simultaneous movement/attack.
 - Walk over glowing drops. Use **装備・所持品** to compare/equip/salvage. Move right to the exit and press **周囲を調べる**. Clear three sectors for shards; start another expedition.
 - Three equipment slots, three rarities, scaled bases and random affixes. Armor, health, critical damage, hit healing and terrain heating support different builds. Salvage unequipped gear for shards; spend six shards to heal.
-- **外見編集** composes an original layered portrait at the left of gameplay: face, eyes, brows, hair, colors, body, clothing, accessory position/rotation/scale, and presets. A separate pixel actor uses cosmetic colors. Appearance never changes stats.
+- **キャラクリ** (`?scene=character`) combines illustrated portraits and transparent parts in the browser. Select a base, expression, hair, clothing, and accessories, then customize colors and positioning. The expedition actor uses the saved cosmetic settings. Appearance never changes stats. See [character asset production](tools/character-art/README.md) for the ComfyUI workflows.
 - Items, equipment, level, shards, victories and appearance save locally. Active encounters restart on reload. Full inventories convert new drops into shards. Storage failures display a warning. No account or cloud save.
 
 Serve this folder with any static HTTP server; no build required. Existing `combine.html` and facility assets are preserved. `scene=building`, `combat`, `facility`, `cinematic`, `thermal`, and `world` still select separate demos.
