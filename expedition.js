@@ -36,9 +36,9 @@ const map={
 // One set of rects creates both visible and collidable material.
 const furniture={
  bench:{width:22,height:5,parts:[[0,0,22,2,6],[2,2,2,3,6],[18,2,2,3,6],[1,0,20,1,4]]},
- crate:{width:12,height:5,parts:[[0,0,12,5,4]]},
+ crate:{width:12,height:5,parts:[[0,0,12,1,4],[0,4,12,1,4],[0,1,1,3,4],[11,1,1,3,4],[1,1,1,3,6],[10,1,1,3,6]]},
  workbench:{width:22,height:6,parts:[[0,0,22,2,4],[2,2,2,4,6],[18,2,2,4,6]]},
- cabinet:{width:9,height:12,parts:[[0,0,9,12,6]]}
+ cabinet:{width:9,height:12,parts:[[0,0,9,1,6],[0,11,9,1,6],[0,1,1,10,6],[8,1,1,10,6],[1,5,7,1,6],[1,9,7,1,4]]}
 };
 const rarities=[{name:'COMMON',color:'#c6d3d5',scale:1},{name:'RARE',color:'#65d6ee',scale:1.4},{name:'EPIC',color:'#d5a0ff',scale:1.9}];
 const affixes={damage:{name:'猛攻',unit:'攻撃',step:2},armor:{name:'堅牢',unit:'防御',step:1},health:{name:'生命',unit:'HP',step:6},leech:{name:'吸収',unit:'命中回復',step:1},fire:{name:'火花',unit:'熱',step:1},crit:{name:'鋭利',unit:'会心%',step:4}};
