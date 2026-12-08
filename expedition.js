@@ -9,6 +9,30 @@ const defs={
  coat:{name:'探索者のコート',slot:'armor',armor:3,health:10},
  charm:{name:'炉心の護符',slot:'charm',health:8}
 };
+// Shared data definitions: fictional weapon variants use the existing four animation families.
+const weaponVariants=[
+ {key:'dagger',name:'影縫いの短剣',tool:8,family:'sword',scaleX:.48,scaleY:.55,power:3.8,cooldown:12,duration:7,weight:15,damage:2,actorPower:13,tint:'#83d0c7'},
+ {key:'sabre',name:'月影の曲刀',tool:9,family:'sword',scaleX:.82,scaleY:.65,power:6,cooldown:19,duration:9,weight:37,damage:4,actorPower:19,tint:'#b9d7ef'},
+ {key:'claymore',name:'白銀の巨剣',tool:10,family:'sword',scaleX:1.2,scaleY:1.25,power:10,cooldown:34,duration:15,weight:112,damage:9,actorPower:30,tint:'#eee3ad'},
+ {key:'rapier',name:'星穿ちの細剣',tool:11,family:'spear',scaleX:.82,scaleY:.48,power:4,cooldown:14,duration:7,weight:18,damage:3,actorPower:14,tint:'#e9d7a5'},
+ {key:'halberd',name:'蒼鉄の斧槍',tool:12,family:'axe',scaleX:1.25,scaleY:.85,power:7.6,cooldown:28,duration:12,weight:74,damage:7,actorPower:24,tint:'#79a5c7'},
+ {key:'mace',name:'鐘鳴りの棍',tool:13,family:'hammer',scaleX:.7,scaleY:.68,power:5.5,cooldown:20,duration:9,weight:40,damage:5,actorPower:20,tint:'#d8b278'},
+ {key:'scythe',name:'薄明の鎌',tool:14,family:'axe',scaleX:1.1,scaleY:1.3,power:7,cooldown:24,duration:11,weight:56,damage:6,actorPower:22,tint:'#c7a8e4'},
+ {key:'pike',name:'長夜の長槍',tool:15,family:'spear',scaleX:1.22,scaleY:.8,power:5.7,cooldown:25,duration:10,weight:53,damage:5,actorPower:19,tint:'#9cb4da'}
+];
+for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
+const map={
+ name:'旧環状線・第七中継所',story:'閉鎖された地下交通施設。表側は旅客ホール、奥側は保守工房。無人の警備装置が残る。',
+ width:310,
+ rooms:[
+  {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,
+   objects:[[19,3,24,6],[105,22,4,4],[108,3,8,6],[124,3,8,6],[153,16,6,4],[165,3,10,6],[190,7,5,6],[204,8,5,6],[266,12,10,4]],
+   enemies:[['scout',117],['guard',211]]},
+  {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
+   objects:[[16,7,22,6],[25,18,4,6],[44,8,9,4],[99,20,4,6],[101,3,9,6],[116,3,9,6],[142,8,12,4],[151,8,7,4],[172,5,26,6],[192,18,5,4],[222,9,12,6],[265,14,8,4],[280,12,8,4]],
+   enemies:[['scout',119],['guard',189],['scout',270]]}
+ ]
+};
 const rarities=[{name:'COMMON',color:'#c6d3d5',scale:1},{name:'RARE',color:'#65d6ee',scale:1.4},{name:'EPIC',color:'#d5a0ff',scale:1.9}];
 const affixes={damage:{name:'猛攻',unit:'攻撃',step:2},armor:{name:'堅牢',unit:'防御',step:1},health:{name:'生命',unit:'HP',step:6},leech:{name:'吸収',unit:'命中回復',step:1},fire:{name:'火花',unit:'熱',step:1},crit:{name:'鋭利',unit:'会心%',step:4}};
 const appearance={skin:'#e7ba9c',hairColor:'#273847',eyeColor:'#57c8c6',clothColor:'#467f94',accent:'#e8b85d',hair:0,face:1,eyes:1,brows:1,body:1,clothing:0,accessory:1,accessoryX:0,accessoryY:0,accessoryRotation:0,accessoryScale:1};
@@ -39,5 +63,5 @@ function portrait(a){
  const face=[30,34,38][a.face],eye=[2.5,4,6][a.eyes],brow=[-5,0,5][a.brows],width=[45,54,63][a.body];
  return `<svg viewBox="0 0 168 222" role="img" aria-label="探索者のレイヤー肖像"><defs><linearGradient id="portrait-shade" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs><path fill="${a.hairColor}" d="${hair}"/><path fill="${a.clothColor}" stroke="#152b33" stroke-width="3" d="M${84-width} 220 L${88-width} 160 Q60 145 69 138 L99 138 Q115 146 ${80+width} 163 L${84+width} 220Z"/><path fill="${a.skin}" stroke="#573e3c" stroke-width="1.5" d="M71 121 L70 148 Q84 163 100 148 L97 120Z"/><ellipse fill="${a.skin}" stroke="#573e3c" stroke-width="1.5" cx="84" cy="92" rx="${face}" ry="46"/><path fill="#fff7ec" d="M55 88 Q65 ${80-eye} 76 88 Q65 ${89+eye} 55 88M92 88 Q103 ${80-eye} 114 88 Q104 ${89+eye} 92 88"/><g fill="${a.eyeColor}" stroke="#293340" stroke-width="1"><ellipse cx="66" cy="87" rx="4" ry="${eye+1}"/><ellipse cx="103" cy="87" rx="4" ry="${eye+1}"/></g><g fill="#fff"><circle cx="67" cy="85" r="1.5"/><circle cx="104" cy="85" r="1.5"/></g><g fill="none" stroke="${a.hairColor}" stroke-width="2.5" stroke-linecap="round"><path d="M54 ${77+brow} Q65 72 76 77M93 77 Q103 72 115 ${77+brow}"/></g><path fill="none" stroke="#9e625b" stroke-linecap="round" d="M84 92 L81 104 87 104M75 116 Q84 121 94 115"/><path fill="${a.hairColor}" d="M40 71 Q39 24 86 25 Q134 22 131 74 L119 54 Q90 76 54 59 L49 89Z"/><path fill="${a.accent}" d="${a.clothing===1?'M48 156 L78 172 84 205 91 172 121 155 111 184 57 184Z':a.clothing===2?'M47 159 L69 163 63 215 48 214ZM100 163 L121 158 121 215 106 215Z':'M67 149 L84 163 101 149 109 158 84 177 59 158Z'}"/><path fill="url(#portrait-shade)" d="M37 162 Q82 143 132 164 L137 222 30 222Z"/>${a.accessory?`<g transform="translate(${a.accessoryX} ${a.accessoryY}) translate(119 70) rotate(${a.accessoryRotation}) scale(${a.accessoryScale})"><path fill="${a.accent}" stroke="#273944" stroke-width="1.5" d="${a.accessory===1?'M-10 -5 L0 -12 10 -5 5 6 -5 6Z':'M-15 -4 L-3 -8 12 -4 9 7 -9 7Z'}"/><circle fill="${a.eyeColor}" r="3"/></g>`:''}</svg>`;
 }
-const api={defs,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore,portrait};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={defs,weaponVariants,map,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore,portrait};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
