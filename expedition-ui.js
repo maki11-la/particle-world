@@ -1,36 +1,46 @@
 /* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=125';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（長押しガード）　F 斬撃・3段コンボ（ガンブレードは長押しして離すと射撃）　G 射撃／特殊攻撃。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
- let panel='',lastObjective='';
+ let panel='',lastObjective='',packSlot='weapon',packSelected=null;const iconCache=new Map();
  function renderObjective(){const warning=api.storageError?.()?'保存できません（このタブ内のみ保持）':'';$('objective').textContent=lastObjective+(warning?' / '+warning:'')}
  const $=id=>document.getElementById(id);
  function persist(){api.persist();refresh()}
  function close(){modal.close();api.pause(false);panel=''}
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
- function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備と所持品';pack();if(!modal.open)modal.showModal()}
+ function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;pack();if(!modal.open)modal.showModal()}
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
- function describe(item){if(!item)return '未装備';let r=M.rarities[item.rarity],values=M.itemStats(item);return `${M.defs[item.base].name} · ${r.name} Lv.${item.level} / ${Object.entries(values).map(([k,v])=>(M.affixes[k]?.unit||k)+' +'+v).join(' / ')}`}
+ const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック'];
+ const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
+ function node(tag,cls='',str=''){let el=document.createElement(tag);if(cls)el.className=cls;if(str)el.textContent=str;return el}
+ function name(item){return item?.starter?'初期ガンブレード':item?M.defs[item.base].name:'未装備'}
+ function values(item){return !item||item.starter?{}:M.itemStats(item)}
+ function action(item){return item?.base==='blade'?'斬撃 / 即着射撃':M.weaponVariants.find(w=>w.key===item?.base)?.action||''}
+ function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
+ function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
  function pack(){
-  const el=$('panelContent');el.replaceChildren();
-  const info=document.createElement('p');let stats=M.stats(s);info.textContent=`Lv.${s.level} / 破片 ${s.shards} / 所持 ${s.inventory.length}/36 ｜ 攻撃 +${stats.damage} 防御 +${stats.armor} HP +${stats.health} 会心 ${stats.crit}% 命中回復 ${stats.leech} 熱 ${stats.fire}`;el.append(info);
-  const help=document.createElement('p');help.textContent='装備を選ぶと現在の同部位と比較。吸収は命中回復、火花は接触地形を加熱、堅牢は被ダメージ軽減。装備中の品は分解できません。';el.append(help);
-  for(let slot of ['weapon','armor','charm']){let row=document.createElement('p');row.textContent=({weapon:'武器',armor:'防具',charm:'護符'})[slot]+'：'+(slot==='weapon'&&!s.equipped.weapon?'初期ガンブレード':describe(s.inventory.find(i=>i.id===s.equipped[slot])));el.append(row)}
-  const starter=document.createElement('button');starter.textContent=s.equipped.weapon?'初期ガンブレードを装備':'初期ガンブレード装備中';starter.disabled=!s.equipped.weapon;starter.onclick=()=>{s.equipped.weapon=null;api.equipment();persist();pack()};el.append(starter);
-  const arsenal=document.createElement('div');arsenal.className='buttons';for(let w of M.weaponVariants.filter(w=>w.special)){let b=document.createElement('button');let item=s.inventory.find(i=>i.base===w.key);b.textContent=w.name+'｜'+w.action;b.disabled=!!item&&s.equipped.weapon===item.id||!item&&((s.claimedWeapons||[]).includes(w.key)||s.inventory.length>=36);b.onclick=()=>{let i=s.inventory.find(i=>i.base===w.key);if(!i){if(!s.claimedWeapons)s.claimedWeapons=[];if(s.claimedWeapons.includes(w.key)||s.inventory.length>=36)return;i={id:'arsenal-'+w.key,base:w.key,rarity:0,level:1,affixes:[]};s.inventory.push(i);s.claimedWeapons.push(w.key);}M.equip(s,i.id);api.equipment();persist();pack()};arsenal.append(b);}let arsenalTitle=document.createElement('p');arsenalTitle.textContent='新武器：試用装備（各種1回無料支給）';el.append(arsenalTitle,arsenal);
-  const recover=document.createElement('button');recover.textContent='破片 6 → HPを40回復';recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
-  if(!s.inventory.length){let p=document.createElement('p');p.textContent='敵を倒して、落ちた装備を回収しよう。';el.append(p)}
-  for(let item of s.inventory){
-   const card=document.createElement('article');card.className='item';card.style.borderColor=M.rarities[item.rarity].color;
-   let title=document.createElement('b');title.textContent=describe(item);title.style.color=M.rarities[item.rarity].color;card.append(title);
-   let current=s.inventory.find(i=>i.id===s.equipped[M.defs[item.base].slot]),diff=document.createElement('p'),a=M.itemStats(item),b=M.itemStats(current);diff.textContent='装備との差：'+[...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>(M.affixes[k]?.unit||k)+' '+((a[k]||0)-(b[k]||0)>=0?'+':'')+((a[k]||0)-(b[k]||0))).join(' / ');card.append(diff);
-   let equip=document.createElement('button');equip.textContent=current===item?'装備中':'装備する';equip.disabled=current===item;equip.onclick=()=>{M.equip(s,item.id);api.equipment();persist();pack()};card.append(equip);
-   let salvage=document.createElement('button');salvage.textContent=`分解 +${2+item.rarity*3}破片`;salvage.disabled=current===item;salvage.onclick=()=>{if(M.salvage(s,item.id)){persist();pack()}};card.append(salvage);el.append(card);
-  }
+  const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
+  const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/36　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
+  const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs);
+  const current=currentItem(packSlot),items=s.inventory.filter(i=>M.defs[i.base].slot===packSlot).sort((a,b)=>Number(b.id===s.equipped[packSlot])-Number(a.id===s.equipped[packSlot])||b.rarity-a.rarity||b.level-a.level||M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja'));
+  if(packSlot==='weapon')items.unshift(starter);let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
+  const worn=node('section','gearCurrent');worn.append(weaponIcon(current));let wornText=node('div','gearInfo');wornText.append(node('small','','現在の装備'),node('b','',name(current)),node('span','gearHint',action(current)||Object.entries(values(current)).map(([k,v])=>(labels[k]||k)+' +'+v).join('　')||'なし'));worn.append(wornText);el.append(worn);
+  const layout=node('div','gearLayout'),list=node('section','gearList');list.append(node('h3','','所持'+slots[packSlot]));
+  if(!items.length)list.append(node('p','gearEmpty','まだありません。敵を倒して装備を回収しよう。'));
+  if(packSlot==='weapon'&&items.length===1)list.append(node('p','gearEmpty','新しい武器は敵からドロップします。'));
+  const grid=node('div','gearGrid');for(let item of items){let b=node('button','gearCard');b.type='button';let equipped=item.id===s.equipped[packSlot],isSelected=item===selected;b.setAttribute('aria-pressed',String(isSelected));b.setAttribute('aria-label',name(item)+' Lv.'+item.level+(equipped?' 装備中':''));b.style.setProperty('--rarity',M.rarities[item.rarity].color);b.append(weaponIcon(item),node('b','',name(item)),node('small','gearHint',action(item)||slots[packSlot]),node('span','gearMeta',item.starter?'初期装備':rarityNames[item.rarity]+' Lv.'+item.level));if(equipped)b.append(node('span','gearEquipped','装備中'));b.onclick=()=>{packSelected=item.id;pack()};grid.append(b);}list.append(grid);layout.append(list);
+  const detail=node('section','gearDetail');detail.append(node('h3','','選択中'));
+  if(selected){let title=node('div','gearDetailTitle');title.append(weaponIcon(selected),node('b','',name(selected)),node('small','gearHint',action(selected)||slots[packSlot]));detail.append(title);
+   const a=values(selected),b=values(current),keys=[...new Set([...Object.keys(a),...Object.keys(b)])];if(keys.length){let table=node('div','gearStats');for(let k of keys){let diff=(a[k]||0)-(b[k]||0),row=node('div','gearStat');row.append(node('span','',labels[k]||k),node('b','',String(a[k]||0)),node('span',diff>0?'gearPlus':diff<0?'gearMinus':'gearHint',diff===0?'±0':(diff>0?'+':'')+diff));table.append(row);}detail.append(table);}else detail.append(node('p','gearHint','基本性能の武器'));
+   let equipped=selected.id===s.equipped[packSlot],equip=node('button','gearEquip',equipped?'装備中':selected.starter?'初期ガンブレードを装備':'装備する');equip.disabled=equipped;equip.onclick=()=>{if(selected.starter)s.equipped.weapon=null;else M.equip(s,selected.id);api.equipment();persist();pack()};detail.append(equip);
+   if(!selected.starter&&!equipped){let salvage=node('button','gearSalvage','分解 +'+(2+selected.rarity*3)+'破片');salvage.onclick=()=>{if(M.salvage(s,selected.id)){packSelected=s.equipped[packSlot];persist();pack()}};detail.append(salvage);}
+  }else detail.append(node('p','gearEmpty','装備を選択'));
+  layout.append(detail);el.append(layout);
+  const recover=node('button','gearRecovery','破片6でHPを40回復');recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
  }
  function editor(el){
   el.innerHTML='<div class="characterLayout"><div id="editorPortrait"></div><div class="characterControls"><div class="buttons" id="presets" aria-label="プリセット"></div><div id="appearanceFields"></div></div></div>';
