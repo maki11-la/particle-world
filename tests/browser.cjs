@@ -8,6 +8,16 @@ const {harness}=require('./harness.cjs');
   await h.page.goto(h.url+'/?scene=adventure');
   await h.page.waitForTimeout(350);
   assert.equal(await run('!!adventure'),true);
+  // Expedition and destruction use the same projectile and structural shock path.
+  assert.equal(await run('a[8+90*W]'),2,'expedition has real structural cells');
+  await h.page.keyboard.press('g');
+  assert.equal(await run('effectiveTool().kind'),'launcher');
+  await run('p.x=30;p.y=96;p.dir=-1;strikeAngle="auto";cool=0');
+  await h.page.keyboard.press('f');
+  await h.page.waitForFunction(()=>window.__test.run('waveSequence>0'),{},{timeout:5000});
+  await h.page.keyboard.press('g');
+  assert.notEqual(await run('effectiveTool().kind'),'launcher');
+  await run('expeditionInit()');
   const poses=await run(`(()=>{
    const before={...p},phase=traveled;
    p.x=90;p.y=96;keys.right=true;traveled=0;
