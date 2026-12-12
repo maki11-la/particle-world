@@ -3432,7 +3432,7 @@ function cycleKeyboardAngle(){
  sel.value=options[(options.indexOf(sel.value)+1)%options.length];sel.dispatchEvent(new Event('change',{bubbles:true}));
 }
 window.addEventListener('keydown',e=>{
- if(gamePaused||e.isComposing||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||''))return;
+ if(gamePaused||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||''))return;
  let k=km[e.code];if(k){e.preventDefault();if(!keys[k])action(k);keys[k]=true;return}
  let code=e.code;
  if(!['Digit0','Digit1','Digit2','Digit3','Digit4','BracketLeft','BracketRight','KeyQ','KeyR','KeyE','KeyI','KeyC','KeyZ','KeyX'].includes(code))return;
