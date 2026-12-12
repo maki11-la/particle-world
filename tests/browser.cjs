@@ -29,14 +29,58 @@ const {harness}=require('./harness.cjs');
   const tick=await run('tick');await h.page.waitForTimeout(100);assert.equal(await run('tick'),tick,'inventory pauses simulation');
   await h.page.getByRole('button',{name:'編集を閉じる'}).click();
   await h.page.getByRole('button',{name:'キャラクリ',exact:true}).click();
-  await h.page.getByLabel('髪型',{exact:true}).selectOption('2');
+  await h.page.waitForURL('**/?scene=character');
+  const externalRequests=[];
+  h.page.on('request',request=>{
+   if(!request.url().startsWith(h.url+'/')) externalRequests.push(request.url());
+  });
+  const completeCatalog=await h.page.evaluate(async()=>{
+   const {width,height,bodies,accessories}=CharacterArt;
+   const entries=bodies.flatMap(body=>[
+    body.base,...['hair','face','eyes','brows','clothing'].flatMap(key=>body[key].filter(Boolean))
+   ]).concat(accessories.filter(Boolean).map(item=>item.file));
+   const files=entries.flatMap(file=>[file,file+'-mask']);
+   return (await Promise.all(files.map(async file=>{
+    const image=new Image();
+    image.src='assets/characters/'+file+'.webp';
+    await image.decode();
+    return image.width===width && image.height===height;
+   }))).every(Boolean);
+  });
+  assert.equal(completeCatalog,true,'each registered layer and mask has the common canvas dimensions');
+  const portrait=h.page.locator('#editorPortrait canvas');
+  const pixels=()=>portrait.evaluate(el=>el.toDataURL());
+  await h.page.locator('#editorPortrait[data-ready=true]').waitFor();
+  fs.mkdirSync('test-results',{recursive:true});
+  await h.page.screenshot({path:'test-results/character-desktop.png',fullPage:true});
+  assert.ok(await portrait.evaluate(el=>{
+   const data=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
+   return data[3]===0 && data.some((value,i)=>i%4===3&&value===255);
+  }),'portrait has both illustration and transparent background');
+  for(const [label,value] of [['素体','1'],['髪型','2'],['表情','2'],['目','2'],['眉','0'],['衣服','1'],['アクセサリー','2']]){
+   const previous=await pixels();
+   await h.page.getByLabel(label,{exact:true}).selectOption(value);
+   await h.page.waitForFunction(previous=>document.querySelector('#editorPortrait canvas').toDataURL()!==previous,previous);
+  }
+  const previous=await pixels();
+  await h.page.getByLabel('髪の色',{exact:true}).fill('#eecfb7');
+  await h.page.waitForFunction(previous=>document.querySelector('#editorPortrait canvas').toDataURL()!==previous,previous);
   await h.page.getByLabel('回転',{exact:true}).fill('45');
-  await h.page.goto(h.url+'/?scene=adventure');
-  assert.equal(await run('profile.appearance.hair'),2);
-  assert.equal(await run('profile.appearance.accessoryRotation'),45);
-  assert.ok(await run('profile.inventory.length')>0);
-  const saved=await run('JSON.stringify(profile)');
-  await h.page.reload();assert.equal(await run('JSON.stringify(profile)'),saved,'reload preserves appearance, items and progression');
+  const storedAppearance=()=>h.page.evaluate(()=>localStorage.getItem('particle-world-expedition-v1'));
+  const saved=await storedAppearance();
+  assert.equal(JSON.parse(saved).appearance.hair,2);
+  await h.page.setViewportSize({width:320,height:720});
+  assert.ok(await h.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'320px editor fits horizontally');
+  await h.page.screenshot({path:'test-results/character-mobile.png',fullPage:true});
+  await h.page.setViewportSize({width:1280,height:800});
+  await h.page.reload();
+  await h.page.locator('#editorPortrait[data-ready=true]').waitFor();
+  assert.equal(await h.page.getByLabel('髪型',{exact:true}).inputValue(),'2');
+  assert.equal(await h.page.getByLabel('回転',{exact:true}).inputValue(),'45');
+  assert.equal(await storedAppearance(),saved,'reload preserves appearance, items and progression');
+  await h.page.getByRole('button',{name:'ゲームプレイへ',exact:true}).click();
+  await h.page.waitForURL('**/?scene=adventure');
+  assert.equal(await run('JSON.stringify(profile)'),saved,'game loads the saved appearance');
   // Exercise actual damage/reward path deterministically across remaining rooms.
   await run(`gamePaused=true;
    for(let room of Expedition.map.rooms){
@@ -74,6 +118,7 @@ const {harness}=require('./harness.cjs');
   await h.page.goto(h.url+'/?scene=adventure');
   assert.equal(await run('!!adventure'),true,'denied storage does not prevent playing');
   assert.match(await h.page.locator('#objective').textContent(),/保存できません/,'storage failure stays visible with the objective');
+  assert.deepEqual(externalRequests,[],'portrait editing makes no external or local AI requests');
   assert.deepEqual(errors,[]);console.log('PASS browser: real attack -> loot; equip UI/pause; appearance and reload; two-room victory/replay; mobile viewport; separate demos; no runtime errors');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
