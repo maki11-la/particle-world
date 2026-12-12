@@ -1,10 +1,10 @@
-# Particle World v1.08
+# Particle World v1.17
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
-A dependency-free Canvas 2D destruction/action loot slice. Explore three office sectors, defeat constructs, collect equipment and replay. Separate combat and launcher-only office destruction demos remain in the navigation. Office destruction retains **2x detail by default**.
+A dependency-free Canvas 2D destruction/action loot slice. Explore three office sectors, defeat constructs, collect equipment and replay. Separate combat and launcher-only office destruction demos remain in the navigation. Office destruction retains **2x detail by default**. Arcade response tuning increases rocket travel speed (5→8 cells per tick at 1x), reduces cooldown (42→30 ticks), shows a bounded immediate shock front, and prioritizes moving fragments for 36 ticks after a blast (4.5ms soft maintenance budget vs. 3ms normally). Fracture and debris still use the existing material/bond solver; these changes do **not** eliminate the known long-frame failures under extreme loads.
 
-- Move: A/D or arrows. Jump: Space. Dodge: Shift. Attack: F (hold to charge). Touch supports simultaneous movement/attack.
+- Keyboard: A/D or ←/→ move, W/↑/Space jump, Shift/K dodge or dash, F/J attack (hold to charge). 1–4 select weapons, 0 unarmed, [/] cycle weapons, Q cycle attack angle, R reset. In office destruction: Z/X changes floors, C switches front/back layer; launcher is always equipped. In expeditions: E interact and I open equipment. Touch controls remain available.
 - Walk over glowing drops. Use **装備・所持品** to compare/equip/salvage. Move right to the exit and press **周囲を調べる**. Clear three sectors for shards; start another expedition.
 - Three equipment slots, three rarities, scaled bases and random affixes. Armor, health, critical damage, hit healing and terrain heating support different builds. Salvage unequipped gear for shards; spend six shards to heal.
 - **外見編集** composes an original layered portrait at the left of gameplay: face, eyes, brows, hair, colors, body, clothing, accessory position/rotation/scale, and presets. A separate pixel actor uses cosmetic colors. Appearance never changes stats.
