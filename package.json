@@ -8,7 +8,8 @@
   "scripts": {
     "test": "node tests/model.cjs && node tests/materials.cjs && node tests/browser.cjs && node tests/audio.cjs",
     "test:perf": "node tests/profile.cjs final",
-    "test:playthrough": "node tests/playthrough.cjs"
+    "test:playthrough": "node tests/playthrough.cjs",
+    "test:keys": "node tests/keyboard.cjs"
   },
   "repository": {
     "type": "git",
