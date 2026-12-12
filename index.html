@@ -65,13 +65,13 @@ for(let y=3;y<=4;y++)for(let x=-1;x<=1;x++)rocketLauncher.pixels.push({lx:x,ly:y
 let waveSequence=0,gameRockets=[],pendingRocketContacts=[],gameShockFX=[],debrisUrgencyUntil=0;
 function launcherAim(){return strikeAngle==='auto'?0:Number(strikeAngle)||0}
 function launchGameRocket(){
- if(!facility?.unified||cool||activeSwing||gameRockets.length>=3)return;
+ if((!facility?.unified&&!adventure?.launcher)||cool||activeSwing||gameRockets.length>=3||pendingRocketContacts.length>=6||battle&&(battle.result||playerStun||dash))return;
  let angle=launcherAim(),dir=p.dir,o=grip(),pose=readyPose(rocketLauncher),tip=posePoint({dir},{lx:15,ly:0},pose,o);
  let x=o.x+dir*(pose.hx||0)*R,y=o.y+(pose.hy||0)*R;
  // Check the path from hand to muzzle, so a nearby solid cannot be skipped.
  let steps=Math.max(1,Math.ceil(Math.hypot(tip.x-x,tip.y-y)));
- for(let k=1;k<=steps;k++){let xx=Math.floor(x+(tip.x-x)*k/steps),yy=Math.floor(y+(tip.y-y)*k/steps);if(!inside(xx,yy))return;if(a[xx+yy*W]){cool=rocketLauncher.cooldown;queueRocketContact(xx,yy,dir*Math.cos(angle),Math.sin(angle));return}}
- gameRockets.push({x:tip.x,y:tip.y,px:tip.x,py:tip.y,vx:dir*Math.cos(angle)*8*R,vy:Math.sin(angle)*8*R,life:90,layer:officeLayer(p.x)});
+ for(let k=1;k<=steps;k++){let xx=Math.floor(x+(tip.x-x)*k/steps),yy=Math.floor(y+(tip.y-y)*k/steps);if(!inside(xx,yy)||adventure&&(xx<officeBounds().lo||xx>=officeBounds().hi))return;let enemy=adventure&&enemies.find(e=>e.hp>0&&xx>=e.x&&xx<e.x+e.w&&yy>=e.y&&yy<e.y+e.h);if(a[xx+yy*W]||enemy){cool=rocketLauncher.cooldown;queueRocketContact(xx,yy,dir*Math.cos(angle),Math.sin(angle),enemy);return}}
+ gameRockets.push({x:tip.x,y:tip.y,px:tip.x,py:tip.y,vx:dir*Math.cos(angle)*8*R,vy:Math.sin(angle)*8*R,life:90,layer:officeLayer(p.x),room:adventure?.room});
  cool=rocketLauncher.cooldown;recoil=-dir*.65;
  swingSound(3,6);
  document.getElementById('toolResult').textContent='ロケット発射';
@@ -80,13 +80,14 @@ function emitArcadeImpactLight(x,y){
  let air=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&openFlameCell(xx+yy*W))air.push({x:xx+.5,y:yy+.5})}
  if(!air.length)return;for(let k=0;k<64;k++){let f=grainVariation(tick*131+x*73+y*193+k*71),z=grainVariation(tick*17+k*97),p=air[k%air.length],angle=k*2.399963;emitLightParticle(p.x,p.y,Math.cos(angle)*(0.7+z*2.1)*R,Math.sin(angle)*(0.7+z*2.1)*R,14+Math.round(f*18),(0.8+z*1.05)*R)}
 }
-function queueRocketContact(x,y,nx,ny){
+function queueRocketContact(x,y,nx,ny,direct=null){
  swingSound(7,4);if(strongFeel)shake=Math.max(shake,3.0);gameShockFX.push({x,y,t:12,life:12});if(gameShockFX.length>6)gameShockFX.shift();debrisUrgencyUntil=Math.max(debrisUrgencyUntil,tick+36);emitArcadeImpactLight(x,y);seedShockFlame(x,y);
- recordElasticContact({x,y,nx,ny},18);pendingRocketContacts.push({x,y,layer:facility.layer,due:tick+1});
+ recordElasticContact({x,y,nx,ny},18);pendingRocketContacts.push({x,y,layer:facility?.layer,room:adventure?.room,due:tick+1});
+ if(adventure&&!battle.result){let len=Math.hypot(nx,ny)||1,source={v:{...rocketLauncher,actorPower:34},dir:Math.sign(nx)||p.dir,origin:{x:x-nx/len,y:y-ny/len},hitOwners:new Set(),charge:1};for(let e of enemies){if(e.hp<=0)continue;let ex=e.x+e.w/2,ey=e.y+e.h/2,d=Math.hypot(ex-x,ey-y);if(e===direct||d<=18){let target=e===direct?{x,y}:{x:ex,y:ey};hitEnemy(source,e,{...target,speed:e===direct?1.4:1.25*(1-d/36),ux:nx/len,uy:ny/len});}}}
 }
 function stepGameRockets(){
  if(pendingRocketContacts.length){
-  let q=pendingRocketContacts.find(q=>q.due<=tick&&q.layer===facility.layer);
+  let q=pendingRocketContacts.find(q=>q.due<=tick&&(!facility?.officeFloors||q.layer===facility.layer));
   if(q){
    if(!q.wave){
     q.wave=++waveSequence;q.radius=0;q.moved=0;
@@ -103,8 +104,9 @@ function stepGameRockets(){
   q.px=q.x;q.py=q.y;let n=Math.ceil(Math.hypot(q.vx,q.vy)/.5),hit=false;
   for(let k=0;k<n;k++){
    let x=q.x+q.vx/n,y=q.y+q.vy/n,ix=Math.floor(x),iy=Math.floor(y);
-   if(!inside(ix,iy)||facility?.officeFloors&&officeLayer(ix)!==q.layer){hit=true;break}
-   if(a[ix+iy*W]){queueRocketContact(ix,iy,q.vx,q.vy);hit=true;break}
+   if(!inside(ix,iy)||facility?.officeFloors&&officeLayer(ix)!==q.layer||adventure&&(q.room!==adventure.room||ix<officeBounds().lo||ix>=officeBounds().hi)){hit=true;break}
+   let enemy=adventure&&enemies.find(e=>e.hp>0&&x>=e.x&&x<e.x+e.w&&y>=e.y&&y<e.y+e.h);
+   if(a[ix+iy*W]||enemy){queueRocketContact(ix,iy,q.vx,q.vy,enemy);hit=true;break}
    q.x=x;q.y=y;
   }
   if(!hit&&--q.life>0){next.push(q);emitLightParticle(q.px,q.py,-q.vx*.16,-q.vy*.16,12,.8*R)}
@@ -142,7 +144,7 @@ let collisionBursts=[],cascadeBudget=0,cascadeCount=0,collapseDust=[],buildingTi
 let scene='world',rngState=123456789,newDebris=new Set(),strikeAngle='auto',activeSwing=null,shapeTest=0,heldLoad={},footLastY=-1,chargeTicks=-1,pendingCharge=null,jumpLoad=0;
 function random(){rngState=(Math.imul(rngState,1664525)+1013904223)>>>0;return rngState/4294967296}
 let nextPart=0,assemblyView={x:0,y:0,scale:1};
-function effectiveTool(){if(facility?.unified)return rocketLauncher;if(facility?.matte&&(!facility.unified||heldTool===6))return testRod;if(assemblyEnabled&&heldTool===5)return customTool();return toolShapes[heldTool]||null}
+function effectiveTool(){if(facility?.unified||adventure?.launcher)return rocketLauncher;if(facility?.matte&&(!facility.unified||heldTool===6))return testRod;if(assemblyEnabled&&heldTool===5)return customTool();return toolShapes[heldTool]||null}
 function toolWeight(v){return v.kind?v.weight:v.custom?v.weight:20*mass[4]+(v.head?headCells*mass[v.head]:0)}
 function toolCooldown(v){if(v.kind)return v.cooldown;return Math.round(9+Math.sqrt(v.custom?v.inertia:toolWeight(v)/18)*7)}
 function toolForce(v,head=true){
@@ -2087,14 +2089,20 @@ function persistProfile(){try{localStorage.setItem(saveKey,JSON.stringify(profil
 function applyEquipment(){
  if(!adventure)return;const stats=Expedition.stats(profile),weapon=profile.inventory.find(i=>i.id===profile.equipped.weapon),oldMax=battle.max;
  document.getElementById('heldTool').disabled=true;heldTool=weapon?Expedition.defs[weapon.base].tool:4;document.getElementById('heldTool').value=heldTool;
- battle.max=100+stats.health;battle.hp=Math.min(battle.max,battle.hp+Math.max(0,battle.max-oldMax));cancelPlayerAttack();showMaterial();updateBattleHUD();
+ battle.max=100+stats.health;battle.hp=Math.min(battle.max,battle.hp+Math.max(0,battle.max-oldMax));cancelPlayerAttack();showMaterial();chargeUI();updateBattleHUD();
 }
+function toggleExpeditionLauncher(){
+ if(!adventure||battle.result||gamePaused)return;
+ cancelPlayerAttack();adventure.launcher=!adventure.launcher;syncExpeditionLauncher();showMaterial();chargeUI();
+ document.getElementById('toolResult').textContent=adventure.launcher?'ロケットランチャー：Fで発射・Qで角度変更':'装備中の近接武器';
+}
+function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;b.textContent=adventure?.launcher?'近接武器に戻す [G]':'ロケットランチャー [G]';b.setAttribute('aria-pressed',String(!!adventure?.launcher));}
 function expRoom(){return Expedition.map.rooms.find(r=>r.id===adventure.room)}
 function expRoomBase(r=expRoom()){return r.depth*Expedition.map.width}
 function expAllClear(){return Expedition.map.rooms.every(r=>adventure.states.get(r.id)?.cleared)}
 function expNearestDoor(){let r=expRoom(),x=p.x+p.w/2-expRoomBase(r);return r.doors.find(d=>Math.abs(x-d.x)<13&&p.y+p.h>=99)}
 function expEnter(id,arrival=null){
- if(adventure.room){let old=adventure.states.get(adventure.room);old.enemies=enemies;old.drops=adventure.drops}
+ if(adventure.room){let old=adventure.states.get(adventure.room);old.enemies=enemies;old.drops=adventure.drops;gameRockets=[];}
  let r=Expedition.map.rooms.find(q=>q.id===id);if(!r)return;
  adventure.room=id;let state=adventure.states.get(id);
  if(!state){state={enemies:[],drops:[],cleared:false,wall:new Map()};adventure.states.set(id,state);let base=expRoomBase(r);for(let [kind,offset] of r.enemies){let k=enemyKinds[kind],scale=1+Math.min(.8,(profile.level-1)*.04),x=base+offset,y=112-k.h;for(let z=0;z<40&&enemyTerrain(x,y,k.w,k.h);z++)y--;state.enemies.push({id:++enemySeq,kind,...k,hp:Math.round(k.hp*scale),max:Math.round(k.hp*scale),x,y,vx:0,vy:0,remX:0,remY:0,dir:-1,state:'approach',timer:0,stun:0,flash:0,death:0,attackX:0,attackDir:-1})}}
@@ -2104,11 +2112,13 @@ function expEnter(id,arrival=null){
  battleNotice(r.name+' / '+(r.depth?'奥側':'手前側'));updateBattleHUD();
 }
 function expeditionInit(){
- combatInit();adventure={room:null,phase:'fight',drops:[],rewarded:new Set(),states:new Map(),fx:[],waves:[]};enemies=[];battle.wave=1;battle.result='';battle.cleared=0;
+ combatInit();adventure={room:null,phase:'fight',launcher:false,drops:[],rewarded:new Set(),states:new Map(),fx:[],waves:[]};enemies=[];battle.wave=1;battle.result='';battle.cleared=0;
  for(let x=0;x<W;x++)for(let y=0;y<112;y++)if(a[x+y*W])put(x,y,0);
  let id=100;
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let obj of r.objects){let f=Expedition.furniture[obj.type];id++;for(let [x,y,w,h,m] of f.parts)for(let xx=base+obj.x+x;xx<base+obj.x+x+w;xx++)for(let yy=112-f.height+y;yy<112-f.height+y+h;yy++)put(xx,yy,m,id)}}
- rebuild();expEnter(Expedition.map.rooms[0].id);applyEquipment();expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
+ // Physical office frames share the destruction demo's material/bond solver. Keep the central passage clear.
+ for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let [x,dir] of [[7,1],[301,-1]]){id++;let rect=(xx,y,w,h,m)=>{for(let yy=y;yy<y+h;yy++)for(let lx=xx;lx<xx+w;lx++){let i=base+lx+yy*W;if(!a[i])put(base+lx,yy,m,id)}};rect(x,76,3,36,2);rect(dir>0?x:x-37,76,40,4,4);rect(dir>0?x+5:x-28,80,23,2,6);for(let k of [10,24])rect(x+dir*k,80,1,7,6);}}
+ rebuild();expEnter(Expedition.map.rooms[0].id);applyEquipment();syncExpeditionLauncher();expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -2225,7 +2235,8 @@ function drawExpeditionBackdrop(){
 
 function initExpeditionUI(){
  expeditionUI=createExpeditionUI({save:profile,persist:persistProfile,storageError:()=>saveWarning,start:()=>openPrimaryDemo('adventure',expeditionInit),interact:expeditionInteract,equipment:applyEquipment,pause:paused=>{gamePaused=paused;Object.keys(keys).forEach(k=>keys[k]=false);releaseCharge(true);pendingCharge=null},canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
- const button=document.createElement('button');button.id='adventureDemo';button.textContent='ゲームプレイ';button.onclick=()=>openPrimaryDemo('adventure',expeditionInit);document.getElementById('demoNav').prepend(button);
+ const launcher=document.createElement('button');launcher.id='expeditionLauncher';launcher.type='button';launcher.onclick=toggleExpeditionLauncher;document.getElementById('journeyAction').after(launcher);syncExpeditionLauncher();
+ const button=document.createElement('button');button.id='adventureDemo';button.textContent='ゲームプレイ（破壊・戦闘）';button.onclick=()=>openPrimaryDemo('adventure',expeditionInit);document.getElementById('demoNav').prepend(button);
  if(saveWarning)expeditionUI.objective('保存領域を利用できません。今回の進行はこのタブ内に保持します。');
 }
 
@@ -3183,6 +3194,7 @@ function advanceShock(x,y,feedbackStarted,wave){
  for(let b of groups){
   if(wave&&(b.lastWave===wave.wave||!nearby.has(b.id)))continue;
   if(facility?.officeFloors&&officeLayer(b.cells[0]%W)!==officeLayer(x))continue;
+   if(adventure&&Math.floor((b.cells[0]%W)/Expedition.map.width)!==Math.floor(x/Expedition.map.width))continue;
   let near=null,source=[];
   for(let i of b.cells){let dx=i%W-x,dy=((i/W)|0)-y,d2=dx*dx+dy*dy;if(d2<radius2){source.push(i);if(!near||d2<near.d2)near={i,dx,dy,d2}}}
   if(!near||wave&&near.d2>=wave.radius**2)continue;
@@ -3576,7 +3588,7 @@ window.addEventListener('keydown',e=>{
  if(gamePaused||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName||''))return;
  let k=km[e.code];if(k){e.preventDefault();if(!keys[k])action(k);keys[k]=true;return}
  let code=e.code;
- if(!['Digit0','Digit1','Digit2','Digit3','Digit4','BracketLeft','BracketRight','KeyQ','KeyR','KeyE','KeyI','KeyC','KeyZ','KeyX'].includes(code))return;
+ if(!['Digit0','Digit1','Digit2','Digit3','Digit4','BracketLeft','BracketRight','KeyQ','KeyR','KeyE','KeyI','KeyG','KeyC','KeyZ','KeyX'].includes(code))return;
  e.preventDefault();if(e.repeat)return;
  if(/^Digit[0-4]$/.test(code))keyboardWeapon(Number(code.slice(-1)));
  else if(code==='BracketLeft'||code==='BracketRight')cycleKeyboardWeapon(code==='BracketLeft'?-1:1);
@@ -3584,6 +3596,7 @@ window.addEventListener('keydown',e=>{
  else if(code==='KeyR')document.getElementById('reset').click();
  else if(code==='KeyE'&&adventure)expeditionInteract();
  else if(code==='KeyI'&&adventure)expeditionUI?.open('pack');
+ else if(code==='KeyG'&&adventure)toggleExpeditionLauncher();
  else if(code==='KeyC'&&facility?.officeFloors)document.getElementById('layerToggle').click();
  else if((code==='KeyZ'||code==='KeyX')&&facility?.officeFloors)switchOfficeFloor(Math.max(0,Math.min(4,facility.floor+(code==='KeyX'?1:-1))));
 });
@@ -3670,6 +3683,6 @@ function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facili
 function openPrimaryDemo(id,initFn){if(id==='character'||document.body?.classList.contains('demo-character')){let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');location.assign(url.href);return}initFn();try{let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');history.replaceState(null,'',url.href)}catch(e){}}
 document.getElementById('detailToggle').onclick=()=>{destructionResolution=R===1?2:R===2?3:1;buildingInit();try{let u=new URL(location.href);u.searchParams.set('detail',String(R));u.searchParams.set('scene','building');history.replaceState(null,'',u.href)}catch(e){}};if(typeof location!=='undefined'){let detail=Number(new URLSearchParams(location.search).get('detail'));if([1,2,3].includes(detail))destructionResolution=detail;}
 document.getElementById('characterDemo').onclick=()=>openPrimaryDemo('character');document.getElementById('buildingDemo').onclick=()=>openPrimaryDemo('building',buildingInit);document.getElementById('combatDemo').onclick=()=>openPrimaryDemo('combat',combatInit);document.getElementById('matteDemo').onclick=()=>openPrimaryDemo('building',()=>matteInit(true));
-initExpeditionUI();if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='character'){syncPrimaryDemo('character');expeditionUI.characterMode();return}if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='adventure')expeditionInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='matte')matteInit(true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='cinematic')reconstructedInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='photo')facilityInit(2,true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='facility')facilityInit(new URLSearchParams(location.search).get('hd')==='0'?1:2);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='world')init();else expeditionInit();draw();let last=0,acc=0,frames=0,elapsed=0,updateMs=0,renderMs=0;function frame(t){if(document.hidden||gamePaused){last=t;acc=0;requestAnimationFrame(frame);return}let rawDt=last?t-last:16.67,dt=Math.min(80,rawDt);last=t;let slow=strongFeel&&battle&&feel.slow>0;feel.slow=Math.max(0,feel.slow-rawDt);acc+=slow?dt*.50:dt;elapsed+=rawDt;frames++;let steps=0,limit=facility?.unified?2:5;let workStart=performance.now();while(acc>=1000/60&&steps++<limit){if(hitPause>0)hitPause--;else sim();acc-=1000/60;if(hitPause>0)break;if(facility?.unified&&(performance.now()-workStart>12||pendingRocketContacts.some(q=>q.due>tick)))break}if(acc>=1000/60)acc%=1000/60;updateMs+=performance.now()-workStart;if(c.style){shakePhase++;let dx=shake>.1?Math.sin(shakePhase*2.4)*shake:0,dy=shake>.1?Math.cos(shakePhase*1.8)*shake*.55:0;c.style.transform=shake>.1?'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)':'';shake*=.72}let renderStart=performance.now();draw(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)));renderMs+=performance.now()-renderStart;if(elapsed>=700){document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 更新 '+(updateMs/frames).toFixed(1)+'ms / 描画 '+(renderMs/frames).toFixed(1)+'ms | 火 '+burning.size+' / 煙 '+smokeFX.length;document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0;updateMs=renderMs=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+initExpeditionUI();if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='character'){syncPrimaryDemo('character');expeditionUI.characterMode();return}if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='adventure')expeditionInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='matte')matteInit(true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='cinematic')reconstructedInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='photo')facilityInit(2,true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='facility')facilityInit(new URLSearchParams(location.search).get('hd')==='0'?1:2);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='world')init();else expeditionInit();draw();let last=0,acc=0,frames=0,elapsed=0,updateMs=0,renderMs=0;function frame(t){if(document.hidden||gamePaused){last=t;acc=0;requestAnimationFrame(frame);return}let rawDt=last?t-last:16.67,dt=Math.min(80,rawDt);last=t;let slow=strongFeel&&battle&&feel.slow>0;feel.slow=Math.max(0,feel.slow-rawDt);acc+=slow?dt*.50:dt;elapsed+=rawDt;frames++;let steps=0,limit=facility?.unified||pendingRocketContacts.length?2:5;let workStart=performance.now();while(acc>=1000/60&&steps++<limit){if(hitPause>0)hitPause--;else sim();acc-=1000/60;if(hitPause>0)break;if((facility?.unified||pendingRocketContacts.length)&&(performance.now()-workStart>12||pendingRocketContacts.some(q=>q.due>tick)))break}if(acc>=1000/60)acc%=1000/60;updateMs+=performance.now()-workStart;if(c.style){shakePhase++;let dx=shake>.1?Math.sin(shakePhase*2.4)*shake:0,dy=shake>.1?Math.cos(shakePhase*1.8)*shake*.55:0;c.style.transform=shake>.1?'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)':'';shake*=.72}let renderStart=performance.now();draw(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)));renderMs+=performance.now()-renderStart;if(elapsed>=700){document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 更新 '+(updateMs/frames).toFixed(1)+'ms / 描画 '+(renderMs/frames).toFixed(1)+'ms | 火 '+burning.size+' / 煙 '+smokeFX.length;document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0;updateMs=renderMs=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=acc=frames=elapsed=updateMs=renderMs=0}});
 })();</script></body></html>
