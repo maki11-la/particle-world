@@ -1,0 +1,133 @@
+{
+  "1": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "qwen-image-2.1-turbo-Q4_K_S.gguf"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_w4a8.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "prompt": "Create a professional sci-fi role-playing game character creator screen artwork as a matched pair of two separate individual waist-up character illustrations. Exact front view, both looking directly at viewer, eyes on the same horizontal line, same pose, head fully visible with margin above. A handsome adult male field engineer on the LEFT and a distinct adult female field engineer on the RIGHT, two separate figures, wide open gutter between them, never touching. Both wear matching charcoal and slate-gray futuristic expedition jackets with ivory armored shoulders, stand collar, restrained orange seams and detailed buckles. Both have expressive natural faces, neutral confident demeanor, neat short dark hair, normal skin tones. Crisp detailed premium hand-painted science fiction adventure RPG concept art, sophisticated ink outlines and rich layered gouache shading, key light from the upper left on both people, even plain background in the EXACT flat pale mint green chroma key color #a1c9af. Center each silhouette in its own half of the wide image. No text, labels, grid, scenery, frames or UI. Two half-body silhouettes only, cropped exactly at the waist on the bottom edge.",
+      "negative_prompt": "",
+      "resolution": 960
+    }
+  },
+  "6": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "1.0, 0.5, 0"
+    }
+  },
+  "7": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "8": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 409267102
+    }
+  },
+  "9": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "30",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "4",
+        1
+      ],
+      "cfg": 1.0
+    }
+  },
+  "10": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "8",
+        0
+      ],
+      "guider": [
+        "9",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "6",
+        0
+      ],
+      "latent_image": [
+        "4",
+        2
+      ]
+    }
+  },
+  "11": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "10",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "filename_prefix": "particle-world/bases"
+    }
+  },
+  "30": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "qwen-image-2.1-dmd2-2steps.safetensors",
+      "strength_model": 1.0
+    }
+  }
+}

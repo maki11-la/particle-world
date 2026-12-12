@@ -14,7 +14,7 @@ async function harness() {
     if(process.env.SOURCE_REV)source=require('node:child_process').execFileSync('git',['show',process.env.SOURCE_REV+':index.html'],{cwd:root,encoding:'utf8',maxBuffer:4*1024*1024});
     source=source.toString().replace('})();</script>', `window.__test={run:code=>eval(code)};})();</script>`);
    }
-   res.setHeader('Content-Type', file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(source);
+   res.setHeader('Content-Type', file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.webp')?'image/webp':'text/html');res.end(source);
   } catch {res.writeHead(404).end();}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
