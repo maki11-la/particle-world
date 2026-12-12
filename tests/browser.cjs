@@ -15,9 +15,10 @@ const {harness}=require('./harness.cjs');
   await h.page.keyboard.press('2');assert.notEqual(await run('heldTool'),2,'equipment-locked expedition ignores manual weapon changes');
   await h.page.keyboard.press('i');assert.equal(await h.page.locator('dialog').evaluate(el=>el.open),true,'I opens inventory');
   await h.page.getByRole('button',{name:'編集を閉じる'}).click();
+  await run('expeditionInit()'); // Isolate combat from shortcut-smoke attack state.
   // Real keyboard swings must connect, kill, and produce a persistent reward.
   await run('p.x=95;p.y=96;p.dir=1;gamePaused=false;enemies[0].x=121;enemies[0].y=97;enemies[0].speed=0;enemies[0].power=0');
-  for(let k=0;k<7&&await run('enemies.some(e=>e.hp>0)');k++){await h.page.keyboard.down('f');await h.page.waitForTimeout(120);await h.page.keyboard.up('f');await h.page.waitForTimeout(800)}
+  for(let k=0;k<7&&await run('enemies.some(e=>e.hp>0)');k++){await h.page.keyboard.down('f');await h.page.waitForTimeout(120);await h.page.keyboard.up('f');await run('for(let step=0;step<60;step++)sim()');await h.page.waitForTimeout(250)}
   assert.equal(await run('enemies.some(e=>e.hp>0)'),false,'real F attacks defeat first enemy');
   await run('p.x=121;p.y=96');await h.page.waitForTimeout(100);
   assert.ok(await run('profile.inventory.length')>0,'walking collects dropped loot');
