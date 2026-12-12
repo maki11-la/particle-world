@@ -55,6 +55,10 @@ for(const spec of Expedition.weaponVariants){
  v.pixels=[...cells.values()];v.length=Math.max(...v.pixels.map(c=>c.lx));v.radius=Math.max(...v.pixels.map(c=>Math.hypot(c.lx,c.ly)));v.actorPower=spec.actorPower;toolShapes[spec.tool]=v;
  let option=document.createElement('option');option.value=String(spec.tool);option.textContent=spec.name;document.getElementById('heldTool').append(option);
 }
+// The original greatsword is a gunblade in expeditions; legacy demos keep their original weapon.
+const gunblade=fixedWeapon('ガンブレード','sword','edge',8.4,23,11,76);
+gunblade.gunblade=true;gunblade.actorPower=23;
+for(let lx=1;lx<=12;lx++){gunblade.pixels.push({lx,ly:4,material:6,head:false,color:'#364c58'});if(lx%3===0)gunblade.pixels.push({lx,ly:3,material:6,head:false,color:'#e4b76c'});}
 const testRod={kind:'rod',name:'木の棒',profile:'blunt',length:9.5,minX:-1.5,width:.8,weight:18,power:4,cooldown:20,duration:12,pixels:Array.from({length:11},(_,i)=>({lx:i-1,ly:0,material:4,head:true}))};
 // Fictional arcade launcher; projectile parameters are game units only.
 const rocketLauncher={kind:'launcher',name:'ロケットランチャー',profile:'ranged',length:15,weight:40,power:0,cooldown:30,duration:1,pixels:[]};
@@ -76,14 +80,30 @@ function launchGameRocket(){
  swingSound(3,6);
  document.getElementById('toolResult').textContent='ロケット発射';
 }
+function gunbladePose(angle,fire=false){return {angle,reach:fire?-.7:1,hx:fire?-2:1.5,hy:-2.2,lean:fire?-1.7:1.3,crouch:fire?1.6:.5,stance:2};}
+function fireGunblade(){
+ if(!adventure||battle.result||playerStun||effectiveTool()!==gunblade||tick<(adventure.shotUntil||0)||gameRockets.length>=3||pendingRocketContacts.length>=6)return false;
+ if(activeSwing&&!activeSwing.recover)return false;
+ let angle=selectSwing(gunblade).aim,dir=p.dir,o=grip(),pose=gunbladePose(angle,true),tip=posePoint({dir},{lx:13,ly:4},pose,o);
+ cancelPlayerAttack();adventure.parryUntil=0;adventure.shotUntil=tick+20;adventure.fireUntil=tick+9;adventure.fireAngle=angle;adventure.fireDir=dir;
+ let dx=dir*Math.cos(angle),dy=Math.sin(angle),n=Math.max(1,Math.ceil(Math.hypot(tip.x-o.x,tip.y-o.y))),bounds=officeBounds(),hit=false;
+ for(let k=1;k<=n;k++){let x=Math.floor(o.x+(tip.x-o.x)*k/n),y=Math.floor(o.y+(tip.y-o.y)*k/n);
+  if(!inside(x,y)||x<bounds.lo||x>=bounds.hi){hit=true;break;}
+  let e=enemies.find(e=>e.hp>0&&x>=e.x&&x<e.x+e.w&&y>=e.y&&y<e.y+e.h);
+  if(a[x+y*W]||e){queueRocketContact(x,y,dx,dy,e,true);hit=true;break;}
+ }
+ if(!hit)gameRockets.push({x:tip.x,y:tip.y,px:tip.x,py:tip.y,vx:dx*9,vy:dy*9,life:18,room:adventure.room,gunblade:true});
+ expeditionBurst(tip.x,tip.y,'#ffe2a3',12);recoil=-dir*.9;if(!grounded())vy=Math.min(vy,-.65);swingSound(4,6);if(strongFeel)shake=Math.max(shake,1.5);
+ document.getElementById('toolResult').textContent='ガンブレード：射撃';return true;
+}
 function emitArcadeImpactLight(x,y){
  let air=[];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){let xx=x+dx,yy=y+dy;if(inside(xx,yy)&&openFlameCell(xx+yy*W))air.push({x:xx+.5,y:yy+.5})}
  if(!air.length)return;for(let k=0;k<64;k++){let f=grainVariation(tick*131+x*73+y*193+k*71),z=grainVariation(tick*17+k*97),p=air[k%air.length],angle=k*2.399963;emitLightParticle(p.x,p.y,Math.cos(angle)*(0.7+z*2.1)*R,Math.sin(angle)*(0.7+z*2.1)*R,14+Math.round(f*18),(0.8+z*1.05)*R)}
 }
-function queueRocketContact(x,y,nx,ny,direct=null){
+function queueRocketContact(x,y,nx,ny,direct=null,bladeShot=false){
  swingSound(7,4);if(strongFeel)shake=Math.max(shake,3.0);gameShockFX.push({x,y,t:12,life:12});if(gameShockFX.length>6)gameShockFX.shift();debrisUrgencyUntil=Math.max(debrisUrgencyUntil,tick+36);emitArcadeImpactLight(x,y);seedShockFlame(x,y);
  recordElasticContact({x,y,nx,ny},18);pendingRocketContacts.push({x,y,layer:facility?.layer,room:adventure?.room,due:tick+1});
- if(adventure&&!battle.result){let len=Math.hypot(nx,ny)||1,source={v:{...rocketLauncher,actorPower:34},dir:Math.sign(nx)||p.dir,origin:{x:x-nx/len,y:y-ny/len},hitOwners:new Set(),charge:1};for(let e of enemies){if(e.hp<=0)continue;let ex=e.x+e.w/2,ey=e.y+e.h/2,d=Math.hypot(ex-x,ey-y);if(e===direct||d<=18){let target=e===direct?{x,y}:{x:ex,y:ey};hitEnemy(source,e,{...target,speed:e===direct?1.4:1.25*(1-d/36),ux:nx/len,uy:ny/len});}}}
+ if(adventure&&!battle.result){let len=Math.hypot(nx,ny)||1,source={v:{...rocketLauncher,name:bladeShot?'ガンブレード射撃':rocketLauncher.name,actorPower:bladeShot?23:34},dir:Math.sign(nx)||p.dir,origin:{x:x-nx/len,y:y-ny/len},hitOwners:new Set(),charge:1};for(let e of enemies){if(e.hp<=0)continue;let ex=e.x+e.w/2,ey=e.y+e.h/2,d=Math.hypot(ex-x,ey-y);if(e===direct||d<=18){let target=e===direct?{x,y}:{x:ex,y:ey};hitEnemy(source,e,{...target,speed:e===direct?1.4:1.25*(1-d/36),ux:nx/len,uy:ny/len});}}}
 }
 function stepGameRockets(){
  if(pendingRocketContacts.length){
@@ -106,7 +126,7 @@ function stepGameRockets(){
    let x=q.x+q.vx/n,y=q.y+q.vy/n,ix=Math.floor(x),iy=Math.floor(y);
    if(!inside(ix,iy)||facility?.officeFloors&&officeLayer(ix)!==q.layer||adventure&&(q.room!==adventure.room||ix<officeBounds().lo||ix>=officeBounds().hi)){hit=true;break}
    let enemy=adventure&&enemies.find(e=>e.hp>0&&x>=e.x&&x<e.x+e.w&&y>=e.y&&y<e.y+e.h);
-   if(a[ix+iy*W]||enemy){queueRocketContact(ix,iy,q.vx,q.vy,enemy);hit=true;break}
+   if(a[ix+iy*W]||enemy){queueRocketContact(ix,iy,q.vx,q.vy,enemy,q.gunblade);hit=true;break}
    q.x=x;q.y=y;
   }
   if(!hit&&--q.life>0){next.push(q);emitLightParticle(q.px,q.py,-q.vx*.16,-q.vy*.16,12,.8*R)}
@@ -144,7 +164,7 @@ let collisionBursts=[],cascadeBudget=0,cascadeCount=0,collapseDust=[],buildingTi
 let scene='world',rngState=123456789,newDebris=new Set(),strikeAngle='auto',activeSwing=null,shapeTest=0,heldLoad={},footLastY=-1,chargeTicks=-1,pendingCharge=null,jumpLoad=0;
 function random(){rngState=(Math.imul(rngState,1664525)+1013904223)>>>0;return rngState/4294967296}
 let nextPart=0,assemblyView={x:0,y:0,scale:1};
-function effectiveTool(){if(facility?.unified||adventure?.launcher)return rocketLauncher;if(facility?.matte&&(!facility.unified||heldTool===6))return testRod;if(assemblyEnabled&&heldTool===5)return customTool();return toolShapes[heldTool]||null}
+function effectiveTool(){if(facility?.unified)return rocketLauncher;if(adventure&&heldTool===4)return gunblade;if(facility?.matte&&(!facility.unified||heldTool===6))return testRod;if(assemblyEnabled&&heldTool===5)return customTool();return toolShapes[heldTool]||null}
 function toolWeight(v){return v.kind?v.weight:v.custom?v.weight:20*mass[4]+(v.head?headCells*mass[v.head]:0)}
 function toolCooldown(v){if(v.kind)return v.cooldown;return Math.round(9+Math.sqrt(v.custom?v.inertia:toolWeight(v)/18)*7)}
 function toolForce(v,head=true){
@@ -794,10 +814,10 @@ function swing(charge=1){
  if(!v)start=end=aim;
  let duration=v?.kind?Math.max(5,v.duration-3):v?Math.max(7,Math.min(15,Math.round(toolCooldown(v)*.42))):5;
  let chained=comboKind===heldTool&&tick<=comboUntil,variant=chained?comboIndex%(adventure?3:2):0;
- if(adventure)duration=Math.max(4,Math.round(duration*.78));
+ if(adventure){adventure.parryUntil=0;adventure.fireUntil=0;duration=Math.max(4,Math.round(duration*.78));}
  let motion=v?.custom?null:weaponMotion(v,aim,variant);
  activeSwing={v,style,dir,aim,start,end,reachStart,reachEnd,duration,age:0,pose:v?{angle:start,reach:reachStart}:{angle:aim,reach:0},origin:grip(),pixels,profile,cleared:new Set(),strikes:0,seen:new Set(),loss:0,budget:(v?toolForce(v,4):1)*(dash?2.5:1),charge,dash:!!dash,hit:false,recover:0};
- if(motion){if(adventure&&variant===2){motion.wind={...motion.wind,angle:aim-(v?.kind==='spear'?0:1.55)};motion.end={...motion.end,angle:aim+(v?.kind==='spear'?0:1.18)};}activeSwing.motion=motion;activeSwing.prepAge=0;activeSwing.prepStart=chargePreview||(chained&&comboPose?comboPose:readyPose(v));activeSwing.pose=activeSwing.prepStart;activeSwing.prep=Math.max(1,Math.round(motion.prep*(adventure?.55:1)*(charge>1.05?.50:chained?.55:1)));activeSwing.variant=variant;activeSwing.finisher=!!adventure&&variant===2;activeSwing.aerial=!!adventure&&!grounded();activeSwing.energy=activeSwing.budget*1.65;activeSwing.hitOwners=new Set();activeSwing.contacted=new Set();}
+ if(motion){if(adventure&&v?.gunblade){let air=!grounded();if(variant===1){motion.wind={angle:aim+1.35,reach:-1,hx:-3,hy:3,lean:-1.8,crouch:1.9,stance:1.8};motion.drive={angle:aim-.30,reach:2,hx:2.3,hy:-1.7,lean:2.1,crouch:0,stance:2.5};motion.end={angle:aim-1.65,reach:0,hx:1,hy:-5,lean:.7,crouch:-.7,stance:1.5};}else if(variant===2){motion.wind={angle:aim-2.55,reach:-1,hx:-3.6,hy:-4.5,lean:-2.4,crouch:.2,stance:2};motion.drive={angle:aim+.05,reach:3,hx:2.6,hy:-.4,lean:2.6,crouch:1.6,stance:2.7};motion.end={angle:aim+1.15,reach:1,hx:1.6,hy:2.4,lean:2,crouch:2.1,stance:2.6};}else{motion.wind={...motion.wind,hx:-4,lean:-2,stance:1.5};motion.drive={...motion.drive,reach:2,hx:2.3,lean:2.3,stance:2.3};motion.end={...motion.end,lean:1.6,stance:2};}if(air){motion.wind.hy-=1.4;motion.drive.hy-=.8;motion.end.hy-=.5;}}else if(adventure&&variant===2){motion.wind={...motion.wind,angle:aim-(v?.kind==='spear'?0:1.55)};motion.end={...motion.end,angle:aim+(v?.kind==='spear'?0:1.18)};}activeSwing.motion=motion;activeSwing.prepAge=0;activeSwing.prepStart=chargePreview||(chained&&comboPose?comboPose:readyPose(v));activeSwing.pose=activeSwing.prepStart;activeSwing.prep=Math.max(1,Math.round(motion.prep*(adventure?.55:1)*(charge>1.05?.50:chained?.55:1)));activeSwing.variant=variant;activeSwing.finisher=!!adventure&&variant===2;activeSwing.launcherHit=!!adventure&&v?.gunblade&&variant===1;activeSwing.aerial=!!adventure&&!grounded();activeSwing.energy=activeSwing.budget*1.65;activeSwing.hitOwners=new Set();activeSwing.contacted=new Set();}
  if(scene==='building'&&v?.kind==='hammer'){let q=buildingHeldPose();activeSwing.pose=q.pose;activeSwing.prepStart=q.pose;activeSwing.origin=q.origin;if(q.blocked){activeSwing=null;document.getElementById('toolResult').textContent='ハンマー：振る空間がない';return}}
  cool=0; // Recovery is the only attack gate; no extra idle cooldown.
  comboKind=heldTool;comboIndex=variant+1;comboUntil=tick+50;comboPose=null;
@@ -1196,7 +1216,7 @@ function advanceSwing(){
   }
  }
  s.pose=next;s.origin=o;s.age+=rate;
- if(s.age>=s.duration){if(adventure&&s.charge>=1.6&&!s.skillReleased){s.skillReleased=true;releaseExpeditionSkill(s)}finishSwing(s,false);if(!s.hit&&!s.facilityHit){let msg=s.actorBlocked?'障害物で遮られた':s.wallTouched?'奥のパネルに接触':s.terrainTouched?'地形に接触':s.seen.size?'粒子を押しのけた':'空振り（間合い外）';document.getElementById('toolResult').textContent=(s.v?s.v.name:'素手')+'：'+msg;if(battle)feelNotice(msg,'#a9bac2',32)}}
+ if(s.age>=s.duration){if(adventure&&s.charge>=1.6&&!s.skillReleased&&!s.v?.gunblade){s.skillReleased=true;releaseExpeditionSkill(s)}finishSwing(s,false);if(!s.hit&&!s.facilityHit){let msg=s.actorBlocked?'障害物で遮られた':s.wallTouched?'奥のパネルに接触':s.terrainTouched?'地形に接触':s.seen.size?'粒子を押しのけた':'空振り（間合い外）';document.getElementById('toolResult').textContent=(s.v?s.v.name:'素手')+'：'+msg;if(battle)feelNotice(msg,'#a9bac2',32)}}
 }
 function displaceAlongSweep(hit){for(let q of hit.loose||[])kickCell(q.i,Math.min(4,1.2+q.cost*3),p.dir,1.25)}
 function sweepNote(hit){return (hit.loose?.length?'｜手前 '+hit.loose.length+'粒子を押しのけた':'')+(hit.blocked?'｜粒子層で減速':'')}
@@ -1340,17 +1360,17 @@ function drawReactions(){
  }
 }
 // Procedural jointed sprite: hips, shoulders, two arms and feet follow the action.
-function displayedPose(){let s=activeSwing,v=effectiveTool();if(!s&&scene==='building'&&v?.kind==='hammer'&&grounded()){let q=buildingHeldPose();return {s:{dir:q.dir},pose:q.pose,o:q.origin,dir:q.dir,v}}return s?{s,pose:s.pose,o:s.origin,dir:s.dir,v:s.v}:{s:{dir:p.dir},pose:chargeTicks>=0&&chargePreview?chargePreview:readyPose(v),o:grip(),dir:p.dir,v}}
+function displayedPose(){let s=activeSwing,v=effectiveTool();if(adventure&&!s){let pose=null,dir=p.dir;if(adventure.parryUntil>tick||keys.dash){pose={angle:-1.12,reach:1,hx:1.9,hy:-3,lean:-1.6,crouch:1.8,stance:2};}else if(adventure.fireUntil>tick){dir=adventure.fireDir;pose=gunbladePose(adventure.fireAngle,true);}else if(adventure.aiming&&v?.gunblade)pose=gunbladePose(selectSwing(v).aim);if(pose)return {s:{dir},pose,o:grip(),dir,v};}if(!s&&scene==='building'&&v?.kind==='hammer'&&grounded()){let q=buildingHeldPose();return {s:{dir:q.dir},pose:q.pose,o:q.origin,dir:q.dir,v}}return s?{s,pose:s.pose,o:s.origin,dir:s.dir,v:s.v}:{s:{dir:p.dir},pose:chargeTicks>=0&&chargePreview?chargePreview:readyPose(v),o:grip(),dir:p.dir,v}}
 let traveled=0,landing=0;
 function characterJoints(){
  let q=displayedPose(),{pose,o,dir,v,s}=q,lean=pose.lean||0,crouch=pose.crouch||0,stance=pose.stance||0;
  let at=(x,y)=>({x:p.x+(3.5+dir*x)*R,y:p.y+y*R});
  let hip=at(lean*.40,11.2+crouch*.5),shoulder=at(lean,6.1+crouch),head=at(lean*1.15,2.9+crouch),front=at(2.6+stance,15.1),back=at(-2.4-stance*.75,15.1);
- let free=!activeSwing&&chargeTicks<0,air=!grounded(),stride=0;
+ let free=!activeSwing&&chargeTicks<0&&!(adventure&&(adventure.aiming||adventure.parryUntil>tick||keys.dash||adventure.fireUntil>tick)),air=!grounded(),stride=0;
  if(air){
   let rise=Math.max(-1,Math.min(1,-vy/(2*R)));
   front=at(2.8,13-rise*1.6);back=at(-3.1,12.8+rise);
-  shoulder.x+=dir*.55*R;head.x+=dir*.75*R;
+  shoulder.x+=dir*.55*R;head.x+=dir*.75*R;if(s.aerial){front=at(3.6+stance,12.5-crouch*.5);back=at(-3.8,10.7+lean*.3);shoulder.x+=dir*lean*.6*R;head.x+=dir*lean*.5*R;}
  }else if(free&&dash){
   let drive=battle?dodgeDir:dir;
   hip.y+=1.3*R;shoulder.y+=2.6*R;head.y+=3.2*R;
@@ -2090,14 +2110,10 @@ function persistProfile(){try{localStorage.setItem(saveKey,JSON.stringify(profil
 function applyEquipment(){
  if(!adventure)return;const stats=Expedition.stats(profile),weapon=profile.inventory.find(i=>i.id===profile.equipped.weapon),oldMax=battle.max;
  document.getElementById('heldTool').disabled=true;heldTool=weapon?Expedition.defs[weapon.base].tool:4;document.getElementById('heldTool').value=heldTool;
- battle.max=100+stats.health;battle.hp=Math.min(battle.max,battle.hp+Math.max(0,battle.max-oldMax));cancelPlayerAttack();showMaterial();chargeUI();updateBattleHUD();
+ battle.max=100+stats.health;battle.hp=Math.min(battle.max,battle.hp+Math.max(0,battle.max-oldMax));cancelPlayerAttack();syncExpeditionLauncher();showMaterial();chargeUI();updateBattleHUD();
 }
-function toggleExpeditionLauncher(){
- if(!adventure||battle.result||gamePaused)return;
- cancelPlayerAttack();adventure.launcher=!adventure.launcher;syncExpeditionLauncher();showMaterial();chargeUI();
- document.getElementById('toolResult').textContent=adventure.launcher?'ロケットランチャー：Fで発射・Qで角度変更':'装備中の近接武器';
-}
-function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;b.textContent=adventure?.launcher?'近接武器に戻す [G]':'ロケットランチャー [G]';b.setAttribute('aria-pressed',String(!!adventure?.launcher));}
+function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused)return;if(effectiveTool()?.gunblade){if(!fireGunblade())adventure.shotQueued=tick+12;}else if(!activeSwing&&!cool&&!playerStun)swing(2);}
+function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;b.textContent=effectiveTool()?.gunblade?'射撃 [G]':'特殊攻撃 [G]';}
 function expRoom(){return Expedition.map.rooms.find(r=>r.id===adventure.room)}
 function expRoomBase(r=expRoom()){return r.depth*Expedition.map.width}
 function expAllClear(){return Expedition.map.rooms.every(r=>adventure.states.get(r.id)?.cleared)}
@@ -2108,7 +2124,7 @@ function expEnter(id,arrival=null){
  adventure.room=id;let state=adventure.states.get(id);
  if(!state){state={enemies:[],drops:[],cleared:false,wall:new Map()};adventure.states.set(id,state);let base=expRoomBase(r);for(let [kind,offset] of r.enemies){let k=enemyKinds[kind],scale=1+Math.min(.8,(profile.level-1)*.04),x=base+offset,y=112-k.h;for(let z=0;z<40&&enemyTerrain(x,y,k.w,k.h);z++)y--;state.enemies.push({id:++enemySeq,kind,...k,hp:Math.round(k.hp*scale),max:Math.round(k.hp*scale),x,y,vx:0,vy:0,remX:0,remY:0,dir:-1,state:'approach',timer:0,stun:0,flash:0,death:0,attackX:0,attackDir:-1})}}
  enemies=state.enemies;adventure.drops=state.drops;adventure.phase=state.cleared?'explore':'fight';battle.wave=r.depth+1;
- cancelPlayerAttack();adventure.airJump=false;adventure.counterUntil=0;adventure.fx=[];adventure.waves=[];damageLabels=[];feel.ghosts=[];feel.dust=[];feel.combo=feel.until=0;dash=vy=xrem=yrem=recoil=0;p.x=expRoomBase(r)+(arrival??r.spawn)-Math.floor(p.w/2);p.y=112-p.h;
+ cancelPlayerAttack();adventure.airJump=false;adventure.counterUntil=0;adventure.parryUntil=adventure.parryReady=adventure.fireUntil=adventure.shotUntil=adventure.shotQueued=0;adventure.fx=[];adventure.waves=[];damageLabels=[];feel.ghosts=[];feel.dust=[];feel.combo=feel.until=0;dash=vy=xrem=yrem=recoil=0;p.x=expRoomBase(r)+(arrival??r.spawn)-Math.floor(p.w/2);p.y=112-p.h;
  for(let n=0;n<32&&rectOccupied(p.x,p.y);n++)p.y--;let bounds=officeBounds();cam=Math.max(bounds.lo,Math.min(bounds.hi-V,p.x-Math.floor(V/2)));
  battleNotice(r.name+' / '+(r.depth?'奥側':'手前側'));updateBattleHUD();
 }
@@ -2119,7 +2135,7 @@ function expeditionInit(){
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let obj of r.objects){let f=Expedition.furniture[obj.type];id++;for(let [x,y,w,h,m] of f.parts)for(let xx=base+obj.x+x;xx<base+obj.x+x+w;xx++)for(let yy=112-f.height+y;yy<112-f.height+y+h;yy++)put(xx,yy,m,id)}}
  // Physical office frames share the destruction demo's material/bond solver. Keep the central passage clear.
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let [x,dir] of [[7,1],[301,-1]]){id++;let rect=(xx,y,w,h,m)=>{for(let yy=y;yy<y+h;yy++)for(let lx=xx;lx<xx+w;lx++){let i=base+lx+yy*W;if(!a[i])put(base+lx,yy,m,id)}};rect(x,76,3,36,2);rect(dir>0?x:x-37,76,40,4,4);rect(dir>0?x+5:x-28,80,23,2,6);for(let k of [10,24])rect(x+dir*k,80,1,7,6);}}
- rebuild();expEnter(Expedition.map.rooms[0].id);applyEquipment();syncExpeditionLauncher();expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
+ rebuild();expEnter(Expedition.map.rooms[0].id);applyEquipment();syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -2194,7 +2210,7 @@ function stepExpeditionEffects(){
  adventure.waves=adventure.waves.filter(w=>w.t>0);
 }
 function drawExpeditionEffects(){
- if(!adventure)return;g.save();for(let f of adventure.fx){g.globalAlpha=Math.min(1,f.t/8);g.fillStyle=f.color;g.fillRect(f.x-cam,f.y,f.size,f.size)}
+ if(!adventure)return;g.save();if(adventure.parryUntil>tick){let x=p.x+p.w/2-cam,y=p.y+8;g.strokeStyle='#c1f7ff';g.lineWidth=2;g.beginPath();g.arc(x,y,13,p.dir>0?-1.25:Math.PI-1.25,p.dir>0?1.25:Math.PI+1.25);g.stroke();}for(let f of adventure.fx){g.globalAlpha=Math.min(1,f.t/8);g.fillStyle=f.color;g.fillRect(f.x-cam,f.y,f.size,f.size)}
  for(let w of adventure.waves){let x=w.x-cam,y=w.y;g.globalAlpha=.85;g.strokeStyle=w.color;g.lineWidth=2;g.beginPath();g.moveTo(x-w.dir*6,y-9);g.quadraticCurveTo(x+w.dir*9,y,x-w.dir*6,y+9);g.stroke();g.globalAlpha=.45;g.lineWidth=4;g.beginPath();g.moveTo(x-w.dir*10,y-6);g.quadraticCurveTo(x+w.dir*5,y,x-w.dir*10,y+6);g.stroke()}
  g.restore();
 }
@@ -2299,18 +2315,22 @@ function drawFeelHUD(){
  g.globalAlpha=1;if(chargeTicks>=5){let x=p.x+p.w/2-cam,y=p.y-11,f=chargeTicks/chargeMax;g.fillStyle='#263946';g.fillRect(x-9,y,18,2.5);g.fillStyle=f>.95?'#fff1ad':'#edb56a';g.fillRect(x-9,y,18*f,2.5);if(adventure&&chargeMultiplier(chargeTicks)>=1.6){g.font='bold 7px monospace';g.fillStyle='#a1f1e1';g.fillText('SKILL READY',x,y-3)}}
  g.restore();
 }
-function cancelPlayerAttack(){if(adventure)adventure.attackHold=null;activeSwing=null;pendingCharge=null;releaseCharge(true);chargePreview=null;comboUntil=0;swingTrail=[]}
+function cancelPlayerAttack(){if(adventure){adventure.attackHold=null;adventure.aiming=false;adventure.shotQueued=0;}activeSwing=null;pendingCharge=null;releaseCharge(true);chargePreview=null;comboUntil=0;swingTrail=[]}
 function combatDodge(){
+ if(adventure)return expeditionParry();
  if(!battle||battle.result||dodgeCooldown||playerStun)return false;
  if(!adventure&&activeSwing&&!activeSwing.recover&&activeSwing.prepAge>=activeSwing.prep)return false;
  cancelPlayerAttack();dodgeDir=keys.left?-1:keys.right?1:p.dir;dash=adventure?10:9;dodgeCooldown=adventure?27:42;playerInv=adventure?12:10;return true;
 }
-function updateBattleHUD(){if(!battle)return;document.getElementById('playerHP').textContent='HP '+battle.hp+'/'+battle.max;document.getElementById('hpBar').style.width=battle.hp/battle.max*100+'%';document.getElementById('hpTrail').style.width=Math.min(100,Math.max(battle.hp,feel.hp)/battle.max*100)+'%';document.getElementById('battleStatus').textContent=battle.result==='win'?'CLEAR':battle.result==='lose'?'GAME OVER':adventure?expRoom().name+' / '+(expRoom().depth?'奥':'手前'):'WAVE '+battle.wave+'/3';document.getElementById('dodgeStatus').textContent=dodgeCooldown?'回避回復 '+Math.ceil(dodgeCooldown/6)/10+'秒':'回避可能'}
+function expeditionParry(){if(!adventure||battle.result||playerStun||tick<(adventure.parryReady||0))return false;cancelPlayerAttack();dash=0;recoil=0;let dir=(keys.right?1:0)-(keys.left?1:0);if(dir)p.dir=dir;adventure.fireUntil=0;adventure.parryUntil=tick+8;adventure.parryReady=tick+24;expeditionBurst(p.x+p.w/2+p.dir*7,p.y+8,'#8de8fa',8);swingSound(1,6);updateBattleHUD();return true;}
+function updateBattleHUD(){if(!battle)return;document.getElementById('playerHP').textContent='HP '+battle.hp+'/'+battle.max;document.getElementById('hpBar').style.width=battle.hp/battle.max*100+'%';document.getElementById('hpTrail').style.width=Math.min(100,Math.max(battle.hp,feel.hp)/battle.max*100)+'%';document.getElementById('battleStatus').textContent=battle.result==='win'?'CLEAR':battle.result==='lose'?'GAME OVER':adventure?expRoom().name+' / '+(expRoom().depth?'奥':'手前'):'WAVE '+battle.wave+'/3';document.getElementById('dodgeStatus').textContent=adventure?(adventure.parryUntil>tick?'パリィ受付中':tick<(adventure.parryReady||0)?'パリィ回復中':'パリィ可能'):dodgeCooldown?'回避回復 '+Math.ceil(dodgeCooldown/6)/10+'秒':'回避可能'}
 function hurtPlayer(e){
  if(!battle||battle.result)return false;
- if(playerInv>0){if(adventure&&dash>0&&dodgeCooldown>0){dodgeCooldown=0;adventure.counterUntil=tick+35;feelNotice('JUST DODGE  /  反撃強化','#9ef8eb',36);if(strongFeel)shake=Math.max(shake,1.2);}return false;}
- let received=Math.max(1,e.power-(adventure?Expedition.stats(profile).armor:0));feel.hp=Math.max(feel.hp,battle.hp);feel.hpWait=14;feel.combo=0;feel.until=0;if(strongFeel)hitPause=Math.max(hitPause,2);battle.hp=Math.max(0,battle.hp-received);playerStun=13;playerInv=36;recoil=e.attackDir*2.2;cancelPlayerAttack();
- impactFeel({x:p.x+3,y:p.y+8,solid:true,ux:e.attackDir,uy:0},e.power/5,6);damageLabels.push({x:p.x+3,y:p.y-1,n:received,t:38,color:'#ff9a85'});battleNotice('被弾！ 回避で攻撃をかわそう');
+ if(playerInv>0)return false;
+ let front=(e.x+e.w/2-(p.x+p.w/2))*p.dir>=-2;
+ if(adventure&&front&&adventure.parryUntil>tick){adventure.parryUntil=0;adventure.parryReady=tick;adventure.counterUntil=tick+45;playerInv=8;e.state='stun';e.stun=28;e.timer=0;e.vx=p.dir*2.1;e.flash=12;feelNotice('PARRY / COUNTER READY','#a7f5ff',48);expeditionBurst(p.x+p.w/2+p.dir*7,p.y+7,'#d2faff',24);swingSound(5,6);if(strongFeel){shake=Math.max(shake,2.2);hitPause=Math.max(hitPause,3);}updateBattleHUD();return false;}
+ let guarding=adventure&&front&&keys.dash&&!activeSwing,received=Math.max(1,Math.ceil((e.power-(adventure?Expedition.stats(profile).armor:0))*(guarding?.35:1)));if(guarding)feelNotice('GUARD','#9ed5df',24);feel.hp=Math.max(feel.hp,battle.hp);feel.hpWait=14;feel.combo=0;feel.until=0;if(strongFeel)hitPause=Math.max(hitPause,2);battle.hp=Math.max(0,battle.hp-received);playerStun=guarding?5:13;playerInv=36;recoil=e.attackDir*2.2;cancelPlayerAttack();
+ impactFeel({x:p.x+3,y:p.y+8,solid:true,ux:e.attackDir,uy:0},e.power/5,6);damageLabels.push({x:p.x+3,y:p.y-1,n:received,t:38,color:'#ff9a85'});battleNotice(adventure?'敵の攻撃に合わせてパリィ':'被弾！ 回避で攻撃をかわそう');
  if(!battle.hp){battle.result='lose';dash=0;recoil=0;pendingCharge=null;}updateBattleHUD();return true
 }
 // Terrain receives a separate, bounded cosmetic/gameplay impact budget.
@@ -2504,7 +2524,7 @@ function hitEnemy(s,e,q){
  if(e.hp<=0||s.hitOwners?.has(e.id))return false;
  if(!lineClear(s.origin.x,s.origin.y,q.x,q.y))return false;
  s.hitOwners?.add(e.id);let power=s.v?.actorPower??(s.v?.kind==='hammer'?26:s.v?.kind==='axe'?19:s.v?.kind==='sword'?23:s.v?.kind==='spear'?15:8);
- let build=adventure?Expedition.stats(profile):{damage:0,crit:0,leech:0,fire:0};power+=build.damage;if(s.finisher)power*=1.35;if(adventure&&adventure.counterUntil>tick){power*=1.5;adventure.counterUntil=0;feelNotice('COUNTER','#9ef8eb',36);}let critical=random()*100<Math.min(60,build.crit);if(critical)power*=1.6;let oldHP=e.hp,dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));e.hp=Math.max(0,e.hp-dealt);feelHit(e,oldHP,critical,s.charge||1);e.flash=9;e.vx=s.dir*(adventure?(s.finisher?3.2:s.v?.kind==='hammer'?2.2:1.2):(s.v?.kind==='hammer'?1.6:.85));if(adventure&&s.finisher&&e.hp){e.vy=-2.6;e.remY=0;feelNotice('FINISHER','#ffd991',32);}
+ let build=adventure?Expedition.stats(profile):{damage:0,crit:0,leech:0,fire:0};power+=build.damage;if(s.finisher)power*=1.35;if(adventure&&adventure.counterUntil>tick){power*=1.5;adventure.counterUntil=0;feelNotice('COUNTER','#9ef8eb',36);}let critical=random()*100<Math.min(60,build.crit);if(critical)power*=1.6;let oldHP=e.hp,dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));e.hp=Math.max(0,e.hp-dealt);feelHit(e,oldHP,critical,s.charge||1);e.flash=9;e.vx=s.dir*(adventure?(s.finisher?3.2:s.v?.kind==='hammer'?2.2:1.2):(s.v?.kind==='hammer'?1.6:.85));if(adventure&&(s.finisher||s.launcherHit)&&e.hp){e.vy=s.launcherHit?-3.1:-2.6;e.remY=0;feelNotice(s.launcherHit?'AIR LAUNCH':'FINISHER','#ffd991',32);}
  if(s.finisher||e.kind!=='guard'||s.v?.kind==='hammer'||e.state!=='wind'){e.state='stun';e.stun=s.v?.kind==='hammer'?18:10;e.timer=0}
  if(build.leech)battle.hp=Math.min(battle.max,battle.hp+build.leech);if(build.fire){heatAt(q.x,q.y);igniteAt(q.x,q.y)}if(!e.hp){e.state='dead';e.death=35;battle.cleared++;battleNotice('撃破！');rewardEnemy(e);}
  impactFeel({...q,solid:true},Math.max(1,power/5),6);if(adventure)expeditionBurst(q.x,q.y,critical?'#fff1a5':'#8ce1ef',critical?18:10);damageLabels.push({x:e.x+e.w*.5,y:e.y-5,n:dealt,t:38,critical,color:critical?'#fff3b5':'#ffdf82'});document.getElementById('toolResult').textContent=(s.v?.name||'素手')+'｜敵に命中 '+dealt+' DAMAGE';return true;
@@ -2520,7 +2540,7 @@ function combatStep(){
   else if(e.state==='wind'){
    if(--e.timer<=0){let z=enemyAttackBox(e);
     if(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))hurtPlayer(e);
-    e.state='recover';e.timer=e.recover;e.flash=4;e.attackFlash=5;
+    if(e.state==='wind'){e.state='recover';e.timer=e.recover;e.flash=4;e.attackFlash=5;}
    }
   }else{
    e.dir=dx>=0?1:-1;
@@ -2544,7 +2564,7 @@ function drawEnemies(){
  g.fillStyle='#472824';g.fillRect(x-1,y,w+2,h);
  g.fillStyle='#283741';g.fillRect(x+1,y+h-5,2,5);g.fillRect(x+w-3,y+h-5,2,5);
  g.fillStyle='#344350';g.fillRect(x,y+5,w,h-8);g.fillStyle=col;g.fillRect(x+1+lean,y+5,w-2,h-9);g.fillRect(x+1+lean,y+1,w-2,5);g.fillStyle=e.state==='wind'?'#ff634e':'#f3c56c';g.fillRect(x+(e.dir>0?w-3:1)+lean,y+3,2,1);
- let arm=x+w*.5+e.dir*3;g.fillStyle='#374953';g.fillRect(arm-1,y+7,3,5);g.fillStyle='#c0cbd1';g.fillRect(arm+(e.dir>0?1:-4),y+(e.state==='wind'?5:10),4,2);
+ let arm=x+w*.5+e.dir*3;g.fillStyle='#374953';g.fillRect(arm-1,y+7,3,5);if(adventure){let wind=e.state==='wind',strike=e.attackFlash>0,ang=wind?-1.8*(1-Math.max(0,e.timer/e.wind)*.35):strike?.25:.7;g.save();g.translate(arm,y+7);g.scale(e.dir,1);g.rotate(ang);g.fillStyle='#566b77';g.fillRect(0,-1,5,3);g.fillStyle=strike?'#ffb181':'#bfcdd6';g.fillRect(5,-1,8,2.5);g.restore();}else{g.fillStyle='#c0cbd1';g.fillRect(arm+(e.dir>0?1:-4),y+(e.state==='wind'?5:10),4,2);}
  g.fillStyle='#422b2a';g.fillRect(x-2,y-5,w+4,3);g.fillStyle='#e6b363';g.fillRect(x-1,y-4,(w+2)*(e.hpTrail??e.hp)/e.max,1.6);g.fillStyle='#f25f51';g.fillRect(x-1,y-4,(w+2)*e.hp/e.max,1.6);g.fillStyle='#af2922';g.beginPath();g.moveTo(x+w*.5-2,y-12);g.lineTo(x+w*.5+2,y-12);g.lineTo(x+w*.5,y-9);g.closePath();g.fill();
  }g.restore();
 }
@@ -3562,7 +3582,7 @@ function chargeMultiplier(t){return 1+2*Math.min(1,Math.max(0,t-5)/(chargeMax-5)
 function chargeUI(){
  let b=document.getElementById('hitButton'),pct=Math.round(100*Math.max(0,chargeTicks)/chargeMax);
  b.style.background=chargeTicks>=0?'linear-gradient(90deg,#b98739 '+pct+'%,#2e444e '+pct+'%)':'';
- b.textContent=effectiveTool()?.kind==='launcher'?'発射':chargeTicks>=0?'溜め '+pct+'%':adventure?'攻撃（長押しで溜め）':effectiveTool()?'振る':'殴る';
+ b.textContent=effectiveTool()?.kind==='launcher'?'発射':chargeTicks>=0?'溜め '+pct+'%':adventure?(effectiveTool()?.gunblade?'斬撃 / 長押し射撃':'攻撃 / 長押し特殊'):effectiveTool()?'振る':'殴る';
 }
 function beginCharge(){unlockSound();if(effectiveTool()?.kind==='launcher'){launchGameRocket();return}if(facility?.matte&&effectiveTool()?.kind==='rod'){if(chargeTicks<0){chargeTicks=0;pendingCharge=null;chargeMotion=null;chargePreview=null;chargeUI()}return}if(chargeTicks>=0||(battle&&(battle.result||playerStun||dash)))return;chargeTicks=0;pendingCharge=null;let v=effectiveTool();chargeMotion=weaponMotion(v,selectSwing(v).aim,comboKind===heldTool&&tick<=comboUntil?comboIndex%2:0);chargePreview=readyPose(v);chargeUI()}
 function releaseCharge(cancel=false){if(chargeTicks<0)return;let mult=chargeMultiplier(chargeTicks);chargeTicks=-1;chargeUI();if(cancel){chargePreview=null;chargeMotion=null;return}if(cool>0||activeSwing)pendingCharge=mult;else swing(mult)}
@@ -3573,8 +3593,8 @@ function expeditionQuickAttack(){
  if(dash||activeSwing||cool)pendingCharge=1;else swing(1);
 }
 function expeditionJump(){if(grounded()){startJump();return;}if(adventure.airJump||playerStun||battle.result)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
-function action(k){if(gamePaused)return;if(facility)unlockSound();if(battle&&(battle.result||playerStun))return;if(k==='jump'&&!activeSwing?.rod){if(adventure)expeditionJump();else startJump();}if(k==='dash'){if(battle)combatDodge();else dash=12;}if(k==='hit'){if(adventure)expeditionQuickAttack();else beginCharge()}}
-function endAction(k,cancel=false){keys[k]=false;if(k==='hit'){if(adventure){adventure.attackHold=null;if(cancel)pendingCharge=null;}releaseCharge(cancel)}}
+function action(k){if(gamePaused)return;if(facility)unlockSound();if(battle&&(battle.result||playerStun))return;if(k==='jump'&&!activeSwing?.rod){if(adventure)expeditionJump();else startJump();}if(k==='dash'){if(adventure)expeditionParry();else if(battle)combatDodge();else dash=12;}if(k==='hit'){if(adventure)expeditionQuickAttack();else beginCharge()}}
+function endAction(k,cancel=false){keys[k]=false;if(k==='hit'){if(adventure){let shot=adventure.aiming;adventure.attackHold=null;adventure.aiming=false;if(cancel)pendingCharge=null;else if(shot)toggleExpeditionLauncher();chargeUI();}releaseCharge(cancel)}}
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(!keys[k])action(k);keys[k]=true};b.onpointerup=()=>endAction(k);b.onpointercancel=b.onlostpointercapture=()=>endAction(k,true)});
 // Physical codes support Japanese/English keyboard layouts without affecting text inputs.
 const km={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyK:'dash',KeyF:'hit',KeyJ:'hit'};
@@ -3621,7 +3641,7 @@ c.onpointerdown=e=>{e.preventDefault();if(facility){unlockSound();if(!facility.u
 c.onpointermove=e=>{if((facility&&!facility.unified)||battle)return;if(tool>=8){if(tool===11&&aim)aim=coords(e);return}if(assemblyMode){movePartDrag(coords(e));return}if(aim)touch(e)};
 c.onpointerup=e=>{if((facility&&!facility.unified)||battle)return;if(tool>=8){aim=null;return}if(assemblyMode){partDrag=null;return}if(cutStart&&aim&&!tool){let end=coords(e);cutLine(cutStart.x,cutStart.y,end.x,end.y,2)}cutStart=null;aim=null};
 c.onpointercancel=c.onlostpointercapture=()=>{partDrag=null;cutStart=null;aim=null};
-function sim(){tick++;let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.attackHold!=null){if(!keys.hit)adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing)p.dir=d;if(activeSwing?.rod){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.85:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result))d=0;xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?1.8:1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
+function sim(){tick++;let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit)adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(effectiveTool()?.gunblade){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing&&!(adventure?.fireUntil>tick))p.dir=d;if(activeSwing?.rod){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.85:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result))d=0;xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.aiming?1:1.8):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  landing=!wasGrounded&&grounded()?Math.min(1,fallSpeed/(3*R)):Math.max(0,landing-.15);
  if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();advanceSwing();stepGameRockets();if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty;topologyOwners.clear();thermalStep();if(dirty)rebuild(thermalScoped&&topologyOwners.size&&!topologyOwners.has(0)?new Set(topologyOwners):null);let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)));if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep()}
 // Render moving bodies from continuous local coordinates, while the collision grid
