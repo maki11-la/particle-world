@@ -3419,7 +3419,7 @@ const km={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'
 function keyboardWeapon(value){
  if(facility?.unified)return;
  let sel=document.getElementById('heldTool'),opt=[...sel.options].find(o=>+o.value===value);
- if(!opt||opt.hidden||opt.disabled)return;
+ if(sel.disabled||!opt||opt.hidden||opt.disabled)return;
  sel.value=String(value);sel.dispatchEvent(new Event('change',{bubbles:true}));
 }
 function cycleKeyboardWeapon(delta){
