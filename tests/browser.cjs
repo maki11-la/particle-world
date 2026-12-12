@@ -8,6 +8,17 @@ const {harness}=require('./harness.cjs');
   await h.page.goto(h.url+'/?scene=adventure');
   await h.page.waitForTimeout(350);
   assert.equal(await run('!!adventure'),true);
+  // Physical key codes, alternative keys, quickslots, and inventory shortcuts.
+  await h.page.keyboard.down('d');assert.equal(await run('keys.right'),true);await h.page.keyboard.up('d');
+  await h.page.keyboard.down('w');assert.equal(await run('keys.jump'),true);await h.page.keyboard.up('w');
+  await h.page.keyboard.down('j');assert.equal(await run('keys.hit'),true);await h.page.keyboard.up('j');
+  await h.page.keyboard.press('2');assert.equal(await run('heldTool'),2,'number keys select weapons');
+  await h.page.keyboard.press(']');assert.equal(await run('heldTool'),3,'bracket cycles weapons');
+  await h.page.keyboard.press('4');assert.equal(await run('heldTool'),4);
+  await h.page.locator('#heldTool').selectOption('8');assert.equal(await run('heldTool'),8,'variant weapon accepted');
+  await h.page.keyboard.press('4');
+  await h.page.keyboard.press('i');assert.equal(await h.page.locator('dialog').evaluate(el=>el.open),true,'I opens inventory');
+  await h.page.getByRole('button',{name:'編集を閉じる'}).click();
   // Real keyboard swings must connect, kill, and produce a persistent reward.
   await run('p.x=95;p.y=96;p.dir=1;gamePaused=false;enemies[0].x=121;enemies[0].y=97;enemies[0].speed=0;enemies[0].power=0');
   for(let k=0;k<7&&await run('enemies.some(e=>e.hp>0)');k++){await h.page.keyboard.down('f');await h.page.waitForTimeout(120);await h.page.keyboard.up('f');await h.page.waitForTimeout(800)}
@@ -44,6 +55,12 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run('!!keys.right||!!keys.hit'),false,'touch release clears both actions');
   fs.mkdirSync('test-results',{recursive:true});await h.page.screenshot({path:'test-results/adventure-mobile-viewport.png',fullPage:true});
   await h.page.getByRole('button',{name:'破壊テスト',exact:true}).click();assert.equal(await run('R'),2);assert.equal(await run('effectiveTool().kind'),'launcher');assert.equal(await run('adventure'),null);
+  await h.page.keyboard.press('x');assert.equal(await run('facility.floor'),1,'X switches office floor');
+  await h.page.keyboard.press('z');assert.equal(await run('facility.floor'),0,'Z switches office floor back');
+  await h.page.keyboard.press('c');assert.equal(await run('facility.layer'),1,'C switches office layer');
+  await h.page.keyboard.press('q');assert.equal(await run('strikeAngle'),0,'Q cycles aim direction');
+  await h.page.keyboard.press('r');assert.equal(await run('facility.floor'),0,'R resets building');
+  await run('gameShockFX.push({x:p.x+30,y:p.y,t:12,life:12})');assert.equal(await run('gameShockFX.length>0'),true,'visual shock state available');
   await h.page.getByRole('button',{name:'戦闘',exact:true}).click();assert.equal(await run('scene'),'combat');assert.equal(await run('adventure'),null);
   await h.page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Storage denied','QuotaExceededError')}});
   await h.page.goto(h.url+'/?scene=adventure');
