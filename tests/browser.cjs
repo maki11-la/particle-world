@@ -26,12 +26,12 @@ const {harness}=require('./harness.cjs');
   assert.equal(await h.page.locator('dialog').evaluate(el=>el.open),true);
   const tick=await run('tick');await h.page.waitForTimeout(100);assert.equal(await run('tick'),tick,'inventory pauses simulation');
   await h.page.getByRole('button',{name:'編集を閉じる'}).click();
-  await h.page.getByRole('button',{name:'外見編集',exact:true}).click();
+  await h.page.getByRole('button',{name:'キャラクリ',exact:true}).click();
   await h.page.getByLabel('髪型',{exact:true}).selectOption('2');
   await h.page.getByLabel('回転',{exact:true}).fill('45');
   assert.equal(await run('profile.appearance.hair'),2);
   const saved=await run('JSON.stringify(profile)');
-  await h.page.getByRole('button',{name:'編集を閉じる'}).click();
+  await h.page.getByRole('button',{name:'ゲームプレイへ',exact:true}).click();
   await h.page.reload();assert.equal(await run('JSON.stringify(profile)'),saved,'reload preserves appearance, items and progression');
   // Exercise actual damage/reward path deterministically across remaining rooms.
   await run(`gamePaused=true;for(let room=1;room<=3;room++){p.x=(room-1)*190+65;p.y=75;for(let e of enemies){e.hp=1;e.x=p.x+12;e.y=p.y;let swing={origin:{x:p.x+7,y:p.y+8},dir:1,v:toolShapes[4],hitOwners:new Set()};if(!hitEnemy(swing,e,{x:e.x,y:e.y+8,speed:2,ux:1,uy:0}))throw Error("test attack blocked in room "+room);}expeditionStep();for(let d of [...adventure.drops])collectDrop(d);p.x=adventure.exit-2;expeditionInteract();} `);
