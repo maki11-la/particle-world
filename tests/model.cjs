@@ -13,3 +13,7 @@ let poison=m.restore(JSON.stringify({version:1,level:-10,shards:Infinity,appeara
 assert.equal(poison.level,1);assert.equal(poison.appearance.skin,m.fresh().appearance.skin);assert.ok(poison.appearance.accessoryScale<=2);assert.equal(poison.inventory.length,0);assert.equal(poison.equipped.weapon,null);assert.equal(m.restore(JSON.stringify({version:1,inventory:[{id:'p',base:'__proto__'}]})).inventory.length,0);
 let normal=m.roll(1,()=>.1);s.inventory.push(normal);let old=s.shards;assert.equal(m.salvage(s,normal.id),true);assert.ok(s.shards>old);
 console.log('PASS model: rolling, equipment, salvage, cosmetic separation, save validation');
+
+const known=[];for(let k=0;k<6;k++){let item=m.roll(1,()=>.1,known,true);assert.ok(m.weaponVariants.some(w=>w.key===item.base));assert.ok(!known.includes(item.base));known.push(item.base)}
+assert.equal(m.weaponKeys.length,7);assert.ok(!m.defs.axe&&!m.defs.dagger&&!m.defs.maul);
+const retired=m.restore(JSON.stringify({...m.fresh(),inventory:[{id:'old',base:'axe',rarity:2,level:4,affixes:[]}],equipped:{weapon:'old',armor:null,charm:null}}));assert.equal(retired.inventory.length,0);assert.equal(retired.shards,8);assert.equal(retired.equipped.weapon,null);
