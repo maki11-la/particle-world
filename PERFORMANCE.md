@@ -83,3 +83,23 @@ node tools/measure-performance.mjs
 - 水面描画は実行順を逆にした再計測でも基準版 2291.5 ms、作業版 313.5 ms。最終計測の各試行で最長着弾は基準版 294.3 / 74.0 / 76.7 ms、作業版 144.0 / 51.2 / 53.4 ms。作業版の別試行で初回着弾の最大 688.4 ms を観測しており、停止解消は未達成。
 - 再構築・炎煙描画・水面描画の比較ゲート（基準版比85%・60%・50%以下）に全て合格。物理状態のフィンガープリントが全ケース一致。粒子1・2・3倍別に水面の不透明度を36領域で比較し、基準差が各領域で3%または2画素相当以内であることを確認した。
 - 800 msのフレーム停止を含む区間で 2 FPS と表示されることを確認した。実機の通常FPS・高負荷FPS・音切れ・操作感は未観測。次は初回着弾の再構築・破断処理を細分計測し、長い同期処理を特定する。
+
+## Motion and impact update (2026-12-12)
+
+Single paired desktop samples using tests/profile.cjs, with the same settings above.
+The original build was 744d06e. FPS and p95 are measured independently.
+
+| Scenario | Original FPS | Updated FPS | Original p95 ms | Updated p95 ms | Gate |
+|---|---:|---:|---:|---:|---|
+| Idle | 60.0 | 60.0 | 16.8 | 16.7 | PASS |
+| 800 ms contacts | 27.6 | 28.2 | 116.7 | 83.4 | FAIL |
+| 400 ms contacts | 21.0 | 23.1 | 133.3 | 133.3 | FAIL |
+| Fire | 53.8 | 55.8 | 33.3 | 16.8 | PASS |
+| Water | 48.9 | 59.0 | 33.4 | 16.8 | PASS |
+| Adventure | 57.4 | 57.6 | 16.8 | 16.8 | PASS |
+
+All 6 and 12 queued contacts finished their four propagation steps. Runs vary with
+host load and evolving debris. The longest 800 ms contact frame increased from
+283.3 to 433.3 ms, including a 386 ms rebuild. Do not infer smooth demolition
+from average FPS. The next target is splitting individual large connected
+components while preserving rotated links and material counts.

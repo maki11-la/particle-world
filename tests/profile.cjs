@@ -13,7 +13,7 @@ const {harness}=require('./harness.cjs');
   for(const scenario of (process.env.SCENARIOS||'idle,impacts,debris,fire,water,adventure').split(',')) {
    if(scenario==='adventure'&&process.env.SOURCE_REV)continue;
    await h.page.goto(h.url+'/?scene='+(scenario==='adventure'?'adventure':'building'));
-   await run(`window.costs={};for(let name of ['sim','draw','groupStep','rebuild','gameShock','looseStep','thermalStep','collectStackLoads','waterRelax','refreshGameWaterPorts','drawGameWater','supportFracture','collisionFracture','rigidState']){let fn=eval(name);eval(name+' = '+ '(function(...args){let t=performance.now();try{return fn(...args)}finally{let c=window.costs[name]??={sum:0,max:0,n:0};let d=performance.now()-t;c.sum+=d;c.max=Math.max(c.max,d);c.n++}})')}window.intervals=[];window.longs=[];new PerformanceObserver(l=>window.longs.push(...l.getEntries().map(e=>e.duration))).observe({type:'longtask'});let last=0;function sample(t){if(last)window.intervals.push(t-last);last=t;window.sampling=requestAnimationFrame(sample)}window.sampling=requestAnimationFrame(sample);`);
+   await run(`window.costs={};for(let name of ['sim','draw','groupStep','rebuild','gameShock','advanceShock','looseStep','thermalStep','collectStackLoads','waterRelax','refreshGameWaterPorts','drawGameWater','supportFracture','collisionFracture','rigidState']){let fn=eval(name);eval(name+' = '+ '(function(...args){let t=performance.now();try{return fn(...args)}finally{let c=window.costs[name]??={sum:0,max:0,n:0};let d=performance.now()-t;c.sum+=d;c.max=Math.max(c.max,d);c.n++}})')}window.intervals=[];window.longs=[];new PerformanceObserver(l=>window.longs.push(...l.getEntries().map(e=>e.duration))).observe({type:'longtask'});let last=0;function sample(t){if(last)window.intervals.push(t-last);last=t;window.sampling=requestAnimationFrame(sample)}window.sampling=requestAnimationFrame(sample);`);
    await h.page.waitForTimeout(2200);
    const preparation=await measure();
    await h.page.evaluate(()=>{window.costs={};window.intervals=[];window.longs=[]});
@@ -23,11 +23,11 @@ const {harness}=require('./harness.cjs');
    if(scenario==='water')fixture=await run(`switchOfficeFloor(1);let pipe=facility.pipes.find(f=>officeLayer(f.x)===facility.layer&&f.x>=cam&&f.x<cam+V&&f.y+f.h>=officeViewY()&&f.y<officeViewY()+60*R);if(!pipe)throw Error('no visible pipe');gameShock(pipe.x+2*R,pipe.y+3*R);({pipe:pipe.name,removed:pipe.components.front.length});`);
    if(scenario==='adventure')await run(`p.x=95;p.dir=1;window.autoAttack=setInterval(()=>{if(battle&&!battle.result){beginCharge();releaseCharge();}},800)`);
    await h.page.waitForTimeout(5000);
-   const measured=await measure(),state=await run(`({burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,contacts:window.contacts||0})`);
+   const measured=await measure(),state=await run(`({burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
    await h.page.evaluate(()=>{clearInterval(window.shots);clearInterval(window.autoAttack);cancelAnimationFrame(window.sampling)});
    if(scenario==='fire')assert.ok(fixture.burning>0,'fire fixture really ignites');
    if(scenario==='water')assert.ok(state.waterUsed>0,'water fixture really leaks');
-   if(scenario==='impacts'||scenario==='debris'){assert.ok(state.contacts>=4,'repeated contacts queued');assert.ok((measured.costs.gameShock?.n||0)>=state.contacts-1,'queued contacts actually resolved');}
+   if(scenario==='impacts'||scenario==='debris'){assert.ok(state.contacts>=4,'repeated contacts queued');assert.ok(state.pending<=1,'no backlog of unfinished waves');assert.ok((measured.costs.gameShock?.n||0)>=state.contacts-1,'queued contacts actually resolved');}
    const target=scenario==='idle'||scenario==='adventure'?18.5:34;
    reports.push({scenario,fixture,state,preparation,...measured,gate:{targetP95:target,pass:measured.p95<=target&&measured.fps>=(target===18.5?55:30)}});
    console.log(scenario,JSON.stringify({p95:measured.p95,fps:measured.fps,max:measured.max,longTasks:measured.longTasks.length,state,gate:reports.at(-1).gate}));

@@ -4,6 +4,18 @@ const {harness}=require('./harness.cjs');
  const h=await harness(),errors=[];h.page.on('pageerror',e=>errors.push(e.message));
  try{
   await h.page.goto(h.url+'/?scene=building');
+  const pairs=await h.page.evaluate(()=>window.__test.run(`(()=>{
+   let ds=Array.from({length:120},(_,i)=>({id:i,x:(i*17%47)/3,y:(i*11%31)/3}));
+   let list=[],expected=[];
+   for(let i=0;i<ds.length;i++)for(let j=i+1;j<ds.length;j++)
+    if(Math.hypot(ds[i].x-ds[j].x,ds[i].y-ds[j].y)<2.35)expected.push(i+':'+j);
+   for(let k=0;k<2;k++){
+    list=[];waterPairs(ds,2.35,(a,b)=>list.push(a.id+':'+b.id));
+    if(list.sort().join()!==expected.sort().join())return false;
+   }
+   return list.length>0;
+  })()`));
+  assert.ok(pairs,'reused water bins visit each nearby pair exactly once');
   const result=await h.page.evaluate(()=>window.__test.run(`
    gamePaused=true;igniteAt=()=>{};seedShockFlame=()=>{};
    const count=()=>{let c=Array(8).fill(0);for(let m of a)if(m)c[m]++;return c};
@@ -17,6 +29,19 @@ const {harness}=require('./harness.cjs');
   assert.equal(result.bad,0,'unique occupancy and correct group ownership');
   assert.equal(result.sameTopology,true,'full rebuild preserves sparse component topology regardless of group IDs');
   assert.ok(result.samples.every(s=>s.untouched),'sparse rebuild retains unrelated bodies');
+  const wave=await h.page.evaluate(()=>window.__test.run(`
+   buildingInit();gamePaused=true;
+   let countSolid=()=>groups.reduce((n,b)=>n+b.cells.length,0),initial=countSolid();
+   let target=groups.find(b=>officeBodyEnabled(b)),cell=target.cells[0];
+   queueRocketContact(cell%W,Math.floor(cell/W),1,0);
+   let contact=pendingRocketContacts[0],fronts=[];
+   for(let frame=0;frame<4;frame++){
+    tick++;stepGameRockets();fronts.push(contact.radius/R);
+    if(countSolid()!==initial)throw Error('wave lost material');
+   }
+   ({fronts,pending:pendingRocketContacts.length,hit:groups.some(b=>b.lastWave===contact.wave)})
+  `));
+  assert.deepEqual(wave,{fronts:[6,12,18,24],pending:0,hit:true});
   const wake=await h.page.evaluate(()=>window.__test.run(`
    init(1,true);gamePaused=true;scene='building';
    for(let x=0;x<W;x++)for(let y=100;y<H;y++)put(x,y,2,0);
