@@ -19,6 +19,13 @@ const weaponVariants=[
  {key:'mace',name:'鐘鳴りの棍',tool:13,family:'hammer',scaleX:.7,scaleY:.68,power:5.5,cooldown:20,duration:9,weight:40,damage:5,actorPower:20,tint:'#d8b278'},
  {key:'scythe',name:'薄明の鎌',tool:14,family:'axe',scaleX:1.1,scaleY:1.3,power:7,cooldown:24,duration:11,weight:56,damage:6,actorPower:22,tint:'#c7a8e4'},
  {key:'pike',name:'長夜の長槍',tool:15,family:'spear',scaleX:1.22,scaleY:.8,power:5.7,cooldown:25,duration:10,weight:53,damage:5,actorPower:19,tint:'#9cb4da'}
+,
+ {"key":"boostHammer","name":"ブーストハンマー","tool":16,"family":"hammer","special":"boost","power":10,"cooldown":25,"duration":13,"weight":95,"damage":6,"actorPower":25,"tint":"#f0b76b","action":"推進打撃","scaleX":1,"scaleY":1},
+ {"key":"shotgun","name":"ショットガン","tool":17,"family":"hammer","special":"shotgun","power":4,"cooldown":18,"duration":8,"weight":32,"damage":3,"actorPower":12,"tint":"#b9ccd7","action":"散弾射撃","scaleX":1,"scaleY":1},
+ {"key":"chainBlade","name":"チェーンブレード","tool":18,"family":"sword","special":"chain","power":7,"cooldown":16,"duration":8,"weight":55,"damage":4,"actorPower":16,"tint":"#e9bc72","action":"連続切断","scaleX":1,"scaleY":1},
+ {"key":"gravityGun","name":"グラビティガン","tool":19,"family":"hammer","special":"gravity","power":3,"cooldown":16,"duration":8,"weight":34,"damage":2,"actorPower":10,"tint":"#67e9e2","action":"吸引 / 射出","scaleX":1,"scaleY":1},
+ {"key":"harpoon","name":"射出槍","tool":20,"family":"spear","special":"harpoon","power":6,"cooldown":19,"duration":8,"weight":42,"damage":4,"actorPower":17,"tint":"#a4ceda","action":"射出 / 引き寄せ","scaleX":1,"scaleY":1},
+ {"key":"powerFist","name":"パワーガントレット","tool":21,"family":"hammer","special":"fist","power":7,"cooldown":14,"duration":7,"weight":50,"damage":4,"actorPower":19,"tint":"#e2a269","action":"掴む / 投げる","scaleX":1,"scaleY":1}
 ];
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
 const map={
@@ -46,7 +53,7 @@ const appearance={sex:0,skin:'#e7ba9c',hairColor:'#273847',eyeColor:'#57c8c6',cl
 const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',skin:'#a76f56',eyeColor:'#dc9d52',clothColor:'#713d52',accessory:2},{...appearance,hair:2,hairColor:'#a75349',eyeColor:'#729bd7',clothColor:'#3e6358',clothing:1,accessory:0}];
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
-function fresh(){return {version:1,level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+function fresh(){return {version:1,level:1,xp:0,shards:0,runs:0,inventory:[],claimedWeapons:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random){
  level=Math.floor(number(level,1,99,1));const keys=Object.keys(defs),base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=r>.92?2:r>.55?1:0;
  const names=Object.keys(affixes),options=names.slice(),mods=[];
@@ -62,6 +69,7 @@ function restore(raw){
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
  const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,36):[]){if(!i||!Object.hasOwn(defs,i.base)||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
+ s.claimedWeapons=(Array.isArray(v.claimedWeapons)?v.claimedWeapons:[]).filter(k=>weaponVariants.some(w=>w.key===k&&w.special));
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
