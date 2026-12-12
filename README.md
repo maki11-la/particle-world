@@ -1,4 +1,4 @@
-# Particle World v1.22
+# Particle World v1.23
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
@@ -25,3 +25,5 @@ Playwright is development-only. Tests cover real keyboard attack/kill/pickup, eq
 
 See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop Chromium and a phone-sized viewport are **not actual phone verification**. Audible continuity and mobile GPU/thermal behavior require a connected real device.
 
+
+- Six special weapons are available from Equipment / Inventory as one-time starter grants: boost hammer (dash strike), shotgun (pellets), chain blade (repeating contact swings), gravity gun (pull and throw), harpoon (visible tether shot and pull), power gauntlet (short-range grab and throw). All retain physical melee and a G action. The new balance, body grabbing and thrown-body collisions need real gameplay validation.
