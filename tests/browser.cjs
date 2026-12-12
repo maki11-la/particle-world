@@ -23,6 +23,11 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run(`(()=>{p.x=90;p.y=96;p.dir=1;cool=0;expeditionQuickAttack();let started=!!activeSwing;cancelPlayerAttack();pendingCharge=null;p.y=78;vy=0;expeditionJump();let jumped=vy<0&&adventure.airJump;vy=-1;expeditionJump();return started&&jumped&&vy===-1})()`),true,'quick attack starts before release and air jump is single use');
   await run('expeditionInit()');
   assert.equal(await run(`(()=>{let cells=gunblade.pixels,s={v:gunblade,pixels:cells};return actorStrikeCells(s).length===cells.length&&actorStrikeCells(s).some(c=>!c.head&&c.lx<=0)&&!!sweptActorContact({x:0,y:5},{x:20,y:5},{x:9,y:4,w:2,h:2})&&!sweptActorContact({x:0,y:0},{x:20,y:0},{x:9,y:4,w:2,h:2})})()`),true,'whole weapon including handle and between-frame crossings are tested');
+  assert.equal(await h.page.locator('#strikeAngle').isVisible(),false,'combat hides manual attack selection');
+  await h.page.keyboard.press('q');
+  assert.equal(await run('strikeAngle'),'auto','manual angle key has no effect in combat');
+  assert.equal(await run(`(()=>{let x=110,y=112,i=x+y*W;impact(x,y,4,1,{contacts:[{x,y}],ux:0,uy:1,mode:'blunt',floorSurface:true,quietTerrain:true});return [...bondScars].every(([key,v])=>{let u=Math.floor(key/N),w=key%N;return Math.max((u/W)|0,(w/W)|0)<116||v<1})})()`),true,'floor impact leaves deep foundation bonds intact');
+  await run('expeditionInit()');
   const poses=await run(`(()=>{
    const before={...p},phase=traveled;
    p.x=90;p.y=96;keys.right=true;traveled=0;
