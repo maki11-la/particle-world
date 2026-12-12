@@ -1,4 +1,4 @@
-# Particle World v1.19
+# Particle World v1.20
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
