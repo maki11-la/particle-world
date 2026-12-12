@@ -18,6 +18,8 @@ const {harness}=require('./harness.cjs');
   await h.page.keyboard.press('g');
   assert.notEqual(await run('effectiveTool().kind'),'launcher');
   await run('expeditionInit()');
+  assert.equal(await run(`(()=>{p.x=90;p.y=96;p.dir=1;cool=0;expeditionQuickAttack();let started=!!activeSwing;cancelPlayerAttack();pendingCharge=null;p.y=78;vy=0;expeditionJump();let jumped=vy<0&&adventure.airJump;vy=-1;expeditionJump();return started&&jumped&&vy===-1})()`),true,'quick attack starts before release and air jump is single use');
+  await run('expeditionInit()');
   const poses=await run(`(()=>{
    const before={...p},phase=traveled;
    p.x=90;p.y=96;keys.right=true;traveled=0;
