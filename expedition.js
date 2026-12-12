@@ -3,23 +3,11 @@
 'use strict';
 const defs={
  blade:{name:'残光のガンブレード',slot:'weapon',tool:4,damage:5},
- maul:{name:'岩砕き',slot:'weapon',tool:1,damage:8},
- lance:{name:'風渡りの槍',slot:'weapon',tool:3,damage:3},
- axe:{name:'薪割りの斧',slot:'weapon',tool:2,damage:6},
  coat:{name:'探索者のコート',slot:'armor',armor:3,health:10},
  charm:{name:'炉心の護符',slot:'charm',health:8}
 };
 // Shared data definitions: fictional weapon variants use the existing four animation families.
 const weaponVariants=[
- {key:'dagger',name:'影縫いの短剣',tool:8,family:'sword',scaleX:.48,scaleY:.55,power:3.8,cooldown:12,duration:7,weight:15,damage:2,actorPower:13,tint:'#83d0c7'},
- {key:'sabre',name:'月影の曲刀',tool:9,family:'sword',scaleX:.82,scaleY:.65,power:6,cooldown:19,duration:9,weight:37,damage:4,actorPower:19,tint:'#b9d7ef'},
- {key:'claymore',name:'白銀の巨剣',tool:10,family:'sword',scaleX:1.2,scaleY:1.25,power:10,cooldown:34,duration:15,weight:112,damage:9,actorPower:30,tint:'#eee3ad'},
- {key:'rapier',name:'星穿ちの細剣',tool:11,family:'spear',scaleX:.82,scaleY:.48,power:4,cooldown:14,duration:7,weight:18,damage:3,actorPower:14,tint:'#e9d7a5'},
- {key:'halberd',name:'蒼鉄の斧槍',tool:12,family:'axe',scaleX:1.25,scaleY:.85,power:7.6,cooldown:28,duration:12,weight:74,damage:7,actorPower:24,tint:'#79a5c7'},
- {key:'mace',name:'鐘鳴りの棍',tool:13,family:'hammer',scaleX:.7,scaleY:.68,power:5.5,cooldown:20,duration:9,weight:40,damage:5,actorPower:20,tint:'#d8b278'},
- {key:'scythe',name:'薄明の鎌',tool:14,family:'axe',scaleX:1.1,scaleY:1.3,power:7,cooldown:24,duration:11,weight:56,damage:6,actorPower:22,tint:'#c7a8e4'},
- {key:'pike',name:'長夜の長槍',tool:15,family:'spear',scaleX:1.22,scaleY:.8,power:5.7,cooldown:25,duration:10,weight:53,damage:5,actorPower:19,tint:'#9cb4da'}
-,
  {"key":"boostHammer","name":"ブーストハンマー","tool":16,"family":"hammer","special":"boost","power":10,"cooldown":25,"duration":13,"weight":95,"damage":6,"actorPower":25,"tint":"#f0b76b","action":"推進打撃","scaleX":1,"scaleY":1},
  {"key":"shotgun","name":"ショットガン","tool":17,"family":"hammer","special":"shotgun","power":4,"cooldown":18,"duration":8,"weight":32,"damage":3,"actorPower":12,"tint":"#b9ccd7","action":"散弾射撃","scaleX":1,"scaleY":1},
  {"key":"chainBlade","name":"チェーンブレード","tool":18,"family":"sword","special":"chain","power":7,"cooldown":16,"duration":8,"weight":55,"damage":4,"actorPower":16,"tint":"#e9bc72","action":"連続切断","scaleX":1,"scaleY":1},
@@ -28,6 +16,9 @@ const weaponVariants=[
  {"key":"powerFist","name":"パワーガントレット","tool":21,"family":"hammer","special":"fist","power":7,"cooldown":14,"duration":7,"weight":50,"damage":4,"actorPower":19,"tint":"#e2a269","action":"掴む / 投げる","scaleX":1,"scaleY":1}
 ];
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
+const weaponKeys=Object.keys(defs).filter(k=>defs[k].slot==='weapon');
+const otherKeys=Object.keys(defs).filter(k=>defs[k].slot!=='weapon');
+const retiredWeapons=new Set(['maul','lance','axe','dagger','sabre','claymore','rapier','halberd','mace','scythe','pike']);
 const map={
  name:'旧環状線・第七中継所',story:'閉鎖された地下交通施設。表側は旅客ホール、奥側は保守工房。無人の警備装置が残る。',
  width:310,
@@ -53,9 +44,10 @@ const appearance={sex:0,skin:'#e7ba9c',hairColor:'#273847',eyeColor:'#57c8c6',cl
 const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',skin:'#a76f56',eyeColor:'#dc9d52',clothColor:'#713d52',accessory:2},{...appearance,hair:2,hairColor:'#a75349',eyeColor:'#729bd7',clothColor:'#3e6358',clothing:1,accessory:0}];
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
-function fresh(){return {version:1,level:1,xp:0,shards:0,runs:0,inventory:[],claimedWeapons:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
-function roll(level=1,rng=Math.random){
- level=Math.floor(number(level,1,99,1));const keys=Object.keys(defs),base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=r>.92?2:r>.55?1:0;
+function fresh(){return {version:1,level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
+ level=Math.floor(number(level,1,99,1));const owned=new Set(known),unseen=weaponKeys.filter(k=>k!=='blade'&&!owned.has(k));
+ const weapon=forceWeapon||rng()<.8,keys=weapon?(unseen.length?unseen:weaponKeys):otherKeys,base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=r>.92?2:r>.55?1:0;
  const names=Object.keys(affixes),options=names.slice(),mods=[];
  for(let i=0;i<rarity;i++){let at=Math.min(options.length-1,Math.floor(rng()*options.length)),key=options.splice(at,1)[0];mods.push({key,value:affixes[key].step*(1+Math.floor(level/3))})}
  return {id:Date.now().toString(36)+'-'+(++sequence).toString(36),base,rarity,level,affixes:mods};
@@ -68,10 +60,9 @@ function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
- const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,36):[]){if(!i||!Object.hasOwn(defs,i.base)||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
- s.claimedWeapons=(Array.isArray(v.claimedWeapons)?v.claimedWeapons:[]).filter(k=>weaponVariants.some(w=>w.key===k&&w.special));
+ const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,36):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
-const api={defs,weaponVariants,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={defs,weaponVariants,weaponKeys,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
