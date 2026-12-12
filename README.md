@@ -1,4 +1,4 @@
-# Particle World v1.23
+# Particle World v1.24
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
@@ -26,4 +26,4 @@ Playwright is development-only. Tests cover real keyboard attack/kill/pickup, eq
 See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop Chromium and a phone-sized viewport are **not actual phone verification**. Audible continuity and mobile GPU/thermal behavior require a connected real device.
 
 
-- Six special weapons are available from Equipment / Inventory as one-time starter grants: boost hammer (dash strike), shotgun (pellets), chain blade (repeating contact swings), gravity gun (pull and throw), harpoon (visible tether shot and pull), power gauntlet (short-range grab and throw). All retain physical melee and a G action. The new balance, body grabbing and thrown-body collisions need real gameplay validation.
+- Expedition loot has seven weapon types (gunblade plus six special weapons), with ordinary weapons retired from expedition drops. The first defeated enemy guarantees a weapon; subsequent drops are 80% weapons, prioritizing unowned specials. Existing retired gear converts into its normal salvage value on load; prior special gear stays. The visual equipment panel uses gameplay weapon sprites, separate slot tabs, an equipped-item summary and one selected-item comparison. No free starter grants beyond the default gunblade.
