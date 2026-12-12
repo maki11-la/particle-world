@@ -19,7 +19,8 @@ window.createExpeditionUI=function(api){
   const el=$('panelContent');el.replaceChildren();
   const info=document.createElement('p');let stats=M.stats(s);info.textContent=`Lv.${s.level} / 破片 ${s.shards} / 所持 ${s.inventory.length}/36 ｜ 攻撃 +${stats.damage} 防御 +${stats.armor} HP +${stats.health} 会心 ${stats.crit}% 命中回復 ${stats.leech} 熱 ${stats.fire}`;el.append(info);
   const help=document.createElement('p');help.textContent='装備を選ぶと現在の同部位と比較。吸収は命中回復、火花は接触地形を加熱、堅牢は被ダメージ軽減。装備中の品は分解できません。';el.append(help);
-  for(let slot of ['weapon','armor','charm']){let row=document.createElement('p');row.textContent=({weapon:'武器',armor:'防具',charm:'護符'})[slot]+'：'+describe(s.inventory.find(i=>i.id===s.equipped[slot]));el.append(row)}
+  for(let slot of ['weapon','armor','charm']){let row=document.createElement('p');row.textContent=({weapon:'武器',armor:'防具',charm:'護符'})[slot]+'：'+(slot==='weapon'&&!s.equipped.weapon?'初期ガンブレード':describe(s.inventory.find(i=>i.id===s.equipped[slot])));el.append(row)}
+  const starter=document.createElement('button');starter.textContent=s.equipped.weapon?'初期ガンブレードを装備':'初期ガンブレード装備中';starter.disabled=!s.equipped.weapon;starter.onclick=()=>{s.equipped.weapon=null;api.equipment();persist();pack()};el.append(starter);
   const recover=document.createElement('button');recover.textContent='破片 6 → HPを40回復';recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
   if(!s.inventory.length){let p=document.createElement('p');p.textContent='敵を倒して、落ちた装備を回収しよう。';el.append(p)}
   for(let item of s.inventory){
