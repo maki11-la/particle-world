@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const defs={
- blade:{name:'残光の大剣',slot:'weapon',tool:4,damage:5},
+ blade:{name:'残光のガンブレード',slot:'weapon',tool:4,damage:5},
  maul:{name:'岩砕き',slot:'weapon',tool:1,damage:8},
  lance:{name:'風渡りの槍',slot:'weapon',tool:3,damage:3},
  axe:{name:'薪割りの斧',slot:'weapon',tool:2,damage:6},
