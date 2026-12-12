@@ -3,7 +3,7 @@ window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
  const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
- const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　跳ぶ Space　回避 Shift　攻撃 F（長押しで溜め）。光る装備へ近づくと回収。外見は能力に影響しません。</small>';
+ const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space で二段ジャンプ　Shift で回避　F で即攻撃（連打で3段コンボ、長押しで溜め）　G でロケット切替。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
  let panel='',lastObjective='';
