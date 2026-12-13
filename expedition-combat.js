@@ -111,5 +111,21 @@
     }
     return enemies.filter((e) => e.hp > 0 || e.death > 0);
   }
-  root.ExpeditionCombat = { enemyAttackBox, updateEnemies };
+  // One event per construct in a short window, independent of particle count
+  // and how many substeps the physics solver needs for this displacement.
+  function debrisContacts(enemies, state, cells, speed, tick, damage) {
+    if (speed < 1.5 || !state.weight) return;
+    const amount = Math.min(32, Math.ceil(Math.sqrt(state.weight) * speed * 0.65));
+    for (const enemy of enemies) {
+      if (!enemy.hp || enemy.debrisUntil > tick) continue;
+      if (Math.abs(state.x - enemy.x - enemy.w / 2) > state.radius * (state.scale || 1) + enemy.w / 2 + 3 ||
+          Math.abs(state.y - enemy.y - enemy.h / 2) > state.radius * (state.scale || 1) + enemy.h / 2 + 3) continue;
+      const hit = cells.some(c => c.x >= enemy.x && c.x < enemy.x + enemy.w &&
+        c.y >= enemy.y && c.y < enemy.y + enemy.h);
+      if (!hit) continue;
+      enemy.debrisUntil = tick + 12;
+      damage(enemy, amount);
+    }
+  }
+  root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts };
 })(window);
