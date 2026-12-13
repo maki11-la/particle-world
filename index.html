@@ -5,7 +5,7 @@ body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cine
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
 let a=new Uint8Array(N),owner=new Int32Array(N),mark=new Int32Array(N),q=new Int32Array(N),searchMark=new Int32Array(N),searchQueue=new Int32Array(N),ground=new Int16Array(W);
-const bondScars=new Map(),spallMotion=new Map(),dust=[],crushProgress=new Map(),heat=new Map(),molten=new Map(),burning=new Map(),flameAir=new Map(),airDeficit=new Map(),embers=[],blastFX=[],smokeFX=[],sparkFX=[],heatColumns=new Map();
+const bondScars=new Map(),spallMotion=new Map(),dust=[],crushProgress=new Map(),heat=new Map(),molten=new Map(),burning=new Map(),flameAir=new Map(),airDeficit=new Map(),embers=[],blastFX=[],smokeFX=[],steamFX=[],sparkFX=[],heatColumns=new Map();
 let damage=new Float32Array(N);const kicks=new Map(),resistance=[0,2,9,0,2,1,17,3];
 const mass=[0,1.6,4.5,.7,.9,1.6,7.8,1.1],colors=[[0,0,0],[121,87,57],[105,115,120],[222,185,113],[157,106,60],[100,142,72],[177,197,212],[64,151,125]];
 let pix=g.createImageData(V,H),buf=pix.data,gridCanvas=null,gridCtx=null;const keys={};
@@ -227,7 +227,7 @@ function put(x,y,m,id=0){if(m&&id<0)hasLooseHint=true;if(inside(x,y)){let i=x+y*
 function get(x,y){if(x<0||x>=W||y>=H)return 2;if(y<0)return 0;return a[x+y*W]}
 function body(x,y,px=p.x,py=p.y){return x>=px&&x<px+p.w&&y>=py&&y<py+p.h}
 function syncPrimaryDemo(id){syncFlameAim();let angle=document.getElementById('strikeAngle');angle.hidden=id==='adventure'||id==='combat';if(angle.hidden){strikeAngle='auto';angle.value='auto';}let picker=document.getElementById('heldTool');let starter=picker.querySelector('option[value="4"]');if(starter)starter.textContent=id==='adventure'?'ガンブレード':'大剣';picker.hidden=id==='building'||id==='adventure';for(let o of picker.options||[])if(+o.value<6)o.hidden=id==='building';let cl=document.body?.classList;if(cl){for(let name of ['primary-demo','demo-building','demo-combat','demo-matte','demo-adventure','demo-character'])cl.remove(name);if(id){cl.add('primary-demo');cl.add('demo-'+id)}}for(let [key,button] of [['building','buildingDemo'],['combat','combatDemo'],['matte','matteDemo'],['adventure','adventureDemo'],['character','characterDemo']]){let el=document.getElementById(button);el?.setAttribute?.('aria-pressed',String(key===id));} }
-function init(res=1,empty=false,office=false,worldWidth=620){traveled=landing=0;physicsCursor=movingPhysicsCursor=0;feel={combo:0,until:0,slow:0,land:0,ghosts:[],dust:[],notices:[],hp:100,hpWait:0};gamePaused=false;document.getElementById('heldTool').disabled=false;adventure=null;if(expeditionUI)expeditionUI.mode(false);gameRockets=[];pendingRocketContacts=[];gameShockFX=[];bulletMarks=[];debrisUrgencyUntil=0;waterRenderCache=null;stackCache=null;heldHammerSafe=null;collapseDust=[];buildingTint.clear();syncPrimaryDemo(null);document.getElementById('depthSwitch').hidden=true;document.getElementById('sectionView').hidden=true;document.getElementById('detailToggle').hidden=true;document.getElementById('floorControls').hidden=true;let rodOpt=document.getElementById('heldTool').querySelector?.('option[value="6"]');if(rodOpt)rodOpt.hidden=true;let launcherOpt=document.getElementById('heldTool').querySelector?.('option[value="7"]');if(launcherOpt)launcherOpt.hidden=true;if(document.body?.classList){document.body.classList.remove('cinematic');document.body.classList.remove('matte')}stopFacilityAudio();setResolution(res,office,worldWidth);facility=null;facilityFX=[];battle=null;enemies=[];damageLabels=[];dodgeCooldown=playerInv=playerStun=0;enemySeq=0;document.getElementById('combatHUD').hidden=true;document.getElementById('dashButton').textContent='ダッシュ';comboKind=-1;comboIndex=0;comboUntil=0;comboPose=null;chargePreview=null;chargeMotion=null;impactFX=[];swingTrail=[];hitPause=0;shake=0;if(c.style)c.style.transform='';airDeficit.clear();flameAir.clear();molten.clear();heat.clear();crushProgress.clear();burning.clear();heatColumns.clear();embers.length=0;blastFX.length=0;smokeFX.length=0;sparkFX.length=0;dust.length=0;bondScars.clear();spallMotion.clear();chargeTicks=-1;pendingCharge=null;jumpLoad=0;document.getElementById('hitButton').style.background='';footLastY=-1;heldLoad={};activeSwing=null;scene='world';rngState=123456789;newDebris.clear();a.fill(0);owner.fill(0);damage.fill(0);kicks.clear();groups=[];trees=[];fruit=[];collected=0;punch=null;toolFlash=null;headCells=9;headWear=0;recoil=0;waveEffects=[];freeParts=[];heldParts=[];heldAnchor=null;freeMotion.clear();strikeMotion.clear();collisionBursts=[];cascadeCount=0;selectedPart=null;partDrag=null;if(heldTool>=5)heldTool=0;ripples=[];showMaterial();document.getElementById('toolResult').textContent='道具を選び、同じ対象を叩いて比較。';document.getElementById('fruitCount').textContent='リンゴ 0';if(R>1||empty){p={x:58*R,y:96*R,w:7*R,h:16*R,dir:1,on:false};cam=0;vy=xrem=yrem=dash=cool=0;slash=null;aim=null;blocked='';cutNotice='';noticeTime=0;dirty=false;tick=0;Object.keys(keys).forEach(k=>keys[k]=false);return}for(let x=0;x<W;x++){let h=Math.round(97+5*Math.sin(x*.034)+3*Math.sin(x*.083));ground[x]=h;for(let y=h;y<H;y++)put(x,y,y===h?5:y>h+17?2:1)}
+function init(res=1,empty=false,office=false,worldWidth=620){traveled=landing=0;physicsCursor=movingPhysicsCursor=0;feel={combo:0,until:0,slow:0,land:0,ghosts:[],dust:[],notices:[],hp:100,hpWait:0};gamePaused=false;document.getElementById('heldTool').disabled=false;adventure=null;if(expeditionUI)expeditionUI.mode(false);gameRockets=[];pendingRocketContacts=[];gameShockFX=[];bulletMarks=[];debrisUrgencyUntil=0;waterRenderCache=null;stackCache=null;heldHammerSafe=null;collapseDust=[];buildingTint.clear();syncPrimaryDemo(null);document.getElementById('depthSwitch').hidden=true;document.getElementById('sectionView').hidden=true;document.getElementById('detailToggle').hidden=true;document.getElementById('floorControls').hidden=true;let rodOpt=document.getElementById('heldTool').querySelector?.('option[value="6"]');if(rodOpt)rodOpt.hidden=true;let launcherOpt=document.getElementById('heldTool').querySelector?.('option[value="7"]');if(launcherOpt)launcherOpt.hidden=true;if(document.body?.classList){document.body.classList.remove('cinematic');document.body.classList.remove('matte')}stopFacilityAudio();setResolution(res,office,worldWidth);facility=null;facilityFX=[];battle=null;enemies=[];damageLabels=[];dodgeCooldown=playerInv=playerStun=0;enemySeq=0;document.getElementById('combatHUD').hidden=true;document.getElementById('dashButton').textContent='ダッシュ';comboKind=-1;comboIndex=0;comboUntil=0;comboPose=null;chargePreview=null;chargeMotion=null;impactFX=[];swingTrail=[];hitPause=0;shake=0;if(c.style)c.style.transform='';airDeficit.clear();flameAir.clear();molten.clear();heat.clear();crushProgress.clear();burning.clear();heatColumns.clear();embers.length=0;blastFX.length=0;smokeFX.length=0;steamFX.length=0;sparkFX.length=0;dust.length=0;bondScars.clear();spallMotion.clear();chargeTicks=-1;pendingCharge=null;jumpLoad=0;document.getElementById('hitButton').style.background='';footLastY=-1;heldLoad={};activeSwing=null;scene='world';rngState=123456789;newDebris.clear();a.fill(0);owner.fill(0);damage.fill(0);kicks.clear();groups=[];trees=[];fruit=[];collected=0;punch=null;toolFlash=null;headCells=9;headWear=0;recoil=0;waveEffects=[];freeParts=[];heldParts=[];heldAnchor=null;freeMotion.clear();strikeMotion.clear();collisionBursts=[];cascadeCount=0;selectedPart=null;partDrag=null;if(heldTool>=5)heldTool=0;ripples=[];showMaterial();document.getElementById('toolResult').textContent='道具を選び、同じ対象を叩いて比較。';document.getElementById('fruitCount').textContent='リンゴ 0';if(R>1||empty){p={x:58*R,y:96*R,w:7*R,h:16*R,dir:1,on:false};cam=0;vy=xrem=yrem=dash=cool=0;slash=null;aim=null;blocked='';cutNotice='';noticeTime=0;dirty=false;tick=0;Object.keys(keys).forEach(k=>keys[k]=false);return}for(let x=0;x<W;x++){let h=Math.round(97+5*Math.sin(x*.034)+3*Math.sin(x*.083));ground[x]=h;for(let y=h;y<H;y++)put(x,y,y===h?5:y>h+17?2:1)}
 for(let x=180;x<218;x++)for(let y=ground[x];y<119;y++)put(x,y,0);
 for(let x=170;x<227;x++)for(let y=94;y<97;y++)put(x,y,4);
 for(let x=254;x<276;x++)for(let y=73;y<ground[x];y++)put(x,y,2);
@@ -2005,7 +2005,12 @@ function waterPairs(ds,radius,fn){
 // Swept movement against real solid grid cells. No water-to-sand conversion.
 function waterMove(p,dx,dy,impulses=null){
  let n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.45)),sx=dx/n,sy=dy/n,bx=false,by=false;
- function contact(x,y,vx,vy){if(!impulses||!inside(x,y))return;let id=owner[x+y*W];if(id<=0)return;let q=impulses.get(id)||{x:0,y:0};q.x+=vx;q.y+=vy;impulses.set(id,q)}
+ function contact(x,y,vx,vy){
+  if(!inside(x,y))return;
+  const i=x+y*W;
+  if((burning.size||heat.size||flameAir.size)&&a[i])coolCell(i);
+  if(!impulses)return;
+  let id=owner[i];if(id<=0)return;let q=impulses.get(id)||{x:0,y:0};q.x+=vx;q.y+=vy;impulses.set(id,q)}
  for(let k=0;k<n;k++){
   if(!bx&&sx){let x=p.x+sx,ix=Math.floor(x),iy=Math.floor(p.y);if(gameWaterFree(ix,iy)){p.x=x}else{contact(ix,iy,p.vx,0);bx=true}}
   if(!by&&sy){let y=p.y+sy,ix=Math.floor(p.x),iy=Math.floor(y);if(gameWaterFree(ix,iy)){p.y=y}else{contact(ix,iy,0,p.vy);by=true}}
@@ -2368,7 +2373,7 @@ function expNearestDoor(){let r=expRoom(),x=p.x+p.w/2-expRoomBase(r);return Expe
 function expEnter(id,arrival=null){
  if(adventure.room){let old=adventure.states.get(adventure.room);old.enemies=enemies;old.drops=adventure.drops;gameRockets=[];bulletMarks=[];adventure.muzzle=null;}
  let r=Expedition.map.allRooms.find(q=>q.id===id);if(!r)return;
- adventure.room=id;let state=adventure.states.get(id);
+ steamFX.length=0;adventure.room=id;let state=adventure.states.get(id);
  if(!state){state={enemies:[],drops:[],cleared:r.enemies.length===0,wall:new Map()};adventure.states.set(id,state);let base=expRoomBase(r);for(let [kind,offset] of r.enemies){let k=enemyKinds[kind],scale=1+Math.min(.8,(profile.level-1)*.04),x=base+offset,y=112-k.h;for(let z=0;z<40&&enemyTerrain(x,y,k.w,k.h);z++)y--;state.enemies.push({spawnIndex:state.enemies.length,id:++enemySeq,kind,...k,hp:Math.round(k.hp*scale),max:Math.round(k.hp*scale),x,y,vx:0,vy:0,remX:0,remY:0,dir:-1,state:'approach',timer:0,stun:0,flash:0,death:0,attackX:0,attackDir:-1})}}
  enemies=state.enemies;adventure.drops=state.drops;adventure.phase=state.cleared?'explore':'fight';battle.wave=r.depth+1;
  cancelPlayerAttack();adventure.airJump=false;adventure.counterFX=null;adventure.parryUntil=adventure.parryReady=adventure.fireUntil=adventure.shotUntil=adventure.shotQueued=0;adventure.fx=[];adventure.flamePackets=[];adventure.flameF=adventure.flameG=adventure.flameP=false;adventure.flameImpact=[];adventure.grab=adventure.tether=adventure.thrown=null;adventure.chainUntil=0;syncExpeditionLauncher();damageLabels=[];feel.ghosts=[];feel.dust=[];feel.combo=feel.until=0;dash=vy=xrem=yrem=recoil=0;p.x=expRoomBase(r)+(arrival??r.spawn)-Math.floor(p.w/2);p.y=112-p.h;
@@ -2481,9 +2486,9 @@ const sprinklerActions={
   return false;
  },
  cool(x,r){
-  for(const i of burning.keys())if(inSpray(i,x,r))burning.delete(i);
-  for(const i of flameAir.keys())if(inSpray(i,x,r))flameAir.delete(i);
-  for(const [i,t] of heat)if(t>.08&&inSpray(i,x,r))heat.set(i,.08);
+  for(const field of [burning,flameAir,heat]){
+   for(const i of field.keys())if(inSpray(i,x,r))coolCell(i);
+  }
  },
  announce(message){feelNotice(message,'#8fdef4',70)}
 };
@@ -3465,10 +3470,40 @@ function igniteAt(x,y){
  }
  cutNotice=changed?'着火：可燃性の素材に火がついた':'着火できる表面がない';noticeTime=100;if(facility?.unified)document.getElementById('toolResult').textContent=cutNotice;
 }
+// Cooling removes heat once. Cosmetic vapor never occupies a material cell.
+function coolCell(i){
+ const hot=burning.has(i)||(flameAir.get(i)||0)>.35||(heat.get(i)||0)>.45;
+ burning.delete(i);flameAir.delete(i);
+ if(heat.get(i)>.08)heat.set(i,.08);
+ if(!hot||steamFX.length>=64)return;
+ for(let j=0;j<3&&steamFX.length<64;j++){
+  const seed=grainVariation(i+tick*13+j*37),life=20+Math.round(seed*14);
+  steamFX.push({x:i%W+.5,y:Math.floor(i/W),vx:(seed-.5)*.6*R,vy:-(.35+.16*j)*R,t:life,life});
+ }
+}
+function stepSteam(){
+ let write=0;
+ for(const v of steamFX){
+  if(--v.t<=0)continue;
+  v.x+=v.vx;v.vx*=.97;v.y+=v.vy;v.vy*=.985;
+  steamFX[write++]=v;
+ }
+ steamFX.length=write;
+}
+function drawSteam(){
+ if(!steamFX.length)return;
+ g.save();g.fillStyle='#e0f8ff';
+ for(const v of steamFX){
+  const age=1-v.t/v.life;
+  g.globalAlpha=.42*(1-age);
+  g.beginPath();g.arc(v.x-cam,v.y,(.65+age*2.2)*R,0,Math.PI*2);g.fill();
+ }
+ g.restore();
+}
 function extinguishAt(x,y){
- for(let i of burning.keys())if(Math.hypot(i%W-x,((i/W)|0)-y)<=9*R)burning.delete(i);
- for(let i of flameAir.keys())if(Math.hypot(i%W-x,((i/W)|0)-y)<=9*R)flameAir.delete(i);
- for(let i of heat.keys())if(Math.hypot(i%W-x,((i/W)|0)-y)<=9*R)heat.set(i,Math.min(.08,heat.get(i)));
+ for(const field of [burning,flameAir,heat]){
+  for(const i of field.keys())if(Math.hypot(i%W-x,Math.floor(i/W)-y)<=9*R)coolCell(i);
+ }
  cutNotice='消火';noticeTime=90;if(facility?.unified)document.getElementById('toolResult').textContent=cutNotice;
 }
 function fxRandom(i){return grainVariation(i+tick*97)}
@@ -3734,6 +3769,7 @@ function drawLiquid(){
  for(let [i,d] of molten){let x=i%W-cam,y=(i/W)|0;if(x<0||x>=V)continue;let col=hotRGB(d.t);g.fillStyle='rgb('+col.join(',')+')';g.fillRect(x,y+.08,1,.92)}
 }
 function thermalStep(){
+ if(steamFX.length)stepSteam();
  if(tool===11&&aim&&tick%6===0)heatAt(aim.x,aim.y);updateHeat();liquidStep();burnStep();if(tick%6===0||(!burning.size&&heatColumns.size))refreshUpdraft();
  for(let e of embers){e.vx+=Math.sin(e.x*.8+tick*.17)*.012;e.vx+=(localWind(e.x,e.y)*.85-e.vx)*.035;e.x+=e.vx;e.y+=e.vy;e.t--}
  for(let e of sparkFX){if(e.physicalLight){let nx=e.x+e.vx,ny=e.y+e.vy,steps=Math.max(1,Math.ceil(Math.hypot(e.vx,e.vy)/.5));for(let k=1;k<=steps;k++){let x=e.x+(nx-e.x)*k/steps,y=e.y+(ny-e.y)*k/steps,ix=Math.floor(x),iy=Math.floor(y);if(!inside(ix,iy)||!openFlameCell(ix+iy*W)){e.t=0;break}}if(e.t>0){e.x=nx;e.y=ny}}else{e.x+=e.vx;e.y+=e.vy}e.vx*=.96;e.vy=e.vy*.96+.065;e.t--}
@@ -4026,7 +4062,7 @@ function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facili
    buf[k]=100+shade;buf[k+1]=142+shade;buf[k+2]=72+shade;
   }
  }
- if(adventure)drawExpeditionBackdrop();if(R>1||facility?.officeFloors){if(facility?.officeFloors){gridCtx.putImageData(pix,0,0,0,top,V,bottom-top);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,top,V,bottom-top,0,top,V,bottom-top)}else{gridCtx.putImageData(pix,0,0);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,0,V,H)}}else if(adventure){if(!gridCanvas){gridCanvas=document.createElement("canvas");gridCtx=gridCanvas.getContext("2d")}if(gridCanvas.width!==V||gridCanvas.height!==H){gridCanvas.width=V;gridCanvas.height=H}gridCtx.putImageData(pix,0,0);g.drawImage(gridCanvas,0,0)}else g.putImageData(pix,0,0);if(facility)drawFacilityBack();if(photo)drawFixedArtSurfaces(smoothIds);drawContinuousBodies(smooth,alpha);drawElasticCells(elasticState);drawLiquid();drawDust();drawCollapseDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();if(facility)drawFacilityFront();drawOfficeCeilingMask();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawGameRockets();drawArcadeShockFX();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();drawFeelMotion();if(!battle||battle.hp>0){g.save();if(battle&&strongFeel){let squash=feel.land/7*.12,stretch=!grounded()&&vy<0?.045:0,cx=p.x+p.w/2-cam,cy=p.y+p.h;g.translate(cx,cy);g.scale(1+squash-stretch,1-squash+stretch);g.translate(-cx,-cy)}if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(facility?.matte&&!facility.unified)drawRodContact();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}drawActorStrike();drawExpedition();drawExpeditionEffects();drawFeelHUD();if(battle)drawBattleOverlay();g.font=(7*R)+'px monospace';g.fillStyle=facility?'#c1d5df':'#263946';if(facility?.matte){}else if(facility?.reconstructed)g.fillText(facility.layer?'奥の物理層':'前の物理層',5*R,9*R);else if(!facility?.art)g.fillText(facility?'SECTOR '+String(1+Math.floor(p.x/(124*R))).padStart(2,'0'):'x:'+p.x,5*R,9*R);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
+ if(adventure)drawExpeditionBackdrop();if(R>1||facility?.officeFloors){if(facility?.officeFloors){gridCtx.putImageData(pix,0,0,0,top,V,bottom-top);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,top,V,bottom-top,0,top,V,bottom-top)}else{gridCtx.putImageData(pix,0,0);g.imageSmoothingEnabled=false;g.drawImage(gridCanvas,0,0,V,H)}}else if(adventure){if(!gridCanvas){gridCanvas=document.createElement("canvas");gridCtx=gridCanvas.getContext("2d")}if(gridCanvas.width!==V||gridCanvas.height!==H){gridCanvas.width=V;gridCanvas.height=H}gridCtx.putImageData(pix,0,0);g.drawImage(gridCanvas,0,0)}else g.putImageData(pix,0,0);if(facility)drawFacilityBack();if(photo)drawFixedArtSurfaces(smoothIds);drawContinuousBodies(smooth,alpha);drawElasticCells(elasticState);drawLiquid();drawDust();drawCollapseDust();drawBondCracks(smoothIds);drawOxygen();drawThermal();drawSteam();if(facility)drawFacilityFront();drawOfficeCeilingMask();drawAssembly();drawStress();drawCollisionBursts();drawReactions();drawGameRockets();drawArcadeShockFX();drawAttackFeel();if(cutStart&&aim&&!tool){g.strokeStyle='#ffe66c';g.lineWidth=1.5;g.setLineDash([3,2]);g.beginPath();g.moveTo(cutStart.x-cam,cutStart.y);g.lineTo(aim.x-cam,aim.y);g.stroke();g.setLineDash([])}if(slash){g.strokeStyle='rgba(255,248,207,'+(slash.t/24)+')';g.lineWidth=2;g.beginPath();g.moveTo(slash.x0-cam,slash.y0);g.lineTo(slash.x1-cam,slash.y1);g.stroke()}if(battle)drawEnemies();drawFeelMotion();if(!battle||battle.hp>0){g.save();if(battle&&strongFeel){let squash=feel.land/7*.12,stretch=!grounded()&&vy<0?.045:0,cx=p.x+p.w/2-cam,cy=p.y+p.h;g.translate(cx,cy);g.scale(1+squash-stretch,1-squash+stretch);g.translate(-cx,-cy)}if(battle&&playerInv>0&&Math.floor(tick/3)%2)g.globalAlpha=.48;drawFighter();g.restore();if(facility?.matte&&!facility.unified)drawRodContact();if(battle){g.fillStyle='#165c9c';g.beginPath();g.moveTo(p.x+p.w*.5-cam-2,p.y-7);g.lineTo(p.x+p.w*.5-cam+2,p.y-7);g.lineTo(p.x+p.w*.5-cam,p.y-4);g.closePath();g.fill()}}drawActorStrike();drawExpedition();drawExpeditionEffects();drawFeelHUD();if(battle)drawBattleOverlay();g.font=(7*R)+'px monospace';g.fillStyle=facility?'#c1d5df':'#263946';if(facility?.matte){}else if(facility?.reconstructed)g.fillText(facility.layer?'奥の物理層':'前の物理層',5*R,9*R);else if(!facility?.art)g.fillText(facility?'SECTOR '+String(1+Math.floor(p.x/(124*R))).padStart(2,'0'):'x:'+p.x,5*R,9*R);if(assemblyMode){let sx=Math.round(Math.max(0,Math.min(V/2,p.x-cam-V/4))),sy=Math.round(Math.max(0,Math.min(H/2,p.y-H/4)));assemblyView={x:sx,y:sy,scale:2};g.imageSmoothingEnabled=false;g.drawImage(c,sx,sy,V/2,H/2,0,0,V,H)}}
 function openPrimaryDemo(id,initFn){if(adventure)persistProfile();if(id==='character'||document.body?.classList.contains('demo-character')){let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');location.assign(url.href);return}initFn();try{let url=new URL(location.href);url.searchParams.set('scene',id);url.searchParams.delete('hd');history.replaceState(null,'',url.href)}catch(e){}}
 document.getElementById('detailToggle').onclick=()=>{destructionResolution=R===1?2:R===2?3:1;buildingInit();try{let u=new URL(location.href);u.searchParams.set('detail',String(R));u.searchParams.set('scene','building');history.replaceState(null,'',u.href)}catch(e){}};if(typeof location!=='undefined'){let detail=Number(new URLSearchParams(location.search).get('detail'));if([1,2,3].includes(detail))destructionResolution=detail;}
 document.getElementById('characterDemo').onclick=()=>openPrimaryDemo('character');document.getElementById('buildingDemo').onclick=()=>openPrimaryDemo('building',buildingInit);document.getElementById('combatDemo').onclick=()=>openPrimaryDemo('combat',combatInit);document.getElementById('matteDemo').onclick=()=>openPrimaryDemo('building',()=>matteInit(true));
