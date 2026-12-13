@@ -25,6 +25,11 @@ const map={
  width:310,
  rooms:[
   {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,
+   // Hall mezzanine and storage box. Each tier has its own bonds.
+   upperDeck:[
+    [[11,62,28,3,4],[12,65,3,11,4],[35,65,3,11,4]],
+    [[18,53,14,2,4],[18,55,2,5,4],[30,55,2,5,4],[18,60,14,2,4]]
+   ],
    objects:[{type:'bench',x:40,name:'待合ベンチ'},{type:'crate',x:167,name:'手荷物箱'}],
    enemies:[['scout',117],['guard',211]]},
   {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
