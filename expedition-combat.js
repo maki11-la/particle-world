@@ -3,6 +3,8 @@
   'use strict';
   // Cosmetic articulated bodies share terrain occupancy, not live actor hitboxes.
   const ragdollLife=210,ragdollFade=45;
+  // Shared linear and angular impulse in world units (J / mass, r x J / inertia).
+  function impulseDelta(mass,inertia,cx,cy,x,y,jx,jy){return {vx:jx/Math.max(1,mass),vy:jy/Math.max(1,mass),omega:((x-cx)*jy-(y-cy)*jx)/Math.max(1,inertia)};}
   function createRagdoll(e,impact={}){
     const w=e.w,h=e.h,cx=e.x+w*.5,y=e.y,d=e.dir||1;
     const coords=[
@@ -10,20 +12,26 @@
       [-.32,.46,.65],[-.38,.64,.65],[.32,.46,.65],[.44,.61,.65],
       [-.23,.80,.7],[-.29,.94,.7],[.23,.80,.7],[.29,.94,.7]
     ];
-    const vx=Math.max(-6.5,Math.min(6.5,impact.vx??e.vx??0)),vy=Math.max(-5,Math.min(5,impact.vy??e.vy??0));
+    const weights=[.12,.22,.24,.055,.045,.055,.045,.055,.055,.055,.055];
+    const total=weights.reduce((a,b)=>a+b,0),mass=w*h*.225*(e.kind==='guard'?1.35:e.kind==='shield'?1.2:1);
+    const centerY=y+h*coords.reduce((v,c,i)=>v+c[1]*weights[i],0)/total;
+    const centerX=cx+w*d*coords.reduce((v,c,i)=>v+c[0]*weights[i],0)/total;
+    const inertia=coords.reduce((v,c,i)=>v+mass*weights[i]/total*((cx+c[0]*w*d-centerX)**2+(y+c[1]*h-centerY)**2),0);
+    const cap=(v,m)=>Math.max(-m,Math.min(m,v));
+    const jx=impact.jx||0,jy=impact.jy||0;
+    // Rigid props run every two simulation ticks; convert their impulse
+    // to per-tick velocity for the articulated body.
+    const delta=impulseDelta(mass,inertia,centerX,centerY,impact.x??centerX,impact.y??centerY,jx,jy);
+    const vx=cap((impact.vx??e.vx??0)+delta.vx*.5,12),vy=cap((impact.vy??e.vy??0)+delta.vy*.5,10),omega=cap(delta.omega*.5,.42);
     const nodes=coords.map(([x,t,r],i)=>{
-      let px=cx+x*w*d,py=y+t*h,spin=(i===0||i===1?1:i===2?0:-.28)*vx*.18;
-      return {x:px,y:py,px:px-vx-spin,py:py-vy,r:Math.max(.55,r*h/15)};
+      let px=cx+x*w*d,py=y+t*h;
+      return {x:px,y:py,px:px-cap(vx-omega*(py-centerY),12),py:py-cap(vy+omega*(px-centerX),10),r:Math.max(.55,r*h/15),im:total/weights[i]};
     });
     const pairs=[[0,1],[1,2],[1,3],[3,4],[1,5],[5,6],[2,7],[7,8],[2,9],[9,10]];
     const links=pairs.map(([a,b])=>({a,b,len:Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y)}));
     // Soft anti-fold limit prevents the head and feet collapsing into the torso.
     links.push({a:0,b:2,len:Math.hypot(nodes[0].x-nodes[2].x,nodes[0].y-nodes[2].y)*.82,min:true});
-    if(Number.isFinite(impact.x)&&Number.isFinite(impact.y)){
-      let n=nodes.reduce((a,b)=>Math.hypot(a.x-impact.x,a.y-impact.y)<Math.hypot(b.x-impact.x,b.y-impact.y)?a:b);
-      n.px-=vx*.32;n.py-=vy*.32;
-    }
-    return {nodes,links};
+    return {nodes,links,mass,inertia,initial:{vx,vy,omega}};
   }
   function stepRagdoll(r,solid){
     if(!r)return;
@@ -37,16 +45,16 @@
       return [bx,by];
     }
     for(let p of r.nodes){
-      let vx=Math.max(-6.5,Math.min(6.5,(p.x-p.px)*.97)),vy=Math.max(-6,Math.min(6,(p.y-p.py)*.985+.20));
+      let vx=Math.max(-12,Math.min(12,(p.x-p.px)*.991)),vy=Math.max(-10,Math.min(10,(p.y-p.py)*.99+.20));
       p.px=p.x;p.py=p.y;
       let [bx,by]=move(p,vx,vy);
-      if(bx)p.px=p.x+vx*.12;
-      if(by){p.py=p.y+vy*.10;p.px=p.x-(p.x-p.px)*.65;}
+      if(bx)p.px=p.x+vx*.22;
+      if(by){p.py=p.y+vy*.18;p.px=p.x-(p.x-p.px)*.88;}
     }
     for(let i=0;i<5;i++)for(let c of r.links){
       let a=r.nodes[c.a],b=r.nodes[c.b],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
       if(d<.001||(c.min&&d>=c.len))continue;
-      let f=(d-c.len)/d*.5;move(a,dx*f,dy*f);move(b,-dx*f,-dy*f);
+      let f=(d-c.len)/d,ai=a.im/(a.im+b.im),bi=1-ai;move(a,dx*f*ai,dy*f*ai);move(b,-dx*f*bi,-dy*f*bi);
     }
   }
   function drawRagdoll(g,e,cam){
@@ -212,5 +220,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade };
+  root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);
