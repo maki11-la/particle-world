@@ -1,16 +1,16 @@
 /* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=127';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=133';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
- const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
+ const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
  let panel='',lastObjective='',packSlot='weapon',packSelected=null;const iconCache=new Map();
- function renderObjective(){const warning=api.storageError?.()?'保存できません（このタブ内のみ保持）':'';$('objective').textContent=lastObjective+(warning?' / '+warning:'')}
+ function renderObjective(){const warning=api.recovery?.()||(api.storageError?.()?'保存できません（このタブ内のみ保持）':'');$('objective').textContent=lastObjective+(warning?' / '+warning:'')}
  const $=id=>document.getElementById(id);
  function persist(){api.persist();refresh()}
- function close(){modal.close();api.pause(false);panel=''}
+ function close(){if(modal.contains(document.activeElement))document.activeElement.blur();modal.close();api.pause(false);panel=''}
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
  function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;pack();if(!modal.open)modal.showModal()}
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
@@ -74,6 +74,32 @@ window.createExpeditionUI=function(api){
   }else detail.append(node('p','gearEmpty','装備を選択'));
   layout.append(detail);el.append(layout);
   const recover=node('button','gearRecovery','破片6でHPを40回復');recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
+  const controls=node('details','saveControls');
+  controls.append(node('summary','','中断セーブ・バックアップ'));
+  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品を保存します。地形と位置は初期化されます。'));
+  const status=node('p','');status.setAttribute('role','status');
+  const save=node('button','','今の進行を保存');
+  save.onclick=()=>{status.textContent=api.persist()?'このブラウザに保存しました。':'保存できません。ファイルに書き出してください。'};
+  const download=node('button','','ファイルに書き出す');
+  download.onclick=()=>{
+   api.persist();
+   const a=node('a',''),url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));
+   a.href=url;a.download='particle-world-'+Date.now()+'.json';a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),10000);
+  };
+  const input=node('input','');input.type='file';input.accept='.json,application/json';input.hidden=true;
+  const load=node('button','','ファイルから復元');load.onclick=()=>input.click();
+  input.onchange=async()=>{
+   const file=input.files[0];input.value='';if(!file)return;
+   try{
+    const next=file.size<=1024*1024&&M.readSave(await file.text());
+    if(!next){status.textContent='セーブ形式が不正です。現在のデータは変更していません。';return}
+    if(!load.isConnected||!modal.open||!confirm('Lv.'+next.level+'・所持品'+next.inventory.length+'個のデータで現在の進行を置き換えますか？'))return;
+    if(!api.importProfile(next)){status.textContent='復元できません。ブラウザの保存容量を確認してください。';return}
+    if(modal.open)close();
+   }catch{status.textContent='ファイルを読み込めませんでした。'}
+  };
+  controls.append(save,download,load,input,status);el.append(controls);
  }
  function editor(el){
   el.innerHTML='<div class="characterLayout"><div id="editorPortrait"></div><div class="characterControls"><div class="buttons" id="presets" aria-label="プリセット"></div><div id="appearanceFields"></div></div></div>';

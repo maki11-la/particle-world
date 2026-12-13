@@ -70,5 +70,38 @@ function restore(raw){
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
-const api={defs,weaponVariants,weaponKeys,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+// Older v1 profiles have no checkpoint. Reject malformed backups before
+// replacing a working profile. Keep legacy gear migration in restore().
+function readSave(raw){
+ try{
+  const v=JSON.parse(raw);
+  if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>36||
+     !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
+  const s=restore(raw);
+  if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
+  if(!v.checkpoint)return s;
+  const cp=v.checkpoint;
+  if(!Number.isInteger(cp.hp)||cp.hp<1||!Array.isArray(cp.rooms)||cp.rooms.length>map.rooms.length)return null;
+  const ids=new Set(s.inventory.map(i=>i.id)),seen=new Set(),rooms=[];
+  for(const data of cp.rooms){
+   const room=map.rooms.find(r=>r.id===data.id);
+   if(!room||seen.has(room.id)||!Array.isArray(data.hp)||data.hp.length!==room.enemies.length||
+      !data.hp.every(h=>Number.isFinite(h)&&h>=0)||!Array.isArray(data.drops)||
+      data.drops.length>data.hp.filter(h=>!h).length)return null;
+   seen.add(room.id);
+   const drops=[];
+   for(const d of data.drops){
+    const item=restore(JSON.stringify({version:1,inventory:[d.item]})).inventory[0];
+    if(!item||ids.has(item.id)||!Number.isFinite(d.x))return null;
+    ids.add(item.id);
+    drops.push({item,x:number(d.x,4,map.width-4,room.spawn),deferred:d.deferred===true});
+   }
+   rooms.push({id:room.id,hp:data.hp,drops});
+  }
+  if(!seen.has(cp.room))return null;
+  s.checkpoint={room:cp.room,hp:cp.hp,rooms};
+  return s;
+ }catch{return null}
+}
+const api={defs,weaponVariants,weaponKeys,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

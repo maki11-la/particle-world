@@ -88,3 +88,8 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:580px){#expeditionDialog{padding:10px}.gearLayout{grid-template-columns:minmax(0,1fr)}.gearDetail{position:sticky;bottom:0;top:auto;z-index:2;box-shadow:0 -4px 10px #101b22aa;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-items:center}.gearDetail h3{grid-column:1/-1;margin:0}.gearDetailTitle .gearIcon{height:36px}.gearDetailTitle b{font-size:12px}.gearStats{margin:0}.gearDetail .gearEquip,.gearDetail .gearSalvage{margin:0;grid-column:1/-1}.gearCard .gearIcon{height:40px}.gearCard{padding:6px 3px}.gearCurrent{margin-bottom:8px}}
 
 #flameAimPanel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;margin-top:8px;padding:8px;background:#182b34;border-radius:6px}#flameAimPanel[hidden]{display:none}#flameAimPanel label{font-size:12px;white-space:nowrap}#flameAimPanel input{width:100%;min-width:0;touch-action:pan-x;accent-color:#efb564}#flameAimPanel button{min-height:36px}#flameAimPanel small{grid-column:1/-1;margin:0;color:#b5cbd3;font-size:11px}
+
+.saveControls{margin:12px 0;padding:10px;border:1px solid #49636c;border-radius:8px}
+.saveControls summary{cursor:pointer;font-weight:bold;padding:6px}
+.saveControls button{margin:4px;min-height:40px}
+.saveControls p{color:#c7dce3}

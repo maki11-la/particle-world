@@ -23,6 +23,7 @@ const {harness}=require('./harness.cjs');
   assert.equal(await select.locator('option[value=i0]').count(),0);
   assert.ok(await dialog.locator('.gearEquip').isDisabled());
   await h.page.keyboard.press('Escape');
+  assert.notEqual(await h.page.evaluate(()=>document.activeElement.tagName),'SELECT');
   await run('expeditionStep()');
   assert.deepEqual(await run('[gamePaused,profile.shards,adventure.drops.length]'),[false,0,1]);
   await h.page.keyboard.press('e');

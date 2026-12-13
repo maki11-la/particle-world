@@ -33,3 +33,8 @@ for(const power of [12,21]){
  }
 }
 console.log('PASS damage: early/late armor, monotonic mitigation and guard');
+
+assert.deepEqual(m.readSave(JSON.stringify(m.fresh())),m.fresh(),'v1 without checkpoint');
+assert.equal(m.readSave('{bad'),null);
+assert.equal(m.readSave(JSON.stringify({...m.fresh(),checkpoint:{room:'unknown',hp:20,rooms:[]}})),null);
+assert.equal(m.readSave(JSON.stringify({...m.fresh(),version:2})),null);
