@@ -12,8 +12,8 @@ const weaponVariants=[
  {"key":"shotgun","name":"ショットガン","tool":17,"family":"hammer","special":"shotgun","power":4,"cooldown":18,"duration":8,"weight":32,"damage":3,"actorPower":12,"tint":"#b9ccd7","action":"散弾射撃","scaleX":1,"scaleY":1},
  {"key":"chainBlade","name":"チェーンブレード","tool":18,"family":"sword","special":"chain","power":7,"cooldown":16,"duration":8,"weight":55,"damage":4,"actorPower":16,"tint":"#e9bc72","action":"連続切断","scaleX":1,"scaleY":1},
  {"key":"gravityGun","name":"グラビティガン","tool":19,"family":"hammer","special":"gravity","power":3,"cooldown":16,"duration":8,"weight":34,"damage":2,"actorPower":10,"tint":"#67e9e2","action":"吸引 / 射出","scaleX":1,"scaleY":1},
- {"key":"harpoon","name":"射出槍","tool":20,"family":"spear","special":"harpoon","power":6,"cooldown":19,"duration":8,"weight":42,"damage":4,"actorPower":17,"tint":"#a4ceda","action":"射出 / 引き寄せ","scaleX":1,"scaleY":1},
- {"key":"powerFist","name":"パワーガントレット","tool":21,"family":"hammer","special":"fist","power":7,"cooldown":14,"duration":7,"weight":50,"damage":4,"actorPower":19,"tint":"#e2a269","action":"掴む / 投げる","scaleX":1,"scaleY":1},
+ {"key":"harpoon","name":"インパクトアンカー","tool":20,"family":"hammer","special":"harpoon","power":8,"cooldown":19,"duration":12,"weight":64,"damage":4,"actorPower":21,"tint":"#a4ceda","action":"アンカー射出","scaleX":1,"scaleY":1},
+ {"key":"powerFist","name":"バーストアーム","tool":21,"family":"hammer","special":"fist","power":7,"cooldown":14,"duration":8,"weight":50,"damage":4,"actorPower":19,"tint":"#e2a269","action":"衝撃波射出","scaleX":1,"scaleY":1},
  {"key":"flamethrower","name":"火炎放射器","tool":22,"family":"hammer","special":"flame","power":0,"cooldown":12,"duration":8,"weight":48,"damage":3,"actorPower":0,"tint":"#d9a261","action":"持続放射・加熱・延焼","scaleX":1,"scaleY":1}
 ];
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
