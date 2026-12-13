@@ -55,6 +55,8 @@ const {harness}=require('./harness.cjs');
   await run('expeditionInit()');
   assert.equal(await run(`(()=>{heldTool=22;p.x=90;p.y=96;p.dir=1;setFlameAngle(-Math.PI/2);let up=flamePose().angle;setFlameAngle(Math.PI/2);let pose=flamePose(),tip=posePoint({dir:p.dir},effectiveTool().muzzle,pose,grip());return up===-Math.PI/2&&pose.angle===Math.PI/2&&tip.y<112&&!solidAt(Math.floor(tip.x),Math.floor(tip.y))})()`),true,'manual vertical aiming and floor-safe nozzle');
   await run('expeditionInit()');
+  assert.equal(await run(`(()=>{let x=100,y=55,i=x+y*W;put(x,y,4,999);put(x,y+1,4,999);flameContact({x,y},{x:x-1,y});flameContact({x,y},{x:x-1,y});return burning.has(i)&&flameAir.size>0})()`),true,'close contact ignites exposed fuel before heat diffusion');
+  await run('expeditionInit()');
   const poses=await run(`(()=>{
    const before={...p},phase=traveled;
    p.x=90;p.y=96;keys.right=true;traveled=0;
