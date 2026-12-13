@@ -57,6 +57,14 @@ const {harness}=require('./harness.cjs');
   await run('expeditionInit()');
   assert.equal(await run(`(()=>{let x=100,y=55,i=x+y*W;put(x,y,4,999);put(x,y+1,4,999);flameContact({x,y},{x:x-1,y});flameContact({x,y},{x:x-1,y});return burning.has(i)&&flameAir.size>0})()`),true,'close contact ignites exposed fuel before heat diffusion');
   await run('expeditionInit()');
+  assert.equal(await run(`(()=>{p.x=90;p.y=78;cool=0;heldTool=4;swing(1);let first=activeSwing;first.hit=true;first.age=2;let ok=canAttackLink();expeditionQuickAttack();return ok&&activeSwing!==first&&activeSwing.variant===1&&activeSwing.aerial})()`),true,'confirmed hit links into aerial combo');
+  await run('expeditionInit()');
+  assert.equal(await run(`(()=>{p.x=90;p.y=78;heldTool=4;cool=0;swing(1);activeSwing.hit=true;activeSwing.age=2;return fireGunblade()&&!activeSwing&&adventure.fireUntil>tick&&comboIndex===1})()`),true,'melee hit can cancel into shooting without resetting combo');
+  await run('expeditionInit()');
+  assert.equal(await run(`(()=>{let e=enemies[0],f=enemies[1];e.x=120;e.y=75;f.x=e.x+e.w;f.y=e.y;let hp=f.hp;armActorImpact(e,30);return actorBodyImpact(e,1,0,3.5)&&f.hp<hp&&e.impactUntil===0})()`),true,'launched enemy collides with a second enemy');
+  await run('expeditionInit()');
+  assert.equal(await run(`(()=>{let e=enemies[0];e.x=120;e.y=70;for(let y=e.y;y<e.y+e.h;y++)put(e.x+e.w,y,4,999);rebuild();let hp=e.hp;armActorImpact(e,30);return actorTerrainImpact(e,1,0,3)&&e.hp<hp&&e.impactWall&&e.impactUntil===0})()`),true,'launched enemy impact damages terrain and actor');
+  await run('expeditionInit()');
   const poses=await run(`(()=>{
    const before={...p},phase=traveled;
    p.x=90;p.y=96;keys.right=true;traveled=0;
