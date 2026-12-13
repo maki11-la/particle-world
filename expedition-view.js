@@ -1,6 +1,60 @@
 /* Particle World · expedition-view */
 (function (root) {
   'use strict';
+  // The hall has windows over wood wainscoting. The workshop has steel panels.
+  function wallMaterial(room, x, y) {
+    const panel = (x - 10) % 54;
+    if (room.theme === 'station' && panel >= 5 && panel < 41 && y >= 30 && y < 61)
+      return 'glass';
+    if (room.theme === 'station' && y >= 78 && Math.abs(x - room.passage.x) > 5)
+      return 'wood';
+    return 'metal';
+  }
+  const chips = {
+    wood: ['#f6c07c', '#ae6b41', '#d39755'],
+    glass: ['#d6fdff', '#80cedc', '#a7e7fa'],
+    metal: ['#fffad4', '#ffce60', '#ff8e41'],
+  };
+  function fracture(fx, material, x, y, tick, count) {
+    const palette = chips[material];
+    for (let k = 0; k < count && fx.length < 100; k++) {
+      const a = (x * 0.7 + y + tick * 0.13 + k * 2.4);
+      const speed = (material === 'metal' ? 2.8 : 1.45) * (0.6 + (k % 4) * 0.19);
+      fx.push({
+        x, y, material, color: palette[k % 3], size: 1 + (k % 3) * 0.55,
+        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 0.85,
+        t: (material === 'metal' ? 7 : 16) + k % 5,
+      });
+    }
+  }
+  function drawChips(g, fx, cam) {
+    for (const f of fx) {
+      const x = f.x - cam, y = f.y;
+      g.globalAlpha = Math.min(1, f.t / 6);
+      g.fillStyle = f.color;
+      if (f.material === 'metal') {
+        g.strokeStyle = f.color;
+        g.lineWidth = 0.65;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x - 1.3 * f.vx, y - 1.3 * f.vy);
+        g.stroke();
+      } else if (f.material) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(f.t * f.vx * 0.2);
+        if (f.material === 'glass') {
+          g.beginPath();
+          g.moveTo(-f.size, -0.6);
+          g.lineTo(f.size, 0);
+          g.lineTo(-0.4, f.size);
+          g.closePath();
+          g.fill();
+        } else g.fillRect(-f.size, -0.45, f.size * 2, 0.9);
+        g.restore();
+      } else g.fillRect(x, y, f.size, f.size);
+    }
+  }
   function drawExpedition({
     g,
     adventure,
@@ -159,6 +213,13 @@
       rect(x + 10, 10, 26, 1, '#fff3ce');
       rect(x + 3, 111, 40, 1, light + '44');
     }
+    if (r.theme === 'station') {
+      for (let x = 0; x < 310; x += 10) {
+        rect(x, 78, 9, 14, '#594439');
+        rect(x, 78, 9, 1, '#91654a');
+        rect(x + 2, 82, 1, 7, '#47392f');
+      }
+    }
     for (let d of Expedition.doors(r, adventure)) {
       rect(d.x - 11, 76, 22, 36, dark);
       rect(d.x - 8, 79, 16, 33, trim);
@@ -203,12 +264,23 @@
         x = tx * 10,
         y = 24 + ty * 9,
         hh = Math.min(9, 92 - y);
+      const material = wallMaterial(r, x + 5, y + hh / 2);
       if (hp === 0) {
         rect(x, y, 10, hh, '#111923');
         rect(x, y, 10, 1, '#58636c');
         rect(x + 9, y, 1, hh, '#36454f');
+        if (material === 'glass') {
+          rect(x + 2, y, 1, 3, '#b8e6ec');
+          rect(x + 7, y + hh - 2, 1, 2, '#87cdd6');
+        } else if (material === 'wood') {
+          rect(x, y + 2, 4, 1, '#bb8556');
+          rect(x + 7, y + 5, 3, 1, '#966342');
+        }
+      } else if (material === 'metal') {
+        rect(x + 2, y + 2, 6, 4, '#17232a');
+        rect(x + 3, y + 5, 4, 1, '#8ba7b4');
       } else {
-        g.strokeStyle = '#121b22';
+        g.strokeStyle = material === 'glass' ? '#d6fdff' : '#231914';
         g.lineWidth = 0.7;
         g.beginPath();
         g.moveTo(x - local + 2, y + 1);
@@ -252,5 +324,5 @@
     }
     g.restore();
   }
-  root.ExpeditionView = { drawExpedition, drawExpeditionBackdrop };
+  root.ExpeditionView = { drawExpedition, drawExpeditionBackdrop, wallMaterial, fracture, drawChips };
 })(window);
