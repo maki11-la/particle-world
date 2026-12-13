@@ -5,7 +5,7 @@ window.createExpeditionUI=function(api){
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
- const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
+ const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
  let panel='',lastObjective='',packSlot='weapon',packSelected=null;const iconCache=new Map();
  function renderObjective(){const warning=api.storageError?.()?'保存できません（このタブ内のみ保持）':'';$('objective').textContent=lastObjective+(warning?' / '+warning:'')}
  const $=id=>document.getElementById(id);
@@ -22,6 +22,39 @@ window.createExpeditionUI=function(api){
  function action(item){return item?.base==='blade'?'斬撃 / 即着射撃':M.weaponVariants.find(w=>w.key===item?.base)?.action||''}
  function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
+ function overflow(item,resolve){
+  if(modal.open)return;
+  panel='overflow';api.pause(true);
+  $('panelTitle').textContent='所持品が満杯です（36 / 36）';
+  const el=$('panelContent');el.replaceChildren();
+  const summary=i=>rarityNames[i.rarity]+' Lv.'+i.level+' '+name(i)+'　'+
+   Object.entries(values(i)).map(([k,v])=>labels[k]+' +'+v).join(' ');
+  const info=node('section','gearCurrent');
+  info.append(weaponIcon(item),node('b','',summary(item)));
+  el.append(info,node('p','','入れ替えると選んだ所持品を分解します。装備中の品は選べません。'));
+  const select=node('select');
+  select.setAttribute('aria-label','入れ替える所持品');
+  select.style.cssText='width:100%;min-height:40px';
+  select.add(new Option('分解する所持品を選択',''));
+  for(const i of s.inventory.filter(i=>!Object.values(s.equipped).includes(i.id))
+    .sort((a,b)=>a.rarity-b.rarity||a.level-b.level)){
+   select.add(new Option(summary(i)+'（+'+(2+i.rarity*3)+'破片）',i.id));
+  }
+  const swap=node('button','gearEquip','入れ替えて回収');
+  swap.disabled=true;
+  select.onchange=()=>{swap.disabled=!select.value};
+  function finish(decision){
+   if(panel!=='overflow'||!modal.open)return;
+   close();resolve(decision);
+  }
+  swap.onclick=()=>{if(select.value)finish({replace:select.value})};
+  const salvage=node('button','gearSalvage','拾った品を分解（+'+(2+item.rarity*3)+'破片）');
+  salvage.onclick=()=>finish({salvage:true});
+  const defer=node('button','gearRecovery','地面に残す');
+  defer.onclick=close;
+  el.append(select,swap,salvage,defer,node('p','gearHint','閉じるとその場に残ります。近くで「周囲を調べる」と再選択できます。遠征終了時に未回収の品は失われます。'));
+  modal.showModal();select.focus();
+ }
  function pack(){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/36　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
@@ -105,5 +138,5 @@ window.createExpeditionUI=function(api){
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
  function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active&&modal.open)close();refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode,refresh,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
+ return {mode,refresh,characterMode,overflow,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };
