@@ -289,6 +289,7 @@
         g.stroke();
       }
     }
+    if (r.sprinkler) ExpeditionEnvironment.draw(g, r.sprinkler, r.sprinkler.x - local, adventure);
     const gate = r.passage;
     if (gate && !adventure[gate.flag]) {
       const x = gate.x, column = Math.floor(x / 10);
