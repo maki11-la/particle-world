@@ -217,10 +217,19 @@
         g.stroke();
       }
     }
-    if (r.secret && !adventure.archiveOpen) {
-      const x = r.secret.x;
+    const gate = r.passage;
+    if (gate && !adventure[gate.flag]) {
+      const x = gate.x, column = Math.floor(x / 10);
+      const damaged = wallTiles.has(column + ':6') || wallTiles.has(column + ':7');
       rect(x - 5, 78, 10, 14, '#23303b');
-      g.strokeStyle = '#ffda84';
+      if (gate.flag === 'shortcutOpen') {
+        rect(x - 6, 78, 12, 14, '#12242d');
+        for (let row = 0; row < 4; row++) {
+          if (damaged && row === 2) continue;
+          rect(x - 5, 79 + 3 * row, 10, 1, gate.color);
+        }
+      }
+      g.strokeStyle = gate.color;
       g.lineWidth = 1.2;
       g.beginPath();
       g.moveTo(x - local + 1, 78);
@@ -228,7 +237,7 @@
       g.lineTo(x - local + 2, 85);
       g.lineTo(x - local - 1, 92);
       g.stroke();
-      if (wallTiles.has('13:6') || wallTiles.has('13:7')) rect(x - 5, 85, 4, 1, light);
+      if (damaged) rect(x - 5, 85, 4, 1, light);
     }
     if (r.cache) {
       const x = r.cache.x;

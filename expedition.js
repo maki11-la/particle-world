@@ -25,7 +25,7 @@ const map={
  width:310,
  rooms:[
   {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,
-   secret:{x:135,to:'archive',arrival:60,label:'旧遺失物庫',direction:'倉庫へ'},
+   passage:{flag:'archiveOpen',hint:'壁にひびが入っている。金色の印に向かって通常攻撃。',color:'#ffda84',x:135,to:'archive',arrival:60,label:'旧遺失物庫',direction:'倉庫へ'},
    // Hall mezzanine and storage box. Each tier has its own bonds.
    upperDeck:[
     [[11,62,28,3,4],[12,65,3,11,4],[35,65,3,11,4]],
@@ -34,6 +34,8 @@ const map={
    objects:[{type:'bench',x:40,name:'待合ベンチ'},{type:'crate',x:167,name:'手荷物箱'}],
    enemies:[['scout',117],['guard',211]]},
   {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
+   passage:{flag:'shortcutOpen',hint:'青い通風口に向かって通常攻撃。ホール東端への近道が開く。',
+    color:'#87f2ed',x:115,to:'hall',arrival:273,label:'東端への近道',direction:'東端へ'},
    objects:[{type:'crate',x:45,name:'部品箱'},{type:'workbench',x:146,name:'作業台'},{type:'cabinet',x:211,name:'工具棚'}],
    enemies:[['scout',119],['guard',189],['scout',270]]}
  ]
@@ -49,7 +51,7 @@ const archive={
 };
 map.allRooms=[...map.rooms,archive];
 function doors(room,run){
- return room.secret&&run.archiveOpen?[...room.doors,room.secret]:room.doors;
+ return room.passage&&run[room.passage.flag]?[...room.doors,room.passage]:room.doors;
 }
 // One set of rects creates both visible and collidable material.
 const furniture={
@@ -119,7 +121,7 @@ function readSave(raw){
   }
   if(!seen.has(cp.room))return null;
   s.checkpoint={room:cp.room,hp:cp.hp,rooms,
-   archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true};
+   archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true,shortcutOpen:cp.shortcutOpen===true};
   return s;
  }catch{return null}
 }
