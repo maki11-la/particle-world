@@ -25,6 +25,7 @@ const map={
  width:310,
  rooms:[
   {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,
+   secret:{x:135,to:'archive',arrival:60,label:'旧遺失物庫',direction:'倉庫へ'},
    // Hall mezzanine and storage box. Each tier has its own bonds.
    upperDeck:[
     [[11,62,28,3,4],[12,65,3,11,4],[35,65,3,11,4]],
@@ -37,6 +38,19 @@ const map={
    enemies:[['scout',119],['guard',189],['scout',270]]}
  ]
 };
+// The archive is optional. Only map.rooms count towards extraction.
+const archive={
+ id:'archive',name:'旧遺失物庫',depth:2,theme:'archive',spawn:60,
+ description:'中央の保管箱を調べる。西の扉から旅客ホールに戻れる。',
+ palette:['#1b2027','#443e39','#846e50','#ffcf86'],
+ doors:[{x:60,to:'hall',arrival:135,label:'旧改札',direction:'戻る'}],
+ cache:{x:152,shards:6},enemies:[],
+ objects:[{type:'cabinet',x:89,name:'書類棚'},{type:'crate',x:210,name:'古い荷箱'}]
+};
+map.allRooms=[...map.rooms,archive];
+function doors(room,run){
+ return room.secret&&run.archiveOpen?[...room.doors,room.secret]:room.doors;
+}
 // One set of rects creates both visible and collidable material.
 const furniture={
  bench:{width:22,height:5,parts:[[0,0,22,2,6],[2,2,2,3,6],[18,2,2,3,6],[1,0,20,1,4]]},
@@ -86,10 +100,10 @@ function readSave(raw){
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   if(!v.checkpoint)return s;
   const cp=v.checkpoint;
-  if(!Number.isInteger(cp.hp)||cp.hp<1||!Array.isArray(cp.rooms)||cp.rooms.length>map.rooms.length)return null;
+  if(!Number.isInteger(cp.hp)||cp.hp<1||!Array.isArray(cp.rooms)||cp.rooms.length>map.allRooms.length)return null;
   const ids=new Set(s.inventory.map(i=>i.id)),seen=new Set(),rooms=[];
   for(const data of cp.rooms){
-   const room=map.rooms.find(r=>r.id===data.id);
+   const room=map.allRooms.find(r=>r.id===data.id);
    if(!room||seen.has(room.id)||!Array.isArray(data.hp)||data.hp.length!==room.enemies.length||
       !data.hp.every(h=>Number.isFinite(h)&&h>=0)||!Array.isArray(data.drops)||
       data.drops.length>data.hp.filter(h=>!h).length)return null;
@@ -104,9 +118,10 @@ function readSave(raw){
    rooms.push({id:room.id,hp:data.hp,drops});
   }
   if(!seen.has(cp.room))return null;
-  s.checkpoint={room:cp.room,hp:cp.hp,rooms};
+  s.checkpoint={room:cp.room,hp:cp.hp,rooms,
+   archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true};
   return s;
  }catch{return null}
 }
-const api={defs,weaponVariants,weaponKeys,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

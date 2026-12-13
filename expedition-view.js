@@ -76,7 +76,7 @@
       g.fillStyle = '#bcd0d4';
       g.fillText(obj.name, x, y - 4);
     }
-    for (let d of r.doors) {
+    for (let d of Expedition.doors(r, adventure)) {
       let x = base + d.x - cam;
       if (x < -22 || x > V + 22) continue;
       g.strokeStyle = near === d ? '#ffdd9a' : '#72b3bd';
@@ -101,7 +101,7 @@
     }
     g.restore();
   }
-  function drawExpeditionBackdrop(g, r, local, V, wallTiles) {
+  function drawExpeditionBackdrop(g, r, local, V, wallTiles, adventure) {
     let [dark, wall, trim, light] = r.palette;
     g.save();
     let grad = g.createLinearGradient(0, 0, 0, 112);
@@ -159,7 +159,7 @@
       rect(x + 10, 10, 26, 1, '#fff3ce');
       rect(x + 3, 111, 40, 1, light + '44');
     }
-    for (let d of r.doors) {
+    for (let d of Expedition.doors(r, adventure)) {
       rect(d.x - 11, 76, 22, 36, dark);
       rect(d.x - 8, 79, 16, 33, trim);
       rect(d.x - 6, 81, 12, 31, '#18262d');
@@ -169,7 +169,7 @@
     g.fillStyle = light;
     g.textAlign = 'left';
     g.fillText(
-      r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
+      r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
       12 - local,
       48,
     );
@@ -180,6 +180,16 @@
       g.fillStyle = '#d5c28b';
       g.font = '6px monospace';
       g.fillText('LINE 07  →', 137 - local, 27);
+    } else if (r.cache) {
+      for (let x = 14; x < 300; x += 54) {
+        for (let y = 33; y < 82; y += 15) {
+          for (let j = 0; j < 3; j++) {
+            rect(x + j * 12, y, 11, 10, j === 1 ? '#805b38' : '#695541');
+            rect(x + j * 12 + 3, y + 2, 5, 2, '#dbbd88');
+          }
+          rect(x - 1, y + 10, 38, 2, trim);
+        }
+      }
     } else {
       rect(135, 65, 46, 2, trim);
       rect(207, 63, 22, 2, trim);
@@ -206,6 +216,30 @@
         g.lineTo(x - local + 4, y + 7);
         g.stroke();
       }
+    }
+    if (r.secret && !adventure.archiveOpen) {
+      const x = r.secret.x;
+      rect(x - 5, 78, 10, 14, '#23303b');
+      g.strokeStyle = '#ffda84';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(x - local + 1, 78);
+      g.lineTo(x - local - 2, 84);
+      g.lineTo(x - local + 2, 85);
+      g.lineTo(x - local - 1, 92);
+      g.stroke();
+      if (wallTiles.has('13:6') || wallTiles.has('13:7')) rect(x - 5, 85, 4, 1, light);
+    }
+    if (r.cache) {
+      const x = r.cache.x;
+      rect(x - 9, 101, 18, 11, '#211c1a');
+      rect(x - 8, 103, 16, 8, '#91613e');
+      rect(x - 9, adventure.cacheTaken ? 96 : 100, 18, 3, light);
+      if (!adventure.cacheTaken) rect(x - 2, 101, 4, 5, '#fff3ce');
+      g.fillStyle = light;
+      g.textAlign = 'center';
+      g.font = '7px sans-serif';
+      g.fillText(adventure.cacheTaken ? '回収済み' : '保管箱', x - local, 91);
     }
     g.restore();
   }
