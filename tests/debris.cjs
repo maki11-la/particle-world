@@ -21,6 +21,24 @@ const {harness}=require('./harness.cjs');
   })()`));
   assert.ok(hits[0]>0&&hits[1]>hits[0]&&hits[1]<=32);
   assert.deepEqual(hits.slice(2),[0,0]);
+  const crush=await h.page.evaluate(()=>window.__test.run(`(()=>{
+   expeditionInit();gamePaused=true;
+   const e=enemies[0];
+   e.x=130;
+   const xp=profile.xp;
+   function fall(y,m){
+    e.hp=100;e.debrisUntil=0;e.y=y;
+    const cells=Array.from({length:16},(_,i)=>({x:132+i%4,y:y-6+Math.floor(i/4),m,slot:i}));
+    const s=rigidState(cells,0,4,0);
+    stepRigid(s,solidAt);stepRigid(s,solidAt);
+    return e.hp;
+   }
+   const air=fall(70,2),light=fall(97,4),ground=fall(97,2);
+   return {air,light,ground,rewards:adventure.drops.length,xp:profile.xp-xp,kills:battle.cleared};
+  })()`));
+  assert.ok(crush.air>0&&crush.air<100&&crush.light>0&&crush.light<100);
+  assert.deepEqual([crush.ground,crush.rewards,crush.xp,crush.kills],[0,1,1,1]);
+  console.log('PASS falling debris and single reward',crush);
   console.log('PASS debris mass, cooldown, slow and missed contacts',hits);
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

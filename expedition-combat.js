@@ -113,7 +113,7 @@
   }
   // One event per construct in a short window, independent of particle count
   // and how many substeps the physics solver needs for this displacement.
-  function debrisContacts(enemies, state, cells, speed, tick, damage) {
+  function debrisContacts(enemies, state, cells, speed, tick, damage, downward, solidAt) {
     if (speed < 1.5 || !state.weight) return;
     const amount = Math.min(32, Math.ceil(Math.sqrt(state.weight) * speed * 0.65));
     for (const enemy of enemies) {
@@ -124,7 +124,12 @@
         c.y >= enemy.y && c.y < enemy.y + enemy.h);
       if (!hit) continue;
       enemy.debrisUntil = tick + 12;
-      damage(enemy, amount);
+      // A glancing touch or an airborne construct only takes impact damage.
+      const center = enemy.x + Math.floor(enemy.w / 2);
+      const pinned = downward && speed >= 3 && state.weight >= 48 &&
+        solidAt(center, enemy.y + enemy.h) &&
+        cells.some(c => c.y === enemy.y && Math.abs(c.x - center) <= 1);
+      damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
   root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts };
