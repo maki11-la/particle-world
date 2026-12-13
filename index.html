@@ -887,7 +887,7 @@ function swingSound(force=1,m=0){
 function traceSwing(s){
  let tip=s.tip||(s.tip=s.pixels.reduce((a,b)=>b.lx>a.lx?b:a,s.pixels[0]||{lx:0,ly:0}));
  let end=posePoint(s,tip,s.pose,s.origin),root=posePoint(s,{lx:battle?Math.min(0,...s.pixels.map(c=>c.lx)):tip.lx*.42,ly:battle?0:tip.ly*.42},s.pose,s.origin);
- let prev=swingTrail[swingTrail.length-1];if(prev&&Math.hypot(prev.x-end.x,prev.y-end.y)<.18)return;
+ let prev=swingTrail[swingTrail.length-1];if(prev&&Math.hypot(prev.x-end.x,prev.y-end.y)<(adventure?.85:.18))return;
  swingTrail.push({x:end.x,y:end.y,rx:root.x,ry:root.y,t:9});if(swingTrail.length>18)swingTrail.shift();
 }
 function impactFeel(hit,force,m){
@@ -898,6 +898,18 @@ function drawAttackFeel(){
  if(facility?.unified)return;drawContactFlashes();if(facility?.matte)return;
  g.save();
  for(let i=1;i<swingTrail.length;i++){let a=swingTrail[i-1],b=swingTrail[i];if(Math.hypot(a.x-b.x,a.y-b.y)>14)continue;g.globalAlpha=Math.min(.55,(b.t/9)**2*.6);g.fillStyle='#fff1cd';g.beginPath();g.moveTo((battle?a.rx:a.x*.64+a.rx*.36)-cam,battle?a.ry:a.y*.64+a.ry*.36);g.lineTo(a.x-cam,a.y);g.lineTo(b.x-cam,b.y);g.lineTo((battle?b.rx:b.x*.64+b.rx*.36)-cam,battle?b.ry:b.y*.64+b.ry*.36);g.closePath();g.fill();g.strokeStyle='#fffbea';g.lineWidth=1.25;g.beginPath();g.moveTo(a.x-cam,a.y);g.lineTo(b.x-cam,b.y);g.stroke()}
+ // Layered slash follows the sampled striking edge, not an invented hitbox.
+ if(adventure&&strongFeel&&swingTrail.length>1){
+  for(let i=1;i<swingTrail.length;i++){
+   let a=swingTrail[i-1],b=swingTrail[i],dx=b.x-a.x,dy=b.y-a.y;
+   if(Math.hypot(dx,dy)>14)continue;
+   let fade=Math.min(1,b.t/9),ax=a.x-cam,bx=b.x-cam;
+   g.globalAlpha=fade*.72;g.fillStyle='#73c8dc';
+   g.beginPath();g.moveTo(ax,a.y);g.lineTo(bx,b.y);g.lineTo(bx*.64+(b.rx-cam)*.36,b.y*.64+b.ry*.36);g.lineTo(ax*.64+(a.rx-cam)*.36,a.y*.64+a.ry*.36);g.closePath();g.fill();
+   g.globalAlpha=fade*.9;g.strokeStyle='#b9f3ff';g.lineWidth=2.5;g.beginPath();g.moveTo(ax,a.y);g.lineTo(bx,b.y);g.stroke();
+   g.globalAlpha=fade;g.strokeStyle='#fff8df';g.lineWidth=1;g.beginPath();g.moveTo(ax,a.y);g.lineTo(bx,b.y);g.stroke();
+  }
+ }
  for(let e of impactFX){if(e.contactFlash)continue;if(e.terrain){g.globalAlpha=e.t/e.life*.85;g.fillStyle='rgb('+e.rgb.join(',')+')';for(let p of e.rays)g.fillRect(p.x-cam,p.y,1,1);continue}let age=e.life-e.t,x=e.x-cam,y=e.y,r=(3+age*.92)*e.force;g.globalAlpha=e.t/e.life;g.strokeStyle=e.combat?'#ffe572':e.m===6?'#e8f7ff':'#ffda91';g.lineWidth=1.3;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.stroke();
   if(age<4){g.fillStyle='#fff8d8';g.globalAlpha=(1-age/4)*.92;g.fillRect(x-2*e.force,y-2*e.force,4*e.force,4*e.force)}
   for(let p of e.rays){g.globalAlpha=e.t/e.life*.95;g.strokeStyle=e.m===6?'#fff2b2':e.m===2?'#e4e6df':'#f9cd8b';g.lineWidth=.85;g.beginPath();g.moveTo(p.x-cam-p.vx*.8,p.y-p.vy*.8);g.lineTo(p.x-cam,p.y);g.stroke()}
@@ -1497,6 +1509,24 @@ function characterJoints(){
   hip.x+=dir*lean*.48*R;shoulder.x+=dir*lean*.32*R;
   head.x+=dir*lean*.38*R;back.y-=Math.max(0,lean)*.65*R;
  }
+ // Exaggerate the attacking silhouette without shifting the physical hand/weapon.
+ if(adventure&&!free){
+  let melee=!!activeSwing,shoot=adventure.fireUntil>tick,counter=counterActive();
+  if(melee||shoot||counter){
+   let weight=Math.max(-1,Math.min(1,lean/2.5)),drive=Math.max(0,weight),wind=Math.max(0,-weight);
+   let low=Math.max(0,crouch),wide=Math.min(2.5,stance);
+   if(melee||counter){
+    hip.x+=dir*weight*1.15*R;hip.y+=low*.34*R;
+    shoulder.x+=dir*weight*2.0*R;shoulder.y+=low*.28*R-wind*.5*R;
+    head.x+=dir*weight*1.7*R;head.y+=low*.26*R-wind*.8*R;
+    if(!air){front.x+=dir*(drive*1.9+wide*.24)*R;back.x-=dir*(wind*1.6+wide*.35)*R;back.y-=drive*.75*R;}
+   }else{
+    let age=tick-adventure.fireStart,kick=age>=2&&age<7?Math.max(0,1-(age-2)/5):0;
+    hip.x-=dir*kick*.7*R;shoulder.x-=dir*kick*1.6*R;head.x-=dir*kick*1.9*R;head.y-=kick*.6*R;
+    if(!air){front.x+=dir*.65*R;back.x-=dir*1.15*R;}
+   }
+  }
+ }
  let hand=posePoint(s,{lx:0,ly:0},pose,o);
  let other=v?.kind?posePoint(s,{lx:-2,ly:0},pose,o):at(-2.5,9+crouch);if(adventure&&(isFirearm(v)&&(adventure.aiming||adventure.fireUntil>tick)||v?.special==='flame')){other=posePoint(s,{lx:5,ly:5},pose,o);}
  if(!v&&!activeSwing&&chargeTicks<0){hand=at(2.5-stride*2.6,9.5-Math.abs(stride));other=at(-2.5+stride*2.6,9.5-Math.abs(stride))}
@@ -1517,7 +1547,9 @@ function drawCharacter(q){
  g.fillStyle=adventure?profile.appearance.eyeColor:'#24333e';g.fillRect(head.x-cam+dir*1.25-.35,head.y+.5,.7,.65);
  g.fillStyle='#192831';g.fillRect(hip.x-cam-2.7,hip.y-.7,5.4,1.25);
  g.fillStyle='#c8a477';g.fillRect(hip.x-cam+dir*1.45-.65,hip.y-.7,1.3,1.2);
- let elbow=joint(shoulder,hand,dir,1);limb(shoulder,elbow,'#456783',2.6);limb(elbow,hand,adventure?profile.appearance.skin:'#efc7a4',1.9);
+ let elbow=joint(shoulder,hand,dir,1);
+ if(adventure&&q.s===activeSwing&&activeSwing?.motion&&!activeSwing.recover){let winding=activeSwing.prepAge<activeSwing.prep;elbow.x-=dir*(winding?1.25:.35);elbow.y+=winding?-1:.65;}
+ limb(shoulder,elbow,'#456783',2.6);limb(elbow,hand,adventure?profile.appearance.skin:'#efc7a4',1.9);
  if(adventure){let look=profile.appearance;g.fillStyle=look.hairColor;if(look.hair===1)g.fillRect(head.x-cam-dir*2-1,head.y-1,2,6);if(look.hair===2){g.fillRect(head.x-cam-3,head.y-4,1,2);g.fillRect(head.x-cam,head.y-4,1,2)}if(look.accessory){g.save();g.translate(head.x-cam+look.accessoryX/20,head.y-2+look.accessoryY/20);g.rotate(look.accessoryRotation*Math.PI/180);g.scale(look.accessoryScale,look.accessoryScale);g.fillStyle=look.accent;g.fillRect(-1,-1,2,1);g.restore()}}
  g.restore();
 }
@@ -2551,7 +2583,7 @@ function stepExpeditionEffects(){
 
 }
 function drawExpeditionEffects(){
- if(!adventure)return;g.save();if(counterActive()){let q=adventure.counterFX,a=(tick-q.start)/14,x=q.x-cam,y=q.y,r=4+a*31;g.globalAlpha=1-a;g.strokeStyle='#baf5ff';g.lineWidth=3*(1-a)+.5;g.beginPath();g.ellipse(x,y,r,r*.68,0,0,Math.PI*2);g.stroke();g.strokeStyle='#fff3bb';g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,r*.68,r*.46,0,0,Math.PI*2);g.stroke();for(let k=0;k<8;k++){let a0=k*Math.PI/4+.2;g.beginPath();g.moveTo(x+Math.cos(a0)*r*.42,y+Math.sin(a0)*r*.42);g.lineTo(x+Math.cos(a0)*r*1.1,y+Math.sin(a0)*r*.85);g.stroke();}if(a<.28){g.globalAlpha=(1-a/.28)*.9;g.fillStyle='#f6ffff';g.fillRect(x-3,y-12,6,24);g.fillRect(x-12,y-3,24,6);}g.globalAlpha=1;}for(let f of adventure.flameImpact||[]){g.globalAlpha=f.t/5;g.fillStyle='#ffb14b';g.fillRect(f.x-cam-1.5,f.y-1.5,3,3);g.fillStyle='#fff0a8';g.fillRect(f.x-cam-.7,f.y-.7,1.4,1.4);}for(let f of adventure.flamePackets||[]){let a=f.t/f.life,z=1+2*(1-a);g.globalAlpha=Math.min(1,a*1.7);g.fillStyle=a>.7?'#fff0a8':a>.38?'#ffb13f':'#e95f27';g.fillRect(Math.round(f.x-cam-z/2),Math.round(f.y-z/2),z,z);}g.globalAlpha=1;let tether=adventure.tether,hold=adventure.grab,h=hold||tether;if(h){let b=weaponBody(h.bodyId),e=h.enemy,q=b?bodyCenter(b):e?{x:e.x+e.w/2,y:e.y+e.h/2}:{x:h.x,y:h.y};if(Number.isFinite(q.x)){let o=grip();g.strokeStyle=hold?'#5ed9d1':'#a99476';g.lineWidth=hold?1.3:.7;g.beginPath();g.moveTo(o.x-cam,o.y);g.lineTo(q.x-cam,q.y);g.stroke();}}for(let m of bulletMarks){if(m.room!==adventure.room)continue;let x=Math.round((m.enemy?m.enemy.x+m.ox:m.x)-cam),y=Math.round(m.enemy?m.enemy.y+m.oy:m.y);g.globalAlpha=m.enemy?Math.min(1,m.t/5):Math.min(.9,m.t/20);if(m.enemy||m.t>m.life-7){g.fillStyle='#fff1bc';g.fillRect(x-2,y-2,5,5);g.fillStyle='#f3ad55';g.fillRect(x-4,y-1,2,2);g.fillRect(x+4,y,2,2);g.fillRect(x,y-4,2,2);}else{g.fillStyle='#202a31';g.fillRect(x-1,y-1,3,3);g.fillStyle='#86959d';g.fillRect(x-1,y+2,3,1);}}if(adventure.muzzle&&isFirearm(effectiveTool())){let q=displayedPose(),m=posePoint(q.s,q.v.muzzle||gunbladeMuzzle,q.pose,q.o);g.globalAlpha=adventure.muzzle.t/4;g.save();g.translate(m.x-cam,m.y);g.scale(q.dir,1);g.rotate(q.pose.angle);g.fillStyle='#f1a34b';g.fillRect(0,-2,5,5);g.fillStyle='#fff6d2';g.fillRect(1,-1,6,3);g.fillRect(3,-3,2,7);g.restore();}g.globalAlpha=1;if(adventure.parryUntil>tick){let x=p.x+p.w/2-cam,y=p.y+8;g.strokeStyle='#c1f7ff';g.lineWidth=2;g.beginPath();g.arc(x,y,13,p.dir>0?-1.25:Math.PI-1.25,p.dir>0?1.25:Math.PI+1.25);g.stroke();}ExpeditionView.drawChips(g,adventure.fx,cam);
+ if(!adventure)return;g.save();if(counterActive()){let q=adventure.counterFX,a=(tick-q.start)/14,x=q.x-cam,y=q.y,r=4+a*31;g.globalAlpha=1-a;g.strokeStyle='#baf5ff';g.lineWidth=3*(1-a)+.5;g.beginPath();g.ellipse(x,y,r,r*.68,0,0,Math.PI*2);g.stroke();g.strokeStyle='#fff3bb';g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,r*.68,r*.46,0,0,Math.PI*2);g.stroke();for(let k=0;k<8;k++){let a0=k*Math.PI/4+.2;g.beginPath();g.moveTo(x+Math.cos(a0)*r*.42,y+Math.sin(a0)*r*.42);g.lineTo(x+Math.cos(a0)*r*1.1,y+Math.sin(a0)*r*.85);g.stroke();}if(a<.28){g.globalAlpha=(1-a/.28)*.9;g.fillStyle='#f6ffff';g.fillRect(x-3,y-12,6,24);g.fillRect(x-12,y-3,24,6);}g.globalAlpha=1;}for(let f of adventure.flameImpact||[]){g.globalAlpha=f.t/5;g.fillStyle='#ffb14b';g.fillRect(f.x-cam-1.5,f.y-1.5,3,3);g.fillStyle='#fff0a8';g.fillRect(f.x-cam-.7,f.y-.7,1.4,1.4);}for(let f of adventure.flamePackets||[]){let a=f.t/f.life,z=1+2*(1-a);g.globalAlpha=Math.min(1,a*1.7);g.fillStyle=a>.7?'#fff0a8':a>.38?'#ffb13f':'#e95f27';g.fillRect(Math.round(f.x-cam-z/2),Math.round(f.y-z/2),z,z);}g.globalAlpha=1;let tether=adventure.tether,hold=adventure.grab,h=hold||tether;if(h){let b=weaponBody(h.bodyId),e=h.enemy,q=b?bodyCenter(b):e?{x:e.x+e.w/2,y:e.y+e.h/2}:{x:h.x,y:h.y};if(Number.isFinite(q.x)){let o=grip();g.strokeStyle=hold?'#5ed9d1':'#a99476';g.lineWidth=hold?1.3:.7;g.beginPath();g.moveTo(o.x-cam,o.y);g.lineTo(q.x-cam,q.y);g.stroke();}}for(let m of bulletMarks){if(m.room!==adventure.room)continue;let x=Math.round((m.enemy?m.enemy.x+m.ox:m.x)-cam),y=Math.round(m.enemy?m.enemy.y+m.oy:m.y);g.globalAlpha=m.enemy?Math.min(1,m.t/5):Math.min(.9,m.t/20);if(m.enemy||m.t>m.life-7){g.fillStyle='#fff1bc';g.fillRect(x-2,y-2,5,5);g.fillStyle='#f3ad55';g.fillRect(x-4,y-1,2,2);g.fillRect(x+4,y,2,2);g.fillRect(x,y-4,2,2);}else{g.fillStyle='#202a31';g.fillRect(x-1,y-1,3,3);g.fillStyle='#86959d';g.fillRect(x-1,y+2,3,1);}}if(adventure.muzzle&&isFirearm(effectiveTool())){let q=displayedPose(),m=posePoint(q.s,q.v.muzzle||gunbladeMuzzle,q.pose,q.o);g.globalAlpha=adventure.muzzle.t/4;g.save();g.translate(m.x-cam,m.y);g.scale(q.dir,1);g.rotate(q.pose.angle);g.fillStyle='#ed953f';g.beginPath();g.moveTo(0,0);g.lineTo(3,-4);g.lineTo(5,-2);g.lineTo(12,0);g.lineTo(5,2);g.lineTo(3,4);g.closePath();g.fill();g.fillStyle='#fff0ad';g.fillRect(0,-1.5,8,3);g.fillRect(2,-3,2,6);g.fillStyle='#fffdf2';g.fillRect(0,-.5,5,1);g.restore();}g.globalAlpha=1;if(adventure.parryUntil>tick){let x=p.x+p.w/2-cam,y=p.y+8;g.strokeStyle='#c1f7ff';g.lineWidth=2;g.beginPath();g.arc(x,y,13,p.dir>0?-1.25:Math.PI-1.25,p.dir>0?1.25:Math.PI+1.25);g.stroke();}ExpeditionView.drawChips(g,adventure.fx,cam);
 
  g.restore();
 }
