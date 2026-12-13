@@ -3,7 +3,7 @@ window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
  const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=125';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
- const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（長押しガード）　F 斬撃・3段コンボ（ガンブレードは長押しして離すと射撃）　G 射撃／特殊攻撃。光る装備へ近づくと回収。</small>';
+ const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（長押しガード）　F 斬撃・3段コンボ（ガンブレードは長押しして離すと射撃）　G 射撃／武器固有能力（火炎放射器はF/G長押し）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
  let panel='',lastObjective='',packSlot='weapon',packSelected=null;const iconCache=new Map();
