@@ -4,6 +4,8 @@
   function enemyAttackBox(e) {
     let cx = e.x + e.w * 0.5,
       reach = e.range + e.w * 0.5;
+    if(e.kind==='gunner')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+Math.floor(e.h*.48)-1,w:e.range,h:3};
+    if(e.kind==='charger'&&e.state==='wind')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+2,w:e.range,h:e.h-2};
     return { x: e.attackDir > 0 ? cx - 2 : cx - reach, y: e.y + 1, w: reach + 2, h: e.h - 1 };
   }
   function updateEnemies(
@@ -32,8 +34,19 @@
         }
       } else if (e.state === 'recover') {
         if (--e.timer <= 0) e.state = 'approach';
+      } else if(e.state==='charge'){
+        walk=e.attackDir*e.chargeSpeed;
+        const gap=(p.x+p.w*.5-(e.x+e.w*.5))*e.attackDir;
+        if(gap>=0&&gap<=e.w*.5+p.w*.5+e.chargeSpeed+1&&Math.abs(dy)<e.h*.7&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5)){
+          hurtPlayer(e);
+          if(e.state==='charge'){e.state='recover';e.timer=e.recover;e.attackFlash=5;}
+          walk=0;
+        }else if(--e.timer<=0){e.state='recover';e.timer=e.recover;walk=0;}
       } else if (e.state === 'wind') {
         if (--e.timer <= 0) {
+          if(e.kind==='charger'){
+            e.state='charge';e.timer=15;e.attackFlash=5;
+          }else{
           let z = enemyAttackBox(e);
           if (
             p.x < z.x + z.w &&
@@ -47,12 +60,14 @@
             e.state = 'recover';
             e.timer = e.recover;
             e.flash = 4;
-            e.attackFlash = 5;
+            e.attackFlash = e.kind==='gunner'?9:5;
+          }
           }
         }
       } else {
         e.dir = dx >= 0 ? 1 : -1;
-        if (
+        if(e.kind==='gunner'&&Math.abs(dx)<25&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
+        else if (
           Math.abs(dx) <= e.range + e.w * 0.5 - 2 &&
           Math.abs(dy) < e.h * 0.75 &&
           lineClear(e.x + e.w * 0.5, e.y + e.h * 0.55, p.x + p.w * 0.5, p.y + p.h * 0.5)
@@ -86,6 +101,7 @@
           break;
         }
         if (!enemyMove(e, step, 0)) {
+          if(e.state==='charge'){e.state='recover';e.timer=e.recover;}
           e.remX = 0;
           break;
         }
