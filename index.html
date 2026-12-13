@@ -2376,7 +2376,18 @@ function expeditionInit(resume=false){
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let obj of r.objects){let f=Expedition.furniture[obj.type];id++;for(let [x,y,w,h,m] of f.parts)for(let xx=base+obj.x+x;xx<base+obj.x+x+w;xx++)for(let yy=112-f.height+y;yy<112-f.height+y+h;yy++)put(xx,yy,m,id)}}
  // Physical office frames share the destruction demo's material/bond solver. Keep the central passage clear.
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let [x,dir] of [[7,1],[301,-1]]){id++;let rect=(xx,y,w,h,m)=>{for(let yy=y;yy<y+h;yy++)for(let lx=xx;lx<xx+w;lx++){let i=base+lx+yy*W;if(!a[i])put(base+lx,yy,m,id)}};rect(x,76,3,36,2);rect(dir>0?x:x-37,76,40,4,4);rect(dir>0?x+5:x-28,80,23,2,6);for(let k of [10,24])rect(x+dir*k,80,1,7,6);}}
- rebuild();if(cp)resumeRooms(cp);else expEnter(Expedition.map.rooms[0].id);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
+ rebuild();
+ // The side frames stand on concrete. Constrain only their three foot
+ // cells so a disconnected upper section can still fall after a fracture.
+ const posts=new Set();
+ for(const room of Expedition.map.rooms){
+  for(const x of [7,301])for(let dx=0;dx<3;dx++)posts.add(expRoomBase(room)+x+dx+111*W);
+ }
+ for(const b of groups){
+  const feet=b.cells.filter(i=>posts.has(i)&&a[i]===2);
+  if(feet.length)b.foundation=Array.from(feet);
+ }
+ if(cp)resumeRooms(cp);else expEnter(Expedition.map.rooms[0].id);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
