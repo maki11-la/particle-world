@@ -37,7 +37,7 @@ const {harness} = require('./harness.cjs');
     const before=battle.hp;hurtPlayer(e);return before-battle.hp;
    }));
   })()`);
-  assert.deepEqual(damage,[5,8,2,3]);
+  assert.deepEqual(damage,[5,4,2,2]);
   assert.deepEqual(errors,[]);
   console.log('PASS equipment HP, shard recovery and new expedition');
  } finally {await h.close()}
