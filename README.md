@@ -1,4 +1,4 @@
-# Particle World v1.26
+# Particle World v1.27
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
@@ -31,3 +31,5 @@ See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop
 - Flamethrower: hold F or G to emit bounded moving fire packets. They stop at terrain/enemies, transfer heat into the existing combustion solver, and build up burning damage on constructs. Release or parry stops emission; existing environmental fires remain. Available through the same loot pool and visual equipment panel.
 
 - Flame aiming: manual ±90° slider, Z/X adjustment, Q auto, and direct touch drag on the playfield to aim and spray. Shorter nozzle retracts at obstacles; contact flashes remain visible at blocked surfaces.
+
+- Close-range flame contact uses exposed neighboring faces and seeds the shared flame field; ignition is evaluated at the contact before thermal diffusion. Loose debris no longer blocks the stream.
