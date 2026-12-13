@@ -1,4 +1,4 @@
-# Particle World v1.27
+# Particle World v1.28
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
@@ -33,3 +33,5 @@ See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop
 - Flame aiming: manual ±90° slider, Z/X adjustment, Q auto, and direct touch drag on the playfield to aim and spray. Shorter nozzle retracts at obstacles; contact flashes remain visible at blocked surfaces.
 
 - Close-range flame contact uses exposed neighboring faces and seeds the shared flame field; ignition is evaluated at the contact before thermal diffusion. Loose debris no longer blocks the stream.
+
+- Action links: confirmed hits/late swings cancel into another melee attack, jump, or weapon special; gunblade firing preserves combo state. Ground launchers, aerial follow-ups, and aerial third-hit slams use distinct poses. Launched enemies transfer a bounded impulse into terrain and other enemies on actual collision; the existing material solver handles fracture. Shotgun air recoil, boost hammer propulsion, and flame strafing are faster. Enemy attack AI and actual playtest balance remain unchanged/unverified.
