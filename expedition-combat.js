@@ -53,7 +53,7 @@
             p.x + p.w > z.x &&
             p.y < z.y + z.h &&
             p.y + p.h > z.y &&
-            lineClear(e.x + e.w * 0.5, e.y + e.h * 0.55, p.x + p.w * 0.5, p.y + p.h * 0.5)
+            (e.kind==='gunner'?lineClear(e.x+e.w*.5,z.y+1,p.x+p.w*.5,z.y+1):lineClear(e.x + e.w * 0.5, e.y + e.h * 0.55, p.x + p.w * 0.5, p.y + p.h * 0.5))
           )
             hurtPlayer(e);
           if (e.state === 'wind') {
@@ -66,7 +66,7 @@
         }
       } else {
         e.dir = dx >= 0 ? 1 : -1;
-        if(e.kind==='gunner'&&Math.abs(dx)<25&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
+        if(e.kind==='gunner'&&Math.abs(dx)<16&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
         else if (
           Math.abs(dx) <= e.range + e.w * 0.5 - 2 &&
           Math.abs(dy) < e.h * 0.75 &&
@@ -102,6 +102,7 @@
         }
         if (!enemyMove(e, step, 0)) {
           if(e.state==='charge'){e.state='recover';e.timer=e.recover;}
+          else if(e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0){e.state='wind';e.timer=e.wind;e.attackDir=e.dir;}
           e.remX = 0;
           break;
         }
