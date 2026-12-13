@@ -1,6 +1,69 @@
 /* Particle World · expedition-combat */
 (function (root) {
   'use strict';
+  // Cosmetic articulated bodies share terrain occupancy, not live actor hitboxes.
+  const ragdollLife=210,ragdollFade=45;
+  function createRagdoll(e,impact={}){
+    const w=e.w,h=e.h,cx=e.x+w*.5,y=e.y,d=e.dir||1;
+    const coords=[
+      [0,.17,1.35],[0,.36,.9],[0,.65,.9],
+      [-.32,.46,.65],[-.38,.64,.65],[.32,.46,.65],[.44,.61,.65],
+      [-.23,.80,.7],[-.29,.94,.7],[.23,.80,.7],[.29,.94,.7]
+    ];
+    const vx=Math.max(-6.5,Math.min(6.5,impact.vx??e.vx??0)),vy=Math.max(-5,Math.min(5,impact.vy??e.vy??0));
+    const nodes=coords.map(([x,t,r],i)=>{
+      let px=cx+x*w*d,py=y+t*h,spin=(i===0||i===1?1:i===2?0:-.28)*vx*.18;
+      return {x:px,y:py,px:px-vx-spin,py:py-vy,r:Math.max(.55,r*h/15)};
+    });
+    const pairs=[[0,1],[1,2],[1,3],[3,4],[1,5],[5,6],[2,7],[7,8],[2,9],[9,10]];
+    const links=pairs.map(([a,b])=>({a,b,len:Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y)}));
+    // Soft anti-fold limit prevents the head and feet collapsing into the torso.
+    links.push({a:0,b:2,len:Math.hypot(nodes[0].x-nodes[2].x,nodes[0].y-nodes[2].y)*.82,min:true});
+    if(Number.isFinite(impact.x)&&Number.isFinite(impact.y)){
+      let n=nodes.reduce((a,b)=>Math.hypot(a.x-impact.x,a.y-impact.y)<Math.hypot(b.x-impact.x,b.y-impact.y)?a:b);
+      n.px-=vx*.32;n.py-=vy*.32;
+    }
+    return {nodes,links};
+  }
+  function stepRagdoll(r,solid){
+    if(!r)return;
+    const blocked=(p,x,y)=>solid(Math.floor(x),Math.floor(y))||solid(Math.floor(x-p.r),Math.floor(y))||solid(Math.floor(x+p.r),Math.floor(y))||solid(Math.floor(x),Math.floor(y-p.r))||solid(Math.floor(x),Math.floor(y+p.r));
+    function move(p,dx,dy){
+      let n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.65)),bx=false,by=false;
+      for(let i=0;i<n;i++){
+        if(!bx){let x=p.x+dx/n;if(!blocked(p,x,p.y))p.x=x;else bx=true;}
+        if(!by){let y=p.y+dy/n;if(!blocked(p,p.x,y))p.y=y;else by=true;}
+      }
+      return [bx,by];
+    }
+    for(let p of r.nodes){
+      let vx=Math.max(-6.5,Math.min(6.5,(p.x-p.px)*.97)),vy=Math.max(-6,Math.min(6,(p.y-p.py)*.985+.20));
+      p.px=p.x;p.py=p.y;
+      let [bx,by]=move(p,vx,vy);
+      if(bx)p.px=p.x+vx*.12;
+      if(by){p.py=p.y+vy*.10;p.px=p.x-(p.x-p.px)*.65;}
+    }
+    for(let i=0;i<5;i++)for(let c of r.links){
+      let a=r.nodes[c.a],b=r.nodes[c.b],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+      if(d<.001||(c.min&&d>=c.len))continue;
+      let f=(d-c.len)/d*.5;move(a,dx*f,dy*f);move(b,-dx*f,-dy*f);
+    }
+  }
+  function drawRagdoll(g,e,cam){
+    const r=e.ragdoll;if(!r)return;
+    const n=r.nodes,h=e.h,w=e.w,scale=h/15;
+    const col=e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':'#c45e35';
+    g.save();g.globalAlpha=Math.min(1,e.death/ragdollFade);g.lineCap='round';g.lineJoin='round';
+    function limb(a,b,width,color){g.strokeStyle=color;g.lineWidth=width*scale;g.beginPath();g.moveTo(n[a].x-cam,n[a].y);g.lineTo(n[b].x-cam,n[b].y);g.stroke();}
+    limb(2,9,2.7,'#25323b');limb(9,10,2.4,'#202b33');
+    limb(1,5,2.5,'#344350');limb(5,6,2.1,'#536775');
+    limb(1,2,Math.max(4,w*.65/scale),'#344350');limb(1,2,Math.max(2.6,w*.40/scale),col);
+    limb(2,7,2.8,'#425260');limb(7,8,2.5,'#26333c');
+    limb(1,3,2.6,'#465966');limb(3,4,2.2,'#667b89');
+    const head=n[0],neck=n[1],ang=Math.atan2(neck.y-head.y,neck.x-head.x)-Math.PI*.5;
+    g.save();g.translate(head.x-cam,head.y);g.rotate(ang);g.fillStyle='#303d47';g.fillRect(-w*.40,-h*.14,w*.80,h*.28);g.fillStyle=col;g.fillRect(-w*.31,-h*.11,w*.62,h*.19);g.fillStyle='#b4a478';g.fillRect((e.dir>0?.04:-.24)*w,-h*.045,w*.20,scale);g.restore();
+    g.restore();
+  }
   function enemyAttackBox(e) {
     let cx = e.x + e.w * 0.5,
       reach = e.range + e.w * 0.5;
@@ -14,13 +77,13 @@
     battle,
     adventure,
     tick,
-    { lineClear, hurtPlayer, actorBodyImpact, enemyTerrain, actorTerrainImpact, enemyMove },
+    { lineClear, hurtPlayer, actorBodyImpact, enemyTerrain, actorTerrainImpact, enemyMove, ragdollSolid },
   ) {
     for (let e of enemies) {
       if (e.flash) e.flash--;
       if (e.attackFlash > 0) e.attackFlash--;
       if (!e.hp) {
-        if (e.death) e.death--;
+        if(e.death>0){if(e.ragdoll&&ragdollSolid)stepRagdoll(e.ragdoll,ragdollSolid);if(--e.death<=0)e.ragdoll=null;}
         continue;
       }
       if (battle.result) continue;
@@ -149,5 +212,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts };
+  root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade };
 })(window);
