@@ -246,8 +246,81 @@ function rebuildCandidates(ids){
  for(let b of selected){out.set(b.cells,pos);pos+=b.cells.length}
  return out;
 }
-function rebuild(changedIds=null){let restored=[],sourceOwners=changedIds?owner:owner.slice();stackCache=null;hasLooseHint=owner.includes(-1);for(let b of groups)if((!changedIds||changedIds.has(b.id))&&b.rigid?.links.size){let s=b.rigid,n=s.ref.length,byId=new Map(s.current.map(c=>[c.bid,c]));for(let [key,v] of s.links){let c=byId.get(Math.floor(key/n)),d=byId.get(key%n);if(!c||!d)continue;let i=c.x+c.y*W,j=d.x+d.y*W;if(a[i]&&a[j]&&owner[i]===b.id&&owner[j]===b.id&&v>gridBond(i,j))bondScars.set(gridKey(i,j),v)}}let brokenEdges=null;{brokenEdges=new Uint8Array(N);for(let [key,value] of bondScars){if(value<1)continue;let u=Math.floor(key/N),v=key%N;if(v-u===1&&v%W!==0){brokenEdges[u]|=2;brokenEdges[v]|=1}else if(v-u===W){brokenEdges[u]|=8;brokenEdges[v]|=4}}}
- serial++;const connectivity=worldBondGraph(sourceOwners),nonGridIds=new Set(groups.filter(b=>b.rigid&&(Math.abs(b.rigid.angle)>1e-7||Math.abs((b.rigid.scale||1)-1)>1e-7)).map(b=>b.id));const newGroups=changedIds?groups.filter(b=>!changedIds.has(b.id)):[],previous=new Map(groups.map(b=>[b.id,b]));let nextGroupId=groups.reduce((n,b)=>Math.max(n,b.id),0)+1,candidates=changedIds?rebuildCandidates(changedIds):null;for(let ci=0;ci<(candidates?candidates.length:N);ci++){let i=candidates?candidates[ci]:ci;if(!a[i]||owner[i]<0||mark[i]===serial)continue;let old=sourceOwners[i],head=0,tail=1,anchored=false;q[0]=i;mark[i]=serial;while(head<tail){let j=q[head++],x=j%W,y=(j/W)|0;if(y===H-1&&old===0)anchored=true;if(nonGridIds.has(old)){for(let e of connectivity.edges(j)){let n=e.to;if(mark[n]===serial||!a[n]||sourceOwners[n]!==old||connectivity.damage(e)>=1)continue;mark[n]=serial;q[tail++]=n}}else for(let d=0;d<4;d++){let n=d===0?(x>0?j-1:-1):d===1?(x<W-1?j+1:-1):d===2?j-W:j+W;if(n<0||n>=N||mark[n]===serial||!a[n]||sourceOwners[n]!==old||(brokenEdges?brokenEdges[j]&(1<<d):gridBond(j,n)>=1))continue;mark[n]=serial;q[tail++]=n}}let id=anchored?0:changedIds?nextGroupId++:newGroups.length+1,cells=anchored?null:new Int32Array(tail),materials=anchored?null:new Uint8Array(tail);for(let j=0;j<tail;j++){let n=q[j];owner[n]=id;if(cells){cells[j]=n;materials[j]=a[n]}}if(cells){let prior=previous.get(old),b={id,cells,materials,lastWave:prior?.lastWave,debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};let impulse=0,torque=0,weight=0,cy=0;for(let j=0;j<tail;j++){let n=cells[j],m=mass[materials[j]];weight+=m;cy+=((n/W)|0)*m}cy/=weight;if(strikeMotion.size)for(let n of cells){let f=strikeMotion.get(n)||0;impulse+=f;torque-=(((n/W)|0)-cy)*f}let feet=prior?.foundation?.length&&!newDebris.has(old)?new Set(prior.foundation):null;b.foundation=feet?Array.from(cells).filter(n=>feet.has(n)):[];let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));if(b.foundation.length){b.vx=b.vy=b.omega=0;}else if(spallMotion.size&&(tail<=32||facility?.matte)){let ex=0,ey=0,work=0;for(let n of cells){let v=spallMotion.get(n);if(v){ex+=v.x*v.energy;ey+=v.y*v.energy;work+=v.energy}}if(work>0){let len=Math.hypot(ex,ey)||1,speed=Math.min(5.2,Math.sqrt(2*work/Math.max(.1,weight)));b.vx=ex/len*speed;b.vy=ey/len*speed;b.omega=0;b.debris=true;b.rest=0;}}if(!adventure&&scene!=='building'&&!facility?.matte&&!b.foundation.length&&tail<=4&&Array.from(cells).some(n=>spallMotion.has(n)||neighborIndices(n).some(j=>gridBond(n,j)>=1))){for(let n of cells){emitDust(n%W+.5,((n/W)|0)+.5,a[n],b.vx,b.vy);burning.delete(n);heat.delete(n);a[n]=0;owner[n]=0;damage[n]=0;clearBondCell(n);kicks.delete(n)}}else {if(prior?.rigid){if(prior._rebuildSource!==prior.rigid.current){prior._rebuildSource=prior.rigid.current;prior._rebuildByCell=new Map();for(let c of prior.rigid.current)prior._rebuildByCell.set(c.x+c.y*W,c);}let oldByCell=prior._rebuildByCell;let subset=Array.from(cells,n=>oldByCell.get(n));if(subset.every((c,j)=>c&&c.m===materials[j])){if(tail===prior.cells.length){b.cells=prior.cells;b.materials=prior.materials;b.rigid=prior.rigid;b.rigid.vx=b.vx;b.rigid.vy=b.vy;b.rigid.omega=b.omega;restored.push(b.rigid)}else{b.rigid=fragmentState(prior.rigid,subset,b.vx,b.vy,b.omega);restored.push(b.rigid)}}}newGroups.push(b)}}}groups=newGroups;
+// Rotated cells may no longer touch their original neighbours on screen.
+// Assemble the reference-grid adjacency once per changed body, in the same
+// order as rigidBondGraph. Links are mirrored to bondScars before traversal.
+let rebuildEdges=new Uint8Array(0);
+function rebuild(changedIds=null){
+ let restored=[],sourceOwners=changedIds?owner:owner.slice();
+ stackCache=null;hasLooseHint=owner.includes(-1);
+ if(rebuildEdges.length!==N)rebuildEdges=new Uint8Array(N);
+ else rebuildEdges.fill(0);
+ const brokenEdges=rebuildEdges,rotated=new Map(),previous=new Map();
+ let nextGroupId=1;
+ for(let b of groups){
+  previous.set(b.id,b);nextGroupId=Math.max(nextGroupId,b.id+1);
+  const s=b.rigid;
+  if(!s||changedIds&&!changedIds.has(b.id))continue;
+  if(Math.abs(s.angle)>1e-7||Math.abs((s.scale||1)-1)>1e-7){
+   const stride=W+2,refToWorld=new Map(),worldToRef=new Map();
+   for(const c of s.current){
+    const r=s.ref[c.bid],key=r.x+r.y*stride,i=c.x+c.y*W;
+    refToWorld.set(key,i);worldToRef.set(i,key);
+   }
+   rotated.set(b.id,{refToWorld,worldToRef,steps:[1,-1,stride,-stride]});
+  }
+  if(!s.links.size)continue;
+  const n=s.ref.length,byId=new Array(n);
+  for(const c of s.current)byId[c.bid]=c;
+  for(const [key,v] of s.links){
+   const c=byId[Math.floor(key/n)],d=byId[key%n];if(!c||!d)continue;
+   const i=c.x+c.y*W,j=d.x+d.y*W;
+   if(a[i]&&a[j]&&owner[i]===b.id&&owner[j]===b.id&&v>gridBond(i,j))bondScars.set(gridKey(i,j),v);
+  }
+ }
+ for(const [key,value] of bondScars){
+  if(value<1)continue;
+  const u=Math.floor(key/N),v=key%N;
+  if(v-u===1&&v%W!==0){brokenEdges[u]|=2;brokenEdges[v]|=1}
+  else if(v-u===W){brokenEdges[u]|=8;brokenEdges[v]|=4}
+ }
+ serial++;
+ const newGroups=changedIds?groups.filter(b=>!changedIds.has(b.id)):[];
+ const candidates=changedIds?rebuildCandidates(changedIds):null,feetByOwner=new Map();
+ for(let ci=0;ci<(candidates?candidates.length:N);ci++){
+  const i=candidates?candidates[ci]:ci;
+  if(!a[i]||owner[i]<0||mark[i]===serial)continue;
+  const old=sourceOwners[i],links=rotated.get(old);
+  let head=0,tail=1,anchored=false;q[0]=i;mark[i]=serial;
+  while(head<tail){
+   const j=q[head++],x=j%W;
+   if(j>=N-W&&old===0)anchored=true;
+   const ref=links?.worldToRef.get(j);
+   if(ref!==undefined){
+    for(let d=0;d<4;d++){
+     const n=links.refToWorld.get(ref+links.steps[d]);
+     if(n===undefined||mark[n]===serial||!a[n]||sourceOwners[n]!==old||gridBond(j,n)>=1)continue;
+     mark[n]=serial;q[tail++]=n;
+    }
+   }else for(let d=0;d<4;d++){
+    const n=d===0?(x>0?j-1:-1):d===1?(x<W-1?j+1:-1):d===2?j-W:j+W;
+    if(n<0||n>=N||mark[n]===serial||!a[n]||sourceOwners[n]!==old||(brokenEdges[j]&(1<<d)))continue;
+    mark[n]=serial;q[tail++]=n;
+   }
+  }
+  let id=anchored?0:changedIds?nextGroupId++:newGroups.length+1,cells=anchored?null:new Int32Array(tail),materials=anchored?null:new Uint8Array(tail);for(let j=0;j<tail;j++){let n=q[j];owner[n]=id;if(cells){cells[j]=n;materials[j]=a[n]}}if(cells){let prior=previous.get(old),b={id,cells,materials,lastWave:prior?.lastWave,debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};let impulse=0,torque=0,weight=0,cy=0;for(let j=0;j<tail;j++){let n=cells[j],m=mass[materials[j]];weight+=m;cy+=((n/W)|0)*m}cy/=weight;if(strikeMotion.size)for(let n of cells){let f=strikeMotion.get(n)||0;impulse+=f;torque-=(((n/W)|0)-cy)*f}let feet=feetByOwner.get(old);
+  if(!feet&&prior?.foundation?.length&&!newDebris.has(old)){
+   feet=new Set(prior.foundation);feetByOwner.set(old,feet);
+  }
+  b.foundation=[];
+  if(feet)for(const n of cells)if(feet.has(n))b.foundation.push(n);
+  let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));if(b.foundation.length){b.vx=b.vy=b.omega=0;}else if(spallMotion.size&&(tail<=32||facility?.matte)){let ex=0,ey=0,work=0;for(let n of cells){let v=spallMotion.get(n);if(v){ex+=v.x*v.energy;ey+=v.y*v.energy;work+=v.energy}}if(work>0){let len=Math.hypot(ex,ey)||1,speed=Math.min(5.2,Math.sqrt(2*work/Math.max(.1,weight)));b.vx=ex/len*speed;b.vy=ey/len*speed;b.omega=0;b.debris=true;b.rest=0;}}if(!adventure&&scene!=='building'&&!facility?.matte&&!b.foundation.length&&tail<=4&&Array.from(cells).some(n=>spallMotion.has(n)||neighborIndices(n).some(j=>gridBond(n,j)>=1))){for(let n of cells){emitDust(n%W+.5,((n/W)|0)+.5,a[n],b.vx,b.vy);burning.delete(n);heat.delete(n);a[n]=0;owner[n]=0;damage[n]=0;clearBondCell(n);kicks.delete(n)}}else {if(prior?.rigid){if(prior._rebuildSource!==prior.rigid.current){prior._rebuildSource=prior.rigid.current;prior._rebuildByCell=new Map();for(let c of prior.rigid.current)prior._rebuildByCell.set(c.x+c.y*W,c);}let oldByCell=prior._rebuildByCell;let subset=tail===prior.cells.length?null:new Array(tail),valid=true;
+  for(let j=0;j<tail;j++){
+   const c=oldByCell.get(cells[j]);
+   if(!c||c.m!==materials[j]){valid=false;break}
+   if(subset)subset[j]=c;
+  }
+  if(valid){if(!subset){b.cells=prior.cells;b.materials=prior.materials;b.rigid=prior.rigid;b.rigid.vx=b.vx;b.rigid.vy=b.vy;b.rigid.omega=b.omega;restored.push(b.rigid)}else{b.rigid=fragmentState(prior.rigid,subset,b.vx,b.vy,b.omega);restored.push(b.rigid)}}}newGroups.push(b)}}}groups=newGroups;
  // Group scars after reassignment, when both endpoints have their final owner.
  let scarsByOwner=new Map();
  for(let [key,value] of bondScars){let u=Math.floor(key/N),v=key%N;if(!a[u]||!a[v]||owner[u]<0||owner[u]!==owner[v])bondScars.delete(key);
@@ -3140,7 +3213,7 @@ function connectedFragments(s,graph){
 }
 function loadGridScars(s,known){
  if(!bondScars.size)return;
- if(facility?.unified){let id=owner[s.current[0].x+s.current[0].y*W],candidates=known||[];if(!known)for(let [key,v] of bondScars){let i=Math.floor(key/N),j=key%N;if(v>0&&owner[i]===id&&owner[j]===id)candidates.push([i,j,v])}if(!candidates.length)return;let byCell=new Map(s.current.map(c=>[c.x+c.y*W,c.bid])),n=s.ref.length;for(let [i,j,v] of candidates){let u=byCell.get(i),w=byCell.get(j);if(u===undefined||w===undefined)continue;let a=s.ref[u],b=s.ref[w];if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)!==1)continue;let k=Math.min(u,w)*n+Math.max(u,w);if(v>(s.links.get(k)||0)){s.links.set(k,v);s._bondVersion=(s._bondVersion||0)+1}}return}
+ if(facility?.unified){let id=owner[s.current[0].x+s.current[0].y*W],candidates=known||[];if(!known)for(let [key,v] of bondScars){let i=Math.floor(key/N),j=key%N;if(v>0&&owner[i]===id&&owner[j]===id)candidates.push([i,j,v])}if(!candidates.length)return;let byCell=new Map(),n=s.ref.length;for(let c of s.current)byCell.set(c.x+c.y*W,c.bid);for(let [i,j,v] of candidates){let u=byCell.get(i),w=byCell.get(j);if(u===undefined||w===undefined)continue;let a=s.ref[u],b=s.ref[w];if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)!==1)continue;let k=Math.min(u,w)*n+Math.max(u,w);if(v>(s.links.get(k)||0)){s.links.set(k,v);s._bondVersion=(s._bondVersion||0)+1}}return}
  let graph=rigidBondGraph(s);for(let c of s.current)for(let e of graph.edges(c.bid)){let d=graph.node(e.to);let v=gridBond(c.x+c.y*W,d.x+d.y*W);if(v>graph.damage(e))graph.set(e,v)}
 }
 function writeGridScars(s){

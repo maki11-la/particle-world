@@ -103,3 +103,26 @@ host load and evolving debris. The longest 800 ms contact frame increased from
 283.3 to 433.3 ms, including a 386 ms rebuild. Do not infer smooth demolition
 from average FPS. The next target is splitting individual large connected
 components while preserving rotated links and material counts.
+
+## PERF-001a 回転した物体の再構築（2026-12-13）
+
+比較元は `0ea6f5e`。Linux、Chromium 156、Playwright、CPU割当2コア相当。実機スマホでの測定は未実施。
+`node tests/rotated.cjs` で粒子9,600個の物体を30度回転し、元の座標系で中央の接続を切断した。
+全体・部分再構築を交互に実行し、準備4回を除いた20回を集計した。各回で2分割、材質、粒子数、角度、所有関係、部分損傷の維持を確認した。
+
+| 試行 | 中央値 (ms) | p95 (ms) | 最長 (ms) |
+| --- | ---: | ---: | ---: |
+| 変更前 | 44.9 | 246.2 | 247.8 |
+| 変更後 | 38.2 | 143.7 | 217.2 |
+
+`tests/profile.cjs` による粒子密度2倍の5秒間の測定。下表は完走した試行。各試行で破片の移動と処理負荷が異なる。
+
+| 条件 | 変更前 FPS / p95 ms / 最長 ms | 変更後 FPS / p95 ms / 最長 ms |
+| --- | --- | --- |
+| 待機 | 58.2 / 16.8 / 100.0 | 58.8 / 16.8 / 33.4 |
+| 800 ms間隔 | 31.7 / 100.0 / 150.0 | 24.7 / 183.3 / 299.9 |
+| 400 ms間隔 | 処理待ちの検査で中断 | 13.3 / 283.4 / 416.7 |
+
+変更前の別試行では800 ms間隔で19.2 FPS、変更後にも処理待ちによる中断があった。
+回転の固定条件では短縮したが、連続破壊の改善は確認できず、負荷時30 FPS・p95 34 ms以下は未達。
+次は大きな連結成分の走査をフレーム間で分割し、更新途中の所有状態を他の物理処理に公開しないようにする。
