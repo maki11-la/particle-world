@@ -1,4 +1,4 @@
-# Particle World v1.24
+# Particle World v1.25
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
@@ -26,4 +26,6 @@ Playwright is development-only. Tests cover real keyboard attack/kill/pickup, eq
 See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop Chromium and a phone-sized viewport are **not actual phone verification**. Audible continuity and mobile GPU/thermal behavior require a connected real device.
 
 
-- Expedition loot has seven weapon types (gunblade plus six special weapons), with ordinary weapons retired from expedition drops. The first defeated enemy guarantees a weapon; subsequent drops are 80% weapons, prioritizing unowned specials. Existing retired gear converts into its normal salvage value on load; prior special gear stays. The visual equipment panel uses gameplay weapon sprites, separate slot tabs, an equipped-item summary and one selected-item comparison. No free starter grants beyond the default gunblade.
+- Expedition loot has eight weapon types (gunblade plus seven special weapons), with ordinary weapons retired from expedition drops. The first defeated enemy guarantees a weapon; subsequent drops are 80% weapons, prioritizing unowned specials. Existing retired gear converts into its normal salvage value on load; prior special gear stays. The visual equipment panel uses gameplay weapon sprites, separate slot tabs, an equipped-item summary and one selected-item comparison. No free starter grants beyond the default gunblade.
+
+- Flamethrower: hold F or G to emit bounded moving fire packets. They stop at terrain/enemies, transfer heat into the existing combustion solver, and build up burning damage on constructs. Release or parry stops emission; existing environmental fires remain. Available through the same loot pool and visual equipment panel.
