@@ -33,7 +33,7 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run('strikeAngle'),'auto','manual angle key has no effect in combat');
   assert.equal(await run(`(()=>{let x=110,y=112,i=x+y*W;impact(x,y,4,1,{contacts:[{x,y}],ux:0,uy:1,mode:'blunt',floorSurface:true,quietTerrain:true});return [...bondScars].every(([key,v])=>{let u=Math.floor(key/N),w=key%N;return Math.max((u/W)|0,(w/W)|0)<116||v<1})})()`),true,'floor impact leaves deep foundation bonds intact');
   await run('expeditionInit()');
-  assert.equal(await run('Expedition.weaponVariants.filter(w=>w.special).length'),6);
+  assert.equal(await run('Expedition.weaponVariants.filter(w=>w.special).length'),7);
   assert.equal(await run('Expedition.weaponVariants.filter(w=>w.special).every(w=>toolShapes[w.tool].pixels.length>0&&toolShapes[w.tool].special===w.special)'),true);
   // New loot is acquired through enemy reward and collection, not a free armory.
   await run('rewardEnemy(enemies[0]);');
@@ -50,6 +50,8 @@ const {harness}=require('./harness.cjs');
   await h.page.getByRole('button',{name:'初期ガンブレードを装備',exact:true}).click();
   assert.equal(await run('effectiveTool().gunblade'),true);
   await h.page.getByRole('button',{name:'編集を閉じる'}).click();
+  await run('expeditionInit()');
+  assert.equal(await run(`(()=>{heldTool=22;cool=0;p.x=90;p.y=65;p.dir=1;enemies[0].x=145;enemies[0].y=65;setFlameInput('F',true);tick+=3;stepFlameWeapon();let emitted=adventure.flamePackets.length>0;setFlameInput('F',false);let stopped=!flameActive()&&!activeSwing;let x=132,y=70;put(x,y,4,999);let before=heat.get(x+y*W)||0;flameContact({x,y});let warmed=(heat.get(x+y*W)||0)>before;let e=enemies[0];for(let i=0;i<4;i++)flameContact({e});return emitted&&stopped&&warmed&&e.burnUntil>tick})()`),true,'flame packets, hold/release, material heat and enemy burning');
   await run('expeditionInit()');
   const poses=await run(`(()=>{
    const before={...p},phase=traveled;
