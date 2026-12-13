@@ -2208,10 +2208,10 @@ const saveKey='particle-world-expedition-v1';
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 try{profile=Expedition.restore(localStorage.getItem(saveKey))}catch{saveWarning=true}
 function persistProfile(){try{localStorage.setItem(saveKey,JSON.stringify(profile));saveWarning=false;expeditionUI?.refresh();return true}catch{saveWarning=true;expeditionUI?.refresh();return false}}
-function applyEquipment(){
- if(!adventure)return;const stats=Expedition.stats(profile),weapon=profile.inventory.find(i=>i.id===profile.equipped.weapon),oldMax=battle.max;
+function applyEquipment(startingRun=false){
+ if(!adventure)return;const stats=Expedition.stats(profile),weapon=profile.inventory.find(i=>i.id===profile.equipped.weapon);
  document.getElementById('heldTool').disabled=true;heldTool=weapon?Expedition.defs[weapon.base].tool:4;document.getElementById('heldTool').value=heldTool;
- battle.max=100+stats.health;battle.hp=Math.min(battle.max,battle.hp+Math.max(0,battle.max-oldMax));cancelPlayerAttack();gameRockets=gameRockets.filter(q=>q.spec?.impact!=='harpoon');adventure.grab=adventure.tether=adventure.thrown=null;adventure.chainUntil=0;syncExpeditionLauncher();syncFlameAim();showMaterial();chargeUI();updateBattleHUD();
+ battle.max=100+stats.health;battle.hp=startingRun?battle.max:Math.min(battle.max,battle.hp);cancelPlayerAttack();gameRockets=gameRockets.filter(q=>q.spec?.impact!=='harpoon');adventure.grab=adventure.tether=adventure.thrown=null;adventure.chainUntil=0;syncExpeditionLauncher();syncFlameAim();showMaterial();chargeUI();updateBattleHUD();
 }
 function pushWeaponBody(b,vx,vy){b.vx=vx;b.vy=vy;b.rest=0;if(b.rigid){b.rigid.vx=vx;b.rigid.vy=vy;b.rigid.rest=0;}}
 function weaponBody(id){return groups.find(b=>b.id===id&&!b.foundation?.length);}
@@ -2314,7 +2314,7 @@ function expeditionInit(){
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let obj of r.objects){let f=Expedition.furniture[obj.type];id++;for(let [x,y,w,h,m] of f.parts)for(let xx=base+obj.x+x;xx<base+obj.x+x+w;xx++)for(let yy=112-f.height+y;yy<112-f.height+y+h;yy++)put(xx,yy,m,id)}}
  // Physical office frames share the destruction demo's material/bond solver. Keep the central passage clear.
  for(let r of Expedition.map.rooms){let base=expRoomBase(r);for(let [x,dir] of [[7,1],[301,-1]]){id++;let rect=(xx,y,w,h,m)=>{for(let yy=y;yy<y+h;yy++)for(let lx=xx;lx<xx+w;lx++){let i=base+lx+yy*W;if(!a[i])put(base+lx,yy,m,id)}};rect(x,76,3,36,2);rect(dir>0?x:x-37,76,40,4,4);rect(dir>0?x+5:x-28,80,23,2,6);for(let k of [10,24])rect(x+dir*k,80,1,7,6);}}
- rebuild();expEnter(Expedition.map.rooms[0].id);applyEquipment();syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
+ rebuild();expEnter(Expedition.map.rooms[0].id);applyEquipment(true);syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
