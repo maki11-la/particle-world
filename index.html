@@ -2235,8 +2235,7 @@ function checkpoint(){
 }
 function writeSave(next){
  const raw=JSON.stringify(next),prior=localStorage.getItem(saveKey);
- if(raw===prior)return;
- if(prior&&Expedition.readSave(prior))localStorage.setItem(backupKey,prior);
+ if(prior&&raw!==prior&&Expedition.readSave(prior))localStorage.setItem(backupKey,prior);
  localStorage.setItem(saveKey,raw);
 }
 function persistProfile(){
