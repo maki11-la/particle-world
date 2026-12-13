@@ -1,4 +1,4 @@
-# Particle World v1.28
+# Particle World v1.29
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
@@ -34,4 +34,6 @@ See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop
 
 - Close-range flame contact uses exposed neighboring faces and seeds the shared flame field; ignition is evaluated at the contact before thermal diffusion. Loose debris no longer blocks the stream.
 
-- Action links: confirmed hits/late swings cancel into another melee attack, jump, or weapon special; gunblade firing preserves combo state. Ground launchers, aerial follow-ups, and aerial third-hit slams use distinct poses. Launched enemies transfer a bounded impulse into terrain and other enemies on actual collision; the existing material solver handles fracture. Shotgun air recoil, boost hammer propulsion, and flame strafing are faster. Enemy attack AI and actual playtest balance remain unchanged/unverified.
+- Combat retains ordinary melee motion and full recovery; hit links, aerial launch/juggle/slam and air recoil boosts are removed. Timed parry automatically performs a short counter pose, damage and knockback, with visible shock rings and impact flashes. Enemy collision damage from v1.28 remains.
+
+- Flame pressure uses five bounded directional rays against the same occupied grid, pushes enemies and loose or detached fragments, and deflects nearby existing dust, embers and smoke. Walls stop the pressure; no global wind or additional simulated particles are added.
