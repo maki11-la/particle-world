@@ -67,6 +67,7 @@ const appearance={sex:0,skin:'#e7ba9c',hairColor:'#273847',eyeColor:'#57c8c6',cl
 const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',skin:'#a76f56',eyeColor:'#dc9d52',clothColor:'#713d52',accessory:2},{...appearance,hair:2,hairColor:'#a75349',eyeColor:'#729bd7',clothColor:'#3e6358',clothing:1,accessory:0}];
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
+const inventoryLimit=120;
 function fresh(){return {version:1,level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
  level=Math.floor(number(level,1,99,1));const owned=new Set(known),unseen=weaponKeys.filter(k=>k!=='blade'&&!owned.has(k));
@@ -88,7 +89,7 @@ function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
- const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,36):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
+ const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,inventoryLimit):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
@@ -97,7 +98,7 @@ function restore(raw){
 function readSave(raw){
  try{
   const v=JSON.parse(raw);
-  if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>36||
+  if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
@@ -127,5 +128,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
