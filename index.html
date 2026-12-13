@@ -2149,7 +2149,7 @@ function grabOrThrow(v){let hold=adventure.grab;if(hold){let b=weaponBody(hold.b
  adventure.grab=grabTarget(v.special==='gravity'?65:14);if(adventure.grab){adventure.grab.until=tick+180;feelNotice('HOLD','#a4f8e7',30);}else feelNotice('対象なし','#a9bac2',25);syncExpeditionLauncher();}
 // Fictional in-game flame packets are bounded and collide with the existing material grid.
 function flameActive(){return !!(adventure&&effectiveTool()?.special==='flame'&&(adventure.flameF||adventure.flameG)&&!playerStun&&!battle.result&&adventure.parryUntil<=tick&&!keys.dash);}
-function setFlameInput(source,on){if(!adventure)return;if(on&&(effectiveTool()?.special!=='flame'||gamePaused||playerStun||battle.result))return;let key=source==='F'?'flameF':'flameG';if(on&&!adventure.flameF&&!adventure.flameG){cancelPlayerAttack();unlockSound();adventure.flameStart=tick;}adventure[key]=on;chargeUI();}
+function setFlameInput(source,on){if(!adventure)return;if(on&&(effectiveTool()?.special!=='flame'||gamePaused||playerStun||battle.result))return;let key=source==='F'?'flameF':'flameG';if(!on&&!adventure[key])return;if(on&&!adventure.flameF&&!adventure.flameG){cancelPlayerAttack();unlockSound();adventure.flameStart=tick;}adventure[key]=on;chargeUI();}
 function flamePose(){let angle=gunbladeAim();return {...gunbladePose(angle),hx:1.6,hy:-2.2,lean:1.6,crouch:1,stance:2};}
 function flameContact(hit){if(hit.blocked)return;if(hit.e){let e=hit.e;e.flameHeat=Math.min(1,(e.flameHeat||0)+.16);if(e.flameHeat>=.38)e.burnUntil=Math.max(e.burnUntil||0,tick+90);return;}let i=hit.x+hit.y*W;if(a[i]&&owner[i]>=0){let t=heat.get(i)||0;addHeat(i,t+(1-t)*.22);}else if(molten.has(i))addHeat(i,.85);}
 function stepFlameWeapon(){
