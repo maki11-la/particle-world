@@ -31,13 +31,13 @@ const map={
     [[11,62,28,3,4],[12,65,3,11,4],[35,65,3,11,4]],
     [[18,53,14,2,4],[18,55,2,5,4],[30,55,2,5,4],[18,60,14,2,4]]
    ],
-   objects:[{type:'bench',x:40,name:'待合ベンチ'},{type:'crate',x:167,name:'手荷物箱'}],
+   objects:[{type:'bench',x:40,name:'待合ベンチ'},{type:'crate',x:167,name:'手荷物箱'},{type:'crate',x:167,raise:5,name:'積まれた手荷物箱'}],
    enemies:[['scout',117],['gunner',211]]},
   {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
    sprinkler:{x:156,radius:25},
    passage:{flag:'shortcutOpen',hint:'青い通風口に向かって通常攻撃。ホール東端への近道が開く。',
     color:'#87f2ed',x:115,to:'hall',arrival:273,label:'東端への近道',direction:'東端へ'},
-   objects:[{type:'crate',x:45,name:'部品箱'},{type:'workbench',x:146,name:'作業台'},{type:'cabinet',x:211,name:'工具棚'}],
+   objects:[{type:'crate',x:45,name:'部品箱'},{type:'workbench',x:146,name:'作業台'},{type:'crate',x:151,raise:6,name:'作業台上の部品箱'},{type:'cabinet',x:211,name:'工具棚'}],
    enemies:[['charger',119],['guard',189],['shield',270]]}
  ]
 };
