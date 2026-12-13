@@ -28,6 +28,16 @@ const {harness} = require('./harness.cjs');
   assert.ok(await recovery.isDisabled());
   await h.page.keyboard.press('Escape');
   assert.deepEqual(await run('expeditionInit();gamePaused=true;[battle.hp,battle.max]'),[120,120]);
+  const damage=await run(`(()=>{
+   const coat=profile.inventory.find(i=>i.id===profile.equipped.armor);
+   coat.level=19;applyEquipment();
+   return [false,true].flatMap(guard=>enemies.map(e=>{
+    keys.dash=guard;playerInv=0;playerStun=0;adventure.parryUntil=0;
+    p.dir=1;e.x=p.x+16;e.attackDir=-1;
+    const before=battle.hp;hurtPlayer(e);return before-battle.hp;
+   }));
+  })()`);
+  assert.deepEqual(damage,[5,8,2,3]);
   assert.deepEqual(errors,[]);
   console.log('PASS equipment HP, shard recovery and new expedition');
  } finally {await h.close()}

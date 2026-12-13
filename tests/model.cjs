@@ -19,3 +19,17 @@ assert.equal(m.weaponKeys.length,8);assert.ok(!m.defs.axe&&!m.defs.dagger&&!m.de
 const retired=m.restore(JSON.stringify({...m.fresh(),inventory:[{id:'old',base:'axe',rarity:2,level:4,affixes:[]}],equipped:{weapon:'old',armor:null,charm:null}}));assert.equal(retired.inventory.length,0);assert.equal(retired.shards,8);assert.equal(retired.equipped.weapon,null);
 
 assert.ok(known.includes('flamethrower'));assert.equal(m.defs.flamethrower.tool,22);
+
+for(const [level,expected] of [[1,[9,18,4,7]],[19,[5,8,2,3]],[99,[5,8,2,3]]]){
+ const armor=m.itemStats({base:'coat',level,rarity:0,affixes:[]}).armor;
+ assert.deepEqual([false,true].flatMap(guard=>[12,21].map(power=>m.incomingDamage(power,armor,guard))),expected);
+}
+for(const power of [12,21]){
+ assert.equal(m.incomingDamage(power,0),power);
+ for(let armor=1;armor<=200;armor++){
+  const plain=m.incomingDamage(power,armor);
+  assert.ok(plain<=m.incomingDamage(power,armor-1));
+  assert.ok(m.incomingDamage(power,armor,true)<plain);
+ }
+}
+console.log('PASS damage: early/late armor, monotonic mitigation and guard');

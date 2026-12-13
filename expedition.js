@@ -55,6 +55,11 @@ function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
 }
 function itemStats(item){let result={};if(!item)return result;let def=defs[item.base];for(let key of ['damage','armor','health'])if(def[key])result[key]=Math.round(def[key]*rarities[item.rarity].scale+item.level-1);for(let a of item.affixes)result[a.key]=(result[a.key]||0)+a.value;return result}
 function stats(s){let result={damage:0,armor:0,health:0,leech:0,crit:0,fire:0};for(let id of Object.values(s.equipped)){let i=s.inventory.find(i=>i.id===id);for(let [k,v] of Object.entries(itemStats(i)))result[k]+=v}return result}
+// Armor absorbs at most 65% of an ordinary hit. Guard applies afterwards.
+function incomingDamage(power,armor,guarding=false){
+ const afterArmor=Math.max(power-armor,power*0.35);
+ return Math.max(1,Math.ceil(afterArmor*(guarding?0.35:1)));
+}
 function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
 function salvage(s,id){if(Object.values(s.equipped).includes(id))return false;let at=s.inventory.findIndex(i=>i.id===id);if(at<0)return false;s.shards+=2+s.inventory[at].rarity*3;s.inventory.splice(at,1);return true}
 function restore(raw){
@@ -65,5 +70,5 @@ function restore(raw){
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
-const api={defs,weaponVariants,weaponKeys,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,equip,salvage,restore};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={defs,weaponVariants,weaponKeys,map,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
