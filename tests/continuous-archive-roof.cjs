@@ -188,7 +188,12 @@ assert.ok(M.readSave(JSON.stringify(legacy)));
 
   await run('profile.world.polity.relation=24');
   await explicit(73,'workshop');await explicit(592,'factory');
-  assert.deepEqual(await run("expeditionPlane().regions.map(r=>r.id)"),['factory']);
+  const factoryDoor=await state();
+ assert.deepEqual([factoryDoor.room,factoryDoor.x,factoryDoor.y],['factory',955,96],
+  'the original Workshop door keeps its exact Factory arrival, even once the roofs share a plane');
+ assert.deepEqual(await run("expeditionPlane().regions.map(r=>r.id)"),['hall','workshop','archive','factory']);
+ assert.deepEqual(await run("expeditionPlane('lab').regions.map(r=>r.id)"),['lab'],
+  'the separate Lab entrance is not converted by the Factory roof connection');
   assert.deepEqual(await own(),owned);
   assert.deepEqual(errors,[]);
   console.log('PASS third-region roof: actual two-stage context climb from 1F, concealed then legal roof jumps both ways, falling attack, no early rewards, preserved v1 terrain, safe legacy portals');
