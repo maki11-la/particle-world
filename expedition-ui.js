@@ -250,10 +250,15 @@ window.createExpeditionUI=function(api){
   const names=Object.fromEntries(report.factions.map(f=>[f.id,f.name]));
   const relations={cooperate:'協力',neutral:'中立',hostile:'敵対'};
   section.append(node('summary','','地域の勢力'),node('small','',report.relation.between.map(id=>names[id]).join(' と ')+'：'+relations[report.relation.state]+'（'+report.relation.value+'）'));
+  section.append(node('small','','所属：'+(names[report.affiliation]||'なし')));
+  const mood={friendly:'友好',neutral:'中立',wary:'警戒'};
+  for(const event of report.history.slice().reverse()){
+   section.append(node('small','',event.kind==='join'?'所属：'+names[event.faction]:'反応：'+names[event.faction]+'（'+mood[event.stance]+'）'));
+  }
   for(const f of report.factions){
    const entry=node('section','homePanel');entry.setAttribute('aria-label',f.name);
    entry.append(node('strong','',f.name),node('small','','指導者 '+f.leader+' ｜ '+f.government),
-    node('small','','支配地域：'+(f.territories.join('、')||'なし')),
+    node('small','','支配地域：'+(f.territories.join('、')||'なし')),node('small','','評判 '+report.reputation[f.id]),
     node('small','','統治力 '+f.governance+' ／ 警備力 '+f.security+' ／ 食料経済 '+f.economy));
    section.append(entry);
   }
@@ -383,7 +388,10 @@ window.createExpeditionUI=function(api){
    act('アジトで休息（1時間 / HP最大20回復）','rest',state.canRest));
   panel.append(row);
   if(!state.here)panel.append(node('small','','休息は自分のアジトの旗の近くでできます。'));
-  for(const resident of state.locals)panel.append(act(resident.name+'と話す','talk',true,resident.id));
+  for(const resident of state.locals){
+   panel.append(act(resident.name+'と話す','talk',true,resident.id));
+   if(resident.join)panel.append(act(resident.faction+'に所属する','join',true,resident.id));
+  }
   if(state.canTrade){
    const trade=node('button','','取引所を見る');trade.type='button';
    trade.onclick=()=>{const shop=$('marketPanel');shop.scrollIntoView({block:'nearest'});shop.querySelector('select')?.focus()};

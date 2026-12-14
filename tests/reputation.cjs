@@ -1,0 +1,72 @@
+const assert=require('node:assert/strict');
+const M=require('../expedition.js');
+const {harness}=require('./harness.cjs');
+function model(){
+ const s=M.fresh(),w=s.world,p=w.polity;
+ assert.equal(M.factionStance(w,'station'),'neutral');
+ assert.equal(M.observeFactionReaction(w,'guard:hall','station'),'neutral');
+ assert.equal(p.events.length,0);
+ assert.ok(M.joinFaction(w,'hall.trader'));
+ assert.equal(M.factionStance(w,'station'),'friendly');
+ assert.equal(M.joinFaction(w,'hall.trader'),false);
+ assert.equal(M.observeFactionReaction(w,'guard:hall','station'),'friendly');
+ assert.equal(M.observeFactionReaction(w,'guard:hall','station'),'friendly');
+ assert.equal(p.events.length,2);
+ assert.equal(M.greetResident(w,'hall.trader'),'friendly');
+ assert.equal(M.greetResident(w,'hall.trader'),'friendly');
+ assert.equal(p.reputation.station,2,'cannot increase reputation by repeatedly clicking in one hour');
+ assert.equal(p.events.length,3);
+ p.relation=-25;
+ assert.equal(M.factionStance(w,'maintenance'),'wary');
+ assert.equal(M.observeFactionReaction(w,'resident:workshop.technician','maintenance'),'wary');
+ assert.equal(M.observeFactionReaction(w,'guard:workshop','maintenance'),'wary');
+ assert.deepEqual(M.readSave(JSON.stringify(s)).world.polity,p);
+ const old=JSON.parse(JSON.stringify(s));
+ for(const key of ['affiliation','reputation','talks','reactions','events'])delete old.world.polity[key];
+ assert.equal(M.readSave(JSON.stringify(old)).world.polity.affiliation,null);
+ const invalid=JSON.parse(JSON.stringify(s));invalid.world.polity.events[0].actor='not-a-game-actor';
+ assert.equal(M.readSave(JSON.stringify(invalid)),null);
+ for(let i=0;i<45;i++)M.joinFaction(w,i%2?'hall.trader':'workshop.technician');
+ assert.equal(p.events.length,32);
+}
+(async()=>{
+ model();
+ const h=await harness(),page=h.page,errors=[];
+ const run=code=>page.evaluate(code=>window.__test.run(code),code);
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure');
+  assert.deepEqual(await run("enemies.map(e=>e.factionStance)"),['neutral','neutral']);
+  await run('for(const e of enemies)defeatEnemy(e);expeditionStep()');
+  await page.locator('#packOpen').click();
+  const life=page.getByRole('region',{name:'生活の行動'});
+  await life.getByRole('button',{name:'駅の共同体に所属する',exact:true}).click();
+  assert.ok(await life.getByRole('status').getByText('駅の共同体に所属した。',{exact:true}).isVisible());
+  await life.getByRole('button',{name:'ナギと話す',exact:true}).click();
+  assert.match(await life.getByRole('status').textContent(),/^ナギ：仲間なら歓迎するよ。/);
+  await page.getByRole('button',{name:'編集を閉じる',exact:true}).click();
+  await run('expeditionInit();gamePaused=true');
+  assert.deepEqual(await run("enemies.map(e=>e.factionStance)"),['friendly','friendly']);
+  const winds=await run(`(()=>{
+   p.x=67;p.y=96;
+   const first=enemies[0];first.x=76;first.y=96;first.state='approach';
+   for(const e of enemies.slice(1))e.x=250;
+   for(let i=0;i<3&&first.state!=='wind';i++)sim();
+   return [first.state,first.timer,first.wind];
+  })()`);
+  assert.equal(winds[0],'wind');
+  assert.equal(winds[1],winds[2]+6,'guard reaction changes the actual wind-up');
+  await run('persistProfile()');
+  const saved=await run('profile.world.polity.events');
+  assert.ok(saved.some(e=>e.actor==='guard:hall'&&e.stance==='friendly'));
+  assert.ok(saved.some(e=>e.actor==='resident:hall.trader'&&e.stance==='friendly'));
+  await page.reload();
+  assert.equal(await run('profile.world.polity.affiliation'),'station');
+  assert.deepEqual(await run('profile.world.polity.events'),saved,'reload across unchanged reactions must not append events');
+  await page.locator('#packOpen').click();await page.getByText('地域の勢力',{exact:true}).click();
+  assert.ok(await page.getByText('評判 2',{exact:true}).isVisible());
+  assert.deepEqual(errors,[]);
+  console.log('PASS CIV-003: shared affiliation and reputation, join/talk, actual enemy reaction, bounded deduplicated history and reload');
+ }finally{await h.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

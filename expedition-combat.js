@@ -154,7 +154,7 @@
           lineClear(e.x + e.w * 0.5, e.y + e.h * 0.55, p.x + p.w * 0.5, p.y + p.h * 0.5)
         ) {
           e.state = 'wind';
-          e.timer = e.wind;
+          e.timer = Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));
           e.attackDir = e.dir;
         } else if (Math.abs(dx) > e.w * 0.5 + p.w * 0.5 + 1) walk = e.dir * e.speed;
       }
@@ -183,7 +183,7 @@
         }
         if (!enemyMove(e, step, 0)) {
           if(e.state==='charge'){e.state='recover';e.timer=e.recover;}
-          else if(e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0){e.state='wind';e.timer=e.wind;e.attackDir=e.dir;}
+          else if(e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0){e.state='wind';e.timer=Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));e.attackDir=e.dir;}
           e.remX = 0;
           break;
         }
