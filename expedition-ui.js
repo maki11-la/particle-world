@@ -51,10 +51,44 @@ function mountGameFullscreen(){
  display();
 }
 
+// Keep onboarding in document flow, separate from live combat and save data.
+function mountFirstExpeditionGuide(parent,profile){
+ const key='particle-world-expedition-guide-v1';
+ let preference=null;
+ try{
+  const value=localStorage.getItem(key);
+  if(value==='open'||value==='closed')preference=value;
+ }catch{} // Remain usable when browser storage is unavailable.
+ const guide=document.createElement('details');
+ guide.id='firstExpeditionGuide';
+ guide.innerHTML='<summary>初めての遠征：移動・攻撃・回収・帰還</summary>'+
+  '<ol>'+
+   '<li><strong>移動</strong>：左側で左右に移動。地続きの通路はそのまま歩いて渡れる。</li>'+
+   '<li><strong>攻撃</strong>：右側の攻撃を短く押すと近接攻撃。隣の「アクション」はゲーム画面下の予告に合わせて、ジャンプ・防御・調べる。</li>'+
+   '<li><strong>回収</strong>：敵が落とした光る装備は近づいて拾う。寄り道の宝箱は攻撃で開き、落ちた中身に触れて回収。</li>'+
+   '<li><strong>帰還</strong>：旅客ホールと保守工房の警備を停止。保守扉は近くで「アクション」。帰還口はホール東端。ミニマップで場所を確かめ、「帰還する」の予告が出たら「アクション」。</li>'+
+  '</ol><button type="button">案内を閉じる</button>';
+ const summary=guide.querySelector('summary'),close=guide.querySelector('button');
+ const sync=()=>{guide.open=preference?preference==='open':profile.runs===0};
+ const choose=open=>{
+  preference=open?'open':'closed';sync();
+  try{localStorage.setItem(key,preference)}catch{}
+ };
+ for(const control of [summary,close])control.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
+ summary.addEventListener('click',e=>{e.preventDefault();choose(!guide.open)});
+ close.addEventListener('click',()=>{choose(false);summary.focus({preventScroll:true})});
+ const link=document.createElement('a');
+ link.id='firstGuideLink';link.href='#firstExpeditionGuide';link.textContent='遠征ガイド';
+ link.addEventListener('click',e=>{e.preventDefault();choose(true);summary.focus()});
+ document.querySelector('main > header').append(link);
+ sync();parent.append(guide);
+ return {sync};
+}
+
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=153';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=154';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -102,6 +136,7 @@ window.createExpeditionUI=function(api){
  resultPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  bar.querySelector('.buttons').before(resultPanel);
  bar.querySelector('.buttons').after(mapPanel);
+ const firstGuide=mountFirstExpeditionGuide(bar,s);
  const dropPanel=document.createElement('aside');
  dropPanel.id='dropComparison';dropPanel.hidden=true;dropPanel.setAttribute('aria-label','ドロップ装備の比較');
  bar.after(dropPanel);
@@ -1195,7 +1230,7 @@ window.createExpeditionUI=function(api){
   draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
- function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(!active){fieldConversation(null);contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
+ function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(active)firstGuide.sync();if(!active){fieldConversation(null);contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
  return {mode,refresh,result,contextPreview,fieldConversation,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,openFieldService,closeFieldService,paused:()=>modal.open};
 };

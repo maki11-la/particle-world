@@ -136,6 +136,15 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .rerollPanel .buildRow select{min-width:0;flex:1 1 110px}.rerollPanel .buildRow button{flex:1 0 100%}
 .homePanel .buildRow small{flex:1 1 130px}
 
+#firstGuideLink{display:none;align-items:center;min-height:36px;color:#cdeee8;font-size:.82rem;line-height:1.4}
+body.expedition #firstGuideLink{display:inline-flex}
+#firstGuideLink:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
+#firstExpeditionGuide{margin:4px 0;padding:2px 8px 6px;border:1px solid #50676e;border-radius:5px;text-align:left;font-size:.86rem}
+#firstExpeditionGuide summary{min-height:40px;padding:9px 0;cursor:pointer;color:#e9f3f2;font-weight:600}
+#firstExpeditionGuide summary:focus-visible,#firstExpeditionGuide button:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
+#firstExpeditionGuide ol{margin:0 0 6px;padding-left:1.5em;color:#d5e7e8;line-height:1.5}
+#firstExpeditionGuide li+li{margin-top:3px}
+#firstExpeditionGuide button{min-height:44px}
 #expeditionMap{margin:4px 0;padding:2px 8px 5px;border:1px solid #50676e;border-radius:5px;text-align:left}
 #expeditionMap summary{min-height:36px;line-height:36px;cursor:pointer;color:#ecf4f3;font-size:.85rem}
 #expeditionMap summary:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
