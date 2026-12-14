@@ -54,7 +54,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=148';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=149';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -353,7 +353,7 @@ window.createExpeditionUI=function(api){
    panel.append(line);
   }
  }
- let furnitureKind='workbench',furnitureOffset=0,craftBase='blade',upgradeId='';
+ let furnitureKind='workbench',furnitureOffset=0,craftBase='blade',upgradeId='',rerollId='',rerollIndex=0;
  function furniturePanel(panel){
   const row=node('div','buildRow'),kind=node('select'),offset=node('select');
   kind.setAttribute('aria-label','家具');offset.setAttribute('aria-label','旗からの距離');
@@ -395,7 +395,52 @@ window.createExpeditionUI=function(api){
   const cost=M.upgradeCost(s,upgradeId),up=node('button','','強化 +1'+(cost?'（'+costText(cost)+'）':''));
   up.disabled=!cost||!M.canPay(s,cost);upgradeSelect.disabled=!items.length;
   up.onclick=()=>{if(api.upgradeGear(upgradeId)){persist();pack()}};
-  const upgradeRow=node('div','buildRow');upgradeRow.append(upgradeSelect,up);panel.append(upgradeRow);
+  const upgradeRow=node('div','buildRow');upgradeRow.append(upgradeSelect,up);panel.append(upgradeRow,rerollPanel());
+ }
+ function rerollPanel(){
+  const panel=node('section','rerollPanel'),status=node('small','');
+  panel.setAttribute('aria-label','特性再抽選');status.setAttribute('role','status');
+  panel.append(node('strong','','特性再抽選'),
+   node('small','','レア以上の特性を1枠だけ、その装備に付いていない別の特性へ変更。効果量は装備Lvに応じます。ユニーク・お気に入り・分解ロック中は対象外です。'));
+  const items=s.inventory.filter(item=>item.rarity>0&&item.affixes.length&&!M.defs[item.base].unique);
+  if(!items.length){panel.append(node('small','','再抽選できる特性付き装備がありません。'));return panel;}
+  const item=items.find(i=>i.id===rerollId)||items[0];
+  if(item.id!==rerollId){rerollId=item.id;rerollIndex=0;}
+  if(!item.affixes[rerollIndex])rerollIndex=0;
+  const select=node('select'),trait=node('select');
+  select.setAttribute('aria-label','再抽選する装備');trait.setAttribute('aria-label','変更する特性');
+  const caption=mod=>M.affixes[mod.key].name+'（'+labels[mod.key]+' +'+mod.value+(mod.key==='crit'?'%':'')+'）';
+  for(const i of items)select.add(new Option(name(i)+' Lv.'+i.level+' '+rarityNames[i.rarity]+(gearMarks(i)?' '+gearMarks(i):''),i.id,false,i===item));
+  for(const [index,mod] of item.affixes.entries())trait.add(new Option(caption(mod),String(index),false,index===rerollIndex));
+  select.onchange=()=>{rerollId=select.value;rerollIndex=0;pack();$('panelContent').querySelector('.rerollPanel select')?.focus()};
+  trait.onchange=()=>{rerollIndex=Number(trait.value);pack();$('panelContent').querySelector('.rerollPanel select+select')?.focus()};
+  const quote=M.rerollQuote(s,item.id,rerollIndex),cost='木材 '+quote.cost.wood+' / 金属 '+quote.cost.metal;
+  const apply=node('button','','再抽選（'+cost+'）');
+  apply.type='button';apply.disabled=!!quote.reason;
+  const why={protected:'お気に入り・分解ロックを解除すると再抽選できます。',materials:'建材が不足しています。'};
+  status.textContent=why[quote.reason]||'';
+  apply.onclick=()=>{
+   if(quote.reason||!modal.open||!panel.isConnected)return;
+   const ready=()=>{if(api.workshopReady())return true;status.textContent='利用できる作業台がありません。';return false};
+   if(!ready()||!confirm(name(item)+' Lv.'+item.level+'の「'+caption(quote.before)+'」を '+cost+' で置き換えますか？ 元の特性には戻せません。')||!ready())return;
+   const oldAffixes=item.affixes,materials={...s.world.materials},checkpoint=s.checkpoint;
+   const result=M.rerollAffix(s,quote);
+   if(!result){status.textContent='装備または建材が変わったため再抽選できませんでした。';return;}
+   if(!api.persist()){
+    item.affixes=oldAffixes;Object.assign(s.world.materials,materials);
+    if(checkpoint===undefined)delete s.checkpoint;else s.checkpoint=checkpoint;
+    status.textContent='保存できなかったため、特性と建材は変更していません。';
+    return;
+   }
+   if(Object.values(s.equipped).includes(item.id))api.equipment();
+   pack();
+   const current=$('panelContent').querySelector('.rerollPanel');
+   current.querySelector('[role=status]').textContent=caption(result.before)+' → '+caption(result.after);
+   current.querySelector('select').focus();
+  };
+  const row=node('div','buildRow');
+  row.append(select,trait,apply);panel.append(row,status);
+  return panel;
  }
  let utilityKind='tank',utilityOffset=0,utilitySection=false;
  function utilityPanel(panel){
