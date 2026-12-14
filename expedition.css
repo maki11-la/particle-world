@@ -253,3 +253,26 @@ html.gameExpanded body main{
 .touchSettings input{flex:none;width:18px;height:18px;min-width:0;margin:0}
 .touchSettingsNote,.touchSettingsStatus:not(:empty){display:block}
 .touchSettingsStatus{color:#ffdfa3}
+
+/* Only opt-in sizes change the in-flow expedition controls. */
+body.expedition .expeditionTouchRow{--touch-large-height:56px}
+body.expedition .expeditionTouchRow[data-touch-move-large] :is([data-key="left"],[data-key="right"],#touchStick),
+body.expedition .expeditionTouchRow[data-touch-attack-large] #hitButton,
+body.expedition .expeditionTouchRow[data-touch-context-large] #journeyAction{min-height:var(--touch-large-height)}
+body.expedition .expeditionTouchRow[data-touch-move-large] :is([data-key="left"],[data-key="right"]){min-width:52px}
+body.expedition .expeditionTouchRow[data-touch-move-large] #touchStick{width:clamp(106px,34vw,120px)}
+body.expedition .expeditionTouchRow[data-touch-attack-large] #hitButton{min-width:66px}
+body.expedition .expeditionTouchRow[data-touch-context-large] #journeyAction{min-width:108px}
+@media(orientation:landscape) and (max-height:500px){
+ body.expedition .expeditionTouchRow{--touch-large-height:48px}
+}
+
+.touchLayoutSettings{margin:4px 0 8px;border:1px solid #536e77;background:#1c3038}
+.touchLayoutSettings summary{min-height:36px;align-content:center;font-weight:600}
+.touchLayoutSettings summary:focus-visible{outline:2px solid #ffd68c;outline-offset:2px}
+.touchLayoutNote{display:block;color:#c8dadd}
+.touchLayoutRows{display:grid;min-width:0;gap:5px;margin:8px 0}
+.touchLayoutRows label{display:grid;min-width:0;gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.touchLayoutRows label:first-child{grid-template-columns:minmax(0,1fr)}
+.touchLayoutRows select{width:100%;min-width:0;min-height:44px;padding:5px;font-size:14px}
+.touchLayoutSettings button{min-height:44px}
