@@ -91,6 +91,19 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(cases.duplicate,{landed:false,loss:0});
   assert.deepEqual(cases.starterFight,{hp:17,state:'broken'},'standard hammer opens a meaningful follow-up against an introductory shield');
 
+  const fresh=await run(`(()=>{
+   expeditionInit();const e=enemies[0],hp=e.hp,playerHP=battle.hp;
+   p.x=e.x-12;p.y=e.y;p.dir=1;e.state='wind';e.dir=-1;e.attackDir=-1;
+   expeditionParry();hurtPlayer(e);
+   return {kind:e.kind,loss:hp-e.hp,playerLoss:playerHP-battle.hp,state:e.state,
+    stun:e.stun,vx:e.vx,vy:e.vy,pressure:ExpeditionCombat.postureGauge(e,tick),counter:counterActive()};
+  })()`);
+  assert.equal(fresh.kind,'scout');
+  assert.ok(fresh.loss>0&&fresh.playerLoss===0&&fresh.counter);
+  assert.deepEqual([fresh.state,fresh.stun,fresh.vx,fresh.vy],['stun',32,6.2,-1.6],
+   'a clean counter preserves the first scout’s normal stun and launch');
+  assert.ok(fresh.pressure>0&&fresh.pressure<1,'parry alone builds posture without instantly breaking');
+
   const rewards=await run(`(()=>{
    expeditionInit();
    const room=Expedition.map.allRooms.find(r=>r.enemies.length);expEnter(room.id);

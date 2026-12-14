@@ -4404,7 +4404,9 @@ function addEnemyPressure(e,amount,pellet=false){
 function actorImpactDamage(e,n,impact={},parry=false){
  if(!e.hp)return;let old=e.hp;e.hp=Math.max(0,e.hp-n);e.flash=6;feelHit(e,old,false,1);
  addDamageLabel(e.id,{x:e.x+e.w/2,y:e.y-4,n:old-e.hp,t:26,color:'#ffcc9b'});
- if(!e.hp)defeatEnemy(e,impact);else addEnemyPressure(e,parry?45:Math.min(32,15+Math.round(n*.65)));
+ // A clean counter still stuns and launches a fresh enemy. Parry adds
+ // substantial pressure, but only breaks an already pressured target.
+ if(!e.hp)defeatEnemy(e,impact);else addEnemyPressure(e,parry?36:Math.min(32,15+Math.round(n*.65)));
 }
 function actorTerrainImpact(e,dx,dy,speed){
  if(!adventure||!(e.impactUntil>tick)||e.impactWall||speed<1.5||!e.hp)return false;
