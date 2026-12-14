@@ -177,7 +177,14 @@ async function supportCutAndTouch(page,url){
 }
 async function legacy(page,url){
  const x=driver(page);
- await freeze(page);await page.goto(url+'/?scene=adventure');
+ await freeze(page);
+ // Start this historical geometry fixture from a v1 save without a
+ // terrain snapshot, not from the newly generated station underpass.
+ await page.addInitScript(raw=>{
+  const key='particle-world-expedition-v1';
+  if(localStorage.getItem(key)===null)localStorage.setItem(key,raw);
+ },JSON.stringify(require('../expedition.js').fresh()));
+ await page.goto(url+'/?scene=adventure');
  await x.run(`(()=>{
   const r=Expedition.map.allRooms.find(r=>r.id==='ruin');
   delete r.cellar; // This snapshot predates the outdoor courtyard.

@@ -3,6 +3,11 @@ const {harness}=require('./harness.cjs');
 const M=require('../expedition.js');
 (async()=>{const h=await harness(),page=h.page,errors=[];page.on('pageerror',e=>errors.push(e.message));const run=code=>page.evaluate(code=>window.__test.run(code),code);
 try{
+ // A saved legacy world without a terrain delta must stay compact. The new-world underpass has a separate actual-input test.
+ await page.addInitScript(raw=>{
+  const key='particle-world-expedition-v1';
+  if(localStorage.getItem(key)===null)localStorage.setItem(key,raw);
+ },JSON.stringify(M.fresh()));
  await page.goto(h.url+'/?scene=adventure');
  const result=await run("(()=>{gamePaused=true;const pristine=profile.world.terrain===null;let b=groups.find(b=>b.fixture?.id==='hall.case');const old=Array.from(b.cells);const oldId=b.id,mat=Array.from(b.materials);for(const i of old)put(i%W,Math.floor(i/W),0);for(let j=0;j<old.length;j++){let i=old[j];put(i%W+16,Math.floor(i/W),mat[j],oldId)}rebuild();let cut=8+90*W;put(8,90,0);put(12,112,0);put(160,103,3,-1);rebuild();damage[9+90*W]=2.125;bondScars.set(gridKey(9+90*W,9+91*W),.35);const t=performance.now();persistProfile();const ms=performance.now()-t;return {pristine,cut,old,ms,bytes:JSON.stringify(profile.world.terrain).length,terrain:profile.world.terrain}})()");
  assert.equal(result.pristine,true);assert.ok(result.bytes>0&&result.bytes<300000);
