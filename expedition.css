@@ -110,9 +110,14 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 #expeditionMap summary:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
 #mapLocation,#mapRoute,#mapLegend{font-size:.75rem;line-height:1.35;color:#d9edef}
 #minimapGraphic{display:block;width:100%;max-width:460px;height:auto;background:#141e22;border-radius:3px;margin:3px 0}
-#minimapGraphic .miniTrack{stroke:#a6bec3;stroke-width:1.5}
+#minimapGraphic .miniSurveyed{stroke:#aee9f0;stroke-width:2.5}
+#minimapGraphic .miniUnsurveyed{stroke:#839a9d;stroke-width:1.5;stroke-dasharray:2 2}
 #minimapGraphic .miniDoor{stroke:#9ae8ec;stroke-width:2.5}
 #minimapGraphic .miniGoal,#minimapGraphic .miniFloor{fill:#ffdc88}
 #minimapGraphic .miniGoalLocked,#minimapGraphic .miniBlocked{fill:none;stroke:#ffd1a7;stroke-width:1.5}
 #minimapGraphic .miniCursor{fill:#fbffff;stroke:#1b272a;stroke-width:1.8}
 @media(orientation:landscape) and (max-height:500px){#expeditionMap summary{min-height:30px;line-height:30px}}
+
+#mapSurvey,#mapAreas{font-size:.75rem;color:#d9edef}
+#mapAreas{display:flex;flex-wrap:wrap;gap:2px 12px;list-style:none;padding:0;margin:4px 0 0}
+.mapSrOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

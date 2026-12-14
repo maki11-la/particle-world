@@ -1,12 +1,12 @@
 /* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=137';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=138';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
- mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute"></svg><div id="mapRoute"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向</small>';
+ mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks"></svg><div id="mapRoute"></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
  bar.querySelector('.buttons').after(mapPanel);
  let mapKey='',mapCursor;
  mapPanel.addEventListener('toggle',refreshMinimap);
@@ -19,7 +19,12 @@ window.createExpeditionUI=function(api){
   if($('mapLocation').textContent!==loc)$('mapLocation').textContent=loc;
   if($('mapRoute').textContent!==info.route)$('mapRoute').textContent=info.route;
   const lane=id=>id===2?9:info.hasUpper?25:14;
-  const key=JSON.stringify([info.name,info.width,info.hasUpper,info.doors,info.stops,info.exit,info.cleared]);
+  const columns=M.mapSurveyColumns;
+  const surveyed=(level,column)=>!!(info.survey&(1<<((level-1)*columns+column)));
+  const seen=Array.from({length:columns},(_,i)=>surveyed(info.floor,i)).filter(Boolean).length;
+  const coverage=(info.hasUpper?info.floor+'F':'この区画')+'：'+seen+'/'+columns+'区間を探索';
+  if($('mapSurvey').textContent!==coverage)$('mapSurvey').textContent=coverage;
+  const key=JSON.stringify([info.name,info.width,info.hasUpper,info.doors,info.stops,info.exit,info.cleared,info.survey,info.areas]);
   if(key!==mapKey){
    mapKey=key;svg.replaceChildren();svg.setAttribute('viewBox','-8 -5 '+(info.width+16)+' '+(info.hasUpper?39:32));
    const shape=(tag,attrs,css,label)=>{
@@ -30,7 +35,20 @@ window.createExpeditionUI=function(api){
     svg.append(el);return el;
    };
    const line=(x1,y1,x2,y2,css,label)=>shape('line',{x1,y1,x2,y2},css,label);
-   for(const id of info.hasUpper?[1,2]:[1])line(0,lane(id),info.width,lane(id),'miniTrack');
+   for(const id of info.hasUpper?[1,2]:[1]){
+    const y=lane(id);
+    for(let i=0;i<columns;i++){
+     const x=info.width*i/columns,right=info.width*(i+1)/columns;
+     const track=line(x+.5,y,right-.5,y,surveyed(id,i)?'miniSurveyed':'miniUnsurveyed');
+     track.dataset.floor=id;track.dataset.segment=i;
+    }
+   }
+   $('mapLinks').textContent=info.doors.map(d=>d.label+(d.allowed?'':'：通行止め')).join('、');
+   $('mapAreas').replaceChildren(...info.areas.map(area=>{
+    const li=document.createElement('li');
+    li.textContent=area.name+'：'+(area.visited?'訪問済み':'未探索');
+    return li;
+   }));
    const y=lane(1);
    for(const door of info.doors){
     const x=door.x;
