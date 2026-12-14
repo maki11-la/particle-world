@@ -655,7 +655,7 @@ const residentDefinitions=[
  {id:'hall.trader',name:'ナギ',faction:'駅の共同体',factionId:'station',job:'商人',dayAction:'trade',room:'hall',home:'旧改札横の居室',workplace:'取引所',portrait:{...presets[0]}},
  {id:'workshop.technician',name:'イオ',faction:'保守班',factionId:'maintenance',job:'整備士',dayAction:'work',room:'workshop',home:'設備棟の居室',workplace:'保守の作業台',portrait:{...presets[2]}}
 ];
-const residentActions=['shelter','eat','seek_food','rest','trade','work','evacuate','return'],residentMeal=500;
+const residentActions=['shelter','eat','seek_food','rest','trade','work','evacuate','return','barred'],residentMeal=500;
 const refugeFood=2000,refugePressure=2,refugeStable=3;
 const movedReasons=['danger','shortage','return'];
 function initialResidence(d){return {room:d.room,pressure:0,stable:0,moves:0,lastMove:null};}
@@ -710,7 +710,8 @@ function settleResidents(world,run,ended=false){
   const room=map.allRooms.find(v=>v.id===id);
   return (room.enemies.length===0||run.states.get(id)?.cleared===true)&&rates.find(v=>v.room===id).rate>=.25;
  };
- const candidates=id=>[...new Set(doors(map.allRooms.find(v=>v.id===id),run).map(door=>door.to))];
+ const candidates=(id,faction)=>[...new Set(doors(map.allRooms.find(v=>v.id===id),run).map(door=>door.to))]
+  .filter(target=>lawDecision(world,target,faction,'enter').allowed);
  const viable=id=>safe(id)&&foodMilli(area(id))>=refugeFood;
  for(let i=0;i<residentDefinitions.length;i++){
   const d=residentDefinitions[i],r=state.people[i],local=area(r.room);
@@ -724,9 +725,9 @@ function settleResidents(world,run,ended=false){
   r.stable=viable(r.room)?Math.min(refugeStable,r.stable+1):0;
   let destination=null,reason=null;
   if(r.pressure>=refugePressure){
-   destination=candidates(r.room).find(viable)??null;
+   destination=candidates(r.room,d.factionId).find(viable)??null;
    if(destination)reason=hazard?'danger':'shortage';
-  }else if(r.room!==d.room&&r.stable>=refugeStable&&viable(d.room)&&candidates(r.room).includes(d.room)){
+  }else if(r.room!==d.room&&r.stable>=refugeStable&&viable(d.room)&&candidates(r.room,d.factionId).includes(d.room)){
    destination=d.room;reason='return';
   }
   if(destination){
@@ -741,7 +742,9 @@ function settleResidents(world,run,ended=false){
    continue;
   }
   if(r.fatigue>=40||!day){r.action='rest';r.fatigue=Math.max(0,r.fatigue-32);continue;}
-  r.action=r.room===d.room?d.dayAction:'work';r.workHours++;
+  const job=r.room===d.room?d.dayAction:'work';
+  if(!lawDecision(world,r.room,d.factionId,job).allowed){r.action='barred';continue;}
+  r.action=job;r.workHours++;
  }
  return state.people.length;
 }
@@ -772,6 +775,19 @@ function readPolity(data){
  }
  return {owners,leaders,relation:data.relation};
 }
+// One jurisdiction decision for residents and players. An unaffiliated
+// visitor can always retreat to the station hall or enter neutral areas.
+const legalActions=new Set(['enter','trade','work']);
+const lawNames={open:'開放',restricted:'制限',neutral:'中立'};
+function lawDecision(world,room,actorFaction,action){
+ const owners=world.polity.owners;
+ if(!Object.hasOwn(owners,room)||!legalActions.has(action)||
+    (actorFaction!==null&&!factionDefinitions.some(f=>f.id===actorFaction)))return {allowed:false,code:'invalid'};
+ const owner=owners[room];
+ if(owner===null||actorFaction===owner||world.polity.relation>-20)return {allowed:true,code:'allowed'};
+ if(action==='enter'&&actorFaction===null&&room==='hall')return {allowed:true,code:'retreat'};
+ return {allowed:false,code:'restricted'};
+}
 function factionReport(world){
  const {owners,leaders,relation}=world.polity;
  const inhabitants=residentReport(world),rates=facilityRates(world.facility);
@@ -781,7 +797,11 @@ function factionReport(world){
   const owner=owners[r.id],allies=inhabitants.filter(p=>p.room===r.id&&p.factionId===owner).length;
   const foodScore=Math.min(100,Math.floor(food/100));
   const governance=owner?Math.min(100,Math.round(facility*.65+foodScore*.20)+Math.min(15,allies*8)):0;
-  return {room:r.id,name:r.name,owner,facility,food,foodScore,governance};
+  return {room:r.id,name:r.name,owner,facility,food,foodScore,governance,
+   law:lawNames[owner===null?'neutral':relation<=-20?'restricted':'open'],
+   visitorEntry:lawDecision(world,r.id,null,'enter').allowed,
+   visitorWork:lawDecision(world,r.id,null,'work').allowed,
+   visitorTrade:lawDecision(world,r.id,null,'trade').allowed};
  });
  const factions=factionDefinitions.map(({id,name,government,guardBase})=>{
   const territories=byRegion.filter(r=>r.owner===id);
@@ -970,5 +990,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
