@@ -83,6 +83,36 @@ window.createExpeditionUI=function(api){
   up.onclick=()=>{if(api.upgradeGear(upgradeId)){persist();pack()}};
   const upgradeRow=node('div','buildRow');upgradeRow.append(upgradeSelect,up);panel.append(upgradeRow);
  }
+ let utilityKind='tank',utilityOffset=0,utilitySection=false;
+ function utilityPanel(panel){
+  const row=node('div','buildRow'),kind=node('select'),offset=node('select');
+  kind.setAttribute('aria-label','設備');offset.setAttribute('aria-label','設備の距離');
+  for(const [id,def] of Object.entries(M.utilities))kind.add(new Option(def.name,id,false,id===utilityKind));
+  for(let n=0;n<=48;n++)offset.add(new Option('距離 '+n,n,false,n===utilityOffset));
+  kind.onchange=()=>{utilityKind=kind.value;pack()};offset.onchange=()=>{utilityOffset=Number(offset.value);pack()};
+  row.append(kind,offset);panel.append(node('strong','','給水・給電設備'),node('small','','金属で配置。タンク→配管→散水口、発電機→配線端子→照明。各接続は22セル以内。'),row);
+  const state=api.buildOptions(buildSide,utilityKind,'metal',utilityOffset);
+  if(!state)return;
+  const status=api.utilityStatus(buildSide,utilityKind);
+  const action=(label,disabled,fn)=>{const b=node('button','',label);b.disabled=!!disabled;b.onclick=()=>{if(fn()){persist();pack()}};panel.append(b)};
+  if(!state.existing)action('設備を設置（金属 '+state.site.cost+'）',state.reason,()=>api.changePart(buildSide,utilityKind,'metal',false,utilityOffset));
+  else{
+   const info=status?.damaged?'破損':status?.connected?'接続済み':'未接続';
+   panel.append(node('small','',info+(status?.water!==undefined?' / 水量 '+status.water+'/'+M.waterCapacity:'')));
+   if(status?.damaged){
+    const cost=M.partRect(s.world.home,state.existing).cost;
+    action('設備を修理（金属 '+cost+'）',s.world.materials.metal<cost,()=>api.repairUtility(buildSide,utilityKind));
+    action('破損設備を放棄',false,()=>api.discardUtility(buildSide,utilityKind));
+   }else{
+    action('設備を撤去',false,()=>api.changePart(buildSide,utilityKind,'metal',true,utilityOffset));
+    if(utilityKind==='tank')action('給水タンクを補充（破片 1）',status.water>=M.waterCapacity||s.shards<1,()=>api.operateUtility(buildSide,utilityKind));
+    if(utilityKind==='outlet')action(status.enabled?'散水停止':'散水開始',false,()=>api.operateUtility(buildSide,utilityKind));
+   }
+  }
+  if(state.reason)panel.append(node('small','',state.reason));
+  const view=node('button','',utilitySection?'外装表示に切替':'設備断面を表示');
+  view.onclick=()=>{utilitySection=api.toggleUtilitySection();pack()};panel.append(view);
+ }
  function storageRow(panel,deposit){
   const equipped=Object.values(s.equipped);
   const items=deposit?s.inventory.filter(i=>!equipped.includes(i.id)):s.world.storage;
@@ -131,6 +161,7 @@ window.createExpeditionUI=function(api){
    storageRow(panel,false);
    buildPanel(panel);
    furniturePanel(panel);
+   utilityPanel(panel);
   }
   el.append(panel);
  }

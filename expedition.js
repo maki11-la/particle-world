@@ -61,6 +61,17 @@ const furniture={
  workbench:{width:22,height:6,parts:[[0,0,22,2,4],[2,2,2,4,6],[18,2,2,4,6]]},
  cabinet:{width:9,height:12,parts:[[0,0,9,1,6],[0,11,9,1,6],[0,1,1,10,6],[8,1,1,10,6],[1,5,7,1,6],[1,9,7,1,4]]}
 };
+// Compact floor-standing devices; their actual cells share construction physics.
+const utilities={
+ tank:{name:'給水タンク',width:6,height:8,parts:[[0,0,6,8,6]],network:'water',role:'source'},
+ pipe:{name:'配管',width:6,height:3,parts:[[0,0,6,2,6],[1,2,1,1,6],[4,2,1,1,6]],network:'water',role:'relay'},
+ outlet:{name:'散水口',width:4,height:6,parts:[[1,0,3,2,6],[1,2,1,4,6],[0,5,4,1,6]],network:'water',role:'load'},
+ generator:{name:'発電機',width:6,height:6,parts:[[0,0,6,6,6]],network:'power',role:'source'},
+ cable:{name:'配線端子',width:5,height:3,parts:[[0,0,5,1,6],[0,1,1,2,6],[4,1,1,2,6]],network:'power',role:'relay'},
+ lamp:{name:'照明',width:4,height:8,parts:[[0,0,4,2,6],[1,2,2,6,6]],network:'power',role:'load'}
+};
+Object.assign(furniture,utilities);
+const waterCapacity=60;
 const rarities=[{name:'COMMON',color:'#c6d3d5',scale:1},{name:'RARE',color:'#65d6ee',scale:1.4},{name:'EPIC',color:'#d5a0ff',scale:1.9}];
 const affixes={damage:{name:'猛攻',unit:'攻撃',step:2},armor:{name:'堅牢',unit:'防御',step:1},health:{name:'生命',unit:'HP',step:6},leech:{name:'吸収',unit:'命中回復',step:1},fire:{name:'火花',unit:'熱',step:1},crit:{name:'鋭利',unit:'会心%',step:4}};
 const appearance={sex:0,skin:'#e7ba9c',hairColor:'#273847',eyeColor:'#57c8c6',clothColor:'#467f94',accent:'#e8b85d',hair:0,face:1,eyes:1,brows:1,body:1,clothing:0,accessory:1,accessoryX:0,accessoryY:0,accessoryRotation:0,accessoryScale:1};
@@ -78,28 +89,34 @@ const homeParts={
  roof:{name:'天井',x:0,y:-20,w:10,h:1}
 };
 const homeFurniture={bench:'ベンチ',crate:'荷箱',workbench:'作業台',cabinet:'棚'};
+const placedShapes={...homeFurniture,...utilities};
+const furnitureCellCache=new Map();
 function furnitureCells(kind){
+ if(furnitureCellCache.has(kind))return furnitureCellCache.get(kind);
  const cells=new Set();
  for(const [x,y,w,h] of furniture[kind].parts)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)cells.add((x+dx)+','+(y+dy));
- return [...cells].map(v=>v.split(',').map(Number));
+ const result=[...cells].map(v=>v.split(',').map(Number));furnitureCellCache.set(kind,result);return result;
 }
 function partRect(home,{side,kind,offset=0}){
- const f=Object.hasOwn(homeFurniture,kind)&&furniture[kind];
+ const f=Object.hasOwn(placedShapes,kind)&&furniture[kind];
  const {x,y,w,h}=f?{x:offset,y:-f.height,w:f.width,h:f.height}:homeParts[kind];
  return {x:side===1?home.x+9+x:home.x-2-x-w,y:home.y+16+y,w,h,cost:Math.ceil((f?furnitureCells(kind).length:w*h)/10)};
 }
 function readParts(home,parts=[]){
- if(!Array.isArray(parts)||parts.length>16||(!home&&parts.length))return null;
+ if(!Array.isArray(parts)||parts.length>28||(!home&&parts.length))return null;
  const result=[];
  for(const part of parts){
   if(!part||![-1,1].includes(part.side)||!['wood','metal'].includes(part.material)||
-     typeof part.kind!=='string'||(!Object.hasOwn(homeParts,part.kind)&&!Object.hasOwn(homeFurniture,part.kind)))return null;
+     typeof part.kind!=='string'||(!Object.hasOwn(homeParts,part.kind)&&!Object.hasOwn(placedShapes,part.kind)))return null;
   const {side,kind,material}=part;
-  const f=Object.hasOwn(homeFurniture,kind),offset=part.offset??0;
+  const f=Object.hasOwn(placedShapes,kind),u=Object.hasOwn(utilities,kind),offset=part.offset??0;
+  if(u&&(material!=='metal'||(part.damaged!==undefined&&typeof part.damaged!=='boolean')||(kind==='tank'&&part.water!==undefined&&(!Number.isInteger(part.water)||part.water<0||part.water>waterCapacity))||(kind==='outlet'&&part.enabled!==undefined&&typeof part.enabled!=='boolean')))return null;
   if(f&&(!Number.isInteger(offset)||offset<0||offset>48))return null;
   const {x,y,w,h}=partRect(home,part);
   if(x<0||x+w>map.width||y<0||y+h>112||result.some(p=>p.side===side&&p.kind===kind))return null;
-  result.push(f?{side,kind,material,offset}:{side,kind,material});
+  const saved=f?{side,kind,material,offset}:{side,kind,material};
+  if(u){saved.damaged=part.damaged===true;if(kind==='tank')saved.water=part.water??waterCapacity;if(kind==='outlet')saved.enabled=part.enabled===true;}
+  result.push(saved);
  }
  return result;
 }
@@ -255,5 +272,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={homeParts,homeFurniture,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
