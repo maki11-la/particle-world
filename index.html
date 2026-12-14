@@ -2648,6 +2648,9 @@ function inSpray(i,x,r){
  const y=Math.floor(i/W);
  return y>=74&&y<=112&&Math.abs(i%W-x)<=r;
 }
+// The workshop and the hall share thermal fields. The tank belongs to the
+// workshop even when another room owns the active enemies and HUD.
+const sprinklerRoom=Expedition.map.allRooms.find(room=>room.sprinkler);
 const sprinklerActions={
  isHot(x,r){
   for(const i of burning.keys())if(inSpray(i,x,r))return true;
@@ -2656,15 +2659,19 @@ const sprinklerActions={
  },
  cool(x,r){
   for(const field of [burning,flameAir,heat]){
-   for(const i of field.keys())if(inSpray(i,x,r))coolCell(i);
+   for(const i of field.keys())if(inSpray(i,x,r))coolCell(i,adventure.room===sprinklerRoom.id);
   }
  },
- announce(message){feelNotice(message,'#8fdef4',70)}
+ announce(message){if(adventure.room===sprinklerRoom.id)feelNotice(message,'#8fdef4',70)}
 };
 function expeditionStep(){
  if(!adventure)return;stepExpeditionEffects();
- const zone=expRoom().sprinkler;
- if(zone&&!battle.result)ExpeditionEnvironment.step(adventure,zone,expRoomBase(),enemies,sprinklerActions);
+ if(!battle.result&&sprinklerRoom&&adventure.spray!==0&&adventure.states.has(sprinklerRoom.id)){
+  // Off-screen actors stay paused along with other room-local combat.
+  const present=adventure.room===sprinklerRoom.id;
+  ExpeditionEnvironment.step(adventure,sprinklerRoom.sprinkler,expRoomBase(sprinklerRoom),
+   present?enemies:[],sprinklerActions);
+ }
  // Environmental heat uses the same cell temperatures as visible terrain fire.
  if(!battle.result)for(let e of enemies)if(e.hp>0){e.flameHeat=Math.max(0,(e.flameHeat||0)-.012);let hot=0;if(tick%12===0){for(let x=e.x;x<e.x+e.w;x++)for(let y=e.y;y<e.y+e.h;y++){let i=Math.floor(x)+Math.floor(y)*W;hot=Math.max(hot,heat.get(i)||0,flameAir.get(i)||0);}if(hot>.35)e.burnUntil=Math.max(e.burnUntil||0,tick+35);if(e.burnUntil>tick){let n=5;e.hp=Math.max(0,e.hp-n);e.flash=4;damageLabels.push({x:e.x,y:e.y,n,t:24,color:'#ffc27b'});if(!e.hp)defeatEnemy(e,{vx:e.vx,vy:e.vy});}}}
  for(let d of [...adventure.drops]){d.vy=Math.min(2,d.vy+.12);if(!solidAt(Math.round(d.x),Math.round(d.y+d.vy+1)))d.y=Math.min(110,d.y+d.vy);else d.vy=0;let dx=p.x+p.w/2-d.x,dy=p.y+p.h/2-d.y,dist=Math.hypot(dx,dy);if(dist<5)collectDrop(d);else if(Math.abs(dx)<15&&Math.abs(dy)<22&&lineClear(d.x,d.y,p.x+p.w/2,p.y+p.h/2)){if(!strongFeel)collectDrop(d);else{let speed=Math.min(4,dist*.27);d.x+=dx/dist*speed;d.y+=dy/dist*speed;d.vy=0}}}
@@ -3648,11 +3655,11 @@ function igniteAt(x,y){
  cutNotice=changed?'着火：可燃性の素材に火がついた':'着火できる表面がない';noticeTime=100;if(facility?.unified)document.getElementById('toolResult').textContent=cutNotice;
 }
 // Cooling removes heat once. Cosmetic vapor never occupies a material cell.
-function coolCell(i){
+function coolCell(i,showSteam=true){
  const hot=burning.has(i)||(flameAir.get(i)||0)>.35||(heat.get(i)||0)>.45;
  burning.delete(i);flameAir.delete(i);
  if(heat.get(i)>.08)heat.set(i,.08);
- if(!hot||steamFX.length>=64)return;
+ if(!showSteam||!hot||steamFX.length>=64)return;
  for(let j=0;j<3&&steamFX.length<64;j++){
   const seed=grainVariation(i+tick*13+j*37),life=20+Math.round(seed*14);
   steamFX.push({x:i%W+.5,y:Math.floor(i/W),vx:(seed-.5)*.6*R,vy:-(.35+.16*j)*R,t:life,life});
