@@ -77,20 +77,29 @@ const homeParts={
  post:{name:'柱',x:0,y:-19,w:1,h:18},
  roof:{name:'天井',x:0,y:-20,w:10,h:1}
 };
-function partRect(home,{side,kind}){
- const {x,y,w,h}=homeParts[kind];
- return {x:side===1?home.x+9+x:home.x-2-x-w,y:home.y+16+y,w,h,cost:Math.ceil(w*h/10)};
+const homeFurniture={bench:'ベンチ',crate:'荷箱',workbench:'作業台',cabinet:'棚'};
+function furnitureCells(kind){
+ const cells=new Set();
+ for(const [x,y,w,h] of furniture[kind].parts)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)cells.add((x+dx)+','+(y+dy));
+ return [...cells].map(v=>v.split(',').map(Number));
+}
+function partRect(home,{side,kind,offset=0}){
+ const f=Object.hasOwn(homeFurniture,kind)&&furniture[kind];
+ const {x,y,w,h}=f?{x:offset,y:-f.height,w:f.width,h:f.height}:homeParts[kind];
+ return {x:side===1?home.x+9+x:home.x-2-x-w,y:home.y+16+y,w,h,cost:Math.ceil((f?furnitureCells(kind).length:w*h)/10)};
 }
 function readParts(home,parts=[]){
- if(!Array.isArray(parts)||parts.length>8||(!home&&parts.length))return null;
+ if(!Array.isArray(parts)||parts.length>16||(!home&&parts.length))return null;
  const result=[];
  for(const part of parts){
   if(!part||![-1,1].includes(part.side)||!['wood','metal'].includes(part.material)||
-     typeof part.kind!=='string'||!Object.hasOwn(homeParts,part.kind))return null;
+     typeof part.kind!=='string'||(!Object.hasOwn(homeParts,part.kind)&&!Object.hasOwn(homeFurniture,part.kind)))return null;
   const {side,kind,material}=part;
+  const f=Object.hasOwn(homeFurniture,kind),offset=part.offset??0;
+  if(f&&(!Number.isInteger(offset)||offset<0||offset>48))return null;
   const {x,y,w,h}=partRect(home,part);
   if(x<0||x+w>map.width||y<0||y+h>112||result.some(p=>p.side===side&&p.kind===kind))return null;
-  result.push({side,kind,material});
+  result.push(f?{side,kind,material,offset}:{side,kind,material});
  }
  return result;
 }
@@ -139,6 +148,33 @@ function transfer(s,id,deposit){
  if(at<0||to.length>=inventoryLimit||to.some(i=>i.id===id))return false;
  to.push(from.splice(at,1)[0]);
  return true;
+}
+// Fixed recipes reuse the existing item schema and stats; material costs are atomic.
+function recipe(s,base){
+ if(!Object.hasOwn(defs,base))return null;
+ const slot=defs[base].slot;
+ return slot==='weapon'?{wood:1,metal:3}:slot==='armor'?{wood:3,metal:1}:{wood:1,metal:2};
+}
+function canPay(s,cost){return !!cost&&Object.keys(cost).every(k=>s.world.materials[k]>=cost[k]);}
+function pay(s,cost){for(const k of Object.keys(cost))s.world.materials[k]-=cost[k];}
+function craft(s,base){
+ const cost=recipe(s,base);
+ if(!s.world.home||s.inventory.length>=inventoryLimit||!canPay(s,cost))return false;
+ let id;
+ do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...s.world.storage].some(i=>i.id===id));
+ pay(s,cost);
+ s.inventory.push({id,base,rarity:0,level:Math.max(1,s.level),affixes:[]});
+ return true;
+}
+function upgradeCost(s,id){
+ const item=s.inventory.find(i=>i.id===id);
+ if(!item||item.level>=99)return null;
+ return {wood:1,metal:1+Math.floor(item.level/5)};
+}
+function upgrade(s,id){
+ const cost=upgradeCost(s,id);
+ if(!s.world.home||!canPay(s,cost))return false;
+ pay(s,cost);s.inventory.find(i=>i.id===id).level++;return true;
 }
 function restoreItems(s,items){
  const ids=new Set();for(let i of Array.isArray(items)?items.slice(0,inventoryLimit):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
@@ -219,5 +255,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={homeParts,partRect,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={homeParts,homeFurniture,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

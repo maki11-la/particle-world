@@ -47,6 +47,42 @@ window.createExpeditionUI=function(api){
    panel.append(line);
   }
  }
+ let furnitureKind='workbench',furnitureOffset=0,craftBase='blade',upgradeId='';
+ function furniturePanel(panel){
+  const row=node('div','buildRow'),kind=node('select'),offset=node('select');
+  kind.setAttribute('aria-label','家具');offset.setAttribute('aria-label','旗からの距離');
+  for(const [id,label] of Object.entries(M.homeFurniture))kind.add(new Option(label,id,false,id===furnitureKind));
+  for(let n=0;n<=48;n++)offset.add(new Option('距離 '+n,n,false,n===furnitureOffset));
+  kind.onchange=()=>{furnitureKind=kind.value;pack()};
+  offset.onchange=()=>{furnitureOffset=Number(offset.value);pack()};
+  row.append(kind,offset);panel.append(node('strong','','家具'),node('small','','増築と同じ側・建材を使用。距離を変えて配置し、撤去して置き直せます。'),row);
+  const state=api.buildOptions(buildSide,furnitureKind,buildMaterial,furnitureOffset);
+  if(!state)return;
+  const remove=!!state.existing,mat=remove?state.existing.material:buildMaterial;
+  const button=node('button','',remove?'家具を撤去':'家具を設置（'+(mat==='wood'?'木材':'金属')+' '+state.site.cost+'）');
+  button.disabled=!!state.reason;
+  button.onclick=()=>{if(api.changePart(buildSide,furnitureKind,mat,remove,furnitureOffset)){persist();pack()}};
+  panel.append(button);
+  if(state.reason)panel.append(node('small','',state.reason));
+  panel.append(node('strong','','製作・強化'));
+  if(!api.workshopReady()){panel.append(node('small','','完全な作業台を設置すると利用できます。'));return}
+  const costText=c=>'木材 '+c.wood+' / 金属 '+c.metal;
+  const select=node('select');select.setAttribute('aria-label','製作する装備');
+  for(const [base,def] of Object.entries(M.defs))select.add(new Option(def.name,base,false,base===craftBase));
+  select.onchange=()=>{craftBase=select.value;pack()};
+  const recipe=M.recipe(s,craftBase),make=node('button','','製作（'+costText(recipe)+'）');
+  make.disabled=s.inventory.length>=M.inventoryLimit||!M.canPay(s,recipe);
+  make.onclick=()=>{if(api.craftGear(craftBase)){persist();pack()}};
+  const craftRow=node('div','buildRow');craftRow.append(select,make);panel.append(craftRow);
+  const items=s.inventory.filter(i=>i.level<99),upgradeSelect=node('select');upgradeSelect.setAttribute('aria-label','強化する装備');
+  if(!items.some(i=>i.id===upgradeId))upgradeId=items[0]?.id||'';
+  for(const i of items)upgradeSelect.add(new Option(name(i)+' Lv.'+i.level,i.id,false,i.id===upgradeId));
+  upgradeSelect.onchange=()=>{upgradeId=upgradeSelect.value;pack()};
+  const cost=M.upgradeCost(s,upgradeId),up=node('button','','強化 +1'+(cost?'（'+costText(cost)+'）':''));
+  up.disabled=!cost||!M.canPay(s,cost);upgradeSelect.disabled=!items.length;
+  up.onclick=()=>{if(api.upgradeGear(upgradeId)){persist();pack()}};
+  const upgradeRow=node('div','buildRow');upgradeRow.append(upgradeSelect,up);panel.append(upgradeRow);
+ }
  function storageRow(panel,deposit){
   const equipped=Object.values(s.equipped);
   const items=deposit?s.inventory.filter(i=>!equipped.includes(i.id)):s.world.storage;
@@ -94,6 +130,7 @@ window.createExpeditionUI=function(api){
    storageRow(panel,true);
    storageRow(panel,false);
    buildPanel(panel);
+   furniturePanel(panel);
   }
   el.append(panel);
  }
