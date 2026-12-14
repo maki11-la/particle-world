@@ -88,17 +88,29 @@ const lab={
  objects:[{id:'lab.instrument',type:'workbench',x:195,name:'計測機器の作業台'},{id:'lab.samples',type:'cabinet',x:218,name:'試料保管庫'}],
  enemies:[['gunner',158,'lab.mid']]
 };
+// Local floor contacts of the stair flight. The original 2F landing
+// keeps its own separate body and supports, including in old saves.
+const ruinLegacyLanding=[[143,72,31,4,2],[148,76,4,36,2]];
+const ruinLanding=[...ruinLegacyLanding,[146,109,8,3,2]];
+const ruinStairFeet=[67,68,69,70,71,72,73,74,75,77,78,79,
+ 100,101,102,103,104,105,106,107,136,137,138,139,140,141,142,143,146,147,148,149,150,151,152,153];
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
  description:'外壁の抜けた廃ビル。非常階段があり、東側をエリート警備機が巡回している。',
  floorAccess:'emergency',
  floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
- floorSupports:[[148,2],[149,2],[150,2],[151,2]],
+ stairDeck:0,stairLanding:ruinLanding,legacyUpperLanding:ruinLegacyLanding,
+ floorSupports:ruinStairFeet.map(x=>[x,2]),
  palette:['#302723','#57483d','#a18363','#ffd895'],
  doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'},{x:267,to:'trial',arrival:31,label:'増設試験線',direction:'試験線へ'}],
  upperDeck:[
-  [[76,99,18,3,2],[84,91,19,3,2],[92,83,19,3,2],[99,76,12,3,2],[102,79,4,33,2]],
-  [[143,72,31,4,2],[148,76,4,36,2],[190,80,22,4,2],[203,84,4,28,2]]
+  // The first tread is a regular walking step; the original risers use
+  // the context climb. The bridge and upper landing are independent:
+  // real broad footings share their loads instead of crushing narrow feet.
+  [[67,106,9,6,2],[76,99,18,3,2],[77,101,3,11,2],
+   [84,91,19,3,2],[92,83,19,3,2],[99,76,12,3,2],[102,79,4,33,2],
+   [111,76,32,3,2],[139,79,4,33,2],[100,109,8,3,2],[136,109,8,3,2]],
+  [...ruinLanding,[190,80,22,4,2],[203,84,4,28,2]]
  ],
  objects:[{id:'ruin.desk',type:'bench',x:165,name:'窓口の古い机'},{id:'ruin.box',type:'crate',x:248,name:'残された保管箱'}],
  // Keep the original scout slot. v1 checkpoints reuse its HP and reward
