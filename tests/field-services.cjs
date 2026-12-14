@@ -15,10 +15,18 @@ async function scenario(page,url,mobile=false){
   assert.ok(await page.getByRole('dialog',{name:title,exact:true}).isVisible());
   assert.equal(await dialog.locator('#panelContent > section').count(),1);
   assert.equal(await dialog.locator('#panelClose').evaluate(e=>e===document.activeElement),true);
-  if(mobile)assert.ok(await dialog.evaluate(el=>{
-   const body=el.querySelector('#panelContent'),rect=el.getBoundingClientRect();
-   return rect.left>=0&&rect.right<=innerWidth+1&&body.scrollWidth<=body.clientWidth+1;
-  }),'field controls do not overflow a 320px viewport');
+  if(mobile){
+   for(const [width,height] of [[320,740],[390,844]]){
+    await page.setViewportSize({width,height});
+    assert.ok(await dialog.evaluate(el=>{
+     const body=el.querySelector('#panelContent'),rect=el.getBoundingClientRect();
+     const text=[...body.querySelectorAll('small,select,button')].filter(e=>e.getBoundingClientRect().height>0);
+     return rect.left>=0&&rect.right<=innerWidth+1&&body.scrollWidth<=body.clientWidth+1
+      &&text.every(e=>Number.parseFloat(getComputedStyle(e).fontSize)>=12);
+    }),`${title}: field controls fit ${width}px without horizontal overflow or undersized text`);
+   }
+   await page.setViewportSize({width:320,height:740});
+  }
  };
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4;});
  await page.goto(url+'/?scene=adventure');

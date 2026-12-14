@@ -227,4 +227,7 @@ html.gameExpanded body main{
 #expeditionDialog.fieldServiceMenu{width:min(94vw,470px)}
 #expeditionDialog.fieldServiceMenu #panelClose{min-height:44px}
 #expeditionDialog.fieldServiceMenu .homePanel{margin-top:4px}
-#expeditionDialog.fieldServiceMenu .buildRow select{min-width:0}
+#expeditionDialog.fieldServiceMenu .homePanel small{font-size:.8rem}
+#expeditionDialog.fieldServiceMenu .buildRow{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;max-width:100%}
+#expeditionDialog.fieldServiceMenu .buildRow select{width:100%;min-width:0;min-height:44px}
+#expeditionDialog.fieldServiceMenu .buildRow button{min-height:44px}
