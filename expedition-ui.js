@@ -24,7 +24,7 @@ window.createExpeditionUI=function(api){
   const seen=Array.from({length:columns},(_,i)=>surveyed(info.floor,i)).filter(Boolean).length;
   const coverage=(info.hasUpper?info.floor+'F':'この区画')+'：'+seen+'/'+columns+'区間を探索';
   if($('mapSurvey').textContent!==coverage)$('mapSurvey').textContent=coverage;
-  const key=JSON.stringify([info.name,info.width,info.hasUpper,info.doors,info.stops,info.exit,info.cleared,info.survey,info.areas]);
+  const key=JSON.stringify([info.name,info.width,info.hasUpper,info.doors,info.stops,info.exit,info.exitLabel,info.cleared,info.survey,info.areas]);
   if(key!==mapKey){
    mapKey=key;svg.replaceChildren();svg.setAttribute('viewBox','-8 -5 '+(info.width+16)+' '+(info.hasUpper?39:32));
    const shape=(tag,attrs,css,label)=>{
@@ -61,7 +61,7 @@ window.createExpeditionUI=function(api){
     shape('polygon',{points:x+','+(y-4)+' '+(x-4)+','+y+' '+x+','+(y+4)+' '+(x+4)+','+y},'miniFloor',floor+'Fの階移動');
    }
    if(info.exit!==undefined){
-    const x=info.exit;shape('polygon',{points:x+','+(y-7)+' '+(x-5)+','+(y+5)+' '+(x+5)+','+(y+5)},info.cleared?'miniGoal':'miniGoalLocked',info.cleared?'帰還口':'帰還口：警備停止後に利用');
+    const x=info.exit;shape('polygon',{points:x+','+(y-7)+' '+(x-5)+','+(y+5)+' '+(x+5)+','+(y+5)},info.cleared?'miniGoal':'miniGoalLocked',info.exitLabel+(info.cleared?'':'：警備停止後に利用'));
    }
    mapCursor=shape('circle',{r:4.5},'miniCursor','現在地');
   }

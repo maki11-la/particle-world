@@ -192,7 +192,7 @@
       g.fillStyle = cleared ? '#83e3b7' : '#9e8e7d';
       g.fillRect(x - 6, 78, 12, 2);
       g.textAlign = 'center';
-      g.fillText('帰還', x, 74);
+      g.fillText(r.id==='trial'?'非常口':'帰還', x, 74);
     }
     g.restore();
   }
