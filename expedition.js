@@ -94,7 +94,7 @@ const ruin={
 };
 map.allRooms=[...map.rooms,archive,factory,lab,ruin];
 // World extensions only append to this stable order; older saves may contain a prefix.
-const firstRegionCount=3;
+const firstRegionCount=3,mapSurveyColumns=10;
 function validRegionRoster(ids){
  const known=new Set(ids);
  return ids.length>=firstRegionCount&&ids.length<=map.allRooms.length&&known.size===ids.length&&
@@ -1240,7 +1240,11 @@ function readSave(raw){
    const gate=room.passage;
    if(gate&&cp[gate.flag]!==true&&wall.some(([key,hp])=>
     hp===0&&[6,7].some(row=>key===Math.floor(gate.x/10)+':'+row)))return null;
-   rooms.push({id:room.id,hp,spawnIds,drops,wall});
+   const maxSurvey=(1<<(mapSurveyColumns*(room.floorStops?2:1)))-1;
+   if(data.survey!==undefined&&(!Number.isInteger(data.survey)||data.survey<0||data.survey>maxSurvey))return null;
+   const saved={id:room.id,hp,spawnIds,drops,wall};
+   if(data.survey!==undefined)saved.survey=data.survey;
+   rooms.push(saved);
   }
   if(!seen.has(cp.room))return null;
   const current=map.allRooms.find(r=>r.id===cp.room);
@@ -1252,5 +1256,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
