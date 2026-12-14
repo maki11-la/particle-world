@@ -70,6 +70,8 @@
     base,
     near,
     nearFloor,
+    encounter,
+    encounterNear,
     liftBusy,
     cleared,
   }) {
@@ -164,6 +166,20 @@
       if(lift){
         g.fillStyle=liftBusy?'#efad57':'#84e5bb';
         g.fillRect(x+8,y-11,2,3);
+      }
+    }
+    if(encounter){
+      const x=base+encounter.x-cam,y=98,active=encounter===encounterNear;
+      g.fillStyle='#241c2b';
+      g.fillRect(x-6,y,12,11);
+      g.strokeStyle=active?'#fff0c5':'#efc870';
+      g.lineWidth=active?1.5:0.8;
+      g.strokeRect(x-6,y,12,11);
+      g.textAlign='center';g.fillStyle='#ffdc88';
+      g.fillText('!',x,y-3);
+      if(active){
+        g.fillStyle='#1e1f25';g.fillRect(x-37,y-20,74,9);
+        g.fillStyle='#fff2cf';g.fillText(encounter.name,x,y-13);
       }
     }
     if (r.extract !== undefined) {
