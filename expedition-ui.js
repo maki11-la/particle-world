@@ -133,6 +133,23 @@ window.createExpeditionUI=function(api){
   row.append(select,button);
   panel.append(row);
  }
+ let stationSide=-1,stationKind='column';
+ function stationPanel(panel){
+  if(!api.stationAccess())return;
+  const row=node('div','buildRow'),side=node('select'),kind=node('select');
+  side.setAttribute('aria-label','改装する側');kind.setAttribute('aria-label','改装する部材');
+  for(const n of [-1,1])side.add(new Option(n===-1?'区画西側':'区画東側',n,false,n===stationSide));
+  for(const [id,label] of Object.entries({column:'既存の柱',beam:'既存の梁',braceColumn:'補強柱',braceBeam:'補強梁'}))kind.add(new Option(label,id,false,id===stationKind));
+  side.onchange=()=>{stationSide=Number(side.value);pack()};kind.onchange=()=>{stationKind=kind.value;pack()};
+  row.append(side,kind);panel.append(node('strong','','駅舎の改装'),node('small','','所有するクリア済み区画の既存構造を補修・増設。瓦礫や家具のある場所は先に片付けてください。石材の補修は金属を消費します。'),row);
+  const state=api.stationStatus(stationSide,stationKind);
+  if(!state)return;
+  panel.append(node('small','','欠損 '+state.missing+' / '+state.total+' セル、損傷 '+state.repair+' セル'));
+  const button=node('button','',(stationKind.startsWith('brace')?'補強材を設置・修理':'既存部材を補修')+'（木材 '+state.bill.wood+' / 金属 '+state.bill.metal+'）');
+  button.disabled=!!state.reason;
+  button.onclick=()=>{if(api.renovateStation(stationSide,stationKind))pack()};panel.append(button);
+  if(state.reason)panel.append(node('small','',state.reason));
+ }
  function homePanel(el){
   const state=api.homeOptions();
   if(!state)return;
@@ -177,6 +194,7 @@ window.createExpeditionUI=function(api){
    furniturePanel(panel);
    utilityPanel(panel);
   }
+  stationPanel(panel);
   el.append(panel);
  }
  function pack(){
