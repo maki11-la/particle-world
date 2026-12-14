@@ -83,6 +83,17 @@
     e.timer=e.attackWind=stomp?e.stompWind:e.wind;
     return true;
   }
+  // Only ordinary expedition chargers have a targetable drive assembly.
+  // This combat state belongs to the live actor, not its saved spawn/HP.
+  const driveIntegrity=18,damagedChargerReach=11;
+  const driveBroken=e=>e.kind==='charger'&&e.driveDamage>=driveIntegrity;
+  const enemyAttackRange=e=>driveBroken(e)?damagedChargerReach:e.range;
+  function hitChargerDrive(e,contact,damage){
+    if(e.kind!=='charger'||!e.hp||driveBroken(e)||damage<=0)return false;
+    if(contact.x<e.x||contact.x>=e.x+e.w||contact.y<e.y+e.h*.65||contact.y>=e.y+e.h)return false;
+    e.driveDamage=Math.min(driveIntegrity,(e.driveDamage||0)+damage);
+    return driveBroken(e);
+  }
   function enemyAttackBox(e) {
     const cx=e.x+e.w*.5;
     if(e.kind==='boss'){
@@ -91,8 +102,8 @@
     }
     if(e.kind==='elite'&&e.usePulse)return {x:cx-e.pulseRange,y:e.y+e.h-6,w:e.pulseRange*2,h:6};
     if(e.kind==='gunner')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+Math.floor(e.h*.48)-1,w:e.range,h:3};
-    if(e.kind==='charger'&&e.state==='wind')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+2,w:e.range,h:e.h-2};
-    const reach=e.range+e.w*.5;
+    if(e.kind==='charger'&&!driveBroken(e)&&e.state==='wind')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+2,w:e.range,h:e.h-2};
+    const reach=enemyAttackRange(e)+e.w*.5;
     return { x: e.attackDir > 0 ? cx - 2 : cx - reach, y: e.y + 1, w: reach + 2, h: e.h - 1 };
   }
   // Purely cosmetic windup language: one silhouette, colour and mark per role.
@@ -102,12 +113,14 @@
     guard:Object.freeze({fill:'rgba(255,88,102,.26)',edge:'#ff5866',bar:'#ff8d98',mark:'#ffd3d8',lean:2,crouch:0,arm:-2.20,glyph:'heavy'}),
     gunner:Object.freeze({fill:'rgba(255,224,102,.22)',edge:'#ffe066',bar:'#fff0a6',mark:'#fff7cf',lean:0,crouch:0,arm:-.06,glyph:'aim'}),
     charger:Object.freeze({fill:'rgba(255,111,43,.28)',edge:'#ff6f2b',bar:'#ffa05e',mark:'#ffd6ae',lean:3,crouch:2,arm:.55,glyph:'charge'}),
+    damagedCharger:Object.freeze({fill:'rgba(252,176,98,.25)',edge:'#f8ac73',bar:'#ffc487',mark:'#ffdfbb',lean:1,crouch:2,arm:-.80,glyph:'slash'}),
     shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'}),
     pulse:Object.freeze({fill:'rgba(207,138,255,.30)',edge:'#cc90ff',bar:'#dcacff',mark:'#f3dcff',lean:0,crouch:2,arm:1.20,glyph:'pulse'}),
     sweep:Object.freeze({fill:'rgba(250,166,94,.28)',edge:'#ffaa68',bar:'#ffd1a6',mark:'#fff0dc',lean:2,crouch:1,arm:-1.85,glyph:'bossSweep'}),
     stomp:Object.freeze({fill:'rgba(108,219,180,.32)',edge:'#6cdbb4',bar:'#9af5cf',mark:'#d8ffed',lean:0,crouch:2,arm:1.10,glyph:'bossStomp'})
   });
   function attackTell(e){
+    if(e&&driveBroken(e))return attackTells.damagedCharger;
     if(e?.kind==='boss')return e.bossAttack==='stomp'?attackTells.stomp:attackTells.sweep;
     return e?.kind==='elite'&&e.usePulse?attackTells.pulse:attackTells[e?.kind]||attackTells.scout;
   }
@@ -220,11 +233,11 @@
       if(!e.hp||!ordinaryKinds.has(e.kind)||e.terrainHop||postureBroken(e,tick))continue;
       const committed=e.state==='wind'||e.state==='charge';
       if(!committed&&e.state!=='approach')continue;
-      const x=e.x+e.w*.5,y=e.y+e.h*.55,gap=Math.abs(px-x),height=Math.abs(py-(e.y+e.h*.5));
-      if(gap>Math.max(40,e.range+e.w*.5)||height>=e.h*.85||!lineClear(x,y,px,py))continue;
+      const x=e.x+e.w*.5,y=e.y+e.h*.55,gap=Math.abs(px-x),height=Math.abs(py-(e.y+e.h*.5)),range=enemyAttackRange(e);
+      if(gap>Math.max(40,range+e.w*.5)||height>=e.h*.85||!lineClear(x,y,px,py))continue;
       // A gunner normally backs away at close range rather than starting
       // a shot. Do not make a partner wait for that nonexistent attack.
-      const ready=gap<=e.range+e.w*.5-2&&height<e.h*.75&&
+      const ready=gap<=range+e.w*.5-2&&height<e.h*.75&&
         !(e.kind==='gunner'&&gap<16&&height<12);
       candidates.push({e,x,y,gap,committed,ready});
     }
@@ -291,7 +304,7 @@
         }else if(--e.timer<=0){e.state='recover';e.timer=e.recover;walk=0;}
       } else if (e.state === 'wind') {
         if (--e.timer <= 0) {
-          if(e.kind==='charger'){
+          if(e.kind==='charger'&&!driveBroken(e)){
             e.state='charge';e.timer=15;e.attackFlash=5;
           }else{
             const z=enemyAttackBox(e),cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5;
@@ -339,7 +352,7 @@
           const pulse=e.kind==='elite'&&!(e.pulseReady>tick)&&Math.abs(dx)<=e.pulseRange-5&&
             Math.abs(p.y+p.h-e.y-e.h)<6&&enemyTerrain(e.x,e.y+1,e.w,e.h)&&
             lineClear(e.x+e.w*.5,e.y+e.h-3,p.x+p.w*.5,e.y+e.h-3);
-          const melee=Math.abs(dx)<=e.range+e.w*.5-2&&Math.abs(dy)<e.h*.75&&
+          const melee=Math.abs(dx)<=enemyAttackRange(e)+e.w*.5-2&&Math.abs(dy)<e.h*.75&&
             lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5);
           if(pulse||melee){
             if(e.kind==='elite'){e.usePulse=pulse;if(pulse)e.pulseReady=tick+e.pulseCooldown;}
@@ -428,5 +441,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);
