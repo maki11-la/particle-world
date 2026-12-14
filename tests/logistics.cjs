@@ -69,7 +69,10 @@ function model(){
   const sent=await hour();
   assert.equal(sent.total,2000);
   assert.equal(sent.gap,2000);
-  assert.equal(sent.source+sent.target,blocked.source+blocked.target);
+  // A newly arrived evacuee may eat at either endpoint in this hour.
+  // Shipping itself still cannot create or consume regional stock.
+  const endpointMeals=await run("profile.world.residents.people.filter(r=>r.action==='eat'&&['hall','archive'].includes(r.room)).length");
+  assert.equal(sent.source+sent.target,blocked.source+blocked.target-500*endpointMeals);
   await run('persistProfile()');
   await page.reload();
   assert.deepEqual(await run('[adventure.room,adventure.archiveOpen,profile.world.supply.total]'),['archive',true,2000]);

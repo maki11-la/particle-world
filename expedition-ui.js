@@ -166,18 +166,23 @@ window.createExpeditionUI=function(api){
   if(state.reason)panel.append(node('small','',state.reason));
  }
  const residentPortraits=new Map();
- function residentPanel(parent,residents){
+ function residentPanel(parent,residents,settlements){
   if(!residents?.length)return;
   const section=node('details');section.setAttribute('aria-label','住民の暮らし');
   section.append(node('summary','','住民の暮らし'));
-  const acts={shelter:'身を隠す',eat:'食事',seek_food:'食料を探す',rest:'休息',trade:'店番',work:'整備'};
+  const acts={shelter:'身を隠す',eat:'食事',seek_food:'食料を探す',rest:'休息',trade:'店番',work:'整備',evacuate:'避難',return:'帰還'};
+  const reasons={danger:'危険',shortage:'食料不足',return:'元の居住地が回復'};
+  for(const s of settlements||[]){
+   section.append(node('small','',s.name+'：住民 '+s.population+'、受け入れ '+s.refugees+'、定住 '+s.settled+(s.returned?'、帰還後の定住 '+s.returned:'')));
+  }
   for(const resident of residents){
    const person=node('section','homePanel');person.setAttribute('aria-label',resident.name);
    const place=M.map.allRooms.find(r=>r.id===resident.room).name;
    person.append(node('strong','',resident.name+' ・ '+resident.job),
-    node('small','',resident.faction+' / '+place+'・'+resident.home),
+    node('small','',resident.faction+' / '+place+'・'+(resident.displaced?(resident.settled?'移転先に定住':'避難先'):resident.home)),
     node('small','','行動：'+acts[resident.action]+' ｜ 空腹 '+resident.hunger+' / 疲労 '+resident.fatigue),
-    node('small','','職場 '+resident.workplace+' ｜ 累計 '+resident.workHours+'時間'));
+    node('small','','職場 '+(resident.displaced?'避難先の手伝い':resident.workplace)+' ｜ 累計 '+resident.workHours+'時間'));
+   if(resident.lastMove)person.append(node('small','','直近の転居：'+reasons[resident.lastMove]+' ｜ 累計 '+resident.moves+'回'));
    const portrait=node('button','',resident.name+'の立ち絵');portrait.type='button';
    portrait.onclick=()=>{
     if(!residentPortraits.has(resident.id)){
@@ -230,7 +235,7 @@ window.createExpeditionUI=function(api){
    if(supply.unlocked)panel.append(node('small','','配送先在庫 '+units(supply.target)+' / 目標 '+units(supply.desired)+' ・ 不足 '+units(supply.gap)));
    panel.append(node('small','','前回 '+units(supply.last)+' / 累計 '+units(supply.total)+'　開通した安全な通路で1時間ごとに最大2。停止中の便は繰り越しません。'));
   }
-  residentPanel(panel,state.residents);
+  residentPanel(panel,state.residents,state.settlements);
   const farm=state.farms.find(f=>f.room===state.room),row=node('div','buildRow');
   const plus=node('button','','農地を拡張（木材1）'),minus=node('button','','農地を縮小');
   plus.disabled=!state.canFarm||farm.area>=farm.maxArea||s.world.materials.wood<1;

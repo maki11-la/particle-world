@@ -655,9 +655,12 @@ const residentDefinitions=[
  {id:'hall.trader',name:'ナギ',faction:'駅の共同体',job:'商人',dayAction:'trade',room:'hall',home:'旧改札横の居室',workplace:'取引所',portrait:{...presets[0]}},
  {id:'workshop.technician',name:'イオ',faction:'保守班',job:'整備士',dayAction:'work',room:'workshop',home:'設備棟の居室',workplace:'保守の作業台',portrait:{...presets[2]}}
 ];
-const residentActions=['shelter','eat','seek_food','rest','trade','work'],residentMeal=500;
+const residentActions=['shelter','eat','seek_food','rest','trade','work','evacuate','return'],residentMeal=500;
+const refugeFood=2000,refugePressure=2,refugeStable=3;
+const movedReasons=['danger','shortage','return'];
+function initialResidence(d){return {room:d.room,pressure:0,stable:0,moves:0,lastMove:null};}
 function freshResidents(ticks=0){
- return {hour:Math.floor(ticks/vegetationPeriod),people:residentDefinitions.map(d=>({id:d.id,hunger:16,fatigue:0,workHours:0,action:'shelter'}))};
+ return {hour:Math.floor(ticks/vegetationPeriod),people:residentDefinitions.map(d=>({id:d.id,hunger:16,fatigue:0,workHours:0,action:'shelter',...initialResidence(d)}))};
 }
 function readResidents(data,ticks){
  if(data===undefined)return freshResidents(ticks);
@@ -670,12 +673,29 @@ function readResidents(data,ticks){
   if(!r||seen.has(r.id)||!residentActions.includes(r.action)||
      ![r.hunger,r.fatigue].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=100)||
      !Number.isSafeInteger(r.workHours)||r.workHours<0||r.workHours>data.hour)return null;
-  seen.add(r.id);people.push({id:r.id,hunger:r.hunger,fatigue:r.fatigue,workHours:r.workHours,action:r.action});
+  const room=r.room===undefined?d.room:r.room,pressure=r.pressure??0,stable=r.stable??0,moves=r.moves??0,lastMove=r.lastMove??null;
+  if(!map.allRooms.some(v=>v.id===room)||
+     !Number.isSafeInteger(pressure)||pressure<0||pressure>refugePressure||
+     !Number.isSafeInteger(stable)||stable<0||stable>refugeStable||
+     !Number.isSafeInteger(moves)||moves<0||moves>data.hour||
+     (moves===0?(lastMove!==null||room!==d.room):!movedReasons.includes(lastMove)))return null;
+  seen.add(r.id);people.push({id:r.id,hunger:r.hunger,fatigue:r.fatigue,workHours:r.workHours,action:r.action,room,pressure,stable,moves,lastMove});
  }
  return {hour:data.hour,people};
 }
 function residentReport(world){
- return residentDefinitions.map((definition,i)=>({...definition,...world.residents.people[i]}));
+ return residentDefinitions.map((definition,i)=>{
+  const resident=world.residents.people[i];
+  return {...definition,...resident,homeRoom:definition.room,displaced:resident.room!==definition.room,settled:resident.stable>=refugeStable};
+ });
+}
+function settlementReport(world,run){
+ const residents=residentReport(world);
+ return map.allRooms.filter(r=>r.id!=='archive'||run?.archiveOpen||residents.some(p=>p.room===r.id)).map(room=>{
+  const present=residents.filter(r=>r.room===room.id);
+  return {room:room.id,name:room.name,population:present.length,refugees:present.filter(r=>r.displaced).length,
+   settled:present.filter(r=>r.settled).length,returned:present.filter(r=>!r.displaced&&r.settled&&r.lastMove==='return').length};
+ });
 }
 function settleResidents(world,run,ended=false){
  const hour=Math.floor(world.clock.ticks/vegetationPeriod),state=world.residents,elapsed=hour-state.hour;
@@ -685,20 +705,43 @@ function settleResidents(world,run,ended=false){
  state.hour=hour;if(!run||ended)return 0;
  const light=worldTime(world.clock.ticks).hour,day=light>=6&&light<18;
  const rates=facilityRates(world.facility);
+ const area=id=>world.ecology.regions.find(v=>v.id===id);
+ const safe=id=>{
+  const room=map.allRooms.find(v=>v.id===id);
+  return (room.enemies.length===0||run.states.get(id)?.cleared===true)&&rates.find(v=>v.room===id).rate>=.25;
+ };
+ const candidates=id=>[...new Set(doors(map.allRooms.find(v=>v.id===id),run).map(door=>door.to))];
+ const viable=id=>safe(id)&&foodMilli(area(id))>=refugeFood;
  for(let i=0;i<residentDefinitions.length;i++){
-  const d=residentDefinitions[i],r=state.people[i],area=world.ecology.regions.find(v=>v.id===d.room);
+  const d=residentDefinitions[i],r=state.people[i],local=area(r.room);
   r.hunger=Math.min(100,r.hunger+12*Math.min(9,elapsed));
   r.fatigue=Math.min(100,r.fatigue+8*Math.min(13,elapsed));
-  const hazard=run.states.get(d.room)?.cleared!==true||rates.find(a=>a.room===d.room).rate<.25;
+  const hazard=!safe(r.room),shortage=r.hunger>=36&&foodMilli(local)<residentMeal;
+  const pressure=hazard||shortage;
+  // Only observed hours count toward displacement or settlement. A large
+  // time jump cannot teleport a person through a closed door.
+  r.pressure=pressure?Math.min(refugePressure,r.pressure+1):0;
+  r.stable=viable(r.room)?Math.min(refugeStable,r.stable+1):0;
+  let destination=null,reason=null;
+  if(r.pressure>=refugePressure){
+   destination=candidates(r.room).find(viable)??null;
+   if(destination)reason=hazard?'danger':'shortage';
+  }else if(r.room!==d.room&&r.stable>=refugeStable&&viable(d.room)&&candidates(r.room).includes(d.room)){
+   destination=d.room;reason='return';
+  }
+  if(destination){
+   r.room=destination;r.moves++;r.lastMove=reason;r.pressure=0;r.stable=0;
+   r.action=reason==='return'?'return':'evacuate';continue;
+  }
   if(hazard){r.action='shelter';r.fatigue=Math.max(0,r.fatigue-8);continue;}
   if(r.hunger>=36){
-   if(foodMilli(area)>=residentMeal){
-    takeFoodMilli(area,residentMeal);r.hunger-=36;r.action='eat';
+   if(foodMilli(local)>=residentMeal){
+    takeFoodMilli(local,residentMeal);r.hunger-=36;r.action='eat';
    }else r.action='seek_food';
    continue;
   }
   if(r.fatigue>=40||!day){r.action='rest';r.fatigue=Math.max(0,r.fatigue-32);continue;}
-  r.action=d.dayAction;r.workHours++;
+  r.action=r.room===d.room?d.dayAction:'work';r.workHours++;
  }
  return state.people.length;
 }
@@ -878,5 +921,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
