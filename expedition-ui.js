@@ -157,9 +157,9 @@ window.createExpeditionUI=function(api){
   panel.append(node('strong','','世界時計　'+clock.time.label+'　'+(clock.time.phase==='day'?'昼':'夜')));
   const duration=t=>{const m=Math.floor(t/M.worldTicksPerMinute);return Math.floor(m/60)+'時間'+m%60+'分'};
   for(const r of clock.regions){
-   panel.append(node('small','',r.name+'：滞在 '+duration(r.local)+' / 不在 '+duration(r.away)+' / 最終現地更新 '+(r.local?M.worldTime(r.lastLocal).label:'未滞在')+' / 最終集計 '+M.worldTime(r.lastObserved).label));
+   panel.append(node('small','',r.name+'：滞在 '+duration(r.local)+' / 不在 '+duration(r.away)+' / 最終現地更新 '+(r.local?M.worldTime(r.lastLocal).label:'未滞在')+' / 最終集計 '+M.worldTime(r.lastObserved).label+' / 遠隔給水処理 '+M.worldTime(r.waterAt).label+' / 遠隔排水 '+r.remoteWater+'単位'));
   }
-  panel.append(node('small','','ゲーム内1分＝60更新。停止中・終了中は進みません。不在時間は遠隔地更新用の記録です。'));
+  panel.append(node('small','','ゲーム内1分＝60更新。停止中・終了中は進みません。不在区画の水は粒子を生成せず集計・排水。再訪や保存時に未処理分を反映します。'));
   panel.append(node('strong','','地域の施設稼働率'));
   for(const r of report.rates){
    panel.append(node('small','',r.name+'　'+Math.round(r.rate*100)+'%（'+r.available+'/'+r.total+' セル）'));

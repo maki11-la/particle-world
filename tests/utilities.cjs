@@ -23,7 +23,7 @@ try{
  assert.equal(await run("utilityStatus(1,'outlet').connected"),true);
  assert.equal(await run("utilityStatus(-1,'lamp').connected"),true);
  assert.equal(await run("operateUtility(1,'outlet')"),true);
- const water=await run("(()=>{let start=utilityStatus(1,'tank').water;for(let i=0;i<32;i++){tick++;stepHomeUtilities()}return {start,end:utilityStatus(1,'tank').water,drops:adventure.waterDrops.length,positions:adventure.waterDrops.map(p=>[p.x,p.y])}})()");
+ const water=await run("(()=>{let start=utilityStatus(1,'tank').water;for(let i=0;i<32;i++){tick++;Expedition.advanceClock(profile.world.clock,adventure.room);stepHomeUtilities()}return {start,end:utilityStatus(1,'tank').water,drops:adventure.waterDrops.length,positions:adventure.waterDrops.map(p=>[p.x,p.y])}})()");
  assert.ok(water.drops>0&&water.end<water.start);
  assert.ok(water.positions.every(p=>p.every(Number.isFinite)));
  assert.equal(await run("(()=>{let x=160,y=112,i=x+y*W;if(!solidAt(x,y))throw Error('cooling fixture');heat.set(i,1);let probe={x:x+.5,y:y-.15,vx:0,vy:1};waterMove(probe,0,1);return heat.get(i)<=.08})()"),true,'water cools solid terrain on contact');
@@ -33,7 +33,7 @@ try{
  await run("window.breakDevice=(side,kind)=>{let q=utilityPart(side,kind),b=intactBody(q),i=b.cells[0];put(i%W,Math.floor(i/W),0);rebuild();checkConstruction();};breakDevice(-1,'cable');breakDevice(1,'pipe');");
  assert.equal(await run("utilityStatus(-1,'lamp').connected"),false);
  assert.equal(await run("utilityStatus(1,'outlet').connected"),false);
- const leak=await run("(()=>{let before=utilityStatus(1,'tank').water;for(let i=0;i<12;i++){tick++;stepHomeUtilities()}return before-utilityStatus(1,'tank').water})()");
+ const leak=await run("(()=>{let before=utilityStatus(1,'tank').water;for(let i=0;i<12;i++){tick++;Expedition.advanceClock(profile.world.clock,adventure.room);stepHomeUtilities()}return before-utilityStatus(1,'tank').water})()");
  assert.ok(leak>0,'damaged pipe releases water');
  await run("persistProfile()");
  await page.reload();

@@ -173,7 +173,7 @@ function readTerrain(data,bases,removed){
 // of the frame rate and the combat tick, which resets on each expedition.
 const worldTicksPerMinute=60,worldStartMinute=480,worldTickLimit=Number.MAX_SAFE_INTEGER-worldStartMinute*worldTicksPerMinute;
 function freshClock(){
- return {version:1,ticks:0,regions:map.allRooms.map(r=>({id:r.id,local:0,lastLocal:0,lastObserved:0}))};
+ return {version:1,ticks:0,regions:map.allRooms.map(r=>({id:r.id,local:0,lastLocal:0,lastObserved:0,waterAt:0,remoteWater:0}))};
 }
 function readClock(data){
  if(data===undefined)return freshClock();
@@ -181,7 +181,9 @@ function readClock(data){
  const ticks=data.ticks,regions=[],seen=new Set();
  for(const r of data.regions){
   if(!r||!map.allRooms.some(m=>m.id===r.id)||seen.has(r.id)||![r.local,r.lastLocal,r.lastObserved].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=ticks)||r.lastLocal<r.local||(!r.local&&r.lastLocal))return null;
-  regions.push({id:r.id,local:r.local,lastLocal:r.lastLocal,lastObserved:r.lastObserved});seen.add(r.id);
+  const waterAt=r.waterAt??ticks,remoteWater=r.remoteWater??0;
+  if(!Number.isSafeInteger(waterAt)||waterAt<0||waterAt>ticks||!Number.isSafeInteger(remoteWater)||remoteWater<0)return null;
+  regions.push({id:r.id,local:r.local,lastLocal:r.lastLocal,lastObserved:r.lastObserved,waterAt,remoteWater});seen.add(r.id);
  }
  let sum=0;
  for(const r of regions){if(r.local>ticks-sum)return null;sum+=r.local;}
@@ -203,6 +205,13 @@ function worldTime(ticks){
  const minutes=worldStartMinute+Math.floor(ticks/worldTicksPerMinute);
  const day=1+Math.floor(minutes/1440),hour=Math.floor(minutes%1440/60),minute=minutes%60;
  return {day,hour,minute,phase:hour>=6&&hour<18?'day':'night',label:'Day '+day+' '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')};
+}
+// Consume each elapsed water pulse once, independently of render frames.
+function takeWaterPulses(clock,room){
+ const r=clock.regions.find(r=>r.id===room);
+ if(!r||r.waterAt>=clock.ticks)return 0;
+ const n=Math.floor(clock.ticks/4)-Math.floor(r.waterAt/4);
+ r.waterAt=clock.ticks;return n;
 }
 function clockReport(clock){
  return {ticks:clock.ticks,time:worldTime(clock.ticks),regions:clock.regions.map(r=>({...r,name:map.allRooms.find(m=>m.id===r.id).name,away:clock.ticks-r.local,sinceLocal:clock.ticks-r.lastLocal,sinceObserved:clock.ticks-r.lastObserved}))};
@@ -415,5 +424,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={worldTicksPerMinute,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
