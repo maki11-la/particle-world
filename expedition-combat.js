@@ -148,12 +148,76 @@
   // Pair coordination is expedition-only and never admits special actors
   // such as elites/bosses. Role/turn state is transient, like windup timers.
   const ordinaryKinds=new Set(['scout','guard','gunner','charger','shield']);
-  const coverLimit=54;
+  const coverLimit=54,enemyGravity=.22;
+  const hopSpeed=1.3,hopLift=2.6,hopTicks=27,safeDrop=4,probeDelay=18;
+
+  // Try only two short arcs in the current lane. Probe the same body box
+  // and horizontal-before-vertical integration used by the live actor.
+  // No planned step moves the actor; the ordinary collision loop still
+  // handles new rubble, other actors and interruptions during the hop.
+  function probeHop(e,dir,terrain){
+    for(const delay of [2,5]){
+      let x=e.x,y=e.y,rx=0,ry=0,vy=-hopLift,blocked=false;
+      for(let t=0;t<hopTicks&&!blocked;t++){
+        if(t>=delay)rx+=hopSpeed;
+        while(rx>=1){
+          if(terrain(x+dir,y,e.w,e.h)){blocked=true;break;}
+          x+=dir;rx--;
+        }
+        if(blocked)break;
+        vy+=enemyGravity;ry+=vy;
+        while(Math.abs(ry)>=1){
+          const dy=Math.sign(ry);
+          if(terrain(x,y+dy,e.w,e.h)){
+            const front=dir>0?x+e.w-1:x;
+            if(dy>0&&Math.abs(x-e.x)>=Math.ceil(e.w*.75)&&y<=e.y+safeDrop&&
+               terrain(front,y+e.h,1,1))return delay;
+            blocked=true;break;
+          }
+          y+=dy;ry-=dy;
+        }
+        if(y>e.y+safeDrop)break;
+      }
+    }
+    return null;
+  }
+  function terrainWalk(e,walk,tick,p,terrain,canHop,covering){
+    if(!terrain(e.x,e.y+e.h,e.w,1))return walk;
+    const dir=Math.sign(walk),front=dir>0?e.x+e.w:e.x-1;
+    const wall=terrain(front,e.y,1,e.h);
+    const support=terrain(front,e.y+e.h,1,safeDrop+1);
+    if(wall){
+      // Do not replace the existing short ground step, or a gunner's
+      // retreat-into-wall shot, with a vault.
+      if(!canHop)return walk;
+      for(let rise=1;rise<=5;rise++){
+        if(terrain(e.x,e.y-rise,e.w,rise))break;
+        if(!terrain(front,e.y-rise,1,e.h))return walk;
+      }
+    }else if(support)return walk;
+    if(canHop&&!(e.terrainProbeAt>tick)&&Math.abs(p.y+p.h-e.y-e.h)<22){
+      e.terrainProbeAt=tick+probeDelay;
+      const delay=probeHop(e,dir,terrain);
+      if(delay!==null){
+        e.terrainHop={dir,start:tick,delay};
+        e.remX=e.remY=0;e.vx=0;e.vy=-hopLift;
+      }
+    }else if(!wall&&!canHop&&e.kind==='gunner'&&!covering&&walk*e.dir<0){
+      // The cliff behind it acts like a wall, rather than trapping it
+      // forever in the ordinary close-range retreat branch.
+      beginRetreatShot(e,tick,true);
+    }
+    return 0;
+  }
+  function beginRetreatShot(e,tick,adventure){
+    e.state='wind';e.timer=Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));e.attackDir=e.dir;
+    if(adventure)e.teamAttackAt=tick;
+  }
   function coordinationPlan(enemies,p,tick,lineClear){
     if(enemies.length<2)return null;
     const px=p.x+p.w*.5,py=p.y+p.h*.5,candidates=[];
     for(const e of enemies){
-      if(!e.hp||!ordinaryKinds.has(e.kind)||postureBroken(e,tick))continue;
+      if(!e.hp||!ordinaryKinds.has(e.kind)||e.terrainHop||postureBroken(e,tick))continue;
       const committed=e.state==='wind'||e.state==='charge';
       if(!committed&&e.state!=='approach')continue;
       const x=e.x+e.w*.5,y=e.y+e.h*.55,gap=Math.abs(px-x),height=Math.abs(py-(e.y+e.h*.5));
@@ -202,6 +266,9 @@
         continue;
       }
       if (battle.result) continue;
+      const navigation=adventure&&ordinaryKinds.has(e.kind)&&e.state==='approach'&&
+        !postureBroken(e,tick)&&!(e.impactUntil>tick)&&Math.abs(e.vx)<.20;
+      if(e.terrainHop&&(!navigation||tick-e.terrainHop.start>=hopTicks))e.terrainHop=null;
       let dx = p.x + p.w * 0.5 - (e.x + e.w * 0.5),
         dy = p.y + p.h * 0.5 - (e.y + e.h * 0.5),
         walk = 0;
@@ -258,6 +325,9 @@
             const returning=e.x<e.bossMin&&e.dir>0||e.x>e.bossMax&&e.dir<0;
             if(withinBay||returning)walk=e.dir*e.speed;
           }
+        }else if(e.terrainHop){
+          const {dir,start,delay}=e.terrainHop;
+          if(tick-start>=delay)walk=dir*hopSpeed;
         }else if(covering){
           // Briefly hold spacing on the current side of the player.
           // Movement still uses the ordinary collision/step solver.
@@ -280,6 +350,9 @@
           }else if(Math.abs(dx)>e.w*.5+p.w*.5+1)walk=e.dir*e.speed;
         }
       }
+      if(navigation&&e.state==='approach'&&!e.terrainHop&&walk){
+        walk=terrainWalk(e,walk,tick,p,enemyTerrain,!covering&&walk*e.dir>0,covering);
+      }
       let launched = adventure && e.impactUntil > tick,
         impactSpeed = Math.abs(e.vx);
       e.remX += walk + e.vx;
@@ -288,6 +361,7 @@
         let step = Math.sign(e.remX);
         let nx = e.x + step;
         if (nx < p.x + p.w && nx + e.w > p.x && e.y < p.y + p.h && e.y + e.h > p.y) {
+          if(e.terrainHop)e.terrainHop=null;
           e.remX = 0;
           break;
         }
@@ -304,18 +378,16 @@
           break;
         }
         if (!enemyMove(e, step, 0)) {
-          if(e.state==='charge'){e.state='recover';e.timer=e.recover;}
-          else if(!covering&&e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0){
-            e.state='wind';e.timer=Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));e.attackDir=e.dir;
-            if(adventure)e.teamAttackAt=tick;
-          }
+          if(e.terrainHop)e.terrainHop=null;
+          else if(e.state==='charge'){e.state='recover';e.timer=e.recover;}
+          else if(!covering&&e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0)beginRetreatShot(e,tick,adventure);
           e.remX = 0;
           break;
         }
         e.remX -= step;
       }
       if (!e.hp) continue;
-      e.vy = Math.min(adventure ? 5 : 3, e.vy + 0.22);
+      e.vy = Math.min(adventure ? 5 : 3, e.vy + enemyGravity);
       e.remY += e.vy;
       while (Math.abs(e.remY) >= 1) {
         let dy = Math.sign(e.remY);
@@ -324,6 +396,7 @@
           break;
         }
         if (!enemyMove(e, 0, dy)) {
+          if(e.terrainHop)e.terrainHop=null;
           let bounced = actorTerrainImpact(e, 0, dy, Math.abs(e.vy));
           if (!bounced) e.vy = 0;
           e.remY = 0;
