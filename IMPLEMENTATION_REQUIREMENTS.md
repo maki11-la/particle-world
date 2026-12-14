@@ -136,6 +136,13 @@
 
 [PCローカルの練習場](experiments/low-route/README.md)は通常プレイと別に起動し、セーブや設定に触れずに上段・低所・崩落・立入境界を試せる。
 
+### Blenderから2Dアクションを作る試験（公開版とは分離）
+
+- 比較対象は「固定された支点に当たる瞬間が読める打撃」と「低い進路の入口・低い姿勢・立ち直りが見分けられる移動」。当たり判定や速度ではなく、手応えと選択を見た目で伝える。接触・支え・頭上の空きを判断するのは既存の2D物理。Blenderのルート移動やモデルの高さを当たり判定へ流し込まない。
+- 手付けのキーを作り、共通名を持つ横向き関節データと透過画像の両方で書き出しを試す。共通の関節は骨盤、胸、頭、左右の肩・肘・手首・膝・足首。横右・縦上の表示専用座標を使い、見た目と操作がぶつかるなら既存判定を優先する。
+- [既存ガンブレード](gunblade-body-motion.js)にも、[Quaternius Universal Animation Library 2（CC0）](https://quaternius.com/packs/universalanimationlibrary2.html)をBlenderで横から投影して使う先例がある。今回は既存のコンボをそのまま増やさない。[World Chase Tagの公式映像](https://www.youtube.com/channel/UCvo8BitSExXgP-eYjXwJvgw) は姿勢と進路の読みやすさ、[Downwell公式トレーラー](https://www.youtube.com/watch?v=UygovwXlbsU) は攻撃と移動を一つの入力で重ねる発想の参考。動画素材や既存モーションは転用しない。
+- [共通13関節の比較試験](experiments/motion-study/README.md)では、Blenderから実際に二つの動作を書き出し、共通リグの姿勢を全サンプルで照合した。近距離の操作キャラは地形に追随しやすい関節方式を先に試す。遠景の多数描画にはスプライトを候補とする。現行ゲームの入力・セーブ・当たり判定には未接続。
+
 ### マップ接続と宝箱の操作（2026-12-14 ユーザー指定）
 
 **確定方針（既存実装より優先）**
