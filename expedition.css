@@ -148,7 +148,7 @@ body.expedition #firstGuideLink{display:inline-flex}
 #expeditionMap{margin:4px 0;padding:2px 8px 5px;border:1px solid #50676e;border-radius:5px;text-align:left}
 #expeditionMap summary{min-height:36px;line-height:36px;cursor:pointer;color:#ecf4f3;font-size:.85rem}
 #expeditionMap summary:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
-#mapLocation,#mapRoute,#mapLegend{font-size:.75rem;line-height:1.35;color:#d9edef}
+#mapLocation,#mapRoute,#mapSeams,#mapLegend{font-size:.75rem;line-height:1.35;color:#d9edef}
 #minimapGraphic{display:block;width:100%;max-width:460px;height:auto;background:#141e22;border-radius:3px;margin:3px 0}
 #minimapGraphic .miniSurveyed{stroke:#aee9f0;stroke-width:2.5}
 #minimapGraphic .miniUnsurveyed{stroke:#839a9d;stroke-width:1.5;stroke-dasharray:2 2}

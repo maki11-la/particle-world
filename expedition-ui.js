@@ -88,7 +88,7 @@ function mountFirstExpeditionGuide(parent,profile){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=796be01baa91d48b';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=89a5c49c4f233e83';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -164,7 +164,7 @@ window.createExpeditionUI=function(api){
   window.screen.orientation.addEventListener('change',cancelRotatedTouches);
  else window.addEventListener('orientationchange',cancelRotatedTouches);
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
- mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks"></svg><div id="mapRoute"></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
+ mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks mapSeams"></svg><div id="mapRoute"></div><div id="mapSeams" hidden></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
  const resultPanel=document.createElement('details');resultPanel.id='expeditionResult';resultPanel.hidden=true;
  resultPanel.innerHTML='<summary><strong>遠征結果</strong><span id="resultReward"></span></summary><p id="resultExit"></p><small id="resultHistory" hidden>回収履歴の一部は記録されていません。以下は確認できた分です。</small><h3 id="resultGearTitle"></h3><ul id="resultGear"></ul><p id="resultCollected"></p><small>途中の回収分は記載した3種類のみです。売買・手動分解・支出や現在の残高は含みません。</small>';
  resultPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
@@ -225,16 +225,21 @@ window.createExpeditionUI=function(api){
   $('resultCollected').textContent='途中の回収分：破片 '+(overflowShards+cacheShards+eventShards)+
    '（満杯時の自動分解 '+overflowShards+'／保管箱 '+cacheShards+'／イベント '+eventShards+'）';
  }
- let mapKey='',mapCursor;
+ let mapKey='',mapCursor,mapRoom='',mapLevel='';
  mapPanel.addEventListener('toggle',refreshMinimap);
  mapPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  function refreshMinimap(){
-  if(!mapPanel.open||bar.hidden)return;
+  if(!mapPanel.open||bar.hidden){mapRoom=mapLevel='';return;}
   const info=api.mapInfo?.();if(!info)return;
-  const floor=info.hasUpper?' '+info.floor+'F':'',svg=$('minimapGraphic');
-  const loc='現在地：'+info.name+floor;
+  const svg=$('minimapGraphic');
+  if(info.name!==mapRoom){mapRoom=info.name;mapLevel='';}
+  if(info.footingLevel!==null)mapLevel=info.footingLevel;
+  const loc='現在地：'+info.name+(mapLevel?' '+mapLevel:'');
   if($('mapLocation').textContent!==loc)$('mapLocation').textContent=loc;
   if($('mapRoute').textContent!==info.route)$('mapRoute').textContent=info.route;
+  const seams=$('mapSeams'),hint=info.seams.length?
+   '同じ面：'+info.seams.join(' / ')+'。足場は現地で確認。':'';
+  if(seams.textContent!==hint){seams.textContent=hint;seams.hidden=!hint;}
   const lane=id=>id===2?9:info.hasUpper?25:14;
   const columns=M.mapSurveyColumns;
   const surveyed=(level,column)=>!!(info.survey&(1<<((level-1)*columns+column)));
