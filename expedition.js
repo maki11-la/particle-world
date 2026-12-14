@@ -79,12 +79,12 @@ const lab={
 };
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
- description:'外壁の抜けた廃ビル。非常階段で1Fと2Fを行き来できる。',
+ description:'外壁の抜けた廃ビル。非常階段で上下階へ、東の扉から増設試験線へ進める。',
  floorAccess:'emergency',
  floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
  floorSupports:[[148,2],[149,2],[150,2],[151,2]],
  palette:['#302723','#57483d','#a18363','#ffd895'],
- doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'}],
+ doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'},{x:267,to:'trial',arrival:31,label:'増設試験線',direction:'試験線へ'}],
  upperDeck:[
   [[76,99,18,3,2],[84,91,19,3,2],[92,83,19,3,2],[99,76,12,3,2],[102,79,4,33,2]],
   [[143,72,31,4,2],[148,76,4,36,2],[190,80,22,4,2],[203,84,4,28,2]]
@@ -92,7 +92,39 @@ const ruin={
  objects:[{id:'ruin.desk',type:'bench',x:165,name:'窓口の古い机'},{id:'ruin.box',type:'crate',x:248,name:'残された保管箱'}],
  enemies:[['scout',213,'ruin.east']]
 };
-map.allRooms=[...map.rooms,archive,factory,lab,ruin];
+// The optional test track has a traversable floor and isolated, short
+// hurdles. These constraints reserve a launch, clearance and landing for
+// every jump. Destruction can later alter the track like any other area.
+const trialEntry=31,trialReturn=282,trialSeed=0x394a17;
+function validateTrialCourse(rects){
+ if(!Array.isArray(rects)||rects.length>5)return false;
+ if(rects.some(r=>!Array.isArray(r)||r.length!==5||!r.every(Number.isInteger)))return false;
+ let pad=trialEntry;
+ for(const [x,y,w,h,m] of [...rects].sort((a,b)=>a[0]-b[0])){
+  if(x-pad<24||w<5||w>11||h<3||h>7||y+h!==112||![2,4,6].includes(m))return false;
+  pad=x+w;
+ }
+ return trialReturn-pad>=24;
+}
+function generateTrialCourse(seed){
+ let value=seed>>>0;
+ const pick=limit=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return (value>>>16)%limit;};
+ const course=[72,118,164,210].map(bay=>{
+  const x=bay+pick(8),w=5+pick(7),h=3+pick(5);
+  return [x,112-h,w,h,[2,4,6][pick(3)]];
+ });
+ if(!validateTrialCourse(course))throw Error('Invalid trial track');
+ return course;
+}
+const trial={
+ id:'trial',name:'増設試験線',depth:6,theme:'trial',spawn:trialEntry,
+ description:'自動配置の低い障害物を越えて、東端の戻り口まで進む。',
+ palette:['#262135','#483858','#806b99','#e3cdff'],
+ doors:[{x:trialEntry,to:'ruin',arrival:267,label:'旧庁舎への入口',direction:'入口へ戻る'},
+  {x:trialReturn,to:'ruin',arrival:273,label:'試験線の戻り口',direction:'旧庁舎へ帰る'}],
+ upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
+};
+map.allRooms=[...map.rooms,archive,factory,lab,ruin,trial];
 // World extensions only append to this stable order; older saves may contain a prefix.
 const firstRegionCount=3,mapSurveyColumns=10;
 function validRegionRoster(ids){
@@ -108,7 +140,8 @@ const climates=Object.freeze({
  archive:Object.freeze({name:'冷涼・多湿',temperature:12,humidity:.80,wind:.08,ventilation:.12}),
  factory:Object.freeze({name:'乾燥・強い排気',temperature:21,humidity:.24,wind:.82,ventilation:.88}),
  lab:Object.freeze({name:'冷房跡・弱い気流',temperature:15,humidity:.67,wind:-.14,ventilation:.31}),
- ruin:Object.freeze({name:'外気・吹き抜け',temperature:17,humidity:.51,wind:.95,ventilation:.98})
+ ruin:Object.freeze({name:'外気・吹き抜け',temperature:17,humidity:.51,wind:.95,ventilation:.98}),
+ trial:Object.freeze({name:'静穏・弱い換気',temperature:20,humidity:.33,wind:.11,ventilation:.37})
 });
 function regionalClimate(room,ticks=0){
  if(!Object.hasOwn(climates,room))return null;
@@ -331,7 +364,8 @@ const habitats=Object.freeze({
  archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3,ration:5000}),
  factory:Object.freeze({name:'架台下の草',capacity:8,initial:3,x:100,farm:0,farmMax:4,prey:1,preyMax:3,predators:0,predatorMax:1,ration:2500}),
  lab:Object.freeze({name:'槽に残った苔',capacity:14,initial:4,x:131,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2500}),
- ruin:Object.freeze({name:'床の割れ目の低木',capacity:28,initial:9,x:226,farm:0,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000})
+ ruin:Object.freeze({name:'床の割れ目の低木',capacity:28,initial:9,x:226,farm:0,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
+ trial:Object.freeze({name:'縁の草',capacity:6,initial:1,x:259,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2000})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
@@ -628,7 +662,8 @@ const regionalTech=Object.freeze({
  archive:Object.freeze({culture:'遺物の保全',technique:'遺物の細工',specialty:'charm',discount:'metal',preferred:'charm'}),
  factory:Object.freeze({culture:'部品の規格化',technique:'架台と金物の加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
  lab:Object.freeze({culture:'記録の継承',technique:'計器の微細加工',specialty:'charm',discount:'metal',preferred:'charm'}),
- ruin:Object.freeze({culture:'居住跡の再利用',technique:'防護材の補修',specialty:'armor',discount:'wood',preferred:'armor'})
+ ruin:Object.freeze({culture:'居住跡の再利用',technique:'防護材の補修',specialty:'armor',discount:'wood',preferred:'armor'}),
+ trial:Object.freeze({culture:'試験の積み重ね',technique:'交換用の部材加工',specialty:'weapon',discount:'metal',preferred:'weapon'})
 });
 function regionalCulture(room){return Object.hasOwn(regionalTech,room)?regionalTech[room]:null;}
 function regionalRecipe(s,base){
@@ -1256,5 +1291,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

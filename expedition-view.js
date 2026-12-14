@@ -240,6 +240,16 @@
         rect(x + 2, 82, 1, 7, '#47392f');
       }
     }
+    if (r.theme === 'trial') {
+      for(let x=12;x<305;x+=18){
+        rect(x,95,12,2,wall);
+        rect(x,95,3,2,light);
+      }
+      rect(23,54,35,7,trim);
+      rect(251,54,35,7,trim);
+      rect(52,56,3,3,light);
+      rect(280,56,3,3,light);
+    }
     if (r.theme === 'lab') {
       for (let x = 82; x <= 208; x += 42) {
         rect(x, 23, 31, 14, dark);
@@ -277,7 +287,7 @@
     g.fillStyle = light;
     g.textAlign = 'left';
     g.fillText(
-      r.theme === 'lab' ? '09 / ENVIRONMENT LAB' : r.theme === 'ruin' ? '10 / CIVIC RUINS' : r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
+      r.theme === 'trial' ? '11 / TEST TRACK' : r.theme === 'lab' ? '09 / ENVIRONMENT LAB' : r.theme === 'ruin' ? '10 / CIVIC RUINS' : r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
       12 - local,
       48,
     );
