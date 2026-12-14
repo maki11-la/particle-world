@@ -1,7 +1,7 @@
 /* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=134';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=135';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
@@ -23,6 +23,26 @@ window.createExpeditionUI=function(api){
  function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
 
+ function storageRow(panel,deposit){
+  const equipped=Object.values(s.equipped);
+  const items=deposit?s.inventory.filter(i=>!equipped.includes(i.id)):s.world.storage;
+  const full=(deposit?s.world.storage:s.inventory).length>=M.inventoryLimit;
+  const row=node('div','storageRow'),select=node('select');
+  select.setAttribute('aria-label',deposit?'預ける装備':'取り出す装備');
+  for(const item of items){
+   const stats=Object.entries(values(item)).map(([k,v])=>(labels[k]||k)+'+'+v).join(' ');
+   select.add(new Option(name(item)+' Lv.'+item.level+' '+rarityNames[item.rarity]+' '+stats,item.id));
+  }
+  if(!items.length)select.add(new Option(deposit?'預けられる装備なし':'収納は空です'));
+  const button=node('button','',full?(deposit?'収納が満杯':'所持品が満杯'):deposit?'預ける':'取り出す');
+  button.disabled=select.disabled=full||!items.length;
+  button.onclick=()=>{
+   const state=api.homeOptions();
+   if(state?.here&&state.clear&&M.transfer(s,select.value,deposit)){persist();pack()}
+  };
+  row.append(select,button);
+  panel.append(row);
+ }
  function homePanel(el){
   const state=api.homeOptions();
   if(!state)return;
@@ -44,6 +64,11 @@ window.createExpeditionUI=function(api){
     travel.onclick=()=>{if(api.travelHome())close()};
     panel.append(travel);
    }
+  }
+  if(state.here&&state.clear){
+   panel.append(node('small','','収納 '+s.world.storage.length+' / '+M.inventoryLimit+'　装備中の品は預けられません。移設後も中身は残ります。'));
+   storageRow(panel,true);
+   storageRow(panel,false);
   }
   el.append(panel);
  }

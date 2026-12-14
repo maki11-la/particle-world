@@ -70,7 +70,7 @@ let sequence=0;
 const inventoryLimit=120;
 // Run checkpoints expire on extraction. Land and recovered materials do not.
 const fixtureIds=new Set(map.allRooms.flatMap(r=>r.objects.map(o=>o.id)));
-function freshWorld(){return {version:1,home:null,removed:[],materials:{wood:0,metal:0}}}
+function freshWorld(){return {version:1,home:null,removed:[],materials:{wood:0,metal:0},storage:[]}}
 function readWorld(data){
  if(data===undefined)return freshWorld();
  if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
@@ -81,7 +81,12 @@ function readWorld(data){
  if(home!==null&&(!map.allRooms.some(r=>r.id===home.room)||
     !Number.isInteger(home.x)||home.x<0||home.x+7>map.width||
     !Number.isInteger(home.y)||home.y<0||home.y+16>=132))return null;
- return {version:1,home:home&&{room:home.room,x:home.x,y:home.y},removed:data.removed.slice(),materials:{wood,metal}};
+ const storage=data.storage===undefined?[]:data.storage;
+ if(!Array.isArray(storage)||storage.length>inventoryLimit||(!home&&storage.length))return null;
+ const vault={inventory:[],shards:0};
+ restoreItems(vault,storage);
+ if(vault.inventory.length!==storage.length)return null;
+ return {version:1,home:home&&{room:home.room,x:home.x,y:home.y},removed:data.removed.slice(),materials:{wood,metal},storage:vault.inventory};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -100,12 +105,24 @@ function incomingDamage(power,armor,guarding=false){
 }
 function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
 function salvage(s,id){if(Object.values(s.equipped).includes(id))return false;let at=s.inventory.findIndex(i=>i.id===id);if(at<0)return false;s.shards+=2+s.inventory[at].rarity*3;s.inventory.splice(at,1);return true}
+function transfer(s,id,deposit){
+ if(!s.world.home||Object.values(s.equipped).includes(id))return false;
+ const {inventory,world:{storage}}=s;
+ const [from,to]=deposit?[inventory,storage]:[storage,inventory];
+ const at=from.findIndex(i=>i.id===id);
+ if(at<0||to.length>=inventoryLimit||to.some(i=>i.id===id))return false;
+ to.push(from.splice(at,1)[0]);
+ return true;
+}
+function restoreItems(s,items){
+ const ids=new Set();for(let i of Array.isArray(items)?items.slice(0,inventoryLimit):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
+}
 function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
  s.world=readWorld(v.world)||s.world;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
- const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,inventoryLimit):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
+ restoreItems(s,v.inventory);
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
@@ -133,10 +150,15 @@ function readSave(raw){
   if(!readWorld(v.world))return null;
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
+  const ids=new Set(s.inventory.map(i=>i.id));
+  for(const item of s.world.storage){
+   if(ids.has(item.id)||Object.values(v.equipped).includes(item.id))return null;
+   ids.add(item.id);
+  }
   if(!v.checkpoint)return s;
   const cp=v.checkpoint;
   if(!Number.isInteger(cp.hp)||cp.hp<1||!Array.isArray(cp.rooms)||cp.rooms.length>map.allRooms.length)return null;
-  const ids=new Set(s.inventory.map(i=>i.id)),seen=new Set(),rooms=[];
+  const seen=new Set(),rooms=[];
   for(const data of cp.rooms){
    const room=map.allRooms.find(r=>r.id===data.id);
    if(!room||seen.has(room.id)||!Array.isArray(data.hp)||data.hp.length!==room.enemies.length||
@@ -171,5 +193,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
