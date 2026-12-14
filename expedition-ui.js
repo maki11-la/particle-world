@@ -54,14 +54,14 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=147';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=148';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
  pauseButton.setAttribute('aria-haspopup','dialog');pauseButton.setAttribute('aria-controls','expeditionDialog');
  pauseButton.setAttribute('aria-keyshortcuts','Escape');frame.append(pauseButton);
  pauseButton.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
- const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
+ const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。ジャンプは空中でもう1回。パリィ成功で自動反撃、長押しでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
  mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks"></svg><div id="mapRoute"></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
@@ -201,11 +201,55 @@ window.createExpeditionUI=function(api){
   closeButton.textContent=pause?'再開':'閉じる';
   closeButton.setAttribute('aria-label',pause?'再開':'編集を閉じる');
   if(pause){
-   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'));
+   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),keyboardSettings());
   }else{
    packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();
   }
   modal.showModal();
+ }
+ function keyboardSettings(){
+  const details=node('details','keyboardSettings'),status=node('small','keyBindStatus');
+  status.id='keyBindStatus';status.setAttribute('role','status');
+  const list=node('div','keyBindingList'),buttons=new Map();
+  const help=node('small','','変更すると、その操作の標準キーが置き換わります。入力を取り消すには Esc。');
+  details.append(node('summary','','キー割り当て'),help,list,status);
+  let capture=null;
+  function draw(){
+   for(const row of api.keyboardBindingRows()){
+    const button=buttons.get(row.action),active=capture===row.action;
+    button.textContent=active?'キーを押す…':row.keys;
+    button.setAttribute('aria-label',row.label+'：'+button.textContent);
+   }
+  }
+  function stop(message=''){capture=null;status.textContent=message;draw()}
+  for(const row of api.keyboardBindingRows()){
+   const button=node('button');button.type='button';button.dataset.keyBinding=row.action;
+   button.setAttribute('aria-describedby',status.id);buttons.set(row.action,button);
+   list.append(node('span','',row.label),button);
+   button.onclick=()=>{
+    capture=row.action;status.textContent=row.label+'に使うキーを1つ押してください。';
+    draw();button.focus();
+   };
+   button.addEventListener('blur',()=>{if(capture===row.action)stop('変更を取り消しました。')});
+  }
+  details.addEventListener('toggle',()=>{if(!details.open&&capture)stop()});
+  details.addEventListener('keydown',e=>{
+   if(!capture||e.target!==buttons.get(capture)||e.key==='Tab')return;
+   e.stopPropagation();
+   if(e.isComposing||e.keyCode===229||e.key==='Process'||e.key==='Dead'||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey){
+    status.textContent='変換中のキーや組み合わせは割り当てられません。';return;
+   }
+   e.preventDefault();
+   if(e.repeat)return;
+   if(e.key==='Escape'){stop('変更を取り消しました。');return}
+   const result=api.bindKeyboard(capture,e.code);
+   if(result==='conflict'){status.textContent='別の操作に使われているキーです。';return}
+   if(result==='reserved'){status.textContent='そのキーは割り当てられません。';return}
+   stop(result==='session'?'変更しました。このタブ内でのみ有効です。':'キーを変更しました。');
+  });
+  const reset=node('button','keyBindReset','標準のキーに戻す');reset.type='button';
+  reset.onclick=()=>stop(api.resetKeyboard()==='session'?'標準に戻しました。このタブ内でのみ有効です。':'標準のキーに戻しました。');
+  details.append(reset);draw();return details;
  }
  pauseButton.onclick=e=>{if(e.detail)pauseButton.blur();open('pause')};
  document.addEventListener('keydown',e=>{
