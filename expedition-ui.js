@@ -170,7 +170,7 @@ window.createExpeditionUI=function(api){
   if(!residents?.length)return;
   const section=node('details');section.setAttribute('aria-label','住民の暮らし');
   section.append(node('summary','','住民の暮らし'));
-  const acts={shelter:'身を隠す',eat:'食事',seek_food:'食料を探す',rest:'休息',trade:'店番',work:'整備',evacuate:'避難',return:'帰還'};
+  const acts={shelter:'身を隠す',eat:'食事',seek_food:'食料を探す',rest:'休息',trade:'店番',work:'整備',evacuate:'避難',return:'帰還',barred:'法域により仕事不可'};
   const reasons={danger:'危険',shortage:'食料不足',return:'元の居住地が回復'};
   for(const s of settlements||[]){
    section.append(node('small','',s.name+'：住民 '+s.population+'、受け入れ '+s.refugees+'、定住 '+s.settled+(s.returned?'、帰還後の定住 '+s.returned:'')));
@@ -257,7 +257,10 @@ window.createExpeditionUI=function(api){
     node('small','','統治力 '+f.governance+' ／ 警備力 '+f.security+' ／ 食料経済 '+f.economy));
    section.append(entry);
   }
-  for(const t of report.territories)if(!t.owner)section.append(node('small','',t.name+'：中立'));
+  for(const t of report.territories){
+   if(!t.owner)section.append(node('small','',t.name+'：中立'));
+   section.append(node('small','',t.name+'の法域：'+t.law+' ｜ 来訪者の通行 '+(t.visitorEntry?'可':'不可')+' ・ 取引 '+(t.visitorTrade?'可':'不可')+' ・ 作業 '+(t.visitorWork?'可':'不可')));
+  }
   section.append(node('small','','数値は地域の稼働率・食料在庫・所属住民を反映した指標です。'));
   parent.append(section);
  }
@@ -331,9 +334,8 @@ window.createExpeditionUI=function(api){
    panel.append(node('small','','収納 '+s.world.storage.length+' / '+M.inventoryLimit+'　装備中の品は預けられません。移設後も中身は残ります。'));
    storageRow(panel,true);
    storageRow(panel,false);
-   buildPanel(panel);
-   furniturePanel(panel);
-   utilityPanel(panel);
+   if(state.workAllowed){buildPanel(panel);furniturePanel(panel);utilityPanel(panel);}
+   else panel.append(node('small','','法域により建築・製作は制限中。収納は利用できます。'));
   }
   stationPanel(panel);
   el.append(panel);
@@ -345,7 +347,7 @@ window.createExpeditionUI=function(api){
   const state=api.shopReport?.();if(!state)return;
   const section=node('section','homePanel');section.id='marketPanel';section.setAttribute('aria-label','旅客ホールの取引所');
   section.append(node('strong','','旅客ホールの取引所'));
-  if(!state.open){section.append(node('small','','旅客ホールの敵を倒すと取引できます。'));el.append(section);return;}
+  if(!state.open){section.append(node('small','',state.restricted?'法域により現在は取引できません。':'旅客ホールの敵を倒すと取引できます。'));el.append(section);return;}
   section.append(node('small','','残高 '+state.balance+'破片 ・ 店の在庫 '+state.buy.length+'/'+state.limit),
    node('small','','地域の食料が不足し、店の在庫が減ると値上がりします。装備中の品は売れません。'));
   const regions={full_inventory:'所持品が満杯',shards:'破片が不足',equipped:'装備中',full_market:'店の在庫が満杯',full_shards:'破片の上限'};
