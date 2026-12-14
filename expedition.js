@@ -17,8 +17,9 @@ const weaponVariants=[
  {"key":"flamethrower","name":"火炎放射器","tool":22,"family":"hammer","special":"flame","power":0,"cooldown":12,"duration":8,"weight":48,"damage":3,"actorPower":0,"tint":"#d9a261","action":"持続放射・加熱・延焼","scaleX":1,"scaleY":1}
 ];
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
-const weaponKeys=Object.keys(defs).filter(k=>defs[k].slot==='weapon');
-const otherKeys=Object.keys(defs).filter(k=>defs[k].slot!=='weapon');
+const gearKeys=Object.keys(defs);
+const weaponKeys=gearKeys.filter(k=>defs[k].slot==='weapon');
+const otherKeys=gearKeys.filter(k=>defs[k].slot!=='weapon');
 const retiredWeapons=new Set(['maul','lance','axe','dagger','sabre','claymore','rapier','halberd','mace','scythe','pike']);
 const map={
  name:'旧環状線・第七中継所',story:'閉鎖された地下交通施設。表側は旅客ホール、奥側は保守工房。無人の警備装置が残る。',
@@ -792,6 +793,7 @@ function marketTrade(s,side,id,expectedPrice){
     (buy?(to.length>=inventoryLimit||s.shards<price):
      (to.length>=marketLimit||s.shards>shardLimit-price||Object.values(s.equipped).includes(id))))return false;
  from.splice(at,1);to.push(item);s.shards+=buy?-price:price;
+ if(buy)discoverGear(s,item.base);
  return true;
 }
 // The first freight route reuses the same hidden doorway as the player.
@@ -1237,7 +1239,22 @@ function readWorld(data){
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
  return {version:1,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
-function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+function readGearCatalog(keys){
+ return Array.isArray(keys)&&keys.length<=gearKeys.length&&new Set(keys).size===keys.length&&
+  keys.every(key=>typeof key==='string'&&Object.hasOwn(defs,key))?keys.slice():null;
+}
+function discoverGear(s,base){
+ if(typeof base!=='string'||!Object.hasOwn(defs,base)||s.gearCatalog.includes(base))return;
+ // Replace rather than mutate, so a failed transaction can restore the old ledger.
+ s.gearCatalog=[...s.gearCatalog,base];
+}
+function catalogReport(s){
+ const known=new Set(s.gearCatalog);
+ return {total:gearKeys.length,entries:gearKeys.filter(base=>known.has(base)).map(base=>({
+  base,slot:defs[base].slot,stats:itemStats({base,rarity:0,level:1,affixes:[]})
+ }))};
+}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
  level=Math.floor(number(level,1,99,1));const owned=new Set(known),unseen=weaponKeys.filter(k=>k!=='blade'&&!owned.has(k));
  const weapon=forceWeapon||rng()<.8,keys=weapon?(unseen.length?unseen:weaponKeys):otherKeys,base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=r>.92?2:r>.55?1:0;
@@ -1301,6 +1318,7 @@ function craft(s,base,regional=false){
  do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock].some(i=>i.id===id));
  pay(s,cost);
  s.inventory.push({id,base,rarity:0,level:Math.max(1,s.level),affixes:[]});
+ discoverGear(s,base);
  return true;
 }
 function upgradeCost(s,id){
@@ -1334,6 +1352,9 @@ function restore(raw){
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
  restoreItems(s,v.inventory);
+ const catalog=readGearCatalog(v.gearCatalog);
+ // Legacy profiles reveal only carried gear and player-owned storage.
+ s.gearCatalog=catalog??[...new Set([...s.inventory,...allBases(s.world).filter(ownedBase).flatMap(b=>b.storage)].map(i=>i.base))];
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
@@ -1358,7 +1379,7 @@ function readSave(raw){
   const v=JSON.parse(raw);
   if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
-  if(!readWorld(v.world))return null;
+  if(!readWorld(v.world)||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   const ids=new Set(s.inventory.map(i=>i.id));
@@ -1411,5 +1432,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,discoverGear,catalogReport,roll,itemStats,stats,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
