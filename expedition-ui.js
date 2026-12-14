@@ -52,7 +52,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=141';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=142';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
@@ -623,9 +623,27 @@ window.createExpeditionUI=function(api){
   };
   return section;
  }
+ function gearCatalogPanel(){
+  const {entries,total}=M.catalogReport(s),panel=node('details','gearCatalog');
+  panel.append(node('summary','','装備図鑑 '+entries.length+' / '+total));
+  if(!entries.length){
+   panel.append(node('p','gearHint','回収・購入・制作で入手した装備がここに載ります。'));
+   return panel;
+  }
+  panel.append(node('p','gearHint','登録済みの装備と、通常 Lv.1 の基本性能。手放した装備も残ります。'));
+  const list=node('ul','gearCatalogItems');
+  for(const {base,slot,stats} of entries){
+   const line=node('li');
+   line.append(node('b','',M.defs[base].name),node('span','gearHint',
+    [slots[slot],...Object.entries(stats).map(([key,value])=>(labels[key]||key)+' +'+value)].join('　')));
+   list.append(line);
+  }
+  panel.append(list);
+  return panel;
+ }
  function pack(bulkResult=''){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
-  const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
+  const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top,gearCatalogPanel());
   lifestylePanel(el);
   marketPanel(el);
   const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs,bulkSalvagePanel(bulkResult));
