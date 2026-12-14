@@ -8,8 +8,17 @@ const {harness}=require('./harness.cjs');
   await h.page.goto(h.url+'/?scene=adventure');
   const result=await run(`(()=>{
    expeditionInit();gamePaused=true;expEnter('workshop');
-   const x=expRoomBase()+156, i=x+106*W,far=x-100+106*W;
-   igniteAt(x,106);if(!burning.has(i))throw Error('fixture failed to ignite');
+   const zone=expRoom().sprinkler,x=expRoomBase()+zone.x,far=x-100+106*W;
+   // Props can cover the centre of the workbench. Find real exposed wood
+   // inside the spray, independently of the manual interaction position.
+   const bench=expRoom().objects.find(o=>o.type==='workbench');
+   const {width,height}=Expedition.furniture[bench.type];
+   const left=expRoomBase()+bench.x,y=112-height-(bench.raise||0);
+   const fuel=Array.from({length:width},(_,k)=>left+k)
+    .find(px=>Math.abs(px-x)<=zone.radius&&a[px+y*W]===4&&exposedFuel(px+y*W));
+   if(fuel===undefined)throw Error('no exposed workbench wood in spray zone');
+   const i=fuel+y*W;
+   igniteAt(fuel,y);if(!burning.has(i))throw Error('exposed wood failed to ignite');
    heat.set(far,.9);
    const [near,air,away]=enemies;
    near.x=x-6;near.y=112-near.h;near.burnUntil=90;
