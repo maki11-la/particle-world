@@ -223,3 +223,11 @@ html.gameExpanded body main{
 #fieldConversation p{margin:0 0 4px}
 #fieldConversation>div{display:flex;gap:6px;justify-content:center}
 #fieldConversation button{min-height:44px}
+
+#expeditionDialog.fieldServiceMenu{width:min(94vw,470px)}
+#expeditionDialog.fieldServiceMenu #panelClose{min-height:44px}
+#expeditionDialog.fieldServiceMenu .homePanel{margin-top:4px}
+#expeditionDialog.fieldServiceMenu .homePanel small{font-size:.8rem}
+#expeditionDialog.fieldServiceMenu .buildRow{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;max-width:100%}
+#expeditionDialog.fieldServiceMenu .buildRow select{width:100%;min-width:0;min-height:44px}
+#expeditionDialog.fieldServiceMenu .buildRow button{min-height:44px}
