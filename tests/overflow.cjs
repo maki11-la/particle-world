@@ -18,12 +18,18 @@ const {harness}=require('./harness.cjs');
   await run("Expedition.salvage(profile,'i1');collectDrop(adventure.drops[0]);");
   assert.deepEqual(await run('[profile.shards,profile.inventory.length,profile.equipped.armor,adventure.drops.length,profile.inventory.at(-1).id]'),[4,120,'i0',0,'epic']);
   await h.page.reload();
+  // The initial objective can wrap at mobile width and move the inventory
+  // button on the first HUD update. Let that render before clicking.
+  await h.page.waitForFunction(()=>window.__test.run('tick>=15'));
   assert.deepEqual(await run('[profile.shards,profile.inventory.length,profile.inventory.at(-1).id]'),[4,120,'epic']);
   assert.deepEqual(await run("(()=>{profile.inventory=[];profile.equipped.armor=null;heldTool=4;activeSwing=null;cool=0;swing(1);let attack=activeSwing;if(!attack)throw Error('attack fixture');window.dropTest=(id,rarity,base)=>{let d={item:{id,base,level:4,rarity,affixes:[]},x:p.x+3,y:p.y+6,vy:0};adventure.drops.push(d);collectDrop(d);};window.dropTest('armor',1,'coat');return [activeSwing===attack,profile.equipped.armor,gamePaused,battle.max>100]})()"),[true,'armor',false,true]);
+  const dialog=h.page.locator('#expeditionDialog');
   await h.page.locator('#packOpen').click();
+  await dialog.waitFor({state:'visible'});
   assert.equal(await run('gamePaused'),true);
   assert.ok((await h.page.locator('.gearTop').innerText()).includes('/120'));
   await h.page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
   assert.equal(await run('gamePaused'),false);
   assert.deepEqual(errors,[]);
   console.log('PASS non-modal pickup, 120 item save/reload, full capacity rare preservation, armor pickup preserves attack, manual inventory');
