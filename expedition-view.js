@@ -249,7 +249,7 @@
     }
     g.restore();
   }
-  function drawExpeditionBackdrop(g, r, local, V, wallTiles, adventure, reducedMotion = false) {
+  function drawExpeditionBackdrop(g, r, local, V, wallTiles, adventure, reducedMotion = false, cache = null) {
     let [dark, wall, trim, light] = r.palette;
     g.save();
     let grad = g.createLinearGradient(0, 0, 0, 112);
@@ -383,7 +383,7 @@
     g.fillStyle = light;
     g.textAlign = 'left';
     g.fillText(
-      r.theme === 'trial' ? '11 / TEST TRACK' : r.theme === 'lab' ? '09 / ENVIRONMENT LAB' : r.theme === 'ruin' ? '10 / CIVIC RUINS' : r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
+      r.theme === 'trial' ? '11 / TEST TRACK' : r.theme === 'lab' ? '09 / ENVIRONMENT LAB' : r.theme === 'ruin' ? '10 / CIVIC RUINS' : r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.theme === 'archive' ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
       12 - local,
       48,
     );
@@ -394,7 +394,7 @@
       g.fillStyle = '#d5c28b';
       g.font = '6px monospace';
       g.fillText('LINE 07  →', 137 - local, 27);
-    } else if (r.cache) {
+    } else if (r.theme === 'archive') {
       for (let x = 14; x < 300; x += 54) {
         for (let y = 33; y < 82; y += 15) {
           for (let j = 0; j < 3; j++) {
@@ -465,16 +465,21 @@
       g.stroke();
       if (damaged) rect(x - 5, 85, 4, 1, light);
     }
-    if (r.cache) {
-      const x = r.cache.x;
+    if (cache) {
+      const x = r.cache.x, accent=r.cache.relic?'#ffe195':'#a0efce';
       rect(x - 9, 101, 18, 11, '#211c1a');
       rect(x - 8, 103, 16, 8, '#91613e');
-      rect(x - 9, adventure.cacheTaken ? 96 : 100, 18, 3, light);
-      if (!adventure.cacheTaken) rect(x - 2, 101, 4, 5, '#fff3ce');
-      g.fillStyle = light;
+      rect(x - 9, cache.open ? 96 : 100, 18, 3, accent);
+      if (!cache.open) rect(x - 2, 101, 4, 5, accent);
+      if(cache.open&&(cache.shards||cache.relic)){
+        const px=cache.pickupX;
+        if(cache.shards){rect(px-5,108,5,3,'#ffca67');rect(px-3,106,4,2,'#fff0b4');}
+        if(cache.relic){rect(px+1,105,5,5,'#e4abff');rect(px+3,103,1,9,'#fff3fb');}
+      }
+      g.fillStyle = accent;
       g.textAlign = 'center';
       g.font = '7px sans-serif';
-      g.fillText(adventure.cacheTaken ? '回収済み' : '保管箱', x - local, 91);
+      g.fillText(cache.open&&!cache.shards&&!cache.relic?'回収済み':r.cache.name,x-local,91);
     }
     g.restore();
   }
