@@ -3,6 +3,8 @@ const {harness}=require('./harness.cjs');
 const M=require('../expedition.js');
 (async()=>{const h=await harness(),page=h.page,errors=[];page.on('pageerror',e=>errors.push(e.message));const run=code=>page.evaluate(code=>window.__test.run(code),code);
 try{
+ // Keep this event-accounting fixture deterministic across reloads.
+ await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure');
  const first=await run("gamePaused=true;[profile.world.facility.events.length,Expedition.facilityRates(profile.world.facility),profile.world.facility.objects.length]");
  assert.equal(first[0],0);assert.ok(first[2]>15);
@@ -43,7 +45,7 @@ try{
  await run("persistProfile()");
  await page.reload();
  assert.deepEqual(await run("gamePaused=true;profile.world.facility.objects.filter(o=>o.id==='hall:built:1:floor').map(o=>[o.available,o.total])"),[[0,10]]);
- await page.locator('#packOpen').click();
+ await page.locator('#packOpen').evaluate(el=>el.click());
  assert.ok(await page.getByText('地域の施設稼働率',{exact:true}).isVisible());
  const raw=await run("JSON.stringify(profile)");assert.ok(M.readSave(raw));
  const bad=JSON.parse(raw);bad.world.facility.events.push(bad.world.facility.events[0]);assert.equal(M.readSave(JSON.stringify(bad)),null);

@@ -269,13 +269,13 @@ function facilityRates(data){
 // Regional renewable woody biomass. A persistent seed bank permits recovery
 // from zero; mineral resources remain separate and are not renewable here.
 const habitats=Object.freeze({
- hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195}),
- workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96}),
- archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190})
+ hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16}),
+ workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8}),
+ archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
- return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0}))};
+ return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0,farmArea:habitats[r.id].farm,irrigation:0,food:0,foodCarry:0}))};
 }
 function readEcology(data,ticks){
  if(data===undefined)return freshEcology(ticks);
@@ -285,7 +285,9 @@ function readEcology(data,ticks){
   if(!r||!Object.hasOwn(habitats,r.id)||seen.has(r.id)||!Number.isSafeInteger(r.biomass)||r.biomass<0||r.biomass>habitats[r.id].capacity)return null;
   const ash=r.ash??0,soilDamage=r.soilDamage??0,burnLoad=r.burnLoad??0,burned=r.burned??0;
   if(![[ash,20],[soilDamage,25],[burnLoad,habitats[r.id].capacity],[burned,Number.MAX_SAFE_INTEGER]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
-  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned});
+  const farmArea=r.farmArea??habitats[r.id].farm,irrigation=r.irrigation??0,food=r.food??0,foodCarry=r.foodCarry??0;
+  if(![[farmArea,habitats[r.id].farmMax],[irrigation,60],[food,foodLimit],[foodCarry,999]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max)||food===foodLimit&&foodCarry)return null;
+  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry});
  }
  return {version:1,at:data.at,regions:map.allRooms.map(r=>regions.find(v=>v.id===r.id))};
 }
@@ -336,22 +338,71 @@ function vegetationPoints(world,room,amount=null){
  }
  return points;
 }
+// Food uses integer milli-units internally, so a small farm does not
+// lose fractional production when time is split across multiple saves.
+const foodLimit=999999;
+function farmYield(r,climate,facility){
+ const moisture=Math.min(100,Math.round(climate.humidity*100)+r.irrigation);
+ const temperature=Math.max(0,100-5*Math.abs(climate.temperature-22));
+ const fertility=soilFertility(r);
+ return {moisture,temperature,fertility,facility,rate:Math.floor(r.farmArea*moisture*temperature*fertility*facility/100000)};
+}
+function addFood(r,hours,rate){
+ if(!hours||!rate||r.food===foodLimit)return;
+ const remaining=(foodLimit-r.food)*1000-r.foodCarry;
+ const added=Math.min(remaining,Math.min(hours,Math.ceil(remaining/rate))*rate);
+ const total=r.foodCarry+added;
+ r.food+=Math.floor(total/1000);r.foodCarry=total%1000;
+}
+function irrigateFarm(world,room,units){
+ if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(units)||units<=0)return 0;
+ settleEcology(world);
+ const r=world.ecology.regions.find(v=>v.id===room),before=r.irrigation;
+ r.irrigation=Math.min(60,before+Math.min(30,units)*2);
+ return r.irrigation-before;
+}
+function changeFarmArea(world,room,delta){
+ if(!Object.hasOwn(habitats,room)||![-1,1].includes(delta))return false;
+ settleEcology(world);
+ const r=world.ecology.regions.find(v=>v.id===room),next=r.farmArea+delta;
+ if(next<0||next>habitats[room].farmMax||delta>0&&world.materials.wood<1)return false;
+ if(delta>0)world.materials.wood--;
+ r.farmArea=next;return true;
+}
+function agricultureReport(world){
+ settleEcology(world);
+ const rates=facilityRates(world.facility);
+ return world.ecology.regions.map(r=>({
+  room:r.id,area:r.farmArea,maxArea:habitats[r.id].farmMax,food:r.food,irrigation:r.irrigation,
+  ...farmYield(r,regionalClimate(r.id,world.clock.ticks),Math.round(rates.find(v=>v.room===r.id).rate*100))
+ }));
+}
 function settleEcology(world){
  const ecology=world.ecology,ticks=world.clock.ticks;
  if(ticks<=ecology.at)return 0;
- const pulses=Math.floor(ticks/vegetationPeriod)-Math.floor(ecology.at/vegetationPeriod);
+ const startHour=Math.floor(ecology.at/vegetationPeriod),pulses=Math.floor(ticks/vegetationPeriod)-startHour;
  ecology.at=ticks;
  if(!pulses)return 0;
  let grown=0;
+ const rates=facilityRates(world.facility);
  for(const r of ecology.regions){
-  let left=pulses;
-  // At most the bounded ash/damage/load lifetime needs individual steps.
-  // Once neutral, all remaining growth can be batched.
-  while(left&&(r.ash||r.soilDamage||r.burnLoad)){
-   grown+=changeVegetation(ecology,r.id,soilGrowth(r));left--;
+  let left=pulses,hour=startHour;
+  const facility=Math.round(rates.find(v=>v.room===r.id).rate*100);
+  // Soil and irrigation are bounded transients. After recovery, the
+  // fixed 24-hour climate cycle allows exact batched production.
+  while(left&&(r.ash||r.soilDamage||r.burnLoad||r.irrigation)){
+   addFood(r,1,farmYield(r,regionalClimate(r.id,hour*vegetationPeriod),facility).rate);
+   grown+=changeVegetation(ecology,r.id,soilGrowth(r));left--;hour++;
    r.ash=Math.max(0,r.ash-1);r.soilDamage=Math.max(0,r.soilDamage-1);r.burnLoad=Math.max(0,r.burnLoad-1);
+   r.irrigation=Math.max(0,r.irrigation-4);
   }
-  if(left)grown+=changeVegetation(ecology,r.id,Math.min(habitats[r.id].capacity,left*vegetationRate(r.id)));
+  if(left){
+   let day=12*Math.floor(left/24);
+   for(let k=0;k<left%24;k++)if(worldTime((hour+k)*vegetationPeriod).phase==='day')day++;
+   addFood(r,day,farmYield(r,regionalClimate(r.id,0),facility).rate);
+   addFood(r,left-day,farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate);
+   grown+=changeVegetation(ecology,r.id,Math.min(habitats[r.id].capacity,left*vegetationRate(r.id)));
+  }
  }
  return grown;
 }
@@ -539,5 +590,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -163,6 +163,18 @@ window.createExpeditionUI=function(api){
   gather.onclick=()=>{if(api.gatherVegetation())pack()};
   panel.append(gather);
   if(!state.canHarvest)panel.append(node('small','','区画クリア後、建材に空きがあると採取できます。'));
+  panel.append(node('strong','','農業・食料在庫'),node('small','','農地面積・水分・気温・肥沃度・施設稼働率から毎時生産。正常な散水口からの給水で水分が増えます。'));
+  for(const f of state.farms){
+   const r=state.regions.find(r=>r.room===f.room);
+   panel.append(node('small','',r.name+'：食料 '+f.food+' / 生産 '+(f.rate/1000).toFixed(2)+'/時 / 農地 '+f.area+'/'+f.maxArea));
+   panel.append(node('small','','水分 '+f.moisture+'% / 温度適性 '+f.temperature+'% / 肥沃度 '+f.fertility+' / 施設 '+f.facility+'%'));
+  }
+  const farm=state.farms.find(f=>f.room===state.room),row=node('div','buildRow');
+  const plus=node('button','','農地を拡張（木材1）'),minus=node('button','','農地を縮小');
+  plus.disabled=!state.canFarm||farm.area>=farm.maxArea||s.world.materials.wood<1;
+  minus.disabled=!state.canFarm||farm.area<=0;
+  plus.onclick=()=>{if(api.resizeFarm(1))pack()};minus.onclick=()=>{if(api.resizeFarm(-1))pack()};
+  row.append(plus,minus);panel.append(row);
   el.append(panel);
  }
  function facilityPanel(el){
