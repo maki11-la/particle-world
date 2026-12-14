@@ -196,7 +196,60 @@
     }
     g.restore();
   }
-  function drawExpeditionBackdrop(g, r, local, V, wallTiles, adventure) {
+  // Small, transparent strips reused per room. Shapes stay inside the
+  // background windows; every door, wall scar and gameplay marker stays 1:1.
+  const parallaxMotifs = {
+    station: { pitch: 52, far: [[2,11,9,13],[12,4,13,20],[27,9,8,15],[37,14,13,10]], near: [[0,18,52,3],[17,3,3,21],[19,6,9,2]] },
+    industrial: { pitch: 49, far: [[1,8,14,16],[16,11,13,13],[33,5,11,19]], near: [[0,7,49,3],[9,8,4,16],[33,12,2,12]] },
+    archive: { pitch: 46, far: [[0,13,10,11],[11,10,14,14],[31,12,12,12]], near: [[0,18,46,2],[0,5,46,2],[25,5,3,19]] },
+    factory: { pitch: 60, far: [[2,15,10,9],[14,7,21,17],[20,2,9,6],[42,12,15,12]], near: [[0,6,60,3],[11,9,4,13],[16,19,18,3]] },
+    lab: { pitch: 50, far: [[4,8,10,16],[18,3,15,21],[35,10,8,14]], near: [[0,16,50,2],[9,2,2,22],[26,3,3,16],[28,8,11,2]] },
+    ruin: { pitch: 58, far: [[1,6,12,18],[13,12,8,12],[27,4,13,20],[41,15,14,9]], near: [[2,3,5,21],[7,14,12,3],[35,9,19,5]] },
+    trial: { pitch: 51, far: [[0,15,14,9],[21,8,15,16],[36,13,13,11]], near: [[0,4,51,2],[0,19,51,2],[22,6,4,13]] },
+  };
+  const parallaxCache = new WeakMap(), paneTop = 35, paneHeight = 24;
+  function parallaxTextures(room, width) {
+    let cached = parallaxCache.get(room);
+    if (cached?.width === width) return cached.layers;
+    const motif = parallaxMotifs[room.theme] || parallaxMotifs.industrial;
+    const [dark,,trim] = room.palette;
+    const layers = [motif.far, motif.near].map((shapes, i) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = paneHeight;
+      const g = canvas.getContext('2d');
+      g.globalAlpha = i ? .62 : .78;
+      g.fillStyle = i ? trim : dark;
+      for (let x = -motif.pitch, n = 0; x < width; x += motif.pitch, n++) {
+        const rise = i ? 0 : n % 3 - 1;
+        for (const [dx,y,w,h] of shapes) g.fillRect(x + dx, y + rise, w, h + 1);
+      }
+      return canvas;
+    });
+    parallaxCache.set(room, { width, layers });
+    return layers;
+  }
+  function drawWindowDepth(g, r, local, V, reducedMotion) {
+    const width = Expedition.map.width, visible = Math.min(V, width);
+    const layers = parallaxTextures(r, width);
+    g.save();
+    g.beginPath();
+    for (let x = 10; x < width; x += 54) {
+      const left = x + 7 - local;
+      if (left + 32 <= 0 || left >= V) continue;
+      // Keep the center mullion and window frame anchored to the room.
+      g.rect(left, paneTop, 15, paneHeight);
+      g.rect(left + 16, paneTop, 16, paneHeight);
+    }
+    g.clip();
+    for (let i = 0; i < layers.length; i++) {
+      const speed = reducedMotion ? 1 : i ? .58 : .23;
+      const shift = Math.max(0, Math.min(width - visible, Math.round(local * speed)));
+      g.drawImage(layers[i], shift, 0, visible, paneHeight, 0, paneTop, visible, paneHeight);
+    }
+    g.restore();
+  }
+  function drawExpeditionBackdrop(g, r, local, V, wallTiles, adventure, reducedMotion = false) {
     let [dark, wall, trim, light] = r.palette;
     g.save();
     let grad = g.createLinearGradient(0, 0, 0, 112);
@@ -228,7 +281,10 @@
         rect(x + 5, 68, 36, 3, trim);
         rect(x + 7, 71, 32, 8, '#263b45');
       } else {
-        for (let y = 30; y < 80; y += 12) {
+        rect(x + 5, 30, 36, 31, dark);
+        rect(x + 7, 32, 32, 27, wall);
+        rect(x + 22, 30, 1, 31, trim);
+        for (let y = 66; y < 80; y += 12) {
           rect(x + 7, y, 32, 8, '#292932');
           rect(x + 9, y + 1, 27, 2, trim);
           rect(x + 34, y + 4, 2, 2, light);
@@ -254,6 +310,7 @@
       rect(x + 10, 10, 26, 1, '#fff3ce');
       rect(x + 3, 111, 40, 1, light + '44');
     }
+    drawWindowDepth(g, r, local, V, reducedMotion);
     if (r.theme === 'station') {
       for (let x = 0; x < 310; x += 10) {
         rect(x, 78, 9, 14, '#594439');
