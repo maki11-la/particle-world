@@ -1,10 +1,13 @@
 /* Original Particle World progression data and reusable portrait layers. No remote assets. */
 (function(root){
 'use strict';
+const archiveRelic='archiveEcho';
 const defs={
  blade:{name:'残光のガンブレード',slot:'weapon',tool:4,damage:5},
  coat:{name:'探索者のコート',slot:'armor',armor:3,health:10},
- charm:{name:'炉心の護符',slot:'charm',health:8}
+ charm:{name:'炉心の護符',slot:'charm',health:8},
+ [archiveRelic]:{name:'残響の護符',slot:'charm',health:3,
+  unique:Object.freeze({name:'残響の守り',parryHeal:3,source:'旧遺失物庫の保管箱（1回限り）'})}
 };
 // Shared data definitions: fictional weapon variants use the existing four animation families.
 const weaponVariants=[
@@ -19,7 +22,7 @@ const weaponVariants=[
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
 const gearKeys=Object.keys(defs);
 const weaponKeys=gearKeys.filter(k=>defs[k].slot==='weapon');
-const otherKeys=gearKeys.filter(k=>defs[k].slot!=='weapon');
+const otherKeys=gearKeys.filter(k=>defs[k].slot!=='weapon'&&!defs[k].unique);
 // Set membership lives on base keys, never on rolled instances or save data.
 const gearSets=[
  {id:'expedition',name:'遠征隊シリーズ',pieces:['blade','coat'],bonus:{armor:2,health:4}},
@@ -53,7 +56,7 @@ const archive={
  description:'中央の保管箱を調べる。西の扉から旅客ホールに戻れる。',
  palette:['#1b2027','#443e39','#846e50','#ffcf86'],
  doors:[{x:60,to:'hall',arrival:135,label:'旧改札',direction:'戻る'}],
- cache:{x:152,shards:6},enemies:[],
+ cache:{x:152,shards:6,relic:archiveRelic},enemies:[],
  objects:[{id:'archive.records',type:'cabinet',x:89,name:'書類棚'},{id:'archive.case',type:'crate',x:210,name:'古い荷箱'}]
 };
 const factory={
@@ -261,7 +264,11 @@ const utilities={
 };
 Object.assign(furniture,utilities);
 const waterCapacity=60;
-const rarities=[{name:'COMMON',color:'#c6d3d5',scale:1},{name:'RARE',color:'#65d6ee',scale:1.4},{name:'EPIC',color:'#d5a0ff',scale:1.9}];
+const legendaryRarity=3;
+const rarities=[
+ {name:'COMMON',color:'#c6d3d5',scale:1},{name:'RARE',color:'#65d6ee',scale:1.4},{name:'EPIC',color:'#d5a0ff',scale:1.9},
+ {name:'LEGENDARY',color:'#ffc86a',scale:2.2}
+];
 const affixes={damage:{name:'猛攻',unit:'攻撃',step:2},armor:{name:'堅牢',unit:'防御',step:1},health:{name:'生命',unit:'HP',step:6},leech:{name:'吸収',unit:'命中回復',step:1},fire:{name:'火花',unit:'熱',step:1},crit:{name:'鋭利',unit:'会心%',step:4}};
 const appearance={sex:0,skin:'#e7ba9c',hairColor:'#273847',eyeColor:'#57c8c6',clothColor:'#467f94',accent:'#e8b85d',hair:0,face:1,eyes:1,brows:1,body:1,clothing:0,accessory:1,accessoryX:0,accessoryY:0,accessoryRotation:0,accessoryScale:1};
 const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',skin:'#a76f56',eyeColor:'#dc9d52',clothColor:'#713d52',accessory:2},{...appearance,hair:2,hairColor:'#a75349',eyeColor:'#729bd7',clothColor:'#3e6358',clothing:1,accessory:0}];
@@ -1275,15 +1282,23 @@ function discoverGear(s,base){
 }
 function catalogReport(s){
  const known=new Set(s.gearCatalog);
- return {total:gearKeys.length,entries:gearKeys.filter(base=>known.has(base)).map(base=>({
-  base,slot:defs[base].slot,stats:itemStats({base,rarity:0,level:1,affixes:[]})
- }))};
+ return {total:gearKeys.length,entries:gearKeys.filter(base=>known.has(base)).map(base=>{
+  const rarity=defs[base].unique?legendaryRarity:0;
+  return {base,slot:defs[base].slot,rarity,stats:itemStats({base,rarity,level:1,affixes:[]})};
+ })};
+}
+function claimArchiveRelic(s){
+ if(s.gearCatalog.includes(archiveRelic)||[...s.inventory,...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock].some(i=>i.base===archiveRelic))return 'already';
+ if(s.inventory.length>=inventoryLimit)return 'full';
+ s.inventory=[...s.inventory,{id:'archive-relic',base:archiveRelic,rarity:legendaryRarity,level:1,affixes:[],locked:true}];
+ discoverGear(s,archiveRelic);
+ return 'ok';
 }
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
  level=Math.floor(number(level,1,99,1));const owned=new Set(known),unseen=weaponKeys.filter(k=>k!=='blade'&&!owned.has(k));
- const weapon=forceWeapon||rng()<.8,keys=weapon?(unseen.length?unseen:weaponKeys):otherKeys,base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=r>.92?2:r>.55?1:0;
+ const weapon=forceWeapon||rng()<.8,keys=weapon?(unseen.length?unseen:weaponKeys):otherKeys,base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=level>=5&&r>=.995?legendaryRarity:r>.92?2:r>.55?1:0;
  const names=Object.keys(affixes),options=names.slice(),mods=[];
- for(let i=0;i<rarity;i++){let at=Math.min(options.length-1,Math.floor(rng()*options.length)),key=options.splice(at,1)[0];mods.push({key,value:affixes[key].step*(1+Math.floor(level/3))})}
+ for(let i=0;i<Math.min(2,rarity);i++){let at=Math.min(options.length-1,Math.floor(rng()*options.length)),key=options.splice(at,1)[0];mods.push({key,value:affixes[key].step*(1+Math.floor(level/3))})}
  return {id:Date.now().toString(36)+'-'+(++sequence).toString(36),base,rarity,level,affixes:mods};
 }
 function itemStats(item){let result={};if(!item)return result;let def=defs[item.base];for(let key of ['damage','armor','health'])if(def[key])result[key]=Math.round(def[key]*rarities[item.rarity].scale+item.level-1);for(let a of item.affixes)result[a.key]=(result[a.key]||0)+a.value;return result}
@@ -1295,6 +1310,12 @@ function wornGear(s){
   if(item&&defs[item.base]?.slot===slot)items.push(item);
  }
  return items;
+}
+function uniqueParryHeal(s){
+ const id=s.equipped.charm;
+ if(id==null)return 0;
+ const item=s.inventory.find(i=>i.id===id);
+ return item?.base===archiveRelic?defs[archiveRelic].unique.parryHeal:0;
 }
 function equippedBase(items,base){return items.some(item=>item.base===base)}
 function gearSetReport(s){
@@ -1354,7 +1375,7 @@ function transfer(s,id,deposit){
 }
 // Fixed recipes reuse the existing item schema and stats; material costs are atomic.
 function recipe(s,base){
- if(!Object.hasOwn(defs,base))return null;
+ if(!Object.hasOwn(defs,base)||defs[base].unique)return null;
  const slot=defs[base].slot;
  return slot==='weapon'?{wood:1,metal:3}:slot==='armor'?{wood:3,metal:1}:{wood:1,metal:2};
 }
@@ -1389,7 +1410,8 @@ function restoreItems(s,items){
   if(!Object.hasOwn(defs,i.base))continue;
   // Missing flags are valid v1 gear. Reject malformed flags instead of silently unlocking a saved item.
   if((i.favorite!==undefined&&typeof i.favorite!=='boolean')||(i.locked!==undefined&&typeof i.locked!=='boolean'))continue;
-  const item={id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))};
+  const unique=!!defs[i.base].unique,rarity=unique||i.rarity===legendaryRarity?legendaryRarity:Math.floor(number(i.rarity,0,2,0));
+  const item={id:i.id,base:i.base,rarity,level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)&&!unique?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))};
   if(i.favorite!==undefined)item.favorite=i.favorite;
   if(i.locked!==undefined)item.locked=i.locked;
   s.inventory.push(item);
@@ -1484,5 +1506,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,discoverGear,catalogReport,roll,itemStats,stats,gearSetReport,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,stats,gearSetReport,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

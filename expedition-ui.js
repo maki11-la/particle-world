@@ -146,10 +146,15 @@ window.createExpeditionUI=function(api){
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
  function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();if(!modal.open)modal.showModal()}
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
- const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック'];
+ const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
  function node(tag,cls='',str=''){let el=document.createElement(tag);if(cls)el.className=cls;if(str)el.textContent=str;return el}
  function name(item){return item?.starter?'初期ガンブレード':item?M.defs[item.base].name:'未装備'}
+ function uniqueCaption(base){
+  const effect=M.defs[base].unique;
+  if(!effect)return '';
+  return '固有「'+effect.name+'」：パリィ成功で HP +'+effect.parryHeal+'。入手：'+effect.source;
+ }
  function gearMarks(item){return [item.favorite&&'★ お気に入り',item.locked&&'分解ロック中'].filter(Boolean).join('　')}
  function flagControls(item){
   const row=node('div','gearFlags');
@@ -255,7 +260,7 @@ window.createExpeditionUI=function(api){
   if(!api.workshopReady()){panel.append(node('small','','完全な作業台を設置すると利用できます。'));return}
   const costText=c=>'木材 '+c.wood+' / 金属 '+c.metal;
   const select=node('select');select.setAttribute('aria-label','製作する装備');
-  for(const [base,def] of Object.entries(M.defs))select.add(new Option(def.name,base,false,base===craftBase));
+  for(const [base,def] of Object.entries(M.defs))if(M.recipe(s,base))select.add(new Option(def.name,base,false,base===craftBase));
   select.onchange=()=>{craftBase=select.value;pack()};
   const recipe=M.recipe(s,craftBase),make=node('button','','製作（'+costText(recipe)+'）');
   make.disabled=s.inventory.length>=M.inventoryLimit||!M.canPay(s,recipe);
@@ -664,17 +669,20 @@ window.createExpeditionUI=function(api){
  }
  function gearCatalogPanel(){
   const {entries,total}=M.catalogReport(s),panel=node('details','gearCatalog');
-  panel.append(node('summary','','装備図鑑 '+entries.length+' / '+total));
+  panel.append(node('summary','','装備図鑑 '+entries.length+' / '+total),
+   node('p','gearHint','Lv.5以降、敵がまれにレジェンダリー装備を落とします。'));
   if(!entries.length){
    panel.append(node('p','gearHint','回収・購入・制作で入手した装備がここに載ります。'));
    return panel;
   }
-  panel.append(node('p','gearHint','登録済みの装備と、通常 Lv.1 の基本性能。手放した装備も残ります。'));
+  panel.append(node('p','gearHint','Lv.1 の基準性能（ユニーク以外は通常品質）。手放した装備も残ります。'));
   const list=node('ul','gearCatalogItems');
-  for(const {base,slot,stats} of entries){
+  for(const {base,slot,rarity,stats} of entries){
    const line=node('li');
    line.append(node('b','',M.defs[base].name),node('span','gearHint',
-    [slots[slot],...Object.entries(stats).map(([key,value])=>(labels[key]||key)+' +'+value)].join('　')));
+    [slots[slot],rarityNames[rarity],...Object.entries(stats).map(([key,value])=>(labels[key]||key)+' +'+value)].join('　')));
+   const special=uniqueCaption(base);
+   if(special)line.append(node('span','gearMarks',special));
    list.append(line);
   }
   panel.append(list);
@@ -693,7 +701,7 @@ window.createExpeditionUI=function(api){
   const filters=node('div','gearFilters'),sort=node('select'),rarity=node('select');
   filters.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px';
   for(const [id,label] of [['default','装備中優先'],['favorite','お気に入り優先'],['rarity','レアリティ順'],['level','レベル順'],['name','名前順']])sort.add(new Option(label,id,false,id===packSort));
-  for(const [id,label] of [['all','全レアリティ'],['2','エピックのみ'],['1','レアのみ'],['0','通常のみ']])rarity.add(new Option(label,id,false,id===packFilter));
+  for(const [id,label] of [['all','全レアリティ'],['3','レジェンダリーのみ'],['2','エピックのみ'],['1','レアのみ'],['0','通常のみ']])rarity.add(new Option(label,id,false,id===packFilter));
   sort.setAttribute('aria-label','所持品の並び順');rarity.setAttribute('aria-label','所持品のレアリティ絞り込み');
   sort.style.cssText=rarity.style.cssText='width:100%;min-height:42px;padding:4px 6px;font-size:13px';
   sort.onchange=()=>{packSort=sort.value;pack()};rarity.onchange=()=>{packFilter=rarity.value;pack()};
@@ -709,7 +717,7 @@ window.createExpeditionUI=function(api){
    b.setAttribute('aria-pressed',String(item===selected));
    b.setAttribute('aria-label',name(item)+' Lv.'+item.level+(equipped?' 装備中':'')+(marks?' '+marks:''));
    b.style.setProperty('--rarity',M.rarities[item.rarity].color);
-   b.append(weaponIcon(item),node('b','',name(item)),node('small','gearHint',action(item)||slots[packSlot]),node('span','gearMeta',item.starter?'初期装備':rarityNames[item.rarity]+' Lv.'+item.level));
+   b.append(weaponIcon(item),node('b','',name(item)),node('small','gearHint',action(item)||slots[packSlot]),node('span','gearMeta',item.starter?'初期装備':rarityNames[item.rarity]+' Lv.'+item.level+(M.defs[item.base].unique?' / ユニーク':'')));
    if(equipped)b.append(node('span','gearEquipped','装備中'));
    if(marks)b.append(node('span','gearMarks',marks));
    b.onclick=()=>{packSelected=item.id;pack()};
@@ -718,6 +726,8 @@ window.createExpeditionUI=function(api){
   list.append(grid);layout.append(list);
   const detail=node('section','gearDetail');detail.append(node('h3','','選択中'));
   if(selected){let title=node('div','gearDetailTitle');title.append(weaponIcon(selected),node('b','',name(selected)),node('small','gearHint',action(selected)||slots[packSlot]));detail.append(title);
+   const special=uniqueCaption(selected.base);
+   if(special)detail.append(node('p','gearMarks',special));
    const set=!selected.starter&&sets.find(set=>set.pieces.some(piece=>piece.base===selected.base));
    if(set)detail.append(node('p','gearHint',set.name+'：'+(set.active?'発動中':'未発動')+'（'+setEffects(set)+'）'));
    const a=values(selected),b=values(current),keys=[...new Set([...Object.keys(a),...Object.keys(b)])];if(keys.length){let table=node('div','gearStats');for(let k of keys){let diff=(a[k]||0)-(b[k]||0),row=node('div','gearStat');row.append(node('span','',labels[k]||k),node('b','',String(a[k]||0)),node('span',diff>0?'gearPlus':diff<0?'gearMinus':'gearHint',diff===0?'±0':(diff>0?'+':'')+diff));table.append(row);}detail.append(table);}else detail.append(node('p','gearHint','基本性能の武器'));
