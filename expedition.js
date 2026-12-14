@@ -124,7 +124,52 @@ function readParts(home,parts=[]){
 const playerOwner='player',owners=new Set([playerOwner,'security']);
 function allBases(world){return [world,...(world.outposts||[])].filter(b=>b.home);}
 function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[]}}
+const terrainWidth=map.width*map.allRooms.length,terrainHeight=132,terrainSize=terrainWidth*terrainHeight;
+function readTerrain(data,bases,removed){
+ if(data==null)return null;
+ if(!data||data.version!==1||data.width!==terrainWidth||data.height!==terrainHeight)return false;
+ const occupied=new Uint8Array(terrainSize),fixed=new Uint8Array(terrainSize);
+ // RLE: [linear cell index, count, material]. Each occupied cell belongs
+ // to exactly one saved rigid body or the loose material layer.
+ function runs(list,mask,min,flag=1){
+  if(!Array.isArray(list)||list.length>terrainSize)return false;
+  let last=-1;
+  for(const r of list){
+   if(!Array.isArray(r)||r.length!==3||!r.every(Number.isSafeInteger))return false;
+   const [i,n,m]=r;
+   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||m>7)return false;
+   last=i+n-1;
+   for(let j=i;j<=last;j++){if(mask[j])return false;mask[j]=flag===1?1:m+1;}
+  }
+  return true;
+ }
+ if(!runs(data.fixed,fixed,0,2)||!runs(data.loose,occupied,1))return false;
+ if(!Array.isArray(data.bodies)||data.bodies.length>terrainSize)return false;
+ const partKeys=new Set(bases.filter(b=>b.home).flatMap(b=>b.parts.filter(p=>p.damaged).map(p=>b.home.room+':'+p.side+':'+p.kind)));
+ for(const b of data.bodies){
+  if(!b||!Array.isArray(b.runs)||!b.runs.length||!runs(b.runs,occupied,1)||!Array.isArray(b.feet))return false;
+  if(b.fixture!==undefined&&(!fixtureIds.has(b.fixture)||removed.includes(b.fixture)||!Number.isInteger(b.size)||b.size<1||b.size>terrainSize))return false;
+  if(b.part!==undefined&&!partKeys.has(b.part))return false;
+  const contains=i=>b.runs.some(([start,n])=>i>=start&&i<start+n);
+  if(b.feet.length>terrainSize||new Set(b.feet).size!==b.feet.length||b.feet.some(i=>!Number.isInteger(i)||i<0||i>=terrainSize||!contains(i)))return false;
+ }
+ for(let i=0;i<terrainSize;i++)if(occupied[i]&&fixed[i]>1)return false;
+ const exists=i=>i>=0&&i<terrainSize&&(occupied[i]||fixed[i]>1||(!fixed[i]&&i>=112*terrainWidth));
+ if(!Array.isArray(data.damage)||data.damage.length>terrainSize||!Array.isArray(data.bonds)||data.bonds.length>terrainSize*2)return false;
+ const seen=new Set();
+ for(const d of data.damage){
+  if(!Array.isArray(d)||d.length!==2||!Number.isInteger(d[0])||!exists(d[0])||seen.has(d[0])||!Number.isFinite(d[1])||d[1]<=0||d[1]>10000)return false;
+  seen.add(d[0]);
+ }
+ seen.clear();
+ for(const b of data.bonds){
+  if(!Array.isArray(b)||b.length!==3||!Number.isInteger(b[0])||!Number.isInteger(b[1])||!exists(b[0])||!exists(b[1])||
+     !(b[1]-b[0]===terrainWidth||b[1]-b[0]===1&&b[1]%terrainWidth!==0)||!Number.isFinite(b[2])||b[2]<=0||b[2]>10000)return false;
+  const k=b[0]*terrainSize+b[1];if(seen.has(k))return false;seen.add(k);
+ }
+ return data;
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -155,7 +200,9 @@ function readWorld(data){
   if(!other?.home||rooms.has(other.home.room))return null;
   rooms.add(other.home.room);outposts.push(other);
  }
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal}};
+ const terrain=readTerrain(data.terrain,[base,...outposts],data.removed);
+ if(terrain===false)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -289,5 +336,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

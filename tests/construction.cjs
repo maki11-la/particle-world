@@ -50,18 +50,20 @@ assert.deepEqual(read().world.parts,[]);
   assert.deepEqual(await run('profile.world.materials'),{wood:2,metal:4});
   assert.equal(await run("for(let n=0;n<90;n++)sim();persistProfile();a[105+92*W]"),0);
   // Falling roof breaks the floor as well. Neither is refundable,
-  // but their cells stay in the scene until the expedition resets.
+  // and their physical rubble persists across a reload.
   assert.deepEqual(await run(pieces),[]);
   assert.equal(await run("groups.filter(b=>b.construction).reduce((n,b)=>n+b.cells.length,0)"),20);
   assert.ok(await run("groups.filter(b=>b.construction?.kind==='floor').length>1"));
   assert.equal(await run("changePart(1,'roof','wood',true)"),false);
   await page.reload();
   assert.deepEqual(await run('gamePaused=true;'+pieces),[]);
-  assert.equal(await run("travelHome();changePart(1,'floor','wood',false)"),true);
+  assert.equal(await run("travelHome();changePart(1,'floor','wood',false)"),false,'persistent rubble blocks rebuilding');
+  // Explicitly clear the old bay, rather than relying on a reload to remove matter.
+  assert.equal(await run("for(let y=90;y<112;y++)for(let x=101;x<111;x++)if(a[x+y*W])put(x,y,0);rebuild();changePart(1,'floor','wood',false)"),true);
   assert.deepEqual(await run("put(105,111,0);rebuild();persistProfile();profile.world.parts"),[]);
   assert.deepEqual(await run("expeditionInit();[a[105+111*W],profile.world.materials]"),[0,{wood:1,metal:4}]);
   assert.equal(await run(`for(const e of enemies)defeatEnemy(e);expeditionStep();
-   p.x=92;p.y=96;changePart(1,'floor','wood',false)`),true);
+   p.x=92;p.y=96;for(let x=101;x<111;x++)if(a[x+111*W])put(x,111,0);rebuild();changePart(1,'floor','wood',false)`),true);
   assert.deepEqual(await run("p.x=88;[placeHome(),profile.world.parts,profile.world.materials.wood,a[105+111*W]]"),[true,[],1,0]);
   assert.deepEqual(await run("p.x=99;[placeHome(),changePart(-1,'floor','wood',false),a[87+111*W]]"),[true,true,4]);
   console.log('PASS construction: mobile placement, mixed materials, reload, support loss, refund once and damage');
