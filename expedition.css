@@ -93,3 +93,8 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .saveControls summary{cursor:pointer;font-weight:bold;padding:6px}
 .saveControls button{margin:4px;min-height:40px}
 .saveControls p{color:#c7dce3}
+
+.homePanel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:12px;background:#172f35;border:1px solid #427d79;border-radius:8px}
+.homePanel strong{color:#9ee9da;font-size:14px}
+.homePanel small{flex-basis:100%;color:#c7dce3;line-height:1.5}
+.homePanel button{min-height:40px;flex:1 1 auto}

@@ -1,7 +1,7 @@
 /* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=133';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=134';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
@@ -23,6 +23,30 @@ window.createExpeditionUI=function(api){
  function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
 
+ function homePanel(el){
+  const state=api.homeOptions();
+  if(!state)return;
+  const home=s.world.home,room=M.map.allRooms.find(r=>r.id===home?.room);
+  const panel=node('section','homePanel');
+  panel.append(node('strong','',home?'アジト　'+room.name+' ・ '+home.x+', '+home.y:'アジトを設置'));
+  const hint=!state.clear?'この区画の敵を倒すと設置・移動できます。':
+   state.here?'現在地はアジトです。':!state.place?'平らで熱くない足場に立ってください。':
+   home&&!state.travel?'帰るにはアジトの区画をクリアし、足場を確保してください。':'場所は次の遠征にも残ります。';
+  panel.append(node('small','',hint));
+  if(!state.here){
+   const place=node('button','',home?'ここに移設':'ここに設置');
+   place.disabled=!state.place;
+   place.onclick=()=>{if((!home||confirm('現在のアジトをここに移設しますか？'))&&api.placeHome())pack()};
+   panel.append(place);
+   if(home){
+    const travel=node('button','','アジトに戻る');
+    travel.disabled=!state.travel;
+    travel.onclick=()=>{if(api.travelHome())close()};
+    panel.append(travel);
+   }
+  }
+  el.append(panel);
+ }
  function pack(){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
@@ -50,6 +74,7 @@ window.createExpeditionUI=function(api){
    collect.onclick=()=>{if(api.recoverFurniture(salvage.id)){persist();pack()}};
    el.append(collect);
   }
+  homePanel(el);
   const controls=node('details','saveControls');
   controls.append(node('summary','','中断セーブ・バックアップ'));
   controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。撤去した家具と建材は次の遠征にも残ります。足場・未回収の家具・位置は初期化されます。'));

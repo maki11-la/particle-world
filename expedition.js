@@ -70,14 +70,18 @@ let sequence=0;
 const inventoryLimit=120;
 // Run checkpoints expire on extraction. Land and recovered materials do not.
 const fixtureIds=new Set(map.allRooms.flatMap(r=>r.objects.map(o=>o.id)));
-function freshWorld(){return {version:1,removed:[],materials:{wood:0,metal:0}}}
+function freshWorld(){return {version:1,home:null,removed:[],materials:{wood:0,metal:0}}}
 function readWorld(data){
  if(data===undefined)return freshWorld();
  if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
     new Set(data.removed).size!==data.removed.length||data.removed.some(id=>!fixtureIds.has(id)))return null;
  const {wood,metal}=data.materials||{};
  if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
- return {version:1,removed:data.removed.slice(),materials:{wood,metal}};
+ const home=data.home??null;
+ if(home!==null&&(!map.allRooms.some(r=>r.id===home.room)||
+    !Number.isInteger(home.x)||home.x<0||home.x+7>map.width||
+    !Number.isInteger(home.y)||home.y<0||home.y+16>=132))return null;
+ return {version:1,home:home&&{room:home.room,x:home.x,y:home.y},removed:data.removed.slice(),materials:{wood,metal}};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
