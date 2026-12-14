@@ -1,0 +1,11 @@
+:root{color-scheme:dark;background:#15222a;color:#f1f7f5;font:16px/1.65 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0}main{width:min(100%,52rem);margin:auto;padding:clamp(16px,4vw,40px)}
+header p:first-child{color:#9dd8d5;font-size:.75rem;letter-spacing:.12em;margin:0}h1{margin:.3rem 0;font-size:clamp(1.45rem,5vw,2.25rem)}
+header p:last-child,#hint{color:#bdcbd0;margin-block:.7rem 1rem}
+.toolbar,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+button{min-height:44px;border:1px solid #6f949d;border-radius:8px;padding:.4rem .8rem;background:#21353c;color:inherit;font:inherit}
+button[aria-pressed=true]{background:#a8ded1;color:#14252c;font-weight:650}
+button:focus-visible,input:focus-visible{outline:2px solid #f3ce85;outline-offset:3px}
+figure{margin:.85rem 0;background:#1d3038;border:1px solid #3d5a61;border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}figcaption{padding:.55rem .8rem;color:#f4d38d;min-height:2.65rem}
+input{flex:1;min-width:60px}output{font-variant-numeric:tabular-nums}#hint{font-size:.9rem}
