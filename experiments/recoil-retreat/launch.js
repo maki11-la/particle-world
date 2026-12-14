@@ -6,7 +6,7 @@ form.addEventListener('submit',event=>{
  const frame=document.createElement('iframe');
  frame.title='Particle World 反動支点の試験場';
  frame.setAttribute('sandbox','allow-scripts');
- frame.src='/trial/frame?mode='+encodeURIComponent(mode.value);
+ frame.src='/trial/frame?mode='+encodeURIComponent(mode.value)+(document.querySelector('#art').checked?'&art=1':'');
  frame.addEventListener('load',()=>{if(arena.firstChild===frame&&document.activeElement===play)frame.focus();});
  arena.replaceChildren(frame);
  play.textContent='もう一度';

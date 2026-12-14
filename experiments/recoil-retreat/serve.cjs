@@ -32,13 +32,21 @@ function start({test=false}={}){
  const boot='initExpeditionUI();if(typeof location',renderer=';drawWithCamera(1,0);let last=';
  const initial='\n(()=>{\nconst c=document';
  const variants=new Set(['supported','stock','loose','wall']);
- function view(mode){
+ function view(mode,art,other){
   let source=replaceOnce(stock.toString(),'<head>','<head><base href="/">');
   source=replaceOnce(source,initial,'\n(()=>{\n'+opaqueStorage+'\nconst c=document');
+  let artwork='',motion='null';
+  if(art){
+   artwork=fs.readFileSync(path.join(__dirname,'brace-motion.js'),'utf8');
+   const data=JSON.parse(fs.readFileSync(path.join(__dirname,'brace-motion.json'),'utf8'));
+   motion='createBraceMotion('+JSON.stringify(data)+')';
+   source=replaceOnce(source,'drawCharacter(q);drawHeldTool(q);','trialBraceMotion?.draw?trialBraceMotion.draw(q):drawCharacter(q);drawHeldTool(q);');
+  }
   if(source.split(boot).length!==2||source.split(renderer).length!==2)throw Error('Unexpected stock boot boundary.');
   const at=source.indexOf(boot),after=source.indexOf(renderer,at);
   if(after<at)throw Error('Unexpected renderer position.');
-  return source.slice(0,at)+stage+'\ninitExpeditionUI();setupRetreatTrial('+JSON.stringify(mode)+','+test+')'+source.slice(after);
+  return source.slice(0,at)+artwork+'\nconst trialBraceMotion='+motion+';\n'+stage+
+   '\ninitExpeditionUI();setupRetreatTrial('+JSON.stringify(mode)+','+test+',trialBraceMotion,'+other+')'+source.slice(after);
  }
  const server=http.createServer((req,res)=>{
   try {
@@ -51,7 +59,7 @@ function start({test=false}={}){
    if(route==='/trial/frame'){
     const mode=url.searchParams.get('mode');
     if(!variants.has(mode))return res.writeHead(400).end('Choose a trial from /trial.');
-    return send(view(mode),mime['.html'],{'Content-Security-Policy':"sandbox allow-scripts; frame-ancestors 'self'"});
+    return send(view(mode,url.searchParams.get('art')==='1',test&&url.searchParams.get('fixture')==='blade'),mime['.html'],{'Content-Security-Policy':"sandbox allow-scripts; frame-ancestors 'self'"});
    }
    if(route==='/'||route==='/index.html')return send(stock,mime['.html']);
    const parts=route.split('/').slice(1),type=mime[path.extname(route)];
