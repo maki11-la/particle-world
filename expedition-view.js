@@ -484,5 +484,24 @@
     }
     g.restore();
   }
-  root.ExpeditionView = { drawExpedition, drawExpeditionBackdrop, wallMaterial, fracture, drawChips };
+  function drawRepresentative(g,x,foot,name) {
+    g.save();
+    g.fillStyle='#14252a';
+    g.fillRect(x-5,foot-11,10,9);
+    g.fillRect(x-4,foot-3,3,3);
+    g.fillRect(x+1,foot-3,3,3);
+    g.fillStyle='#82c9c1';
+    g.fillRect(x-4,foot-10,8,6);
+    g.fillStyle='#f0bb87';
+    g.fillRect(x-3,foot-15,6,5);
+    g.fillStyle='#37434a';
+    g.fillRect(x-3,foot-16,6,2);
+    g.fillStyle='#f5d280';
+    g.fillRect(x+1,foot-9,2,2);
+    g.font='7px sans-serif';g.textAlign='center';g.lineWidth=2;
+    g.strokeStyle='#101b22';g.strokeText(name,x,foot-19);
+    g.fillStyle='#e5faf1';g.fillText(name,x,foot-19);
+    g.restore();
+  }
+  root.ExpeditionView = { drawExpedition, drawExpeditionBackdrop, drawRepresentative, wallMaterial, fracture, drawChips };
 })(window);
