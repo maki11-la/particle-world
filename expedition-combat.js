@@ -79,6 +79,16 @@
     if(e.kind==='charger'&&e.state==='wind')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+2,w:e.range,h:e.h-2};
     return { x: e.attackDir > 0 ? cx - 2 : cx - reach, y: e.y + 1, w: reach + 2, h: e.h - 1 };
   }
+  // Purely cosmetic windup language: one silhouette, colour and mark per role.
+  // Values are read by the renderer and never feed movement, hitboxes or timing.
+  const attackTells=Object.freeze({
+    scout:Object.freeze({fill:'rgba(255,157,79,.26)',edge:'#ff9d4f',bar:'#ffc070',mark:'#ffe4bd',lean:1,crouch:1,arm:-.70,glyph:'slash'}),
+    guard:Object.freeze({fill:'rgba(255,88,102,.26)',edge:'#ff5866',bar:'#ff8d98',mark:'#ffd3d8',lean:2,crouch:0,arm:-2.20,glyph:'heavy'}),
+    gunner:Object.freeze({fill:'rgba(255,224,102,.22)',edge:'#ffe066',bar:'#fff0a6',mark:'#fff7cf',lean:0,crouch:0,arm:-.06,glyph:'aim'}),
+    charger:Object.freeze({fill:'rgba(255,111,43,.28)',edge:'#ff6f2b',bar:'#ffa05e',mark:'#ffd6ae',lean:3,crouch:2,arm:.55,glyph:'charge'}),
+    shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'})
+  });
+  function attackTell(e){return attackTells[e&&e.kind]||attackTells.scout;}
   function updateEnemies(
     enemies,
     p,
@@ -220,5 +230,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { enemyAttackBox, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);
