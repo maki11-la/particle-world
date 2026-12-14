@@ -106,6 +106,23 @@
     const reach=enemyAttackRange(e)+e.w*.5;
     return { x: e.attackDir > 0 ? cx - 2 : cx - reach, y: e.y + 1, w: reach + 2, h: e.h - 1 };
   }
+  // Share the real attack geometry with the input router; the query does
+  // not advance wind-up, deal damage, or choose an enemy's next attack.
+  function attackReachesPlayer(e,p,lineClear,enemyTerrain){
+    const z=enemyAttackBox(e),cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5;
+    if(!(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y))return false;
+    const low=e.kind==='elite'&&e.usePulse||e.kind==='boss'&&e.bossAttack==='stomp',y=z.y+(low?3:1);
+    if(low)return enemyTerrain(e.x,e.y+1,e.w,e.h)&&lineClear(cx,y,px,y);
+    return e.kind==='gunner'?lineClear(cx,y,px,y):lineClear(cx,e.y+e.h*.55,px,py);
+  }
+  function chargeReachesPlayer(e,p,lineClear){
+    const cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5,d=py-(e.y+e.h*.5),gap=(px-cx)*e.attackDir;
+    return gap>=0&&gap<=e.w*.5+p.w*.5+e.chargeSpeed+1&&Math.abs(d)<e.h*.7&&lineClear(cx,e.y+e.h*.55,px,py);
+  }
+  function imminentAttack(e,p,ticks,lineClear,enemyTerrain){
+    return e.hp>0&&(e.state==='charge'?chargeReachesPlayer(e,p,lineClear):
+      e.state==='wind'&&e.timer>0&&e.timer<ticks&&attackReachesPlayer(e,p,lineClear,enemyTerrain));
+  }
   // Purely cosmetic windup language: one silhouette, colour and mark per role.
   // Values are read by the renderer and never feed movement, hitboxes or timing.
   const attackTells=Object.freeze({
@@ -296,8 +313,7 @@
         if (--e.timer <= 0) e.state = 'approach';
       } else if(e.state==='charge'){
         walk=e.attackDir*e.chargeSpeed;
-        const gap=(p.x+p.w*.5-(e.x+e.w*.5))*e.attackDir;
-        if(gap>=0&&gap<=e.w*.5+p.w*.5+e.chargeSpeed+1&&Math.abs(dy)<e.h*.7&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5)){
+        if(chargeReachesPlayer(e,p,lineClear)){
           hurtPlayer(e);
           if(e.state==='charge'){e.state='recover';e.timer=e.recover;e.attackFlash=5;}
           walk=0;
@@ -307,19 +323,10 @@
           if(e.kind==='charger'&&!driveBroken(e)){
             e.state='charge';e.timer=15;e.attackFlash=5;
           }else{
-            const z=enemyAttackBox(e),cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5;
             const pulse=e.kind==='elite'&&e.usePulse,stomp=e.kind==='boss'&&e.bossAttack==='stomp';
-            const low=pulse||stomp;
-            if(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y){
-              // Low waves need ground under the attacker and can be
-              // jumped or blocked by material along the active strip.
-              const y=z.y+(low?3:1);
-              const clear=low?enemyTerrain(e.x,e.y+1,e.w,e.h)&&lineClear(cx,y,px,y):
-                e.kind==='gunner'?lineClear(cx,y,px,y):lineClear(cx,e.y+e.h*.55,px,py);
-              if(clear){
-                if(low)e.attackDir=px>=cx?1:-1;
-                hurtPlayer(e);
-              }
+            if(attackReachesPlayer(e,p,lineClear,enemyTerrain)){
+              if(pulse||stomp)e.attackDir=p.x+p.w*.5>=e.x+e.w*.5?1:-1;
+              hurtPlayer(e);
             }
             if(e.state==='wind'){
               e.state='recover';e.timer=pulse?e.pulseRecover:stomp?e.stompRecover:e.recover;e.flash=4;
@@ -441,5 +448,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { imminentAttack, hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);

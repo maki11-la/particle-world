@@ -144,7 +144,7 @@ assert.deepEqual(M.readSave(JSON.stringify(deadOld)).checkpoint.rooms[0].hp,[0])
   assert.equal(await run('adventure.states.get("ruin").cleared'),true);
   await place(232);
   await refreshObjective();
-  assert.match(await objective(),/瓦礫の調査記録.*「周囲を調べる」で調査記録を回収/,
+  assert.match(await objective(),/瓦礫の調査記録.*「アクション」で調査記録を回収/,
    'defeating the elite restores the unlocked encounter guidance');
   await page.reload();
   assert.deepEqual(await run('[adventure.room,enemies.length,adventure.drops.length,adventure.rewarded.size,expAllClear(),profile.xp]'),

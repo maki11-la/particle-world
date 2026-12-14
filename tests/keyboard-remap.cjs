@@ -51,7 +51,7 @@ const {harness}=require('./harness.cjs');
   await row('hit').click();await press('m');
   await row('interact').click();await press('u');
   assert.deepEqual(JSON.parse(await store()),{left:'KeyH',hit:'KeyM',interact:'KeyU'});
-  assert.match(await page.locator('#keyboardGuide').textContent(),/左に移動 H.*攻撃 M.*調べる U/);
+  assert.match(await page.locator('#keyboardGuide').textContent(),/左に移動 H.*攻撃 M.*状況アクション U/);
   assert.equal(await run('localStorage.getItem(saveKey)'),savedGame,'key preferences never write to game-save data');
   await resume();
   await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'h',code:'KeyH',isComposing:true})));

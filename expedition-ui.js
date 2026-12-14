@@ -61,8 +61,13 @@ window.createExpeditionUI=function(api){
  pauseButton.setAttribute('aria-haspopup','dialog');pauseButton.setAttribute('aria-controls','expeditionDialog');
  pauseButton.setAttribute('aria-keyshortcuts','Escape');frame.append(pauseButton);
  pauseButton.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
- const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。ジャンプは空中でもう1回。パリィ成功で自動反撃、長押しでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
- document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
+ const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button type="button" id="journeyAction">アクション</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。アクションでジャンプ・防御・調べる。パリィ成功で自動反撃、防御中は押したままでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
+ const directJump=document.querySelector('[data-key="jump"]'),directDash=document.querySelector('[data-key="dash"]');
+ const context=bar.querySelector('#journeyAction');context.hidden=true;context.dataset.key='context';
+ context.setAttribute('aria-label','状況アクション：跳ぶ・防御・調べる');
+ const actions=directJump.parentElement;
+ actions.append(context);api.bindContext(context);
+ document.getElementById('combatHUD').after(bar);bar.before(actions.closest('.row'));
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
  mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks"></svg><div id="mapRoute"></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
  const resultPanel=document.createElement('details');resultPanel.id='expeditionResult';resultPanel.hidden=true;
@@ -259,7 +264,7 @@ window.createExpeditionUI=function(api){
   if(modal.open||document.querySelector('dialog[open]')||document.body.classList.contains('demo-character'))return;
   e.preventDefault();open('pause');
  });
- $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
+ $('packOpen').onclick=()=>open('pack');$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
  function node(tag,cls='',str=''){let el=document.createElement(tag);if(cls)el.className=cls;if(str)el.textContent=str;return el}
@@ -1044,7 +1049,7 @@ window.createExpeditionUI=function(api){
   draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
- function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active){result(null);clearDropComparison();if(modal.open)close()}refresh()}
+ function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(!active){result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
  return {mode,refresh,result,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };
