@@ -104,3 +104,15 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .buildRow{display:flex;flex:1 0 100%;gap:8px;align-items:center;flex-wrap:wrap}
 .buildRow select{flex:1;min-height:40px;background:#12232b;color:#e6f3f5;border:1px solid #53757a;border-radius:6px;padding:4px}
 .homePanel .buildRow small{flex:1 1 130px}
+
+#expeditionMap{margin:4px 0;padding:2px 8px 5px;border:1px solid #50676e;border-radius:5px;text-align:left}
+#expeditionMap summary{min-height:36px;line-height:36px;cursor:pointer;color:#ecf4f3;font-size:.85rem}
+#expeditionMap summary:focus-visible{outline:2px solid #ffe19a;outline-offset:2px}
+#mapLocation,#mapRoute,#mapLegend{font-size:.75rem;line-height:1.35;color:#d9edef}
+#minimapGraphic{display:block;width:100%;max-width:460px;height:auto;background:#141e22;border-radius:3px;margin:3px 0}
+#minimapGraphic .miniTrack{stroke:#a6bec3;stroke-width:1.5}
+#minimapGraphic .miniDoor{stroke:#9ae8ec;stroke-width:2.5}
+#minimapGraphic .miniGoal,#minimapGraphic .miniFloor{fill:#ffdc88}
+#minimapGraphic .miniGoalLocked,#minimapGraphic .miniBlocked{fill:none;stroke:#ffd1a7;stroke-width:1.5}
+#minimapGraphic .miniCursor{fill:#fbffff;stroke:#1b272a;stroke-width:1.8}
+@media(orientation:landscape) and (max-height:500px){#expeditionMap summary{min-height:30px;line-height:30px}}
