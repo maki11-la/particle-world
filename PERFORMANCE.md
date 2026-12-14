@@ -126,3 +126,10 @@ components while preserving rotated links and material counts.
 変更前の別試行では800 ms間隔で19.2 FPS、変更後にも処理待ちによる中断があった。
 回転の固定条件では短縮したが、連続破壊の改善は確認できず、負荷時30 FPS・p95 34 ms以下は未達。
 次は大きな連結成分の走査をフレーム間で分割し、更新途中の所有状態を他の物理処理に公開しないようにする。
+
+## 計測条件と読み方（2026-12-14）
+
+`npm run test:perf` は実行時の OS・Chromium 版・画面幅・各シーンの粒子密度を `test-results/final.json` に記録する。特定の条件を再測定する例は `SCENARIOS=adventure node tests/profile.cjs expedition`。基準未達時も測定結果を書き出し、終了コード1を返す。
+
+- 各条件の `usage` は準備運転後から測定終了までの Chromium レンダラー主スレッドの CPU 時間（CDP の ThreadTime 差分）、経過時間に対する割合、前後の JS ヒープ使用量（バイト）。プロセス全体の CPU や GPU メモリは含まない。GC のタイミングがあるため、1回の増加だけでリークとは判定できない。
+- 遠征を含む場合は FPS 計測後に新しく遠征を開き、左右キーを交互に計6回入力する。`inputLatency.samplesMs` は keydown の時刻から、指定方向への移動を反映した最初の draw 完了まで。モニター表示や端末の物理的な入力遅延は含まない。旧版比較や遠征を含まない試行では null。
