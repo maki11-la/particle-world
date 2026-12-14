@@ -1,7 +1,58 @@
 /* Expedition panels and standalone character editor. */
+// Fullscreen the document, not the canvas: touch controls and dialogs must remain usable.
+function mountGameFullscreen(){
+ const root=document.documentElement;
+ const button=document.createElement('button'),status=document.createElement('small');
+ button.id='fullscreenToggle';button.type='button';button.setAttribute('aria-describedby','fullscreenStatus');
+ status.id='fullscreenStatus';status.setAttribute('role','status');
+ document.querySelector('main > header').append(status,button);
+ const current=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ let expanded=false,busy=false;
+ function display(message=''){
+  const native=current()===root,active=native||expanded;
+  root.classList.toggle('gameExpanded',active);
+  button.textContent=native?'全画面を終了':expanded?'元に戻す':'全画面';
+  button.setAttribute('aria-pressed',String(active));
+  status.textContent=message||(expanded?'全画面を使えないため、画面内で簡易表示中':'');
+ }
+ function changed(){
+  expanded=false;busy=false;display();
+ }
+ function failed(){
+  if(!busy)return;
+  busy=false;expanded=!current();
+  display(expanded?'':'全画面を終了できません。端末の戻る操作か Esc をお試しください。');
+ }
+ for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,changed);
+ for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,failed);
+ document.addEventListener('keydown',e=>{
+  if(expanded&&e.key==='Escape'&&!document.querySelector('dialog[open]'))changed();
+ });
+ button.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
+ button.addEventListener('click',async e=>{
+  if(e.detail)button.blur(); // Space after a pointer click should jump, not toggle again.
+  if(busy)return;
+  if(expanded){changed();return}
+  if(current()&&current()!==root)return;
+  busy=true;
+  try{
+   const standard=root.requestFullscreen&&document.exitFullscreen;
+   const enter=standard?root.requestFullscreen:root.webkitRequestFullscreen;
+   const exit=standard?document.exitFullscreen:document.webkitExitFullscreen;
+   const enabled=standard?document.fullscreenEnabled:document.webkitFullscreenEnabled;
+   if(!enter||!exit||(!current()&&enabled===false)){failed();return}
+   // Older Safari uses events only; modern browsers also reject a Promise on denial.
+   const operation=current()?exit.call(document):enter.call(root);
+   if(operation){await operation;changed()}
+  }catch{failed()}
+ });
+ display();
+}
+
 window.createExpeditionUI=function(api){
+ mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=139';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=140';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
