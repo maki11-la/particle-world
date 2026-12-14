@@ -26,7 +26,9 @@ function mountGameFullscreen(){
  for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,changed);
  for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,failed);
  document.addEventListener('keydown',e=>{
-  if(expanded&&e.key==='Escape'&&!document.querySelector('dialog[open]'))changed();
+  if(expanded&&e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&!e.repeat&&!document.querySelector('dialog[open]')){
+   e.preventDefault();changed(); // Only the top layer responds to this Escape.
+  }
  });
  button.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  button.addEventListener('click',async e=>{
@@ -52,8 +54,13 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=144';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=145';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
+ const pauseButton=document.createElement('button');
+ pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
+ pauseButton.setAttribute('aria-haspopup','dialog');pauseButton.setAttribute('aria-controls','expeditionDialog');
+ pauseButton.setAttribute('aria-keyshortcuts','Escape');frame.append(pauseButton);
+ pauseButton.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
@@ -137,14 +144,39 @@ window.createExpeditionUI=function(api){
   }
   mapCursor.setAttribute('cx',info.position);mapCursor.setAttribute('cy',lane(info.floor)-7);
  }
- const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
+ const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.setAttribute('aria-labelledby','panelTitle');modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
  let panel='',lastObjective='',packSlot='weapon',packSelected=null,packSort='default',packFilter='all';const iconCache=new Map();
  function renderObjective(){const warning=api.recovery?.()||(api.storageError?.()?'保存できません（このタブ内のみ保持）':'');$('objective').textContent=lastObjective+(warning?' / '+warning:'');refreshMinimap()}
  const $=id=>document.getElementById(id);
  function persist(){api.persist();refresh()}
- function close(){if(modal.contains(document.activeElement))document.activeElement.blur();modal.close();api.pause(false);panel=''}
+ function close(){
+  if(modal.contains(document.activeElement))document.activeElement.blur();
+  modal.close();api.pause(false);panel='';modal.classList.remove('pauseMenu');
+ }
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
- function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();if(!modal.open)modal.showModal()}
+ function open(kind){
+  if(modal.open||(kind!=='pack'&&kind!=='pause'))return;
+  panel=kind;api.pause(true);
+  const pause=kind==='pause',closeButton=$('panelClose');
+  modal.classList.toggle('pauseMenu',pause);
+  $('panelTitle').textContent=pause?'一時停止':'装備';
+  closeButton.textContent=pause?'再開':'閉じる';
+  closeButton.setAttribute('aria-label',pause?'再開':'編集を閉じる');
+  if(pause){
+   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'));
+  }else{
+   packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();
+  }
+  modal.showModal();
+ }
+ pauseButton.onclick=e=>{if(e.detail)pauseButton.blur();open('pause')};
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
+     document.fullscreenElement||document.webkitFullscreenElement)return;
+  if(e.repeat){e.preventDefault();return}
+  if(modal.open||document.querySelector('dialog[open]')||document.body.classList.contains('demo-character'))return;
+  e.preventDefault();open('pause');
+ });
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};

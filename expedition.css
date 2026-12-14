@@ -185,3 +185,10 @@ html.gameExpanded body main{
 #expeditionResult h3{margin:8px 0 4px;font-size:inherit}
 #resultGear{margin:4px 0 8px;padding-left:20px;max-height:28dvh;overflow:auto;overscroll-behavior:contain}
 #resultGear li{margin:3px 0;overflow-wrap:anywhere}
+
+/* Pause sits over the playfield so the touch row and HUD never shift on open. */
+#pauseToggle{position:absolute;top:6px;right:6px;z-index:1;min-height:40px;background:#1e343de8;border-color:#92b6bd;cursor:pointer}
+#expeditionDialog.pauseMenu{width:min(92vw,360px)}
+#expeditionDialog.pauseMenu #panelTitle{font-size:1.1rem}
+#expeditionDialog.pauseMenu #panelClose{min-height:44px;background:#386d6a}
+#expeditionDialog.pauseMenu #panelContent p{margin:12px 0 4px;color:#c8dadd}
