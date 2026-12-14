@@ -54,7 +54,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=145';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=146';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -699,6 +699,51 @@ window.createExpeditionUI=function(api){
   };
   return section;
  }
+ let skillTreeExpanded=false;
+ function skillTreePanel(){
+  const tree=M.skillTreeReport(s),section=node('details','skillTree');
+  section.open=skillTreeExpanded;
+  section.ontoggle=()=>{if(section.isConnected)skillTreeExpanded=section.open};
+  section.append(node('summary','','スキルツリー　残り '+tree.available+' pt'),
+   node('p','gearHint','Lv.'+tree.pointLevels.join('・')+'で1 ptずつ（最大 '+tree.pointLevels.length+' pt）。各スキル1 pt。習得後は取り消せません。'));
+  const branches=node('div','skillBranches'),status=node('p','gearHint');
+  status.setAttribute('role','status');
+  for(const branch of tree.branches){
+   const group=node('section','skillBranch');
+   group.append(node('h3','',branch.name));
+   const list=node('ol');
+   for(const skill of branch.nodes){
+    const line=node('li',skill.status==='learned'?'skillLearned':'');
+    const effects=Object.entries(skill.bonus).map(([key,value])=>(key==='health'?'最大HP':key==='crit'?'会心率':labels[key])+' +'+value+(key==='crit'?'%':'')).join('　');
+    const action={learned:'習得済み',prerequisite:'前のスキルが必要',points:'ポイント不足',ready:'1 ptで習得'};
+    const learn=node('button','',action[skill.status]);
+    learn.type='button';learn.disabled=skill.status!=='ready';
+    learn.setAttribute('aria-label',skill.name+'：'+action[skill.status]);
+    line.append(node('b','',skill.name),node('small','gearHint',effects));
+    if(skill.condition)line.append(node('small','gearHint','条件：'+skill.condition+'を習得'));
+    line.append(learn);list.append(line);
+    learn.onclick=()=>{
+     if(!modal.open||!section.isConnected||!confirm(skill.name+'を1 ptで習得しますか？ 習得後は取り消せません。'))return;
+     const previous=s.learnedSkills;
+     if(!M.learnSkill(s,skill.id))return;
+     if(!api.persist()){
+      s.learnedSkills=previous;
+      status.textContent='保存できなかったため、習得していません。';
+      return;
+     }
+     api.equipment();
+     skillTreeExpanded=true;
+     pack();
+     const current=$('panelContent').querySelector('.skillTree');
+     current.querySelector('[role=status]').textContent=skill.name+'を習得しました。';
+     current.querySelector('summary').focus();
+    };
+   }
+   group.append(list);branches.append(group);
+  }
+  section.append(branches,status);
+  return section;
+ }
  function gearCatalogPanel(){
   const {entries,total}=M.catalogReport(s),panel=node('details','gearCatalog');
   panel.append(node('summary','','装備図鑑 '+entries.length+' / '+total),
@@ -722,7 +767,7 @@ window.createExpeditionUI=function(api){
  }
  function pack(bulkResult=''){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
-  const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top,gearCatalogPanel());
+  const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top,skillTreePanel(),gearCatalogPanel());
   lifestylePanel(el);
   marketPanel(el);
   const sets=M.gearSetReport(s);el.append(gearSetPanel(sets));
