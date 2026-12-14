@@ -43,6 +43,105 @@ const {harness}=require('./harness.cjs');
    assert.deepEqual(await run(command+";[profile.world.materials,profile.world.removed,a[40+107*W],groups.some(b=>b.fixture?.id==='hall.case')]"),
     [supplies,['hall.bench'],0,true]);
   }
-  console.log('PASS furniture removal: physical split, nearby pickup, exact wood and metal, capacity guard, no duplication, reload and next run');
+  // Both real stacked crates split on one impact. The field action must
+  // choose the visible nearer upper one without using the gear dialog.
+  await run(`gamePaused=false;enemies=[];gameShock(169,107,true);
+   p.x=156;p.y=96;p.dir=1;vy=0;refreshExpeditionContext()`);
+  const prompt=page.locator('#contextPreview'),dialog=page.locator('#expeditionDialog');
+  const state=()=>run(`JSON.stringify({
+   stock:profile.world.materials,removed:profile.world.removed,ledger:profile.world.facility,
+   hints:[...adventure.facilityHints],
+   crates:groups.filter(b=>['hall.case','hall.upper-case'].includes(b.fixture?.id)).map(b=>
+    [b.id,b.fixture.id,Array.from(b.cells,i=>[i,owner[i],a[i],heat.get(i),damage[i]])]),
+   bond:bondScars.get(window.salvageBond)})`);
+  for(const id of ['hall.case','hall.upper-case']){
+   assert.equal(await run(`groups.some(b=>b.fixture?.id==='${id}'&&b.cells.length<b.fixture.originalSize&&
+    b.cells.some(i=>Math.hypot(i%W-(p.x+p.w/2),Math.floor(i/W)-(p.y+p.h/2))<13&&
+     lineClear(p.x+p.w/2,p.y+p.h/2,i%W,Math.floor(i/W))))`),true,id+' is both broken and visible');
+  }
+  assert.match(await prompt.textContent(),/積まれた手荷物箱の建材を回収/);
+  const upper=await run('salvageOffer()');
+  assert.equal(upper.id,'hall.upper-case');assert.ok(upper.wood>0&&upper.metal>0);
+  await run(`(()=>{
+   const b=groups.find(b=>b.fixture?.id==='hall.upper-case'&&b.cells.length>5);
+   const i=b.cells.find(i=>i%W<W-1&&owner[i+1]===b.id);
+   if(i===undefined)throw Error('Need two adjacent genuine fixture cells');
+   window.salvageCells=[i,i+1];window.salvageBond=gridKey(i,i+1);
+   heat.set(i,.27);damage[i]=.3125;bondScars.set(salvageBond,.375);
+  })()`);
+  await run('profile.world.materials.metal=999999');
+  const beforeBlocked=await state();
+  await page.keyboard.press('KeyE');
+  assert.equal(await state(),beforeBlocked,'metal capacity blocks the entire field yield');
+  assert.match(await run('battle.notice'),/建材の空きが足りません/);
+  // Terrain may change between the shown action and a press: never take a
+  // blocked target, jump under its stale label, or collect through a wall.
+  await run('for(let y=96;y<112;y++)put(164,y,2);p.dir=1');
+  await page.keyboard.press('KeyE');
+  assert.equal(await state(),beforeBlocked);
+  assert.equal(await run('vy'),0);
+  assert.match(await prompt.textContent(),/対象が変わりました/);
+  await run(`for(let y=96;y<112;y++)put(164,y,0);profile.world.materials.metal=${supplies.metal};
+   p.dir=1;refreshExpeditionContext();p.dir=-1`);
+  const afterCapacity=await state();
+  await page.keyboard.press('KeyE');
+  assert.equal(await state(),afterCapacity,'facing away invalidates the displayed recovery');
+  assert.equal(await run('vy'),0);
+  await run('p.dir=1;refreshExpeditionContext()');
+  const beforeSave=await state(),durable=await run('localStorage.getItem(saveKey)');
+  await run(`window.originalWrite=Storage.prototype.setItem;window.primaryWrites=0;window.failSalvage=true;
+   Storage.prototype.setItem=function(key,value){
+    if(key===saveKey){window.primaryWrites++;if(window.failSalvage)throw new DOMException('test quota','QuotaExceededError')}
+    return originalWrite.call(this,key,value);
+   }`);
+  await page.keyboard.press('KeyE');
+  assert.equal(await run('primaryWrites'),1,'one real attempt to write the primary save');
+  assert.equal(await run('localStorage.getItem(saveKey)'),durable);
+  assert.equal(await state(),beforeSave,'failure preserves both crates, heat, fatigue, bond and ledger');
+  assert.match(await run('battle.notice'),/保存できなかった/);
+  assert.equal(await dialog.isVisible(),false);
+  await run('window.failSalvage=false');
+  await page.keyboard.down('KeyE');
+  await page.keyboard.down('KeyE');
+  await page.keyboard.up('KeyE');
+  assert.equal(await run('primaryWrites'),2,'the held field action commits only once on retry');
+  assert.deepEqual(await run('profile.world.materials'),{wood:supplies.wood+upper.wood,metal:supplies.metal+upper.metal});
+  assert.deepEqual(await run('profile.world.removed'),['hall.bench','hall.upper-case']);
+  assert.equal(await run(`JSON.stringify([groups.some(b=>b.fixture?.id==='hall.upper-case'),
+   groups.some(b=>b.fixture?.id==='hall.case'),salvageCells.every(i=>!a[i]&&!owner[i]&&!heat.has(i)&&!damage[i]),bondScars.has(salvageBond)])`),
+   '[false,true,true,false]');
+  const current=await run('Expedition.readSave(localStorage.getItem(saveKey)).world');
+  const ledgerEvents=current.facility.events.filter(event=>event.cause==='salvage'&&event.id==='hall:fixture:hall.upper-case');
+  assert.equal(ledgerEvents.length,1);
+  assert.equal(ledgerEvents[0].after,0);
+  assert.equal(current.terrain.bodies.some(body=>body.fixture==='hall.upper-case'),false);
+  assert.equal(current.terrain.bodies.some(body=>body.fixture==='hall.case'),true);
+  assert.equal(await dialog.isVisible(),false,'field pickup never opened the equipment dialog');
+
+  // Step through the real hall doors and then reload. The other broken
+  // crate remains independently collectible by the legacy menu.
+  await run(`Storage.prototype.setItem=originalWrite;
+   p.x=62;p.y=96;p.dir=1;refreshExpeditionContext()`);
+  await page.keyboard.press('KeyE');
+  assert.equal(await run('adventure.room'),'workshop');
+  await run(`p.x=expRoomBase()+62;p.y=96;p.dir=1;refreshExpeditionContext()`);
+  await page.keyboard.press('KeyE');
+  assert.equal(await run('adventure.room'),'hall');
+  await page.reload();
+  await run('p.x=156;p.y=96;p.dir=1;refreshExpeditionContext()');
+  assert.deepEqual(await run('profile.world.materials'),current.materials);
+  assert.deepEqual(await run('profile.world.removed'),current.removed);
+  assert.equal(await run(`groups.some(b=>b.fixture?.id==='hall.upper-case')`),false);
+  assert.match(await prompt.textContent(),/^手荷物箱の建材を回収$/);
+  const lower=await run('salvageOffer()');
+  assert.equal(lower.id,'hall.case');
+  await run(`window.originalWrite=Storage.prototype.setItem;window.primaryWrites=0;
+   Storage.prototype.setItem=function(key,value){if(key===saveKey)window.primaryWrites++;return originalWrite.call(this,key,value)}`);
+  await page.locator('#packOpen').click();
+  await page.getByRole('button',{name:/^手荷物箱の残骸.*建材を回収$/}).click();
+  assert.equal(await run('primaryWrites'),1,'the legacy menu uses the same single write');
+  assert.deepEqual(await run('profile.world.materials'),{wood:current.materials.wood+lower.wood,metal:current.materials.metal+lower.metal});
+  assert.deepEqual(await run('profile.world.removed'),['hall.bench','hall.upper-case','hall.case']);
+  console.log('PASS furniture removal: legacy menu, real field key, nearest visible fixture, capacity and stale action, atomic retry, revisit and reload');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
