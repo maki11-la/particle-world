@@ -62,7 +62,7 @@ for(const routeVariant of [0,1]){
   assert.match(await page.locator('#mapRoute').textContent(),/工場への近道/);
   await page.reload();
   assert.deepEqual(await state(),['trial','outage',true,false]);
-  await run('p.x=expRoomBase()+56;p.y=96');await press();
+  await run('p.x=expRoomBase()+56;p.y=96;refreshExpeditionContext()');await press();
   assert.deepEqual(await state(),['factory','outage',true,false]);
   await page.locator('#replay').click();
   await at('trial');await press();
@@ -79,7 +79,7 @@ for(const routeVariant of [0,1]){
   // Reach the control from the ordinary passage, then return directly.
   await at('factory',273);await press();
   assert.deepEqual(await state(),['lab','fire',false,false]);
-  await run('p.x=expRoomBase()+271;p.y=96');await press();
+  await run('p.x=expRoomBase()+271;p.y=96;refreshExpeditionContext()');await press();
   assert.deepEqual(await state(),['ruin','fire',false,false]);
   await run('p.x=expRoomBase()+56;p.y=96;for(const e of enemies)defeatEnemy(e);expeditionStep()');
   await press();
@@ -89,6 +89,8 @@ for(const routeVariant of [0,1]){
   await press();
   assert.deepEqual(await state(),['ruin','fire',true,false]);
   await run('profile.world.polity.owners.factory=null;profile.world.polity.relation=0');
+  await press();
+  assert.deepEqual(await state(),['ruin','fire',true,false],'changed permission does not activate from an old preview');
   await press();
   assert.deepEqual(await state(),['factory','fire',true,false]);
   assert.deepEqual(errors,[]);

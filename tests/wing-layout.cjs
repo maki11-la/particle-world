@@ -23,7 +23,7 @@ for(const bad of [null,2,-1,'1']){
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
  const traverse=async(room,x)=>{
   assert.equal(await run('adventure.room'),room);
-  await run(`p.x=expRoomBase()+${x}-3;p.y=96`);
+  await run(`p.x=expRoomBase()+${x}-3;p.y=96;refreshExpeditionContext()`);
   await page.keyboard.press('KeyE');
   return run('adventure.room');
  };

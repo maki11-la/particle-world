@@ -56,10 +56,12 @@ function model(){
   await page.getByText('地域の勢力',{exact:true}).click();
   assert.ok(await page.getByText('保守工房の法域：制限 ｜ 来訪者の通行 不可 ・ 取引 不可 ・ 作業 不可',{exact:true}).isVisible());
   await page.getByRole('button',{name:'編集を閉じる',exact:true}).click();
-  await run("p.x=73;p.y=96");
+  await run("p.x=73;p.y=96;refreshExpeditionContext()");
   await page.keyboard.press('e');
   assert.equal(await run("adventure.room"),'hall','physical entry checks the law');
   await run("profile.world.polity.relation=24");
+  await page.keyboard.press('e');
+  assert.equal(await run("adventure.room"),'hall','stale restricted preview cannot time a newly open doorway');
   await page.keyboard.press('e');
   assert.equal(await run("adventure.room"),'workshop','lifting the law reopens the same doorway');
   await run("profile.world.polity.relation=-30;p.x=expRoomBase()+73;p.y=96");

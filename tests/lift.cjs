@@ -18,7 +18,7 @@ const M=require('../expedition.js');
    if(!body?.feet.includes(ground))throw Error('Missing factory foundation');
    body.feet=[];old.world.terrain=terrain;
    if(!importProfile(Expedition.readSave(JSON.stringify(old))))throw Error('Failed previous save');
-   p.x=expRoomBase()+93;p.y=96;battle.hp=73;enemies[0].hp=17;
+   p.x=expRoomBase()+93;p.y=96;battle.hp=73;enemies[0].hp=17;refreshExpeditionContext();
   })()`);
   assert.deepEqual(await status(),['factory',93,96,1,false,undefined]);
   await page.locator('#journeyAction').click();
