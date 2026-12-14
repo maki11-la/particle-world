@@ -108,7 +108,7 @@ async function concealed(page,url){
  assert.deepEqual([(await c.pos()).room,(await c.pos()).x],['factory',955]);
  await c.travel(988);
  await c.climb('KeyA',956);
- assert.deepEqual(await c.run('expeditionPlane().regions.map(r=>r.id)'),['factory']);
+ assert.deepEqual(await c.run('expeditionPlane().regions.map(r=>r.id)'),['factory','lab','ruin']);
  assert.equal(await c.known(archive),undefined);
  await c.press('Space');await c.settled(23);
  const attempt=await c.walk('KeyA',27);c.safe(attempt);
@@ -142,7 +142,7 @@ async function legal(page,url){
  assert.deepEqual(await owns(),privateSnapshot);
  const stock=await geometry(c);
  assert.ok(stock[0].flat().every(m=>m===2)&&stock[1].flat().every(m=>m===2)&&stock[2].flat().every(m=>m===0));
- assert.deepEqual(stock.slice(3),[2,2,true,null],'original ground, old courtyard and separate Lab unchanged');
+ assert.deepEqual(stock.slice(3),[2,2,true,'lab'],'old ground and courtyard unchanged with the Lab on the normal shared plane');
  assert.deepEqual([(await c.pos()).room,(await c.pos()).x],['archive',677]);
  await c.travel(875);
  let roof=await c.climb('KeyD',907);

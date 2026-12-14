@@ -48,7 +48,7 @@ function fixture(weapon=null,visited=true){
   await start('blade');
   assert.deepEqual(await run(`['hall','workshop','archive','factory'].map(id=>
    [id,expeditionPlane(id).regions.map(r=>r.id),expeditionRegions.get(id).lo])`),
-   [['hall',['hall','workshop'],0],['workshop',['hall','workshop'],310],['archive',['archive'],620],['factory',['factory'],930]]);
+   [['hall',['hall','workshop'],0],['workshop',['hall','workshop'],310],['archive',['archive'],620],['factory',['factory','lab','ruin'],930]]);
   await stage(307,353);
   const initial=await durable();
   assert.equal(initial.checkpoint.room,'hall');
