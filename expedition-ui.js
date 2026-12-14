@@ -153,6 +153,13 @@ window.createExpeditionUI=function(api){
  function facilityPanel(el){
   const report=api.facilityReport();if(!report)return;
   const panel=node('section','homePanel');
+  const clock=report.clock;
+  panel.append(node('strong','','世界時計　'+clock.time.label+'　'+(clock.time.phase==='day'?'昼':'夜')));
+  const duration=t=>{const m=Math.floor(t/M.worldTicksPerMinute);return Math.floor(m/60)+'時間'+m%60+'分'};
+  for(const r of clock.regions){
+   panel.append(node('small','',r.name+'：滞在 '+duration(r.local)+' / 不在 '+duration(r.away)+' / 最終現地更新 '+(r.local?M.worldTime(r.lastLocal).label:'未滞在')+' / 最終集計 '+M.worldTime(r.lastObserved).label));
+  }
+  panel.append(node('small','','ゲーム内1分＝60更新。停止中・終了中は進みません。不在時間は遠隔地更新用の記録です。'));
   panel.append(node('strong','','地域の施設稼働率'));
   for(const r of report.rates){
    panel.append(node('small','',r.name+'　'+Math.round(r.rate*100)+'%（'+r.available+'/'+r.total+' セル）'));
@@ -162,7 +169,7 @@ window.createExpeditionUI=function(api){
   if(report.events.length)panel.append(node('strong','','最近の世界変化'));
   for(const e of report.events){
    const r=M.map.allRooms.find(r=>r.id===e.room);
-   panel.append(node('small','',r.name+'：'+e.name+' '+labels[e.kind]+' '+e.quantity+'セル / '+causes[e.cause]+' / '+(e.actor==='player'?'自分':e.actor==='environment'?'環境':'行為者不明')));
+   panel.append(node('small','',(e.at==null?'時刻不明':M.worldTime(e.at).label)+' '+r.name+'：'+e.name+' '+labels[e.kind]+' '+e.quantity+'セル / '+causes[e.cause]+' / '+(e.actor==='player'?'自分':e.actor==='environment'?'環境':'行為者不明')));
   }
   el.append(panel);
  }

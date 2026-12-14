@@ -139,7 +139,12 @@ const {harness}=require('./harness.cjs');
   assert.equal(await storedAppearance(),saved,'reload preserves appearance, items and progression');
   await h.page.getByRole('button',{name:'ゲームプレイへ',exact:true}).click();
   await h.page.waitForURL('**/?scene=adventure');
-  assert.equal(await run('JSON.stringify(profile)'),saved,'game loads the saved appearance');
+  // A resumed expedition immediately advances its world clock. Compare
+  // durable player data separately from the live simulation state.
+  const resumed=JSON.parse(await run('JSON.stringify(profile)')),prior=JSON.parse(saved);
+  for(const k of ['appearance','inventory','equipped','level','xp','shards','runs'])assert.deepEqual(resumed[k],prior[k],'game loads saved '+k);
+  assert.ok(resumed.world.clock.ticks>=prior.world.clock.ticks,'resumed world time never goes backward');
+  for(const k of ['home','homeOwner','outposts','removed','materials','storage','parts'])assert.deepEqual(resumed.world[k],prior.world[k],'saved land data '+k);
   // Exercise actual damage/reward path deterministically across remaining rooms.
   await run(`gamePaused=true;
    for(let room of Expedition.map.rooms){

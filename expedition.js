@@ -169,12 +169,50 @@ function readTerrain(data,bases,removed){
  }
  return data;
 }
+// One simulation step is one world tick. Calendar conversion is independent
+// of the frame rate and the combat tick, which resets on each expedition.
+const worldTicksPerMinute=60,worldStartMinute=480,worldTickLimit=Number.MAX_SAFE_INTEGER-worldStartMinute*worldTicksPerMinute;
+function freshClock(){
+ return {version:1,ticks:0,regions:map.allRooms.map(r=>({id:r.id,local:0,lastLocal:0,lastObserved:0}))};
+}
+function readClock(data){
+ if(data===undefined)return freshClock();
+ if(!data||data.version!==1||!Number.isSafeInteger(data.ticks)||data.ticks<0||data.ticks>worldTickLimit||!Array.isArray(data.regions)||data.regions.length!==map.allRooms.length)return null;
+ const ticks=data.ticks,regions=[],seen=new Set();
+ for(const r of data.regions){
+  if(!r||!map.allRooms.some(m=>m.id===r.id)||seen.has(r.id)||![r.local,r.lastLocal,r.lastObserved].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=ticks)||r.lastLocal<r.local||(!r.local&&r.lastLocal))return null;
+  regions.push({id:r.id,local:r.local,lastLocal:r.lastLocal,lastObserved:r.lastObserved});seen.add(r.id);
+ }
+ let sum=0;
+ for(const r of regions){if(r.local>ticks-sum)return null;sum+=r.local;}
+ if(sum!==ticks)return null;
+ return {version:1,ticks,regions:map.allRooms.map(m=>regions.find(r=>r.id===m.id))};
+}
+function advanceClock(clock,room,steps=1){
+ const r=clock.regions.find(r=>r.id===room);
+ if(!r||!Number.isSafeInteger(steps)||steps<0||steps>worldTickLimit-clock.ticks)return false;
+ if(steps){clock.ticks+=steps;r.local+=steps;r.lastLocal=clock.ticks;}
+ return true;
+}
+// Observation is not a claim that an absent region ran full physics.
+function markClockObserved(clock,room){
+ const r=clock.regions.find(r=>r.id===room);if(!r)return false;
+ r.lastObserved=clock.ticks;return true;
+}
+function worldTime(ticks){
+ const minutes=worldStartMinute+Math.floor(ticks/worldTicksPerMinute);
+ const day=1+Math.floor(minutes/1440),hour=Math.floor(minutes%1440/60),minute=minutes%60;
+ return {day,hour,minute,phase:hour>=6&&hour<18?'day':'night',label:'Day '+day+' '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')};
+}
+function clockReport(clock){
+ return {ticks:clock.ticks,time:worldTime(clock.ticks),regions:clock.regions.map(r=>({...r,name:map.allRooms.find(m=>m.id===r.id).name,away:clock.ticks-r.local,sinceLocal:clock.ticks-r.lastLocal,sinceObserved:clock.ticks-r.lastObserved}))};
+}
 const facilityHistoryLimit=128,facilityObjectLimit=160;
 const facilityKinds=new Set(['damage','repair','recovery','install','remove']);
 const facilityCauses=new Set(['impact','explosion','fire','collapse_or_displacement','renovation','repair','salvage','construction','dismantle','unknown']);
 const facilityActors=new Set(['player','environment','unknown']);
 function freshFacility(){return {version:1,next:1,objects:[],events:[]};}
-function readFacility(data){
+function readFacility(data,clockTicks){
  if(data===undefined)return freshFacility();
  if(!data||data.version!==1||!Number.isSafeInteger(data.next)||data.next<1||!Array.isArray(data.objects)||data.objects.length>facilityObjectLimit||!Array.isArray(data.events)||data.events.length>facilityHistoryLimit)return null;
  const roomIds=new Set(map.allRooms.map(r=>r.id)),seen=new Set();
@@ -185,13 +223,17 @@ function readFacility(data){
   if(!identity(o)||seen.has(o.id)||!amount(o.total,terrainSize)||!o.total||!amount(o.available,o.total))return null;
   seen.add(o.id);objects.push({id:o.id,room:o.room,name:o.name,total:o.total,available:o.available});
  }
- let previous=0;const events=[];
+ let previous=0,previousAt=0;const events=[];
  for(const e of data.events){
   if(!identity(e)||!Number.isSafeInteger(e.seq)||e.seq<=previous||e.seq>=data.next||!facilityKinds.has(e.kind)||!facilityCauses.has(e.cause)||!facilityActors.has(e.actor)||
      !amount(e.total,terrainSize)||!e.total||!amount(e.before,e.total)||!amount(e.after,e.total)||!amount(e.quantity,e.total)||!e.quantity||
      (e.kind==='damage'&&e.after>=e.before)||(e.kind==='recovery'&&e.after<=e.before)||(e.kind==='repair'&&e.after<e.before)||
      (e.kind==='install'&&e.before!==0)||(e.kind==='remove'&&e.after!==0))return null;
-  previous=e.seq;events.push({seq:e.seq,id:e.id,room:e.room,name:e.name,kind:e.kind,cause:e.cause,actor:e.actor,quantity:e.quantity,before:e.before,after:e.after,total:e.total});
+  const at=e.at??null;
+  if(at!==null&&(!amount(at,clockTicks)||at<previousAt))return null;
+  if(at!==null)previousAt=at;
+  previous=e.seq;events.push({seq:e.seq,id:e.id,room:e.room,name:e.name,kind:e.kind,cause:e.cause,actor:e.actor,quantity:e.quantity,before:e.before,after:e.after,total:e.total,at});
+
  }
  return {version:1,next:data.next,objects,events};
 }
@@ -202,7 +244,7 @@ function facilityRates(data){
   return {room:r.id,name:r.name,assets:assets.length,total,available,rate:total?available/total:1};
  });
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility()}}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -235,9 +277,11 @@ function readWorld(data){
  }
  const terrain=readTerrain(data.terrain,[base,...outposts],data.removed);
  if(terrain===false)return null;
- const facility=readFacility(data.facility);
+ const clock=readClock(data.clock);
+ if(!clock)return null;
+ const facility=readFacility(data.facility,clock.ticks);
  if(!facility)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility};
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -371,5 +415,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={worldTicksPerMinute,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
