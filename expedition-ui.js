@@ -12,7 +12,7 @@ window.createExpeditionUI=function(api){
  function persist(){api.persist();refresh()}
  function close(){if(modal.contains(document.activeElement))document.activeElement.blur();modal.close();api.pause(false);panel=''}
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
- function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';pack();if(!modal.open)modal.showModal()}
+ function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';pack();if(!modal.open)modal.showModal()}
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
@@ -280,9 +280,37 @@ window.createExpeditionUI=function(api){
   ecologyPanel(el);
   facilityPanel(el);
  }
+ let marketMessage='';
+ function marketPanel(el){
+  const state=api.shopReport?.();if(!state)return;
+  const section=node('section','homePanel');section.setAttribute('aria-label','旅客ホールの取引所');
+  section.append(node('strong','','旅客ホールの取引所'));
+  if(!state.open){section.append(node('small','','旅客ホールの敵を倒すと取引できます。'));el.append(section);return;}
+  section.append(node('small','','残高 '+state.balance+'破片 ・ 店の在庫 '+state.buy.length+'/'+state.limit),
+   node('small','','地域の食料が不足し、店の在庫が減ると値上がりします。装備中の品は売れません。'));
+  const regions={full_inventory:'所持品が満杯',shards:'破片が不足',equipped:'装備中',full_market:'店の在庫が満杯',full_shards:'破片の上限'};
+  for(const [side,offers,label,verb] of [['buy',state.buy,'買う品','購入'],['sell',state.sell,'売る品','売却']]){
+   const line=node('div','buildRow'),select=node('select'),button=node('button','',verb);
+   button.type='button';select.setAttribute('aria-label',label);
+   select.append(new Option(offers.length?label+'を選ぶ':(side==='buy'?'売り切れ':'売る品がありません'),''));
+   for(const [i,o] of offers.entries())select.append(new Option(name(o.item)+' Lv.'+o.item.level+' ('+rarityNames[o.item.rarity]+') '+o.price+'破片'+(o.reason?' / '+regions[o.reason]:''),String(i+1)));
+   const selected=()=>offers[Number(select.value)-1];
+   const sync=()=>{const o=selected();button.disabled=!o||!!o.reason;button.textContent=o?verb+'（'+o.price+'破片）':verb;};
+   select.onchange=sync;sync();
+   button.onclick=()=>{
+    const o=selected();if(!o||o.reason)return;
+    const result=api.shopTrade(side,o.item.id,o.price);
+    marketMessage=result==='ok'?name(o.item)+'を'+verb+'しました。':result==='save_failed'?'保存できなかったため、取引を取り消しました。':'取引できませんでした。価格と在庫を確認してください。';
+    pack();
+   };
+   line.append(select,button);section.append(line);
+  }
+  const message=node('div','',marketMessage);message.setAttribute('role','status');section.append(message);el.append(section);
+ }
  function pack(){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
+  marketPanel(el);
   const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs);
   const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
   const worn=node('section','gearCurrent');worn.append(weaponIcon(current));let wornText=node('div','gearInfo');wornText.append(node('small','','現在の装備'),node('b','',name(current)),node('span','gearHint',action(current)||Object.entries(values(current)).map(([k,v])=>(labels[k]||k)+' +'+v).join('　')||'なし'));worn.append(wornText);el.append(worn);
