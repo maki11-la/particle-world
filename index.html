@@ -2844,7 +2844,7 @@ function recordCheckpoint(next){
  }
  next.checkpoint={room:adventure.room,hp:battle.hp,rooms,
   archiveOpen:adventure.archiveOpen,cacheTaken:adventure.cacheTaken,shortcutOpen:adventure.shortcutOpen,spray:adventure.spray,loot:adventure.loot};
- if(Object.keys(adventure.cacheStates).length)profile.checkpoint.cacheStates=adventure.cacheStates;
+ if(Object.keys(adventure.cacheStates).length)next.checkpoint.cacheStates={...adventure.cacheStates};
  const floor=expCurrentUpperFloor();
  if(floor)next.checkpoint.floor=floor.id;
 }
