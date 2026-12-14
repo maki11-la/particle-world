@@ -2,7 +2,14 @@ const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 function driver(page){
  const run=code=>page.evaluate(source=>window.__test.run(source),code);
- const step=n=>run(`Array.from({length:${n}},()=>{sim();return [p.x-expRoomBase(),p.y+p.h,grounded(),shownContext?.kind,rectOccupied(p.x,p.y)]})`);
+ const step=n=>run(`(()=>{
+  // The real maintenance budget still applies, but the host's CPU speed
+  // must not change how many body updates a deterministic fixture gets.
+  const now=performance.now;let elapsed=0;
+  performance.now=()=>elapsed+=.05;
+  try{return Array.from({length:${n}},()=>{sim();return [p.x-expRoomBase(),p.y+p.h,grounded(),shownContext?.kind,rectOccupied(p.x,p.y)]})}
+  finally{performance.now=now}
+ })()`);
  const stand=(x,y=96,dir=1)=>run(`p.x=expRoomBase()+${x};p.y=${y};p.dir=${dir};vy=xrem=yrem=recoil=0;refreshExpeditionContext()`);
  const pos=()=>run('[p.x-expRoomBase(),p.y+p.h,grounded(),adventure.room]');
  const physical=()=>run(`[67,76,84,92,99,124,142,143,155].map(x=>{
@@ -140,8 +147,14 @@ async function walkingAndRepair(page,url){
   const hammer={id:'map015-test-hammer',base:'boostHammer',rarity:0,level:1,affixes:[]};
   profile.inventory.push(hammer);profile.equipped.weapon=hammer.id;applyEquipment();
  })()`);
- await page.keyboard.press('g');await x.step(70);
- assert.ok(await x.run('stationStatus(-1,"stair").missing>0'),'an actual weapon command can remove real stair material');
+ const stairGaps=()=>x.run(`[...adventure.stationFrames.get('ruin:-1')].filter(([i,c])=>c.kind==='stair'&&!a[i]).length`);
+ assert.equal(await stairGaps(),0,'this strike starts with an intact stair footprint');
+ await page.keyboard.press('g');
+ assert.equal(await x.run('activeSwing?.boost'),true,'G begins a real boost-hammer swing');
+ await x.step(70);
+ // The renovation plan stops scanning at obstructing rubble. Inspect
+ // all physical stair cells rather than that potentially partial count.
+ assert.ok(await stairGaps()>0,'an actual weapon command removes real stair material');
 }
 async function supportCutAndTouch(page,url){
  const x=driver(page);

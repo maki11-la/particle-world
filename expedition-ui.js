@@ -168,8 +168,9 @@ window.createExpeditionUI=function(api){
  const resultPanel=document.createElement('details');resultPanel.id='expeditionResult';resultPanel.hidden=true;
  resultPanel.innerHTML='<summary><strong>遠征結果</strong><span id="resultReward"></span></summary><p id="resultExit"></p><small id="resultHistory" hidden>回収履歴の一部は記録されていません。以下は確認できた分です。</small><h3 id="resultGearTitle"></h3><ul id="resultGear"></ul><p id="resultCollected"></p><small>途中の回収分は記載した3種類のみです。売買・手動分解・支出や現在の残高は含みません。</small>';
  resultPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
- bar.querySelector('.buttons').before(resultPanel);
- bar.querySelector('.buttons').after(mapPanel);
+ // Keep live guidance and results below the menu buttons: a wrapped
+ // notice must not move a button away from a finger already pressing it.
+ bar.querySelector('.buttons').after(bar.querySelector('#objective'),resultPanel,mapPanel);
  const firstGuide=mountFirstExpeditionGuide(bar,s);
  const dropPanel=document.createElement('aside');
  dropPanel.id='dropComparison';dropPanel.hidden=true;dropPanel.setAttribute('aria-label','ドロップ装備の比較');
