@@ -125,6 +125,39 @@ const trial={
  upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
 };
 map.allRooms=[...map.rooms,archive,factory,lab,ruin,trial];
+// One optional encounter per expedition. Definitions, not saved data,
+// control positions and rewards. The saved flag prevents re-claiming.
+const runEvents=Object.freeze({
+ supply:Object.freeze({id:'supply',room:'factory',x:183,name:'落とされた補給箱',action:'建材を回収',wood:4,metal:2,shards:0,cost:0}),
+ signal:Object.freeze({id:'signal',room:'lab',x:242,name:'故障した通信端末',action:'金属1で復旧（破片+7）',wood:0,metal:0,shards:7,cost:1}),
+ records:Object.freeze({id:'records',room:'ruin',x:232,name:'瓦礫の調査記録',action:'調査記録を回収（破片+5）',wood:0,metal:0,shards:5,cost:0}),
+ salvage:Object.freeze({id:'salvage',room:'trial',x:253,name:'未回収の点検部材',action:'交換部材を回収',wood:2,metal:4,shards:0,cost:0})
+});
+function rollRunEvent(previous,rng=Math.random){
+ const eligible=Object.keys(runEvents).filter(id=>id!==previous?.id);
+ const sample=Number(rng());
+ const slot=Math.max(0,Math.min(eligible.length-1,Math.floor((Number.isFinite(sample)?sample:0)*eligible.length)));
+ return {id:eligible[slot],claimed:false};
+}
+function runEventInfo(world){
+ const state=world.runEvent;
+ return state&&!state.claimed&&Object.hasOwn(runEvents,state.id)?runEvents[state.id]:null;
+}
+function claimRunEvent(profile){
+ const world=profile.world,event=runEventInfo(world),materials=world.materials;
+ if(!event)return 'claimed';
+ if(materials.metal<event.cost)return 'material';
+ if(materials.wood+event.wood>999999||materials.metal-event.cost+event.metal>999999||
+    profile.shards+event.shards>shardLimit)return 'capacity';
+ materials.wood+=event.wood;materials.metal+=event.metal-event.cost;profile.shards+=event.shards;
+ world.runEvent.claimed=true;
+ return 'ok';
+}
+function readRunEvent(data){
+ if(data===undefined||data===null)return null;
+ if(!data||typeof data.id!=='string'||!Object.hasOwn(runEvents,data.id)||typeof data.claimed!=='boolean')return false;
+ return {id:data.id,claimed:data.claimed};
+}
 // World extensions only append to this stable order; older saves may contain a prefix.
 const firstRegionCount=3,mapSurveyColumns=10;
 function validRegionRoster(ids){
@@ -1118,7 +1151,7 @@ function factionReport(world){
   succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
-function freshWorld(){return {version:1,routeVariant:0,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
+function freshWorld(){return {version:1,routeVariant:0,runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -1163,7 +1196,8 @@ function readWorld(data){
  const polity=readPolity(data.polity,clock.ticks);if(!polity)return null;
  const routeVariant=data.routeVariant===undefined?0:data.routeVariant;
  if(routeVariant!==0&&routeVariant!==1)return null;
- return {version:1,routeVariant,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
+ const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
+ return {version:1,routeVariant,runEvent,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -1304,5 +1338,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
