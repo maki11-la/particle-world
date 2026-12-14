@@ -86,7 +86,11 @@ function setupTemporaryTack(mode,test){
   const result=stockContact(s,contacts,floor);
   // Let the actual hit reach the seam while it is still carrying load.
   // Free it afterwards; do not use this second blow to throw the shelf.
-  if(jointContact)drop('actual-strike-release');
+  if(jointContact){
+   // A later contact from this same swing cannot tack the freed shelf again.
+   s.tackTestSeen=true;
+   drop('actual-strike-release');
+  }
   // Native contact caused its original fracture/force first. No changed
   // contact material, weapon damage, impulse strength, or body relocation.
   if(desired){

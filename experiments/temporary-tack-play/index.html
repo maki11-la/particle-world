@@ -1,0 +1,38 @@
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>仮止め打ち｜操作ラボ</title>
+<style>
+:root{color-scheme:dark;--top:max(8px,env(safe-area-inset-top));--bottom:max(8px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box}
+body{margin:0;padding:var(--top) max(8px,env(safe-area-inset-right)) var(--bottom) max(8px,env(safe-area-inset-left));background:#182329;color:#e9f1f4;font:15px/1.4 system-ui,sans-serif}
+main{max-width:920px;margin:auto}
+header,.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{margin:0;font-size:1.2rem}
+p{margin:.35rem 0}
+button,summary{font:inherit;touch-action:manipulation}
+button{min-height:44px;padding:.25rem .55rem}
+summary{min-height:30px;padding:.3rem 0;cursor:pointer}
+:focus-visible{outline:2px solid #a1edbe;outline-offset:3px}
+#status:empty{display:none}
+details{font-size:.85rem;color:#d5e5e5}
+iframe{display:block;width:100%;height:clamp(344px,calc(53vw + 164px),568px);border:0}
+@media(orientation:landscape) and (max-height:500px){
+ main{display:grid;grid-template-columns:minmax(164px,29%) minmax(0,1fr);gap:8px}
+ iframe{height:max(184px,calc(100dvh - var(--top) - var(--bottom)))}
+}
+</style><script src="./launch.js" defer></script></head><body><main>
+<aside>
+ <header><h1>仮止め打ち</h1><div class="actions">
+  <button id="play" type="button" aria-describedby="help">試験を開始</button>
+  <button id="leave" type="button" hidden>終了</button>
+ </div></header>
+ <p id="help">動かず右向きで「攻撃」をタップ。棚が落ち着いたら右へ。外すなら一拍待ち、同じ場所でもう一度打って左へ。</p>
+ <p id="status" role="status"></p>
+ <details><summary>PC操作・本編セーブ</summary>
+  <p>PCは試験室にフォーカスし、Fで打ち、←／→で移動します。本編のセーブは読み書きしません。</p>
+ </details>
+</aside>
+<div id="arena"></div>
+</main></body></html>
