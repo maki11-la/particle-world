@@ -16,13 +16,27 @@ const {harness}=require('./harness.cjs');
    p.x=101;p.y=92;
    const still=Array.from({length:80},()=>{sim();return p.y===92&&grounded()}).every(Boolean);
    p.x=109;p.y=92;vy=-1;horizontal(1);
-   const jump=p.y;
-   p.x=101;p.y=92;vy=0;
+   const noStepDownDuringJump=p.y;
+   p.x=101;p.y=92;vy=0;yrem=0;
+   gamePaused=false;
+   window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',cancelable:true}));
+   window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));
+   gamePaused=true;
+   let rise=p.y,airborne=false,relanded=false;
+   for(let frame=0;frame<100;frame++){
+    sim();
+    rise=Math.min(rise,p.y);
+    if(!grounded())airborne=true;
+    if(airborne&&grounded()&&vy===0){relanded=p.y===92;break;}
+   }
+   p.x=101;p.y=92;vy=0;yrem=0;
    for(let x=90;x<119;x++)for(let y=110;y<112;y++)put(x,y,0);
    rebuild();for(let k=0;k<60;k++)sim();
-   return {landed,still,jump,after:p.y,grounded:grounded(),top:Math.min(...heights)};
+   return {landed,still,noStepDownDuringJump,airborne,rise,relanded,after:p.y,grounded:grounded(),top:Math.min(...heights)};
   })()`));
-  assert.deepEqual(state,{landed:true,still:true,jump:92,after:94,grounded:true,top:92});
+  const {rise,...checks}=state;
+  assert.deepEqual(checks,{landed:true,still:true,noStepDownDuringJump:92,airborne:true,relanded:true,after:94,grounded:true,top:92});
+  assert.ok(rise<92,`jump must lift player above rubble, apex at ${rise}`);
   console.log('PASS stacked rubble: walk, descend, stand, jump and wake after support loss');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -35,9 +35,15 @@ try{
  assert.deepEqual(await run("expeditionInit();gamePaused=true;[a[8+95*W],a[25+77*W],a[20+98*W],a[25+75*W],stationAccess()]"),[2,4,6,6,false]);
  await run("for(const e of enemies)defeatEnemy(e);expeditionStep();for(const x of [7,8,9,20,21])put(x,104,0);rebuild()");
  assert.ok(await run("groups.some(b=>b.cells.includes(25+75*W)&&!b.foundation?.length)"),'upper frame physically loses support');
- await run("persistProfile()");
+ assert.equal(await run("a[20+104*W]"),0,'cut creates an empty cell before saving');
+ assert.equal(await run("persistProfile()"),true,'damaged terrain was saved');
+ // Freeze the final reload before any physics frame. Falling salvage can fill
+ // the saved hole after restore; this assertion is about the saved snapshot.
+ await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
  await page.reload();
- assert.equal(await run("gamePaused=true;a[20+104*W]"),0);
+ assert.equal(await run("tick"),0);
+ assert.equal(await run("a[20+104*W]"),0,'restore preserves the cut before physics resumes');
+ assert.ok(await run("groups.some(b=>b.cells.includes(25+75*W)&&!b.foundation?.length)"),'detached reinforcement remains in the restored terrain');
  assert.deepEqual(errors,[]);
  console.log('PASS HOME-006: ownership, mobile repair, crack restoration, costs, collision rejection, reinforcement, foundations, reload, new expedition, re-fracture');
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});
