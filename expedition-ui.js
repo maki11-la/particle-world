@@ -244,7 +244,7 @@ window.createExpeditionUI=function(api){
   row.append(plus,minus);panel.append(row);
   el.append(panel);
  }
- function factionPanel(parent,report){
+ function factionPanel(parent,report,organization){
   if(!report)return;
   const section=node('details');section.setAttribute('aria-label','地域の勢力');
   const names=Object.fromEntries(report.factions.map(f=>[f.id,f.name]));
@@ -258,9 +258,29 @@ window.createExpeditionUI=function(api){
   for(const f of report.factions){
    const entry=node('section','homePanel');entry.setAttribute('aria-label',f.name);
    entry.append(node('strong','',f.name),node('small','','指導者 '+f.leader+' ｜ '+f.government),node('small','','政策：'+f.policy),
-    node('small','','支配地域：'+(f.territories.join('、')||'なし')),node('small','','評判 '+report.reputation[f.id]),
+    node('small','','支配地域：'+(f.territories.join('、')||'なし')),node('small','','評判 '+(report.reputation[f.id]??0)),
     node('small','','統治力 '+f.governance+' ／ 警備力 '+f.security+' ／ 食料経済 '+f.economy));
    section.append(entry);
+  }
+  if(organization){
+   const area=node('section','homePanel');area.setAttribute('aria-label','探索者の自治会');
+   const active=organization.current,flag={founded:'結成済み',independent:'独立',disputed:'対立中'};
+   area.append(node('strong','','探索者の自治会'),node('small','','状態：'+(active?flag[active.status]:'未結成')));
+   if(organization.clear){
+    for(const [kind,label,allowed] of [['found','自治会を結成',organization.canFound],['independent','独立を宣言',organization.canIndepend],['dissolve','自治会を解散',organization.canDissolve]]){
+     if(kind==='found'&&active||kind==='independent'&&active?.status!=='founded'||kind==='dissolve'&&!active)continue;
+     const b=node('button','',label);b.type='button';b.disabled=!allowed;
+     b.onclick=()=>{if(api.changeOrganization(kind)){const reopened=section.open;pack();const details=parent.querySelector('details[aria-label="地域の勢力"]');if(details)details.open=reopened;}};
+     area.append(b);
+    }
+   }
+   area.append(node('small','','結成は自分の安全な拠点で。独立には1時間経過と食料在庫4以上が必要。'));
+   section.append(area);
+  }
+  const historyLabels={found:'結成',independent:'独立',conflict:'対立',peace:'対立解消',dissolve:'解散・消滅'};
+  for(const event of (report.organizationHistory||[]).slice().reverse()){
+   const room=M.map.allRooms.find(r=>r.id===event.room);
+   section.append(node('small','','自治会の履歴：'+room.name+'・'+historyLabels[event.kind]));
   }
   for(const event of report.succession||[]){
    section.append(node('small','',names[event.faction]+'：'+event.fromName+'の死亡後、'+event.toName+'が継承（'+event.policyName+'）'));
@@ -274,7 +294,7 @@ window.createExpeditionUI=function(api){
  }
  function facilityPanel(el){
   const report=api.facilityReport();if(!report)return;
-  factionPanel(el,report.polity);
+  factionPanel(el,report.polity,report.organization);
   const panel=node('section','homePanel');
   const clock=report.clock;
   panel.append(node('strong','','世界時計　'+clock.time.label+'　'+(clock.time.phase==='day'?'昼':'夜')));
