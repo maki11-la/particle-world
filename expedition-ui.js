@@ -42,9 +42,17 @@ window.createExpeditionUI=function(api){
   }else detail.append(node('p','gearEmpty','装備を選択'));
   layout.append(detail);el.append(layout);
   const recover=node('button','gearRecovery','破片6でHPを40回復');recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
+  const {wood,metal}=s.world.materials;
+  const salvage=api.nearbySalvage();
+  if(wood||metal||salvage)el.append(node('p','gearHint','建材　木材 '+wood+'　金属 '+metal));
+  if(salvage){
+   const collect=node('button','gearRecovery',salvage.name+'の残骸を撤去して建材を回収');
+   collect.onclick=()=>{if(api.recoverFurniture(salvage.id)){persist();pack()}};
+   el.append(collect);
+  }
   const controls=node('details','saveControls');
   controls.append(node('summary','','中断セーブ・バックアップ'));
-  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。足場・家具・位置は初期化されます。'));
+  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。撤去した家具と建材は次の遠征にも残ります。足場・未回収の家具・位置は初期化されます。'));
   const status=node('p','');status.setAttribute('role','status');
   const save=node('button','','今の進行を保存');
   save.onclick=()=>{status.textContent=api.persist()?'このブラウザに保存しました。':'保存できません。ファイルに書き出してください。'};
