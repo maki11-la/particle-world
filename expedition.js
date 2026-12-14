@@ -67,7 +67,7 @@ const factory={
 };
 const lab={
  id:'lab',name:'旧環境研究所',depth:4,theme:'lab',spawn:29,
- description:'観測槽と天井下の計測台が残る。東の扉は廃ビルの地下へ続く。',
+ description:'観測槽と天井下の計測台が残る。東西の連絡扉から隣の区画へ進める。',
  palette:['#131f34','#2b4568','#65a5c3','#a9eeff'],
  doors:[{x:29,to:'factory',arrival:273,label:'旧組立工場',direction:'工場へ'},{x:274,to:'ruin',arrival:31,label:'崩落した旧庁舎',direction:'廃ビルへ'}],
  upperDeck:[
@@ -79,7 +79,7 @@ const lab={
 };
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
- description:'外壁の抜けた廃ビル。非常階段で上下階へ、東の扉から増設試験線へ進める。',
+ description:'外壁の抜けた廃ビル。非常階段で上下階へ、東の連絡扉からさらに奥へ進める。',
  floorAccess:'emergency',
  floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
  floorSupports:[[148,2],[149,2],[150,2],[151,2]],
@@ -149,8 +149,19 @@ function regionalClimate(room,ticks=0){
  const day=worldTime(ticks).phase==='day',temperature=c.temperature+(day?1:-2);
  return {...c,temperature,cooling:Math.max(.65,Math.min(1.4,1+(20-temperature)*.025)),combustion:1-c.humidity*.22,dispersion:.7+c.ventilation*.6,steamLife: .8+c.humidity*.4};
 }
+// The alternate expedition changes the optional wing's traversal order,
+// not its grid coordinates. Terrain deltas, home bases, and furniture IDs
+// therefore remain associated with the same physical room across runs.
+const alternateWing=Object.freeze({
+ factory:[factory.doors[0],{x:273,to:'ruin',arrival:31,label:'崩落した旧庁舎',direction:'廃ビルへ'}],
+ ruin:[{x:31,to:'factory',arrival:273,label:'旧組立工場',direction:'工場へ'},{x:267,to:'lab',arrival:29,label:'旧環境研究所',direction:'研究所へ'}],
+ lab:[{x:29,to:'ruin',arrival:267,label:'崩落した旧庁舎',direction:'廃ビルへ'},{x:274,to:'trial',arrival:31,label:'増設試験線',direction:'試験線へ'}],
+ trial:[{x:trialEntry,to:'lab',arrival:274,label:'研究所への入口',direction:'入口へ戻る'},
+  {x:trialReturn,to:'lab',arrival:274,label:'試験線の戻り口',direction:'研究所へ帰る'}]
+});
 function doors(room,run){
- return room.passage&&run[room.passage.flag]?[...room.doors,room.passage]:room.doors;
+ const normal=run?.routeVariant===1?(alternateWing[room.id]??room.doors):room.doors;
+ return room.passage&&run?.[room.passage.flag]?[...normal,room.passage]:normal;
 }
 // One set of rects creates both visible and collidable material.
 const furniture={
@@ -1107,7 +1118,7 @@ function factionReport(world){
   succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
+function freshWorld(){return {version:1,routeVariant:0,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -1150,7 +1161,9 @@ function readWorld(data){
  const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
  const residents=readResidents(data.residents,clock.ticks);if(!residents)return null;
  const polity=readPolity(data.polity,clock.ticks);if(!polity)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
+ const routeVariant=data.routeVariant===undefined?0:data.routeVariant;
+ if(routeVariant!==0&&routeVariant!==1)return null;
+ return {version:1,routeVariant,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
