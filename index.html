@@ -2565,6 +2565,21 @@ function collectDrop(drop,manual=false){
  adventure.drops=adventure.drops.filter(d=>d!==drop);
  persistProfile();expeditionUI.refresh();
 }
+function confirmRareDropsLeft(){
+ const remaining=[];
+ for(const [id,state] of adventure.states){
+  // Picking up an item replaces the active array before the next room change.
+  const drops=id===adventure.room?adventure.drops:state.drops;
+  const count=drops.filter(d=>d.item.rarity>0).length;
+  if(count){
+   const room=Expedition.map.allRooms.find(r=>r.id===id);
+   remaining.push(room.name+'　'+count+'個');
+  }
+ }
+ if(!remaining.length)return true;
+ return confirm('未回収のレア以上の装備があります。\n'+remaining.join('\n')+
+  '\n\n帰還すると回収できなくなります。放棄して帰還しますか？');
+}
 function expeditionInteract(){
  if(!adventure||expeditionUI.paused())return;
  for(const d of [...adventure.drops]){
@@ -2589,7 +2604,13 @@ function expeditionInteract(){
   persistProfile();return;
  }
  if(r.extract!==undefined&&Math.abs(p.x+p.w/2-expRoomBase(r)-r.extract)<14){
-  if(expAllClear()){battle.result='win';profile.runs++;profile.shards+=10;adventure.phase='complete';cancelPlayerAttack();persistProfile();expeditionUI.refresh()}
+  if(expAllClear()){
+   if(!confirmRareDropsLeft()){
+    persistProfile();
+    battleNotice('帰還を中止しました。空きを作って装備を回収できます');
+    return;
+   }
+   battle.result='win';profile.runs++;profile.shards+=10;adventure.phase='complete';cancelPlayerAttack();persistProfile();expeditionUI.refresh()}
   else battleNotice('両区画の警備装置を停止してから帰還');
  }else battleNotice('扉・出口の前で「周囲を調べる」');
  updateBattleHUD();
