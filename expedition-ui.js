@@ -333,7 +333,7 @@ window.createExpeditionUI=function(api){
   el.append(panel);
  }
  function homePanel(el){
-  const state=api.homeOptions();
+  const state=api.homeOptions(true);
   if(!state)return;
   const home=s.world.home,room=M.map.allRooms.find(r=>r.id===home?.room);
   const panel=node('section','homePanel');
@@ -357,6 +357,11 @@ window.createExpeditionUI=function(api){
     travel.disabled=!state.travel;
     travel.onclick=()=>{if(api.travelHome())close()};
     panel.append(travel);
+    if(state.fallback){
+     const nearby=node('button','','近くの安全地点に戻る');
+     nearby.onclick=()=>{if(api.travelHome(true))close()};
+     panel.append(nearby,node('small','','旗の位置は変えず、周辺の足場に降り立ちます。'));
+    }
    }
   }
   if(state.outposts.length){
@@ -365,7 +370,12 @@ window.createExpeditionUI=function(api){
     const r=M.map.allRooms.find(r=>r.id===base.room),row=node('div','buildRow');
     row.append(node('small','',r.name+' ・ '+base.x+' / '+(base.owner===M.playerOwner?'自分':'警備勢力')));
     const visit=node('button','','移動・切替');visit.disabled=!base.visit;
-    visit.onclick=()=>{if(api.visitOutpost(base.room))close()};row.append(visit);panel.append(row);
+    visit.onclick=()=>{if(api.visitOutpost(base.room))close()};row.append(visit);
+    if(base.fallback){
+     const nearby=node('button','','周辺の安全地点へ移動・切替');
+     nearby.onclick=()=>{if(api.visitOutpost(base.room,true))close()};row.append(nearby);
+    }
+    panel.append(row);
    }
   }
   if(state.here&&state.clear){
