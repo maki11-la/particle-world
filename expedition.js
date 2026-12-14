@@ -76,7 +76,9 @@ const lab={
 };
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
- description:'外壁の抜けた廃ビル。折れた階段と床版の下を抜けて探索できる。',
+ description:'外壁の抜けた廃ビル。階段口から1Fと2Fを行き来できる。',
+ floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
+ floorSupports:[148,149,150,151],
  palette:['#302723','#57483d','#a18363','#ffd895'],
  doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'}],
  upperDeck:[
@@ -1237,9 +1239,12 @@ function readSave(raw){
    rooms.push({id:room.id,hp,spawnIds,drops,wall});
   }
   if(!seen.has(cp.room))return null;
+  const current=map.allRooms.find(r=>r.id===cp.room);
+  if(cp.floor!==undefined&&!current.floorStops?.some(stop=>stop.id===cp.floor&&stop.span))return null;
   s.checkpoint={room:cp.room,hp:cp.hp,rooms,
    archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true,shortcutOpen:cp.shortcutOpen===true,
    spray:Number.isInteger(cp.spray)&&cp.spray>=-1&&cp.spray<=180?cp.spray:-1};
+  if(cp.floor!==undefined)s.checkpoint.floor=cp.floor;
   return s;
  }catch{return null}
 }
