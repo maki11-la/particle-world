@@ -167,6 +167,7 @@ async function legacy(page,url){
  await freeze(page);await page.goto(url+'/?scene=adventure');
  await x.run(`(()=>{
   const r=Expedition.map.allRooms.find(r=>r.id==='ruin');
+  delete r.cellar; // This snapshot predates the outdoor courtyard.
   r.upperDeck[0]=[[76,99,18,3,2],[84,91,19,3,2],[92,83,19,3,2],[99,76,12,3,2],[102,79,4,33,2]];
   r.upperDeck[1]=[...r.legacyUpperLanding,...r.upperDeck[1].slice(3)];
   r.floorSupports=r.floorSupports.filter(([x])=>x>=148&&x<=151);

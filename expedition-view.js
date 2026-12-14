@@ -345,6 +345,14 @@
       rect(166, 16, 3, 39, trim);
       for (const [x,y,w,h] of [[70,54,29,4],[92,58,13,4],[121,54,37,6],[163,54,28,2]]) rect(x,y,w,h,trim);
       for (let x = 69; x < 204; x += 21) rect(x, 67 + (x % 5), 12, 2, wall);
+      if(adventure?.courtyard===r.id&&r.cellar){
+        const c=r.cellar,w=c.east-c.west+1;
+        rect(c.west,20,w,c.surface-20,'#9d9880');
+        rect(c.west,73,w,4,'#776d5f');rect(c.west,77,w,c.surface-77,'#695844');
+        rect(c.west,c.surface,w,6,'#3d3029');
+        g.fillStyle='#fff0d2';g.font='6px sans-serif';g.textAlign='center';
+        g.fillText('外庭',(c.west+c.east)*.5-local,87);
+      }
     }
     for (let d of Expedition.doors(r, adventure, true)) {
       rect(d.x - 11, 76, 22, 36, dark);
