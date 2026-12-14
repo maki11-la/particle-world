@@ -85,6 +85,7 @@ const lab={
   [[145,63,44,2,4],[146,65,2,47,6],[185,65,2,47,6]]
  ],
  cache:{x:63,shards:2,name:'補給箱'},
+ defense:{x:172,y:101,invader:'lab.mid',integrity:3},
  objects:[{id:'lab.instrument',type:'workbench',x:195,name:'計測機器の作業台'},{id:'lab.samples',type:'cabinet',x:218,name:'試料保管庫'}],
  enemies:[['gunner',158,'lab.mid']]
 };
@@ -1666,6 +1667,14 @@ function readSave(raw){
    if(data.survey!==undefined&&(!Number.isInteger(data.survey)||data.survey<0||data.survey>maxSurvey))return null;
    const saved={id:room.id,hp,spawnIds,drops,wall};
    if(data.survey!==undefined)saved.survey=data.survey;
+   if(room.defense){
+    const defense=data.labDefense;
+    if(defense&&Number.isInteger(defense.wear)&&defense.wear>=0&&defense.wear<=room.defense.integrity){
+     const stopped=defense.stopped===true&&defense.wear<room.defense.integrity&&
+      hp[spawnIds.indexOf(room.defense.invader)]===0&&!drops.length;
+     if(stopped||defense.wear)saved.labDefense={wear:defense.wear,stopped};
+    }
+   }
    rooms.push(saved);
   }
   if(!seen.has(cp.room))return null;
