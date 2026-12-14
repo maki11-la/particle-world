@@ -1,0 +1,11 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #142127; color: #f1f6f5; font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 62rem; margin: 0 auto; padding: .75rem; }
+h1 { font-size: 1.45rem; margin: 0; }
+p { margin: .4rem 0; }
+form { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+select, button { min-height: 44px; padding: .25rem .55rem; font: inherit; }
+:focus-visible { outline: 2px solid #a1edbe; outline-offset: 3px; }
+kbd { font: inherit; font-weight: bold; }
+.note, #comparison { color: #bfcfd0; font-size: .9rem; }
+iframe { display: block; width: 100%; height: min(620px, 80vh); min-height: 400px; margin-top: .5rem; border: 0; }
