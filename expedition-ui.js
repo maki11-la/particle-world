@@ -464,12 +464,13 @@ window.createExpeditionUI=function(api){
   layout.append(detail);el.append(layout);
   const recover=node('button','gearRecovery','破片6でHPを40回復');recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
   const {wood,metal}=s.world.materials;
-  const salvage=api.nearbySalvage();
+  const salvage=api.salvageOffer();
   if(wood||metal||salvage)el.append(node('p','gearHint','建材　木材 '+wood+'　金属 '+metal));
   if(salvage){
    const collect=node('button','gearRecovery',salvage.name+'の残骸を撤去して建材を回収');
+   collect.disabled=!salvage.available;
    collect.onclick=()=>{if(api.recoverFurniture(salvage.id)){persist();pack()}};
-   el.append(collect);
+   el.append(node('p','gearHint','回収予定：木材 '+salvage.wood+' ／ 金属 '+salvage.metal+(salvage.available?'':'（建材の空きが足りません）')),collect);
   }
   homePanel(el);
   const controls=node('details','saveControls');
