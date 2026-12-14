@@ -54,7 +54,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=151';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=152';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -215,15 +215,75 @@ window.createExpeditionUI=function(api){
   mapCursor.setAttribute('cx',info.position);mapCursor.setAttribute('cy',lane(info.floor)-7);
  }
  const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.setAttribute('aria-labelledby','panelTitle');modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
- let panel='',lastObjective='',packSlot='weapon',packSelected=null,packSort='default',packFilter='all';const iconCache=new Map();
+ let panel='',fieldTarget=null,fieldMessage='',lastObjective='',packSlot='weapon',packSelected=null,packSort='default',packFilter='all';const iconCache=new Map();
  function renderObjective(){const warning=api.recovery?.()||(api.storageError?.()?'保存できません（このタブ内のみ保持）':'');$('objective').textContent=lastObjective+(warning?' / '+warning:'');refreshMinimap()}
  const $=id=>document.getElementById(id);
  function persist(){api.persist();refresh()}
  function close(){
   if(modal.contains(document.activeElement))document.activeElement.blur();
-  modal.close();api.pause(false);panel='';modal.classList.remove('pauseMenu');
+  if(panel==='field')$('panelContent').replaceChildren();
+  panel='';fieldTarget=null;
+  modal.close();api.pause(false);modal.classList.remove('pauseMenu','fieldServiceMenu');
  }
- modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
+ function closeFieldService(){if(panel==='field')close();}
+ function activeFieldService(target){return modal.open&&panel==='field'&&fieldTarget===target;}
+ const fieldServiceTitles={market:'現地の取引',craft:'現地の製作',terrain:'現地の建築・補修'};
+ function renderFieldService(){
+  const target=fieldTarget,el=$('panelContent');
+  el.replaceChildren();
+  if(target?.service==='market')marketPanel(el,renderFieldService,(side,id,price)=>
+   activeFieldService(target)?api.fieldShopTrade(target,side,id,price):'unavailable');
+  else if(target)fieldOptionsPanel(el,target);
+ }
+ function fieldOptionsPanel(el,target){
+  const offer=api.fieldServiceOffer(target);
+  const section=node('section','homePanel');
+  section.setAttribute('aria-label',offer?.title||fieldServiceTitles[target.service]);
+  const status=node('small','',fieldMessage);status.setAttribute('role','status');
+  if(!offer){
+   if(!fieldMessage)status.textContent='この場所は現在利用できません。';
+   section.append(status);el.append(section);return;
+  }
+  section.append(node('strong','',offer.title));
+  const craft=target.service==='craft';
+  const row=node('div','buildRow'),select=node('select'),apply=node('button','',craft?'製作を確定':'工事を確定');
+  const detail=node('small');detail.id='fieldOptionDetail';
+  select.setAttribute('aria-label',craft?'製作する装備':'工事する部材');
+  apply.type='button';apply.setAttribute('aria-describedby',detail.id);
+  select.add(new Option(craft?'作るものを選ぶ':'作業を選ぶ',''));
+  for(const option of offer.options)select.add(new Option(option.label,option.id));
+  const selected=()=>offer.options.find(option=>option.id===select.value);
+  const sync=()=>{
+   const option=selected();apply.disabled=!option||option.disabled;
+   detail.hidden=!option;
+   detail.textContent=option?option.detail+(option.disabled?' ／ 現在は実行できません。':''):'';
+  };
+  select.onchange=sync;sync();
+  apply.onclick=()=>{
+   const option=selected();
+   if(!activeFieldService(target)||!apply.isConnected||!option||option.disabled)return;
+   // Keep the exact provider quote, including any physical object identity.
+   // The displayed label and costs are not authority to execute.
+   const result=api.applyFieldService(target,option.id,option.token);
+   fieldMessage=result.message;
+   renderFieldService();
+   $('panelContent').querySelector('select')?.focus();
+  };
+  row.append(select,apply);section.append(row,detail,status);el.append(section);
+ }
+ function openFieldService(target){
+  if(modal.open||!Object.hasOwn(fieldServiceTitles,target?.service))return;
+  panel='field';fieldTarget=target;marketMessage=fieldMessage='';
+  api.pause(true);modal.classList.add('fieldServiceMenu');
+  $('panelTitle').textContent=fieldServiceTitles[target.service];
+  const back=$('panelClose');back.textContent='やめる';back.setAttribute('aria-label','現地操作を閉じる');
+  renderFieldService();modal.showModal();back.focus();
+ }
+ modal.addEventListener('cancel',e=>{e.preventDefault();close()});
+ modal.addEventListener('keydown',e=>{
+  if(panel==='field'&&e.repeat&&(e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button'))e.preventDefault();
+ });
+ $('panelClose').onclick=close;
  function open(kind){
   if(modal.open||(kind!=='pack'&&kind!=='pause'))return;
   panel=kind;api.pause(true);
@@ -765,7 +825,7 @@ window.createExpeditionUI=function(api){
   facilityPanel(el);
  }
  let marketMessage='';
- function marketPanel(el){
+ function marketPanel(el,redraw=pack,trade=api.shopTrade){
   const state=api.shopReport?.();if(!state)return;
   const section=node('section','homePanel');section.id='marketPanel';section.setAttribute('aria-label','旅客ホールの取引所');
   section.append(node('strong','','旅客ホールの取引所'));
@@ -780,15 +840,29 @@ window.createExpeditionUI=function(api){
    select.append(new Option(offers.length?label+'を選ぶ':(side==='buy'?'売り切れ':'売る品がありません'),''));
    for(const [i,o] of offers.entries())select.append(new Option(name(o.item)+' Lv.'+o.item.level+' ('+rarityNames[o.item.rarity]+') '+o.price+'破片'+(o.reason?' / '+regions[o.reason]:''),String(i+1)));
    const selected=()=>offers[Number(select.value)-1];
-   const sync=()=>{const o=selected();button.disabled=!o||!!o.reason;button.textContent=o?verb+'（'+o.price+'破片）':verb;};
+   const compare=panel==='field'?node('small','fieldMarketComparison'):null;
+   const sync=()=>{
+    const o=selected();button.disabled=!o||!!o.reason;button.textContent=o?verb+'（'+o.price+'破片）':verb;
+    if(!compare)return;
+    compare.hidden=!o;
+    if(!o)return;
+    const current=s.inventory.find(item=>item.id===s.equipped[M.defs[o.item.base].slot]);
+    const chosen=values(o.item),worn=values(current);
+    const differences=Object.keys(labels).flatMap(k=>{
+     const n=chosen[k]||0,delta=n-(worn[k]||0);
+     return n||side==='buy'&&delta?[labels[k]+' '+n+(side==='buy'&&delta?'（'+(delta>0?'+':'')+delta+'）':'')]:[];
+    });
+    compare.textContent=(side==='buy'?name(current)+'との比較：':name(o.item)+'：')+(differences.join(' / ')||'能力補正なし');
+   };
    select.onchange=sync;sync();
    button.onclick=()=>{
-    const o=selected();if(!o||o.reason)return;
-    const result=api.shopTrade(side,o.item.id,o.price);
-    marketMessage=result==='ok'?name(o.item)+'を'+verb+'しました。':result==='save_failed'?'保存できなかったため、取引を取り消しました。':'取引できませんでした。価格と在庫を確認してください。';
-    pack();
+    const o=selected();if(!o||o.reason||!button.isConnected)return;
+    const result=trade(side,o.item.id,o.price);
+    marketMessage=result==='ok'?name(o.item)+'を'+verb+'しました。':result==='save_failed'?'保存できなかったため、取引を取り消しました。':
+     result==='unavailable'?'ここでは取引できません。取引所で開き直してください。':'取引できませんでした。価格と在庫を確認してください。';
+    redraw();
    };
-   line.append(select,button);section.append(line);
+   line.append(select,button);section.append(line);if(compare)section.append(compare);
   }
   const message=node('div','',marketMessage);message.setAttribute('role','status');section.append(message);el.append(section);
  }
@@ -1091,5 +1165,5 @@ window.createExpeditionUI=function(api){
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
  function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(!active){fieldConversation(null);contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode,refresh,result,contextPreview,fieldConversation,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
+ return {mode,refresh,result,contextPreview,fieldConversation,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,openFieldService,closeFieldService,paused:()=>modal.open};
 };

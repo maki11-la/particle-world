@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.61</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.62</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #parryHUD:not([hidden]){display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:end;gap:8px;margin:4px 0 0;font-size:.8rem;line-height:1.2}
@@ -19,7 +19,7 @@ body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cine
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-physics.js?v=185"></script><script src="expedition-environment.js?v=140"></script><script src="expedition-view.js?v=152"></script><script src="expedition-combat.js?v=187"></script><script src="facility-art.js"></script><script src="expedition.js?v=207"></script><script src="assets/characters/catalog.js"></script><script src="character-portrait.js"></script><script src="expedition-ui.js?v=207"></script><script src="gunblade-body-motion.js?v=2"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-physics.js?v=185"></script><script src="expedition-environment.js?v=140"></script><script src="expedition-view.js?v=152"></script><script src="expedition-combat.js?v=187"></script><script src="facility-art.js"></script><script src="expedition.js?v=207"></script><script src="assets/characters/catalog.js"></script><script src="character-portrait.js"></script><script src="expedition-ui.js?v=208"></script><script src="gunblade-body-motion.js?v=2"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
@@ -2722,7 +2722,7 @@ function noteFacilityCells(cells,cause,actor='unknown'){
 }
 function observeFacility(initial=false,projection=null){
  if(!adventure?.facilityAssets)return;
- // Production uses the real facility snapshot, not a candidate salvage.
+ // Production uses the real facility snapshot, not prospective terrain edits.
  if(!projection)Expedition.settleEcology(profile.world);
  const ledger=projection?.ledger??profile.world.facility;
  const old=new Map(ledger.objects.map(o=>[o.id,o])),next=[],byId=new Map(groups.map(b=>[b.id,b]));
@@ -2749,11 +2749,14 @@ function observeFacility(initial=false,projection=null){
    hints.delete(o.id);
   }
  };
+ const weld=projection?.weld;
  for(const def of adventure.facilityAssets){
   const counts=new Map();
   if(!projection||def.fixture!==projection.fixture)for(const [i,m] of def.cells){
-   if(a[i]!==m||owner[i]<=0)continue;
-   const b=byId.get(owner[i]);if(!b)continue;
+   const filling=weld?.missing.get(i);
+   const cellOwner=filling!==undefined?weld.body.id:owner[i];
+   if((filling??a[i])!==m||cellOwner<=0)continue;
+   const b=cellOwner===weld?.body.id?weld.body:byId.get(cellOwner);if(!b)continue;
    if(def.type==='fixture'?b.fixture?.id!==def.fixture:b.fixture||b.construction)continue;
    // A disconnected frame is not operational, even before it hits the floor.
    if((def.type==='frame'||def.type==='brace')&&!b.foundation?.length)continue;
@@ -2768,6 +2771,11 @@ function observeFacility(initial=false,projection=null){
   if(tracked)for(const i of site.cells)tracked.set(i,id);
   const name=Expedition.utilities[kind]?.name||Expedition.homeFurniture[kind]||Expedition.homeParts[kind]?.name||kind;
   add({id,room:base.home.room,name,total:site.cells.length,available:!part.damaged&&intactBody(part)?site.cells.length:0});
+ }
+ if(projection?.newPart){
+  const {part,site}=projection.newPart;
+  add({id:facilityPartId(profile.world,part),room:site.room.id,name:Expedition.homeParts[part.kind].name,
+   total:site.cells.length,available:site.cells.length});
  }
  // A deliberately dismantled part is removed from the active denominator.
  // Destroyed parts are sampled before checkConstruction drops their records.
@@ -3303,7 +3311,7 @@ function expeditionMapInfo(){
 function switchExpeditionRoom(id){
  const r=Expedition.map.allRooms.find(room=>room.id===id);if(!r)return null;
  shownContext=null;contextNoticeUntil=0;expeditionUI.contextPreview('');
- closeFieldMembership();adventure.pendingLift=null;adventure.traverse=null;
+ closeFieldMembership();expeditionUI.closeFieldService();adventure.pendingLift=null;adventure.traverse=null;
  adventure.latestPickupComparison=null;expeditionUI.clearDropComparison();
  if(adventure.room&&adventure.room!==id){
   settleRemoteWater();
@@ -3407,7 +3415,7 @@ function stationPlan(side,kind){
    const c=s.current.find(c=>c.x+c.y*W===i),d=s.current.find(c=>c.x+c.y*W===j);
    if(c&&d)local=Math.max(local,s.links.get(Math.min(c.bid,d.bid)*s.ref.length+Math.max(c.bid,d.bid))||0);
   }
-  if(local>.0001){scars.push([i,j]);repair.add(i);}
+  if(local>.0001){scars.push([i,j,local]);repair.add(i);}
  }
  const bill={wood:0,metal:0};
  for(const i of new Set([...missing,...repair]))bill[frame.get(i).m===4?'wood':'metal']++;
@@ -3725,21 +3733,23 @@ function restoreConstruction(){
   return true;
  });
 }
-function buildOptions(side,kind,material,offset=0){
- const state=homeOptions();
+function buildOptions(side,kind,material,offset=0,field=false){
+ const world=profile.world;
+ const state=field?{here:fieldTerrainHome(expRoom()),clear:adventure.states.get(adventure.room)?.cleared,
+  workAllowed:visitorLaw(adventure.room,'work')}:homeOptions();
  if(!state?.workAllowed)return null;
  const furniture=Object.hasOwn(Expedition.placedShapes,kind),utility=Object.hasOwn(Expedition.utilities,kind);
  if(utility)material='metal';
  if(!state?.here||!state.clear||![-1,1].includes(side)||(!Object.hasOwn(Expedition.homeParts,kind)&&!furniture)||
     !['wood','metal'].includes(material)||(furniture&&(!Number.isInteger(offset)||offset<0||offset>48)))return null;
- const world=profile.world;
- checkConstruction();
+ // Field quotes must not perform maintenance or mutate construction.
+ if(!field)checkConstruction();
  const existing=world.parts.find(p=>p.side===side&&p.kind===kind);
  if(existing)return {existing};
  const part=furniture?{side,kind,material,offset}:{side,kind,material};
  if(utility){part.damaged=false;if(kind==='tank')part.water=Expedition.waterCapacity;if(kind==='outlet')part.enabled=false;}
  const site=partSite(part);
- const supported=type=>world.parts.some(p=>p.side===side&&p.kind===type);
+ const supported=type=>world.parts.some(p=>p.side===side&&p.kind===type&&(!field||intactBody(p)));
  let reason='';
  if(partBlocked(site))reason='通路・障害物・熱源を避けてください';
  else if(furniture){
@@ -3764,6 +3774,169 @@ function changePart(side,kind,material,remove,offset=0){
  profile.world.materials[part.material]-=site.cost;
  noteFacilityObject(facilityPartId(profile.world,part),'construction','player');observeFacility();
  return true;
+}
+// Field terrain services expose only operations we can save before touching
+// physics. The regular station/home menus keep their full existing options.
+function fieldTerrainHome(r){
+ const world=profile.world,home=world.home;
+ return Expedition.ownedBase(world)&&home.room===r.id&&
+  Math.abs(p.x-expRoomBase(r)-home.x)<=6&&Math.abs(p.y-home.y)<=2&&safeHomeSite(home);
+}
+function fieldBuildCandidate(r,previous=null){
+ if(!adventure?.room||!r||adventure.room!==r.id||battle.result||battle.hp<=0||
+    !adventure.states.get(r.id)?.cleared||enemies.some(e=>e.hp>0)||!grounded())return null;
+ const base=expRoomBase(r),local=p.x-base,foot=p.y+p.h;
+ const home=profile.world.home;
+ let target=null,best=Infinity;
+ const point=(site,id,x,y,label,range,side=null)=>{
+  const key=r.id+':terrain:'+id,d=Math.abs(base+x-p.x-p.w/2);
+  if(d>=best||!contextPointVisible(base+x,y,range,previous?.key===key))return;
+  best=d;target={key,room:r.id,kind:'fieldService',service:'terrain',action:'interact',label,site,side};
+ };
+ if(home?.room===r.id&&Math.abs(local-home.x)<=6&&fieldTerrainHome(r))
+  point('home','home:'+home.x+':'+home.y,home.x+p.w/2,home.y+8,'アジトの旗で増築する',9);
+ if(foot>=108&&(local<32||local>Expedition.map.width-34)&&stationAccess()){
+  for(const side of [-1,1]){
+   const x=side===-1?12:Expedition.map.width-14;
+   point('station','station:'+side,x,104,side===-1?'西側の駅舎を補修する':'東側の駅舎を補修する',13,side);
+  }
+ }
+ if(!target||!visitorLaw(r.id,'work')||!safeHomeSite({room:r.id,x:local,y:p.y}))return null;
+ return target;
+}
+const expeditionTerrainCandidate=fieldBuildCandidate;
+function resolveFieldBuild(target){
+ if(!adventure?.room||!target||target.service!=='terrain'||adventure.room!==target.room||
+    adventure.traverse||adventure.pendingLift||contextFightBusy())return null;
+ const live=fieldBuildCandidate(expRoom(),target);
+ return live?.key===target.key?live:null;
+}
+function fieldBuildOptions(live){
+ const world=profile.world,entries=[];
+ if(live.site==='home'){
+  for(const side of [-1,1])for(const kind of ['floor','post'])for(const material of ['wood','metal']){
+   const id=['place',side,kind,material].join(':');
+   const p=buildOptions(side,kind,material,0,true);
+   let detail=!p?'設置できません':p.existing?'設置済み':p.reason;
+   if(!detail&&world.parts.length>=30)detail='増築できる上限です';
+   if(!detail&&p.site.cells.some(i=>body(i%W,Math.floor(i/W))))detail='作業位置を空けてください';
+   const bill={wood:0,metal:0};
+   if(!detail)bill[material]=p.site.cost;
+   const token=detail?null:JSON.stringify([live.key,id,bill,p.site.cells]);
+   entries.push({id,label:(side===-1?'左':'右')+'の'+Expedition.homeParts[kind].name+'（'+(material==='wood'?'木材':'金属')+'）',
+    detail:detail||'木材 '+bill.wood+' / 金属 '+bill.metal,disabled:!!detail,token,plan:p,bill});
+  }
+ }else{
+  const kinds=[['column','柱'],['beam','梁'],['braceColumn','補強柱'],['braceBeam','補強梁']];
+  if(live.side===-1&&expRoom().stairDeck!==undefined)kinds.push(['stair','非常階段']);
+  for(const [kind,label] of kinds){
+   const id='repair:'+kind,p=stationPlan(live.side,kind);
+   const old=p?.ids.size===1?groups.find(b=>p.ids.has(b.id)):null;
+   // An occupied, disconnected or unanchored structure needs the full
+   // renovation workflow. Do not counterfeit a new root in the field.
+   const feet=old?.foundation?.filter(i=>p.cells.has(i)&&a[i+W]&&owner[i+W]===0);
+   const detail=!p?'補修できません':p.reason||(!feet?.length?'分断・増設の補修は改装メニューでできます':'');
+   const {bill}=p||{bill:{wood:0,metal:0}};
+   const token=detail?null:JSON.stringify([live.key,id,bill,old.id,[...p.missing],[...p.repair].map(i=>[i,damage[i]]),
+    p.scars,feet,Array.from(old.cells)]);
+   entries.push({id,label:label+'を補修',
+    detail:detail||'欠損 '+p.missing.length+' / 亀裂 '+p.repair.size+' ／ 木材 '+bill.wood+' / 金属 '+bill.metal,
+    disabled:!!detail,token,plan:p,bill,old});
+  }
+ }
+ return entries;
+}
+function fieldBuildQuote(target){
+ const live=resolveFieldBuild(target);
+ if(!live)return null;
+ return {title:live.site==='home'?'アジトの増築':'駅舎の補修',
+  options:fieldBuildOptions(live).map(({id,label,detail,disabled,token})=>({id,label,detail,disabled,token}))};
+}
+function projectFieldWeld(terrain,plan,old){
+ // The single in-place body must remain connected after the small weld.
+ // Serialize its prospective RLE without changing owners or any live scars.
+ const first=old.cells[0],index=terrain.bodies.findIndex(b=>b.runs.some(([i,n])=>first>=i&&first<i+n));
+ const prior=terrain.bodies[index];
+ if(!prior||prior.fixture||prior.part||prior.runs.reduce((n,run)=>n+run[1],0)!==old.cells.length)return null;
+ const missing=new Map(plan.missing.map(i=>[i,plan.frame.get(i).m]));
+ const m=i=>missing.get(i)??a[i];
+ const cells=[...plan.cells].sort((a,b)=>a-b),feet=new Set(old.foundation.filter(i=>plan.cells.has(i)&&a[i+W]&&owner[i+W]===0));
+ for(const i of cells){
+  const def=plan.frame.get(i),y=Math.floor(i/W);
+  if((def.ceiling||def.stairFoot||y===111&&(def.kind==='column'||def.kind==='braceColumn'))&&a[i+W]&&owner[i+W]===0)feet.add(i);
+ }
+ const cut=new Set(plan.scars.map(([i,j])=>gridKey(i,j)));
+ const bonds=terrain.bonds.filter(([i,j])=>!cut.has(gridKey(i,j)));
+ const blocked=new Set(bonds.filter(([i,j,v])=>v>=1&&plan.cells.has(i)&&plan.cells.has(j)).map(([i,j])=>gridKey(i,j)));
+ const visited=new Set([first]),queue=[first];
+ for(let cursor=0;cursor<queue.length;cursor++)for(const j of neighborIndices(queue[cursor])){
+  if(plan.cells.has(j)&&!visited.has(j)&&!blocked.has(gridKey(queue[cursor],j))){visited.add(j);queue.push(j);}
+ }
+ if(!feet.size||visited.size!==cells.length)return null;
+ const runs=[];
+ for(const i of cells)appendTerrainRun(runs,i,m(i));
+ const foundation=[...feet].sort((a,b)=>a-b);
+ terrain.bodies[index]={runs,feet:foundation};
+ terrain.damage=terrain.damage.filter(([i])=>!plan.repair.has(i));
+ terrain.bonds=bonds;
+ return {missing,body:{id:old.id,cells:Int32Array.from(cells),materials:Uint8Array.from(cells,m),
+  foundation,lastWave:old.lastWave,debris:old.debris,rest:0,vx:0,vy:0,omega:0}};
+}
+function applyFieldBuild(target,id,token){
+ const live=resolveFieldBuild(target),entry=live&&fieldBuildOptions(live).find(o=>o.id===id);
+ if(!entry||entry.disabled||!entry.token||entry.token!==token)
+  return {ok:false,message:entry?.disabled?entry.detail:'作業条件が変わりました。見積りを確認してください。'};
+ const world=profile.world,{plan,bill,old}=entry,materials={wood:world.materials.wood-bill.wood,metal:world.materials.metal-bill.metal};
+ // A pending break elsewhere must not be serialized as an intact placed
+ // part. Leave that existing maintenance to the full menu/checkpoint.
+ if(Expedition.allBases(world).some(base=>base.parts.some(part=>!part.damaged&&!intactBody(part))))
+  return {ok:false,message:'破損した増築部材は装備・所持品から点検してください。'};
+ const ledger={...world.facility,events:world.facility.events.slice()},hints=new Map(adventure.facilityHints);
+ observeFacility(false,{ledger,hints});
+ const place=live.site==='home',parts=place?[...world.parts,plan.part]:world.parts;
+ const next={...profile,world:{...world,materials,parts,facility:ledger}};
+ const state=adventure.states.get(live.room),priorSurvey=state.survey;
+ recordCheckpoint(next);
+ const survey=state.survey;state.survey=priorSurvey;
+ if(!next.checkpoint)return {ok:false,message:'遠征中の作業だけ保存できます。'};
+ let weld=null,changed,key;
+ if(place){
+  key=facilityPartId(world,plan.part);
+  hints.set(key,{cause:'construction',actor:'player',quantity:0,at:tick});
+  observeFacility(false,{ledger,hints,newPart:plan});
+ }else{
+  const terrain=next.world.terrain??JSON.parse(adventure.terrainBaseline);
+  weld=projectFieldWeld(terrain,plan,old);
+  if(!weld)return {ok:false,message:'支持が変わりました。分断箇所は改装メニューで確認できます。'};
+  next.world.terrain=JSON.stringify(terrain)===adventure.terrainBaseline?null:terrain;
+  changed=new Set([...plan.missing,...plan.repair]);
+  for(const i of changed){
+   const asset=adventure.facilityCells.get(i);
+   if(asset?.cells.has(i))hints.set(asset.id,{cause:'renovation',actor:'player',quantity:0,at:tick});
+  }
+  key=live.room+(plan.kind==='stair'?':deck:'+expRoom().stairDeck:':frame:'+plan.side+':'+plan.kind);
+  hints.set(key,{cause:'renovation',actor:'player',quantity:changed.size,at:tick});
+  observeFacility(false,{ledger,hints,weld});
+ }
+ if(!Expedition.readSave(JSON.stringify(next)))
+  return {ok:false,message:'地形の保存内容を確認できないため、作業を中止しました。'};
+ if(!commitProfileSnapshot(next)){
+  expeditionUI.refresh();return {ok:false,message:'保存できなかったため、建材と地形は変わりません。'};
+ }
+ // Only now alter any physical cell, current bond, support or part record.
+ Object.assign(world,next.world);profile.checkpoint=next.checkpoint;adventure.facilityHints=hints;state.survey=survey;
+ if(place){
+  installPart(plan.part,plan.site);
+  for(const i of plan.site.cells)adventure.facilityBuiltCells.set(i,key);
+ }else{
+  if(old.rigid)writeGridScars(old.rigid);
+  for(const [i,m] of weld.missing)put(i%W,Math.floor(i/W),m,old.id);
+  for(const [i,j] of plan.scars)bondScars.delete(gridKey(i,j));
+  for(const i of plan.repair)damage[i]=0;
+  groups=groups.map(b=>b===old?weld.body:b);stackStamp++;stackCache=null;
+ }
+ expeditionUI.refresh();
+ return {ok:true,message:place?'増築しました。':'補修しました。'};
 }
 // Utility connections are a bounded local graph. Only intact physical
 // terminals can carry supply; a relay is required between source and load.
@@ -3963,6 +4136,105 @@ function craftGear(base,regional=false){return workshopReady()&&Expedition.craft
 function upgradeGear(id){
  if(!workshopReady()||!Expedition.upgrade(profile,id))return false;
  applyEquipment();return true;
+}
+// Physical crafting uses a placed, owned workbench, never a scenery fixture
+// or the home flag. Preview reads the live grid without settling construction.
+function expeditionCraftCandidate(r,previous=null){
+ if(!r||r.id!==adventure?.room||!battle||battle.result||!adventure.states.get(r.id)?.cleared||
+    enemies.some(e=>e.hp>0)||!visitorLaw(r.id,'work')||!grounded()||vy<0)return null;
+ const home=profile.world;
+ if(!Expedition.ownedBase(home)||home.home.room!==r.id)return null;
+ const px=p.x+p.w/2,py=p.y+p.h/2,foot=p.y+p.h,base=expRoomBase(r);
+ let selected=null,best=Infinity;
+ for(const part of home.parts){
+  if(part.kind!=='workbench'||part.damaged)continue;
+  const site=partSite(part),left=base+site.x,right=left+site.w,level=site.y+site.h;
+  const side=p.x+p.w<=left?1:p.x>=right?-1:0;
+  if(!side||side!==p.dir||Math.abs(foot-level)>3)continue;
+  const x=side>0?left-1:right,y=site.y-1,dist=Math.abs(x-px);
+  const key=r.id+':service:craft:'+site.x+':'+site.y;
+  if(dist>=(previous?.key===key?15:13)||dist>=best||solidAt(x,y)||!lineClear(px,py,x,y)||!intactBody(part))continue;
+  if(site.cells.some(i=>burning.has(i)||heat.get(i)>.35||flameAir.get(i)>.35||
+    i>=level*W-W&&!stableLedgeFooting(i%W,level,1)))continue;
+  selected={key,room:r.id,kind:'fieldService',service:'craft',action:'interact',label:'作業台で製作',part};
+  best=dist;
+ }
+ return selected;
+}
+function fieldCraftSite(target,servicePause=false){
+ if(!adventure?.room||!target||target.room!==adventure.room||target.kind!=='fieldService'||target.service!=='craft'||
+    (!servicePause&&(gamePaused||expeditionUI?.paused()))||contextFightBusy()||adventure.traverse)return null;
+ const now=expeditionCraftCandidate(expRoom(),target);
+ return now?.key===target.key&&now.part===target.part?profile.world:null;
+}
+function fieldCraftQuote(target,base,regional){
+ const cost=regional?Expedition.regionalRecipe(profile,base):Expedition.recipe(profile,base);
+ if(!cost)return null;
+ const {wood,metal}=profile.world.materials,used=profile.inventory.length;
+ const reason=used>=Expedition.inventoryLimit?'capacity':!Expedition.canPay(profile,cost)?'materials':'';
+ return {key:target.key,part:target.part,base,regional,cost,reason,wood,metal,used};
+}
+function fieldCraftOffer(target,servicePause=false){
+ const site=fieldCraftSite(target,servicePause);
+ if(!site)return null;
+ const technique=Expedition.regionalCulture(site.home.room)?.technique??'';
+ const recipes=Object.keys(Expedition.defs).flatMap(base=>{
+  const normal=fieldCraftQuote(target,base,false);
+  return normal?[{base,name:Expedition.defs[base].name,normal,regional:fieldCraftQuote(target,base,true)}]:[];
+ });
+ return {technique,recipes};
+}
+const fieldCraftErrors={
+ target:'利用できる作業台がありません。',
+ stale:'対象か建材が変わりました。条件を確認してから製作してください。',
+ materials:'建材が不足しています。',capacity:'所持品に空きがありません。',
+ save_failed:'保存できなかったため、装備と建材は変更していません。'
+};
+function commitFieldCraft(target,quote,servicePause=false){
+ const refuse=status=>({ok:false,status,message:fieldCraftErrors[status]});
+ const validate=()=>{
+  if(!fieldCraftSite(target,servicePause))return 'target';
+  if(!quote||quote.key!==target.key||quote.part!==target.part||typeof quote.base!=='string'||
+     typeof quote.regional!=='boolean')return 'stale';
+  const current=fieldCraftQuote(target,quote.base,quote.regional);
+  if(current?.reason)return current.reason;
+  if(!current||quote.reason!==''||current.cost.wood!==quote.cost?.wood||current.cost.metal!==quote.cost?.metal||
+     current.wood!==quote.wood||current.metal!==quote.metal||current.used!==quote.used)return 'stale';
+  return '';
+ };
+ const before=validate();
+ if(before)return refuse(before);
+ settleCheckpointWorld();
+ const live=validate();
+ if(live)return refuse(live);
+ const world=profile.world,next={...profile,inventory:profile.inventory.slice(),gearCatalog:profile.gearCatalog.slice(),
+  world:{...world,materials:{...world.materials}}};
+ // Use the existing recipes and item allocator; do not move the flag or player.
+ if(!Expedition.craft(next,quote.base,quote.regional))return refuse('stale');
+ recordCheckpoint(next);
+ if(!commitProfileSnapshot(next)){expeditionUI?.refresh();return refuse('save_failed');}
+ profile.inventory=next.inventory;profile.gearCatalog=next.gearCatalog;
+ world.materials=next.world.materials;world.terrain=next.world.terrain;
+ if(next.checkpoint)profile.checkpoint=next.checkpoint;else delete profile.checkpoint;
+ expeditionUI?.refresh();
+ return {ok:true,status:'ok',message:Expedition.defs[quote.base].name+'を製作しました。',item:next.inventory.at(-1)};
+}
+// The active field overlay owns its pause. It must verify the current target
+// before using these adapters; unrelated menu actions keep their old gates.
+function fieldCraftServiceOffer(target){
+ const offer=fieldCraftOffer(target,true);
+ if(!offer)return null;
+ const options=offer.recipes.flatMap(recipe=>[recipe.normal,recipe.regional].filter(Boolean).map(quote=>({
+  id:fieldCraftOptionId(quote),label:(quote.regional?'特産：':'')+recipe.name,
+  detail:'木材 '+quote.cost.wood+' / 金属 '+quote.cost.metal+(quote.regional?' ／ '+offer.technique:''),
+  disabled:!!quote.reason,token:quote
+ })));
+ return {title:'作業台で製作',options};
+}
+function fieldCraftOptionId(quote){return (quote.regional?'regional:':'craft:')+quote.base;}
+function applyFieldCraftService(target,id,token){
+ if(!token||id!==fieldCraftOptionId(token))return {ok:false,status:'stale',message:fieldCraftErrors.stale};
+ return commitFieldCraft(target,token,true);
 }
 function nearbySalvage(enterRange=15,retainedId=null){
  if(!adventure||battle.result)return null;
@@ -4295,6 +4567,42 @@ function expeditionFurnitureCandidate(r,previous){
  return {key:r.id+':furniture:'+fixture.id,room:r.id,kind:'furniture',action:'interact',
   fixtureId:fixture.id,label:fixture.name+'の建材を回収'};
 }
+// The existing hall market has a counter apart from the representative.
+const fieldMarketLocalX=190,fieldMarketFoot=112;
+function fieldMarketSite(room){
+ if(room.id!==Expedition.marketRoom||battle.result||!adventure.states.get(room.id)?.cleared)return null;
+ const x=expRoomBase(room)+fieldMarketLocalX,y=fieldMarketFoot-8;
+ return settledFooting(x,fieldMarketFoot)&&!solidAt(x,y)?{x,y}:null;
+}
+function fieldMarketCandidate(room,previous=null){
+ if(!marketAccess())return null;
+ const key=room.id+':field:market',site=fieldMarketSite(room);
+ if(!site||Math.abs(p.y+p.h-fieldMarketFoot)>4||!grounded()||
+    !contextPointVisible(site.x,site.y,14,previous?.key===key))return null;
+ return {key,room:room.id,kind:'fieldService',service:'market',action:'interact',label:'取引所を開く'};
+}
+function fieldServiceSelected(target){
+ if(!adventure?.room||target?.kind!=='fieldService'||target.room!==adventure.room||
+    battle.result||adventure.traverse||adventure.pendingLift||contextFightBusy()||enemies.some(e=>e.hp>0))return false;
+ const current=expeditionContextAction(target);
+ return current?.kind==='fieldService'&&current.key===target.key&&current.service===target.service;
+}
+function fieldShopTrade(target,side,id,price){
+ return target?.service==='market'&&fieldServiceSelected(target)?shopTrade(side,id,price):'unavailable';
+}
+function fieldServiceOffer(target){
+ if(!fieldServiceSelected(target))return null;
+ if(target.service==='craft')return fieldCraftServiceOffer(target);
+ if(target.service==='terrain')return fieldBuildQuote(target);
+ return null;
+}
+function applyFieldService(target,id,token){
+ if(fieldServiceSelected(target)){
+  if(target.service==='craft')return applyFieldCraftService(target,id,token);
+  if(target.service==='terrain')return applyFieldBuild(target,id,token);
+ }
+ return {ok:false,message:'対象から離れたか、利用できる対象が変わりました。'};
+}
 function expeditionContextAction(previous=null){
  if(!adventure?.room)return null;
  const r=expRoom(),simple=(kind,action,label)=>({key:r.id+':'+kind,room:r.id,kind,action,label});
@@ -4311,6 +4619,8 @@ function expeditionContextAction(previous=null){
  if(fieldMembershipValid(adventure.fieldMembership))return simple('conversation','block','会話中');
  const representative=expeditionRepresentativeCandidate(r,previous);
  if(representative)return contextFightBusy()||enemies.some(e=>e.hp>0)?simple('busy','block','戦闘が終わってから'):representative;
+ const service=fieldMarketCandidate(r,previous)||expeditionCraftCandidate(r,previous)||expeditionTerrainCandidate(r,previous);
+ if(service)return contextFightBusy()||enemies.some(e=>e.hp>0)?simple('busy','block','戦闘が終わってから'):service;
  return simple('jump','jump','ジャンプ');
 }
 function refreshExpeditionContext(candidate=expeditionContextAction(shownContext)){
@@ -4342,6 +4652,11 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
   if(!fieldMembershipValid(target)){battleNotice(target.allowed?'今は加入できません。':'法域により今は加入できません。');return;}
   adventure.fieldMembership=target;
   expeditionUI.fieldConversation(target.actor.resident.name+'：'+target.offer.name+'に入りますか？');
+  return;
+ }
+ if(target.kind==='fieldService'){
+  if(fieldServiceSelected(target))expeditionUI.openFieldService(target);
+  else battleNotice('今はこの場所を利用できません。');
   return;
  }
  const r=expRoom(),door=target.door;
@@ -4515,6 +4830,13 @@ function drawExpedition(){
  if(!adventure)return;
  ExpeditionView.drawExpedition({g,adventure,cam,V,W,a,tick,p,gunblade,toolShapes,room:expRoom(),
   base:expRoomBase(),near:shownContext?.door,nearFloor:shownContext?.floor,encounter:expeditionEncounter(),encounterNear:shownContext?.encounter,liftBusy:!!adventure.pendingLift,cleared:expAllClear()});
+ const counter=fieldMarketSite(expRoom());
+ if(counter&&counter.x>=cam-20&&counter.x<=cam+V+20){
+  const x=counter.x-cam,y=counter.y;
+  g.save();g.font='7px sans-serif';g.textAlign='center';
+  g.fillStyle='#273e43';g.fillRect(x-15,y-13,30,11);g.fillRect(x-1,y-2,2,10);
+  g.fillStyle=shownContext?.service==='market'?'#ffe6a4':'#a3dad5';g.fillText('取引所',x,y-5);g.restore();
+ }
  const local=representativeSite.x+expRoomBase()-cam;
  if(local>=-10&&local<V+10){
   const actor=stationRepresentative(expRoom());
@@ -4572,7 +4894,7 @@ function drawExpeditionBackdrop(){
 }
 
 function initExpeditionUI(){
- expeditionUI=createExpeditionUI({save:profile,mapInfo:expeditionMapInfo,changeOrganization,lifestyleReport,lifestyleAction,shopReport,shopTrade,ecologyReport,gatherVegetation,resizeFarm,facilityReport,homeOptions,placeHome,travelHome,createOutpost,visitOutpost,stationAccess,stationStatus,renovateStation,buildOptions,changePart,stationHasStairs:()=>adventure?.room&&expRoom().stairDeck!==undefined,utilityStatus,repairUtility,discardUtility,operateUtility,toggleUtilitySection,workshopReady,craftGear,upgradeGear,salvageOffer,recoverFurniture,importProfile,recovery:()=>recoveryMessage,weaponVisual:base=>base==='blade'?gunblade:toolShapes[Expedition.defs[base]?.tool],persist:persistProfile,storageError:()=>saveWarning,start:()=>openPrimaryDemo('adventure',startNextExpedition),bindContext:button=>bindInputButton(button,'context'),finishFieldMembership,equipment:applyEquipment,pause:paused=>{gamePaused=paused;suspendGameInput()},keyboardBindingRows,bindKeyboard,resetKeyboard,canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
+ expeditionUI=createExpeditionUI({save:profile,mapInfo:expeditionMapInfo,changeOrganization,lifestyleReport,lifestyleAction,shopReport,shopTrade,fieldShopTrade,fieldServiceOffer,applyFieldService,ecologyReport,gatherVegetation,resizeFarm,facilityReport,homeOptions,placeHome,travelHome,createOutpost,visitOutpost,stationAccess,stationStatus,renovateStation,buildOptions,changePart,stationHasStairs:()=>adventure?.room&&expRoom().stairDeck!==undefined,utilityStatus,repairUtility,discardUtility,operateUtility,toggleUtilitySection,workshopReady,craftGear,upgradeGear,salvageOffer,recoverFurniture,importProfile,recovery:()=>recoveryMessage,weaponVisual:base=>base==='blade'?gunblade:toolShapes[Expedition.defs[base]?.tool],persist:persistProfile,storageError:()=>saveWarning,start:()=>openPrimaryDemo('adventure',startNextExpedition),bindContext:button=>bindInputButton(button,'context'),finishFieldMembership,equipment:applyEquipment,pause:paused=>{gamePaused=paused;suspendGameInput()},keyboardBindingRows,bindKeyboard,resetKeyboard,canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
  const launcher=document.createElement('button');launcher.id='expeditionLauncher';launcher.type='button';launcher.onclick=toggleExpeditionLauncher;launcher.onpointerdown=e=>{if(adventure&&effectiveTool()?.special==='flame'){e.preventDefault();launcher.setPointerCapture(e.pointerId);setFlameInput('G',true);}};launcher.onpointerup=launcher.onpointercancel=launcher.onlostpointercapture=()=>{if(adventure)setFlameInput('G',false);};const weaponAssist=document.createElement('details'),weaponSummary=document.createElement('summary');weaponSummary.textContent='武器の補助操作';weaponSummary.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});weaponAssist.append(weaponSummary,launcher);document.getElementById('expeditionBar').append(weaponAssist);const flameAimPanel=document.createElement('div');flameAimPanel.id='flameAimPanel';flameAimPanel.hidden=true;flameAimPanel.innerHTML='<label for="flameAngleInput">照準 <output id="flameAngleValue">0°</output></label><input type="range" id="flameAngleInput" min="-90" max="90" step="1" value="0" aria-label="火炎放射の照準"><button type="button" id="flameAuto">自動</button><small id="aimHelp">Z/X：上下　Q：自動</small>';document.getElementById('expeditionBar').append(flameAimPanel);document.getElementById('flameAngleInput').oninput=e=>setRangedAim(Number(e.target.value)*Math.PI/180);document.getElementById('flameAuto').onclick=()=>setRangedAim(null);syncExpeditionLauncher();syncFlameAim();
  const button=document.createElement('button');button.id='adventureDemo';button.textContent='ゲームプレイ（破壊・戦闘）';button.onclick=()=>openPrimaryDemo('adventure',()=>expeditionInit(true));document.getElementById('demoNav').prepend(button);
  if(saveWarning)expeditionUI.objective('保存領域を利用できません。今回の進行はこのタブ内に保持します。');
