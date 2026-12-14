@@ -1270,7 +1270,48 @@ function readWorld(data){
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
  return {version:1,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
-function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+const skillPointLevels=[3,5,7];
+const skillBranches=[
+ {name:'攻勢',nodes:[
+  {id:'strike',name:'打撃訓練',requires:null,bonus:{damage:2}},
+  {id:'precision',name:'急所狙い',requires:'strike',bonus:{crit:8}}
+ ]},
+ {name:'守勢',nodes:[
+  {id:'guard',name:'防護訓練',requires:null,bonus:{armor:2}},
+  {id:'endurance',name:'持久力',requires:'guard',bonus:{health:8}}
+ ]}
+];
+const skillsById=new Map(skillBranches.flatMap(branch=>branch.nodes.map(skill=>[skill.id,skill])));
+function earnedSkillPoints(level){return skillPointLevels.filter(required=>level>=required).length}
+function readLearnedSkills(ids,level){
+ if(ids===undefined)return [];
+ if(!Array.isArray(ids)||ids.length>earnedSkillPoints(level))return null;
+ const learned=new Set(ids);
+ if(learned.size!==ids.length||ids.some(id=>{
+  const skill=skillsById.get(id);
+  return !skill||(skill.requires&&!learned.has(skill.requires));
+ }))return null;
+ return ids.slice();
+}
+function learnSkill(s,id){
+ const skill=skillsById.get(id),learned=s.learnedSkills;
+ if(!skill||learned.includes(id)||learned.length>=earnedSkillPoints(s.level)||
+    (skill.requires&&!learned.includes(skill.requires)))return false;
+ s.learnedSkills=[...learned,id];
+ return true;
+}
+function skillTreeReport(s){
+ const earned=earnedSkillPoints(s.level),learned=new Set(s.learnedSkills),available=earned-learned.size;
+ return {earned,available,pointLevels:skillPointLevels.slice(),branches:skillBranches.map(branch=>({
+  name:branch.name,nodes:branch.nodes.map(skill=>{
+   const {id,name,requires,bonus}=skill;
+   const condition=requires?skillsById.get(requires).name:'';
+   const status=learned.has(id)?'learned':requires&&!learned.has(requires)?'prerequisite':available>0?'ready':'points';
+   return {id,name,condition,status,bonus:{...bonus}};
+  })
+ }))};
+}
+function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function readGearCatalog(keys){
  return Array.isArray(keys)&&keys.length<=gearKeys.length&&new Set(keys).size===keys.length&&
   keys.every(key=>typeof key==='string'&&Object.hasOwn(defs,key))?keys.slice():null;
@@ -1332,6 +1373,9 @@ function stats(s){
  for(const set of gearSets)
   if(set.pieces.every(base=>equippedBase(worn,base)))
    for(const [key,value] of Object.entries(set.bonus))result[key]+=value;
+ for(const id of s.learnedSkills){
+  for(const [key,value] of Object.entries(skillsById.get(id).bonus))result[key]+=value;
+ }
  return result;
 }
 // Armor absorbs at most 65% of an ordinary hit. Guard applies afterwards.
@@ -1421,6 +1465,7 @@ function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
  s.world=readWorld(v.world)||s.world;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
+ s.learnedSkills=readLearnedSkills(v.learnedSkills,s.level)??[];
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
  restoreItems(s,v.inventory);
  const catalog=readGearCatalog(v.gearCatalog);
@@ -1451,6 +1496,7 @@ function readSave(raw){
   if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
   if(!readWorld(v.world)||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
+  if(!readLearnedSkills(v.learnedSkills,v.level))return null;
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   const ids=new Set(s.inventory.map(i=>i.id));
@@ -1506,5 +1552,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,stats,gearSetReport,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
