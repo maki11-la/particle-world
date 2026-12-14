@@ -1,0 +1,112 @@
+const assert=require('node:assert/strict');
+const M=require('../expedition.js');
+const {harness}=require('./harness.cjs');
+
+function model(){
+ const state=M.fresh(),stock=state.world.market.stock;
+ const region=state.world.ecology.regions.find(r=>r.id===M.marketRoom);
+ const quote=(side,id)=>M.marketReport(state)[side].find(o=>o.item.id===id);
+ const id=stock[0].id;
+ const snapshot=()=>JSON.stringify(state);
+ function reject(...args){const before=snapshot();assert.equal(M.marketTrade(state,...args),false);assert.equal(snapshot(),before);}
+ region.food=50;
+ const abundant=quote('buy',id).price;
+ region.food=10;
+ const beforeDemand=quote('buy',id).price;
+ state.world.home={room:M.marketRoom,x:90,y:96};
+ assert.ok(quote('buy',id).price>beforeDemand,'adding a local base raises demand with stock held constant');
+ state.world.home=null;
+ region.food=0;
+ const scarce=quote('buy',id).price;
+ assert.ok(scarce>abundant);
+ reject('buy',id,scarce); // no shards
+ state.shards=100;
+ reject('buy',id,abundant); // stale quote
+ reject('buy','unknown-id',scarce);
+ reject('transfer',id,scarce);
+ state.inventory=Array.from({length:M.inventoryLimit},(_,n)=>({id:'filler-'+n,base:'charm',level:1,rarity:0,affixes:[]}));
+ reject('buy',id,scarce);
+ state.inventory=[];
+ const identity=stock[0],other=stock[1].id,otherBefore=quote('buy',other).price;
+ assert.ok(M.marketTrade(state,'buy',id,scarce));
+ assert.equal(state.inventory[0],identity);
+ assert.ok(quote('buy',other).price>otherBefore,'shrinking store stock raises the quote');
+ assert.equal(state.shards,100-scarce);
+ reject('buy',id,scarce);
+ assert.ok(M.equip(state,id));
+ reject('sell',id,quote('sell',id).price);
+ state.equipped.armor=null;
+ const sale=quote('sell',id).price;
+ assert.ok(sale<scarce,'round trip cannot mint shards');
+ assert.ok(M.marketTrade(state,'sell',id,sale));
+ assert.equal(stock.at(-1),identity);
+ assert.equal(state.inventory.length,0);
+ assert.equal(state.shards,100-scarce+sale);
+ assert.deepEqual(M.readSave(snapshot()),state);
+ const old=M.fresh();delete old.world.market;
+ assert.equal(M.readSave(JSON.stringify(old)).world.market.stock.length,3);
+ const corrupt=JSON.parse(snapshot());
+ corrupt.inventory.push(corrupt.world.market.stock[0]);
+ assert.equal(M.readSave(JSON.stringify(corrupt)),null,'an item cannot be in the bag and shop');
+ const full=M.fresh(),item={id:'player-charm',base:'charm',level:1,rarity:0,affixes:[]};
+ full.inventory.push(item);
+ full.world.market.stock=Array.from({length:M.marketReport(full).limit},(_,n)=>({...item,id:'store-'+n}));
+ const fullOffer=M.marketReport(full).sell[0];
+ assert.equal(fullOffer.reason,'full_market');
+ const before=JSON.stringify(full);
+ assert.equal(M.marketTrade(full,'sell',item.id,fullOffer.price),false);
+ assert.equal(JSON.stringify(full),before);
+ full.world.market.stock.pop();full.shards=999999;
+ const capBefore=JSON.stringify(full);
+ assert.equal(M.marketTrade(full,'sell',item.id,M.marketReport(full).sell[0].price),false);
+ assert.equal(JSON.stringify(full),capBefore);
+}
+
+(async()=>{
+ model();
+ const h=await harness(),page=h.page,errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const run=code=>page.evaluate(code=>window.__test.run(code),code);
+ const section=page.getByRole('region',{name:'旅客ホールの取引所'});
+ const open=()=>page.locator('#packOpen').click();
+ const close=()=>page.getByRole('button',{name:'編集を閉じる',exact:true}).click();
+ try{
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(h.url+'/?scene=adventure');
+  await open();
+  assert.ok(await section.getByText('旅客ホールの敵を倒すと取引できます。').isVisible());
+  await close();
+  await run('for(const enemy of enemies)defeatEnemy(enemy);expeditionStep();profile.shards=80;persistProfile()');
+  await open();
+  assert.ok(await section.isVisible());
+  const buy=section.getByLabel('買う品',{exact:true});
+  await buy.selectOption('1');
+  const item=await run('profile.world.market.stock[0].id');
+  const ask=await run('Expedition.marketReport(profile).buy[0].price');
+  await section.getByRole('button',{name:'購入（'+ask+'破片）',exact:true}).click();
+  assert.ok(await section.getByRole('status').getByText('探索者のコートを購入しました。').isVisible());
+  assert.deepEqual(await run('({balance:profile.shards,stock:profile.world.market.stock.length,items:profile.inventory.map(i=>i.id)})'),{balance:80-ask,stock:2,items:[item]});
+  await page.reload();
+  assert.deepEqual(await run('({balance:profile.shards,stock:profile.world.market.stock.length,items:profile.inventory.map(i=>i.id)})'),{balance:80-ask,stock:2,items:[item]});
+  await open();
+  const bid=await run('Expedition.marketReport(profile).sell[0].price');
+  const sell=section.getByLabel('売る品',{exact:true});
+  await sell.selectOption('1');
+  await page.evaluate(()=>{window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('test quota','QuotaExceededError');};});
+  await section.getByRole('button',{name:'売却（'+bid+'破片）',exact:true}).click();
+  assert.ok(await section.getByRole('status').getByText('保存できなかったため、取引を取り消しました。').isVisible());
+  assert.deepEqual(await run('({balance:profile.shards,stock:profile.world.market.stock.length,items:profile.inventory.map(i=>i.id)})'),{balance:80-ask,stock:2,items:[item]});
+  await page.evaluate(()=>{Storage.prototype.setItem=window.originalSetItem;});
+  await sell.selectOption('1');
+  await section.getByRole('button',{name:'売却（'+bid+'破片）',exact:true}).click();
+  assert.ok(await section.getByRole('status').getByText('探索者のコートを売却しました。').isVisible());
+  assert.deepEqual(await run('({balance:profile.shards,stock:profile.world.market.stock.length,items:profile.inventory.length})'),{balance:80-ask+bid,stock:3,items:0});
+  await close();
+  await run("expEnter('workshop')");
+  await open();
+  assert.equal(await section.count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS TRADE-002: demand/stock pricing, guarded atomic swaps, mobile UI, rollback, legacy and reload');
+ }finally{await h.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

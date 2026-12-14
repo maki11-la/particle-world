@@ -561,7 +561,51 @@ function vegetationReport(world){
  settleEcology(world);
  return world.ecology.regions.map(r=>({room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,vegetation:habitats[r.id].name,biomass:r.biomass,capacity:habitats[r.id].capacity,regrowth:soilGrowth(r),ash:r.ash,soilDamage:r.soilDamage,burnLoad:r.burnLoad,burned:r.burned,fertility:soilFertility(r)}));
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology()}}
+// One merchant in the cleared entrance hall. Items keep their identity as
+// they move between the merchant and the player's inventory.
+const marketRoom='hall',marketLimit=12,shardLimit=999999;
+function freshMarket(){
+ return {stock:['coat','charm','chainBlade'].map((base,n)=>({id:'market-hall-'+n,base,rarity:0,level:1,affixes:[]}))};
+}
+function readMarket(data){
+ if(data===undefined)return freshMarket();
+ if(!data||!Array.isArray(data.stock)||data.stock.length>marketLimit)return null;
+ const market={inventory:[],shards:0};
+ restoreItems(market,data.stock);
+ if(market.inventory.length!==data.stock.length||market.inventory.some(i=>!i.id.trim()))return null;
+ return {stock:market.inventory};
+}
+function marketQuote(s,item,side){
+ const region=s.world.ecology.regions.find(r=>r.id===marketRoom);
+ const supply=foodMilli(region),demand=4000+regionalDemand(s.world,marketRoom);
+ const scarcity=Math.max(-2,Math.min(8,Math.floor((demand*2-supply)/Math.max(1000,Math.ceil(demand/4)))));
+ const base=6+2*item.rarity+Math.floor((item.level-1)/4);
+ const ask=Math.max(3,base+scarcity+Math.max(0,4-s.world.market.stock.length)*2);
+ return side==='buy'?ask:Math.floor(ask/2);
+}
+function marketReport(s){
+ const stock=s.world.market.stock,equipped=new Set(Object.values(s.equipped));
+ const offer=(item,side)=>{
+  const price=marketQuote(s,item,side);
+  const reason=side==='buy'?(s.inventory.length>=inventoryLimit?'full_inventory':s.shards<price?'shards':''):
+   equipped.has(item.id)?'equipped':stock.length>=marketLimit?'full_market':s.shards>shardLimit-price?'full_shards':'';
+  return {item,price,reason};
+ };
+ return {balance:s.shards,limit:marketLimit,buy:stock.map(i=>offer(i,'buy')),sell:s.inventory.map(i=>offer(i,'sell'))};
+}
+function marketTrade(s,side,id,expectedPrice){
+ if(!['buy','sell'].includes(side)||typeof id!=='string'||!Number.isSafeInteger(expectedPrice)||expectedPrice<1)return false;
+ const stock=s.world.market.stock,buy=side==='buy',from=buy?stock:s.inventory,to=buy?s.inventory:stock;
+ const at=from.findIndex(i=>i.id===id);
+ if(at<0||to.some(i=>i.id===id))return false;
+ const item=from[at],price=marketQuote(s,item,side);
+ if(price!==expectedPrice||
+    (buy?(to.length>=inventoryLimit||s.shards<price):
+     (to.length>=marketLimit||s.shards>shardLimit-price||Object.values(s.equipped).includes(id))))return false;
+ from.splice(at,1);to.push(item);s.shards+=buy?-price:price;
+ return true;
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -600,7 +644,8 @@ function readWorld(data){
  if(!facility)return null;
  const ecology=readEcology(data.ecology,clock.ticks);
  if(!ecology)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology};
+ const market=readMarket(data.market);if(!market)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -692,7 +737,7 @@ function readSave(raw){
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   const ids=new Set(s.inventory.map(i=>i.id));
-  for(const item of allBases(s.world).flatMap(b=>b.storage)){
+  for(const item of [...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock]){
    if(ids.has(item.id)||Object.values(v.equipped).includes(item.id))return null;
    ids.add(item.id);
   }
@@ -734,5 +779,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
