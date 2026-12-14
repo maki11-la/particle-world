@@ -885,12 +885,17 @@ function settleSupply(world,run,ended=false){
  world.supply.hour=hour;
  const state=supplyState(world,run,ended),amount=state.open?state.capacity:0;
  world.supply.last=amount;
+ let sent=0;
  if(amount){
   const taken=takeFoodMilli(state.from,amount);
-  const sent=addFoodMilli(state.to,taken);
+  sent=addFoodMilli(state.to,taken);
   if(sent<taken)addFoodMilli(state.from,taken-sent);
   world.supply.total=Math.min(Number.MAX_SAFE_INTEGER-sent,world.supply.total)+sent;
  }
+ const freight=world.regionalHistory.freight,prior=freight.at(-1);
+ // A route not yet revealed in play leaves no named history entry.
+ if(run&&!ended&&(state.unlocked||prior)&&(prior?.status!==state.status||prior?.amount!==sent))
+  appendRegionalHistory(freight,{at:world.clock.ticks,status:state.status,amount:sent});
  return amount;
 }
 // Residents have stable identities and share the explorer appearance data.
@@ -975,6 +980,7 @@ function settleResidents(world,run,ended=false){
    destination=d.room;reason='return';
   }
   if(destination){
+   appendRegionalHistory(world.regionalHistory.residents,{at:world.clock.ticks,resident:r.id,from:r.room,to:destination,move:r.moves+1,reason});
    r.room=destination;r.moves++;r.lastMove=reason;r.pressure=0;r.stable=0;
    r.action=reason==='return'?'return':'evacuate';continue;
   }
@@ -991,6 +997,67 @@ function settleResidents(world,run,ended=false){
   r.action=job;r.workHours++;
  }
  return state.people.length;
+}
+// Bounded, optional observations. These records are not inputs to any simulation.
+const regionalHistoryLimit=8,freightStatuses=['locked','unsafe','supplied','no_stock','partial','running'];
+const observedCoat='market-hall-0';
+function freshRegionalHistory(){return {freight:[],market:[],residents:[]};}
+function appendRegionalHistory(list,entry){
+ if(list.length>=regionalHistoryLimit)list.shift();
+ list.push(entry);
+}
+function recordHallOffer(s){
+ const w=s.world,list=w.regionalHistory.market,prior=list.at(-1),at=w.clock.ticks;
+ // Use the same quote as the store, for one unchanged representative item.
+ const item=w.market.stock.find(i=>i.id===observedCoat&&i.base==='coat'&&i.rarity===0&&i.level===1&&!i.affixes.length);
+ const price=item?marketQuote(s,item,'buy'):null;
+ if(prior?.price===price||!prior&&price===null||prior&&Math.floor(prior.at/vegetationPeriod)>=Math.floor(at/vegetationPeriod))return;
+ appendRegionalHistory(list,{at,price});
+}
+function readRegionalHistory(data,ticks,supply,residents){
+ const bounded=(list,limit,entry)=>{
+  // Bad/missing optional history never invalidates otherwise good progress.
+  if(!Array.isArray(list)||list.length>regionalHistoryLimit)return [];
+  const checked=[];
+  for(const raw of list){
+   if(!raw||!Number.isSafeInteger(raw.at)||raw.at<0||raw.at>ticks||
+      Math.floor(raw.at/vegetationPeriod)>limit||raw.at<(checked.at(-1)?.at??0))return [];
+   const value=entry(raw,checked);
+   if(!value)return [];
+   checked.push(value);
+  }
+  return checked;
+ };
+ const newHour=(at,prior)=>!prior||Math.floor(at/vegetationPeriod)>Math.floor(prior.at/vegetationPeriod);
+ return {
+  freight:bounded(data?.freight,supply.hour,({at,status,amount},rows)=>{
+   const prior=rows.at(-1);
+   if(!newHour(at,prior)||!freightStatuses.includes(status)||!Number.isSafeInteger(amount)||
+      amount<0||amount>supplyPerHour||(amount>0)!==['partial','running'].includes(status)||
+      prior?.status===status&&prior.amount===amount)return null;
+   return {at,status,amount};
+  }),
+  market:bounded(data?.market,supply.hour,({at,price},rows)=>{
+   const prior=rows.at(-1);
+   if(!newHour(at,prior)||price!==null&&(!Number.isSafeInteger(price)||price<3||price>shardLimit)||prior?.price===price)return null;
+   return {at,price};
+  }),
+  residents:bounded(data?.residents,residents.hour,({at,resident,from,to,move,reason},rows)=>{
+   const person=residents.people.find(r=>r.id===resident);
+   if(!person||!Object.hasOwn(habitats,from)||!Object.hasOwn(habitats,to)||from===to||
+      !Number.isSafeInteger(move)||move<1||move>person.moves||!movedReasons.includes(reason)||
+      rows.some(r=>r.resident===resident&&(r.move>=move||!newHour(at,r))))return null;
+   return {at,resident,from,to,move,reason};
+  })
+ };
+}
+function regionalHistoryReport(world){
+ const {freight,market,residents}=world.regionalHistory;
+ return {
+  freight:freight.map(e=>({...e,id:'freight:'+supplyFrom+':'+supplyTo+':'+Math.floor(e.at/vegetationPeriod),from:supplyFrom,to:supplyTo})),
+  market:market.map(e=>({...e,id:'market:'+observedCoat+':'+Math.floor(e.at/vegetationPeriod),room:marketRoom,base:'coat'})),
+  residents:residents.map(e=>({...e,id:'move:'+e.resident+':'+e.move,name:residentDefinitions.find(r=>r.id===e.resident).name}))
+ };
 }
 // Stable faction and jurisdiction IDs. Rules for entry, changes of owner
 // and leader succession are deliberately separate from this reporting layer.
@@ -1245,7 +1312,7 @@ function factionReport(world){
   succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
-function freshWorld(){return {version:1,routeVariant:0,serviceRoute:nextServiceRoute(),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
+function freshWorld(){return {version:1,routeVariant:0,serviceRoute:nextServiceRoute(),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -1288,11 +1355,12 @@ function readWorld(data){
  const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
  const residents=readResidents(data.residents,clock.ticks);if(!residents)return null;
  const polity=readPolity(data.polity,clock.ticks);if(!polity)return null;
+ const regionalHistory=readRegionalHistory(data.regionalHistory,clock.ticks,supply,residents);
  const routeVariant=data.routeVariant===undefined?0:data.routeVariant;
  if(routeVariant!==0&&routeVariant!==1)return null;
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
- return {version:1,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
+ return {version:1,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
 }
 const skillPointLevels=[3,5,7];
 const skillBranches=[
@@ -1621,5 +1689,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

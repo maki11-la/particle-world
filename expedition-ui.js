@@ -613,12 +613,14 @@ window.createExpeditionUI=function(api){
   if(state.reason)panel.append(node('small','',state.reason));
  }
  const residentPortraits=new Map();
+ const moveReasons={danger:'危険',shortage:'食料不足',return:'元の居住地が回復'};
+ const supplyLabels={locked:'停止：連絡路が未開通',unsafe:'停止：通行の安全を確保できていない',supplied:'待機：配送先に十分な在庫',no_stock:'停止：出荷元の食料が不足',partial:'減便：出荷元の食料が不足',running:'運行中'};
+ const foodUnits=n=>(n/1000).toLocaleString('ja-JP',{maximumFractionDigits:3});
  function residentPanel(parent,residents,settlements){
   if(!residents?.length)return;
   const section=node('details');section.setAttribute('aria-label','住民の暮らし');
   section.append(node('summary','','住民の暮らし'));
   const acts={shelter:'身を隠す',eat:'食事',seek_food:'食料を探す',rest:'休息',trade:'店番',work:'整備',evacuate:'避難',return:'帰還',barred:'法域により仕事不可'};
-  const reasons={danger:'危険',shortage:'食料不足',return:'元の居住地が回復'};
   for(const s of settlements||[]){
    section.append(node('small','',s.name+'：住民 '+s.population+'、受け入れ '+s.refugees+'、定住 '+s.settled+(s.returned?'、帰還後の定住 '+s.returned:'')));
   }
@@ -629,7 +631,7 @@ window.createExpeditionUI=function(api){
     node('small','',resident.faction+' / '+place+'・'+(resident.displaced?(resident.settled?'移転先に定住':'避難先'):resident.home)),
     node('small','','行動：'+acts[resident.action]+' ｜ 空腹 '+resident.hunger+' / 疲労 '+resident.fatigue),
     node('small','','職場 '+(resident.displaced?'避難先の手伝い':resident.workplace)+' ｜ 累計 '+resident.workHours+'時間'));
-   if(resident.lastMove)person.append(node('small','','直近の転居：'+reasons[resident.lastMove]+' ｜ 累計 '+resident.moves+'回'));
+   if(resident.lastMove)person.append(node('small','','直近の転居：'+moveReasons[resident.lastMove]+' ｜ 累計 '+resident.moves+'回'));
    const portrait=node('button','',resident.name+'の立ち絵');portrait.type='button';
    portrait.onclick=()=>{
     if(!residentPortraits.has(resident.id)){
@@ -670,17 +672,15 @@ window.createExpeditionUI=function(api){
    panel.append(node('small','','水分 '+f.moisture+'% / 温度適性 '+f.temperature+'% / 肥沃度 '+f.fertility+' / 施設 '+f.facility+'%'));
   }
   panel.append(node('strong','','地域経済・食料需給'),node('small','','食料を拠点がゲーム内1日ごとに消費。累計不足は満たせなかった食料量です。需要は拠点別の暫定値。'));
-  const units=n=>(n/1000).toLocaleString('ja-JP',{maximumFractionDigits:3});
   for(const e of state.economy){
-   panel.append(node('small','',e.name+'：在庫 '+units(e.foodMilli)+' / 予想日産 '+units(e.dailyProduction)+' / 日量需要 '+units(e.dailyDemand)+' / 累計不足 '+units(e.shortage)));
+   panel.append(node('small','',e.name+'：在庫 '+foodUnits(e.foodMilli)+' / 予想日産 '+foodUnits(e.dailyProduction)+' / 日量需要 '+foodUnits(e.dailyDemand)+' / 累計不足 '+foodUnits(e.shortage)));
   }
   const supply=state.supply;
   if(supply){
-   const labels={locked:'停止：連絡路が未開通',unsafe:'停止：通行の安全を確保できていない',supplied:'待機：配送先に十分な在庫',no_stock:'停止：出荷元の食料が不足',partial:'減便：出荷元の食料が不足',running:'運行中'};
    const name=supply.unlocked?'旅客ホール → 旧遺失物庫':'連絡路未確立';
-   panel.append(node('strong','','食料配送'),node('small','',name+' ｜ '+labels[supply.status]));
-   if(supply.unlocked)panel.append(node('small','','配送先在庫 '+units(supply.target)+' / 目標 '+units(supply.desired)+' ・ 不足 '+units(supply.gap)));
-   panel.append(node('small','','前回 '+units(supply.last)+' / 累計 '+units(supply.total)+'　開通した安全な通路で1時間ごとに最大2。停止中の便は繰り越しません。'));
+   panel.append(node('strong','','食料配送'),node('small','',name+' ｜ '+supplyLabels[supply.status]));
+   if(supply.unlocked)panel.append(node('small','','配送先在庫 '+foodUnits(supply.target)+' / 目標 '+foodUnits(supply.desired)+' ・ 不足 '+foodUnits(supply.gap)));
+   panel.append(node('small','','前回 '+foodUnits(supply.last)+' / 累計 '+foodUnits(supply.total)+'　開通した安全な通路で1時間ごとに最大2。停止中の便は繰り越しません。'));
   }
   residentPanel(panel,state.residents,state.settlements);
   const farm=state.farms.find(f=>f.room===state.room),row=node('div','buildRow');
@@ -764,10 +764,27 @@ window.createExpeditionUI=function(api){
   }
   panel.append(node('small','','構造・家具・設置部材の利用可能な物理セルから算出。経済活動そのものではありません。'));
   const labels={damage:'損傷',repair:'修理',recovery:'復旧',install:'設置',remove:'撤去'},causes={impact:'衝撃',explosion:'爆発',fire:'火災',collapse_or_displacement:'崩落・移動',renovation:'改装',repair:'修理',salvage:'回収',construction:'建築',dismantle:'解体',unknown:'不明'};
-  if(report.events.length)panel.append(node('strong','','最近の世界変化'));
-  for(const e of report.events){
-   const r=M.map.allRooms.find(r=>r.id===e.room);
-   panel.append(node('small','',(e.at==null?'時刻不明':M.worldTime(e.at).label)+' '+r.name+'：'+e.name+' '+labels[e.kind]+' '+e.quantity+'セル / '+causes[e.cause]+' / '+(e.actor==='player'?'自分':e.actor==='environment'?'環境':'行為者不明')));
+  const roomName=id=>M.map.allRooms.find(r=>r.id===id).name;
+  const atLabel=at=>at==null?'時刻不明':M.worldTime(at).label;
+  const route=e=>roomName(e.from)+' → '+roomName(e.to);
+  const history=[
+   ...report.events.map(e=>({at:e.at,text:roomName(e.room)+'：'+e.name+' '+labels[e.kind]+' '+e.quantity+'セル / '+causes[e.cause]+' / '+(e.actor==='player'?'自分':e.actor==='environment'?'環境':'行為者不明')})),
+   ...report.regional.freight.slice(-4).map(e=>({...e,text:'食料配送：'+route(e)+' ｜ 実移送 '+foodUnits(e.amount)+' ｜ '+supplyLabels[e.status]})),
+   ...report.regional.residents.slice(-4).map(e=>({...e,text:e.name+'の'+(e.reason==='return'?'帰還':'転居')+'：'+route(e)+' ｜ '+moveReasons[e.reason]}))
+  ].sort((a,b)=>(b.at??-1)-(a.at??-1));
+  if(history.length||report.regional.market.length)panel.append(node('strong','','最近の世界変化'));
+  for(const e of history){
+   const line=node('small','',atLabel(e.at)+' '+e.text);
+   if(e.id)line.dataset.historyId=e.id;
+   panel.append(line);
+  }
+  if(report.regional.market.length){
+   panel.append(node('strong','','取引所の提示価格（記録時点）'));
+   for(const e of report.regional.market.slice(-4).reverse()){
+    const line=node('small','',atLabel(e.at)+' '+roomName(e.room)+'：'+M.defs[e.base].name+' ｜ '+(e.price===null?'基準品の店頭在庫なし':'提示 '+e.price+'破片'));
+    line.dataset.historyId=e.id;panel.append(line);
+   }
+   panel.append(node('small','','成約額ではありません。食料や店の在庫など、複数の要因を反映します。'));
   }
   el.append(panel);
  }
