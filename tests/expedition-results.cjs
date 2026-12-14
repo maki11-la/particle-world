@@ -33,8 +33,18 @@ const {harness}=require('./harness.cjs');
    if(!Expedition.salvage(profile,id))throw Error('Test fixture could not dismantle collected gear');
    return id;
   })()`);
-  await at('archive',152);await press(); // actual crate pickup
+  await at('archive',152);
+  const cacheState=()=>run(`[adventure.cacheTaken,adventure.loot,profile.shards,profile.gearCatalog,profile.inventory.map(i=>i.id),profile.checkpoint]`);
+  await run('persistProfile()');
+  const beforeCache=await cacheState();
+  await run("window.cacheWriter=writeSave;writeSave=()=>{throw Error('fixture cache failure')}");
+  await press();
+  assert.deepEqual(await cacheState(),beforeCache,'failed cache saves roll back both rewards and the checkpoint ledger');
+  await run('writeSave=window.cacheWriter');
+  await press(); // actual crate pickup
   assert.equal(await run('adventure.cacheTaken'),true);
+  const afterCache=await cacheState();await press();
+  assert.deepEqual(await cacheState(),afterCache,'repeat cache interaction grants neither shards nor another relic');
   await at('workshop',76);await clear();
   await run(`
    for(let i=profile.inventory.length;i<Expedition.inventoryLimit;i++)profile.inventory.push({id:'old-'+i,base:'coat',rarity:0,level:90,affixes:[]});
@@ -50,7 +60,7 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run('profile.world.runEvent.claimed'),true);
   await at('hall',289);
   const read=await run(`persistProfile();Expedition.readSave(localStorage.getItem(saveKey)).checkpoint.loot`);
-  assert.deepEqual(read.items.map(i=>i.id),[recovered.id,dismantled]);
+  assert.deepEqual(read.items.map(i=>i.id),[recovered.id,dismantled,'archive-relic']);
   assert.deepEqual([read.overflowShards,read.cacheShards,read.eventShards,read.partial],[2,6,5,false]);
   const modelResumes=await run(`(()=>{
    const data=JSON.parse(localStorage.getItem(saveKey));data.checkpoint.loot.items[0].base='unknown';
@@ -70,7 +80,8 @@ const {harness}=require('./harness.cjs');
   assert.equal(await results.locator('#resultReward').textContent(),'帰還報酬：破片 +10');
   assert.equal(await results.locator('#resultExit').textContent(),'帰還口：旅客ホール東端');
   assert.match(await results.locator('#resultCollected').textContent(),/13（満杯時の自動分解 2／保管箱 6／イベント 5）/);
-  assert.equal(await gear.count(),2);
+  assert.equal(await gear.count(),3);
+  assert.match(await gear.nth(2).textContent(),/残響の護符 Lv.1（レジェンダリー）/);
   assert.match(await gear.first().textContent(),new RegExp(recovered.name));
   assert.doesNotMatch(await results.textContent(),/Lv.90/);
   assert.doesNotMatch(await gear.first().textContent(),/手元・保管庫になし/);
