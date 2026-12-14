@@ -51,6 +51,19 @@ const archive={
  objects:[{id:'archive.records',type:'cabinet',x:89,name:'書類棚'},{id:'archive.case',type:'crate',x:210,name:'古い荷箱'}]
 };
 map.allRooms=[...map.rooms,archive];
+// Fictional regional climate. The same coefficients apply to present and
+// absent rooms. They are game-scale modifiers, not engineering values.
+const climates=Object.freeze({
+ hall:Object.freeze({name:'通風',temperature:18,humidity:.45,wind:.65,ventilation:.8}),
+ workshop:Object.freeze({name:'乾燥・暖気',temperature:26,humidity:.30,wind:-.32,ventilation:.48}),
+ archive:Object.freeze({name:'冷涼・多湿',temperature:12,humidity:.80,wind:.08,ventilation:.12})
+});
+function regionalClimate(room,ticks=0){
+ if(!Object.hasOwn(climates,room))return null;
+ const c=climates[room];
+ const day=worldTime(ticks).phase==='day',temperature=c.temperature+(day?1:-2);
+ return {...c,temperature,cooling:Math.max(.65,Math.min(1.4,1+(20-temperature)*.025)),combustion:1-c.humidity*.22,dispersion:.7+c.ventilation*.6,steamLife: .8+c.humidity*.4};
+}
 function doors(room,run){
  return room.passage&&run[room.passage.flag]?[...room.doors,room.passage]:room.doors;
 }
@@ -424,5 +437,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

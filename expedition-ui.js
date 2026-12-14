@@ -160,6 +160,12 @@ window.createExpeditionUI=function(api){
    panel.append(node('small','',r.name+'：滞在 '+duration(r.local)+' / 不在 '+duration(r.away)+' / 最終現地更新 '+(r.local?M.worldTime(r.lastLocal).label:'未滞在')+' / 最終集計 '+M.worldTime(r.lastObserved).label+' / 遠隔給水処理 '+M.worldTime(r.waterAt).label+' / 遠隔排水 '+r.remoteWater+'単位'));
   }
   panel.append(node('small','','ゲーム内1分＝60更新。停止中・終了中は進みません。不在区画の水は粒子を生成せず集計・排水。再訪や保存時に未処理分を反映します。'));
+  panel.append(node('strong','','地域の気候'));
+  for(const c of report.climates){
+   const room=M.map.allRooms.find(r=>r.id===c.room);
+   panel.append(node('small','',room.name+'：'+c.climateName+' / '+c.temperature+'℃ / 湿度 '+Math.round(c.humidity*100)+'% / '+(c.wind>=0?'東向き':'西向き')+' '+Math.abs(c.wind).toFixed(2)));
+  }
+  panel.append(node('small','','温度・湿度・通風はゲーム内の環境係数。炎・酸素・煙・放熱・水接触に反映します。'));
   panel.append(node('strong','','地域の施設稼働率'));
   for(const r of report.rates){
    panel.append(node('small','',r.name+'　'+Math.round(r.rate*100)+'%（'+r.available+'/'+r.total+' セル）'));
