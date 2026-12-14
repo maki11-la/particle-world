@@ -54,7 +54,7 @@ try{
  const raw=JSON.parse(await run("JSON.stringify(profile)"));
  assert.ok(M.readSave(JSON.stringify(raw)));
  const bad=JSON.parse(JSON.stringify(raw));bad.world.facility.events[0].at=raw.world.clock.ticks+1;assert.equal(M.readSave(JSON.stringify(bad)),null);
- delete raw.world.clock;for(const e of raw.world.facility.events)delete e.at;
+ delete raw.world.clock;delete raw.world.ecology;for(const e of raw.world.facility.events)delete e.at;
  const migrated=M.readSave(JSON.stringify(raw));assert.ok(migrated);assert.equal(migrated.world.clock.ticks,0);assert.ok(migrated.world.facility.events.every(e=>e.at===null));
  assert.deepEqual(errors,[]);
  console.log('PASS SIM-003: exact tick accounting, day/night rollover, region stay/away, observation timestamp, event timestamps, reload, new expedition, UI, legacy and corrupt clock');

@@ -266,7 +266,63 @@ function facilityRates(data){
   return {room:r.id,name:r.name,assets:assets.length,total,available,rate:total?available/total:1};
  });
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock()}}
+// Regional renewable woody biomass. A persistent seed bank permits recovery
+// from zero; mineral resources remain separate and are not renewable here.
+const habitats=Object.freeze({
+ hall:Object.freeze({name:'根・低木',capacity:32,initial:18}),
+ workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5}),
+ archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24})
+});
+const vegetationPeriod=60*worldTicksPerMinute;
+function freshEcology(at=0){
+ return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial}))};
+}
+function readEcology(data,ticks){
+ if(data===undefined)return freshEcology(ticks);
+ if(!data||data.version!==1||!Number.isSafeInteger(data.at)||data.at<0||data.at>ticks||!Array.isArray(data.regions)||data.regions.length!==map.allRooms.length)return null;
+ const seen=new Set(),regions=[];
+ for(const r of data.regions){
+  if(!r||!Object.hasOwn(habitats,r.id)||seen.has(r.id)||!Number.isSafeInteger(r.biomass)||r.biomass<0||r.biomass>habitats[r.id].capacity)return null;
+  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass});
+ }
+ return {version:1,at:data.at,regions:map.allRooms.map(r=>regions.find(v=>v.id===r.id))};
+}
+// A single bounded stock mutation is used for growth and extraction.
+// LAND-002 can use the same mutation for fire loss.
+function changeVegetation(ecology,room,delta){
+ const r=ecology.regions.find(v=>v.id===room);
+ if(!r||!Number.isSafeInteger(delta))return 0;
+ const next=r.biomass+Math.max(-r.biomass,Math.min(habitats[room].capacity-r.biomass,delta));
+ const change=next-r.biomass;r.biomass=next;return change;
+}
+function vegetationRate(room){
+ // A fixed reference climate gives exact batch/split equivalence.
+ // Dynamic soil moisture and temperature growth belong to LAND-003.
+ const c=regionalClimate(room,0);
+ return Math.max(1,Math.round(c.humidity*3*Math.max(.3,1-Math.abs(c.temperature-20)/30)));
+}
+function settleEcology(world){
+ const ecology=world.ecology,ticks=world.clock.ticks;
+ if(ticks<=ecology.at)return 0;
+ const pulses=Math.floor(ticks/vegetationPeriod)-Math.floor(ecology.at/vegetationPeriod);
+ ecology.at=ticks;
+ if(!pulses)return 0;
+ let grown=0;
+ for(const r of ecology.regions)grown+=changeVegetation(ecology,r.id,Math.min(habitats[r.id].capacity,pulses*vegetationRate(r.id)));
+ return grown;
+}
+function harvestVegetation(world,room,amount=3){
+ if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(amount)||amount<=0)return 0;
+ settleEcology(world);
+ const quantity=Math.min(amount,999999-world.materials.wood);
+ const taken=Math.abs(changeVegetation(world.ecology,room,-quantity));
+ world.materials.wood+=taken;return taken;
+}
+function vegetationReport(world){
+ settleEcology(world);
+ return world.ecology.regions.map(r=>({room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,vegetation:habitats[r.id].name,biomass:r.biomass,capacity:habitats[r.id].capacity,regrowth:vegetationRate(r.id)}));
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -303,7 +359,9 @@ function readWorld(data){
  if(!clock)return null;
  const facility=readFacility(data.facility,clock.ticks);
  if(!facility)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock};
+ const ecology=readEcology(data.ecology,clock.ticks);
+ if(!ecology)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -437,5 +495,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

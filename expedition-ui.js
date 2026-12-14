@@ -150,6 +150,20 @@ window.createExpeditionUI=function(api){
   button.onclick=()=>{if(api.renovateStation(stationSide,stationKind))pack()};panel.append(button);
   if(state.reason)panel.append(node('small','',state.reason));
  }
+ function ecologyPanel(el){
+  const state=api.ecologyReport();if(!state)return;
+  const panel=node('section','homePanel');
+  panel.append(node('strong','','植生・自然資源'),node('small','','地域ごとの木質資源。採取した量だけ木材へ移り、ゲーム内1時間ごとに自然再生します。'));
+  for(const r of state.regions){
+   panel.append(node('small','',r.name+'：'+r.vegetation+' '+r.biomass+'/'+r.capacity+'（再生 '+r.regrowth+'/時）'+(r.room===state.room?'　現在地':'')));
+  }
+  const current=state.regions.find(r=>r.room===state.room),gather=node('button','','植生から木材を採取（最大3）');
+  gather.disabled=!state.canHarvest||!current?.biomass;
+  gather.onclick=()=>{if(api.gatherVegetation())pack()};
+  panel.append(gather);
+  if(!state.canHarvest)panel.append(node('small','','区画クリア後、建材に空きがあると採取できます。'));
+  el.append(panel);
+ }
  function facilityPanel(el){
   const report=api.facilityReport();if(!report)return;
   const panel=node('section','homePanel');
@@ -225,6 +239,7 @@ window.createExpeditionUI=function(api){
   }
   stationPanel(panel);
   el.append(panel);
+  ecologyPanel(el);
   facilityPanel(el);
  }
  function pack(){
