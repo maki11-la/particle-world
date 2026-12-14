@@ -125,3 +125,39 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 #mapSurvey,#mapAreas{font-size:.75rem;color:#d9edef}
 #mapAreas{display:flex;flex-wrap:wrap;gap:2px 12px;list-style:none;padding:0;margin:4px 0 0}
 .mapSrOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Keep the HUD, touch row and inventory in document flow, including on iOS without native fullscreen. */
+#fullscreenToggle{flex:none;min-height:36px;padding:4px 10px;cursor:pointer}
+#fullscreenStatus:empty,body.demo-character #fullscreenToggle{display:none}
+#fullscreenStatus{margin-left:auto;color:#ffe19a;line-height:1.25}
+@media(max-width:650px){
+ main>header{flex-wrap:wrap}
+ main>header #stats{order:1;flex-basis:100%}
+}
+html.gameExpanded body main{
+ max-width:none;
+ padding-top:env(safe-area-inset-top,0px);
+}
+.gameExpanded #demoNav,.gameExpanded header #stats,.gameExpanded header #fruitCount{display:none}
+.gameExpanded main>header{margin:3px 0;flex-wrap:nowrap}
+.gameExpanded main>header:has(#fullscreenStatus:not(:empty)) b{display:none}
+.gameExpanded #game{
+ max-height:calc(100vh - 160px);
+ max-height:calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+@media(max-width:600px){
+ .gameExpanded #combatHUD .row{font-size:12px}
+ .gameExpanded button[data-key]{padding:4px 6px;min-width:40px;font-size:12px}
+ .gameExpanded #combatHUD+.row .buttons{gap:3px}
+}
+/* In landscape share the HUD row with the exit button rather than shrinking the game. */
+@media(orientation:landscape) and (min-width:550px){
+ .gameExpanded main:has(#combatHUD:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+ .gameExpanded main>*{grid-column:1/-1}
+ .gameExpanded main:has(#combatHUD:not([hidden])) header{grid-area:2/2;max-width:32vw}
+ .gameExpanded main:has(#combatHUD:not([hidden])) header b{display:none}
+ .gameExpanded #combatHUD{grid-area:2/1}
+ .gameExpanded main:has(#combatHUD:not([hidden])) #game{
+  max-height:calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ }
+}
