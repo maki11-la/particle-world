@@ -169,7 +169,40 @@ function readTerrain(data,bases,removed){
  }
  return data;
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null}}
+const facilityHistoryLimit=128,facilityObjectLimit=160;
+const facilityKinds=new Set(['damage','repair','recovery','install','remove']);
+const facilityCauses=new Set(['impact','explosion','fire','collapse_or_displacement','renovation','repair','salvage','construction','dismantle','unknown']);
+const facilityActors=new Set(['player','environment','unknown']);
+function freshFacility(){return {version:1,next:1,objects:[],events:[]};}
+function readFacility(data){
+ if(data===undefined)return freshFacility();
+ if(!data||data.version!==1||!Number.isSafeInteger(data.next)||data.next<1||!Array.isArray(data.objects)||data.objects.length>facilityObjectLimit||!Array.isArray(data.events)||data.events.length>facilityHistoryLimit)return null;
+ const roomIds=new Set(map.allRooms.map(r=>r.id)),seen=new Set();
+ const identity=o=>o&&roomIds.has(o.room)&&typeof o.id==='string'&&o.id.length<=100&&o.id.startsWith(o.room+':')&&/^[a-zA-Z0-9_.:-]+$/.test(o.id)&&typeof o.name==='string'&&o.name.length>0&&o.name.length<=80;
+ const amount=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
+ const objects=[];
+ for(const o of data.objects){
+  if(!identity(o)||seen.has(o.id)||!amount(o.total,terrainSize)||!o.total||!amount(o.available,o.total))return null;
+  seen.add(o.id);objects.push({id:o.id,room:o.room,name:o.name,total:o.total,available:o.available});
+ }
+ let previous=0;const events=[];
+ for(const e of data.events){
+  if(!identity(e)||!Number.isSafeInteger(e.seq)||e.seq<=previous||e.seq>=data.next||!facilityKinds.has(e.kind)||!facilityCauses.has(e.cause)||!facilityActors.has(e.actor)||
+     !amount(e.total,terrainSize)||!e.total||!amount(e.before,e.total)||!amount(e.after,e.total)||!amount(e.quantity,e.total)||!e.quantity||
+     (e.kind==='damage'&&e.after>=e.before)||(e.kind==='recovery'&&e.after<=e.before)||(e.kind==='repair'&&e.after<e.before)||
+     (e.kind==='install'&&e.before!==0)||(e.kind==='remove'&&e.after!==0))return null;
+  previous=e.seq;events.push({seq:e.seq,id:e.id,room:e.room,name:e.name,kind:e.kind,cause:e.cause,actor:e.actor,quantity:e.quantity,before:e.before,after:e.after,total:e.total});
+ }
+ return {version:1,next:data.next,objects,events};
+}
+function facilityRates(data){
+ return map.allRooms.map(r=>{
+  const assets=data.objects.filter(o=>o.room===r.id);
+  const total=assets.reduce((n,o)=>n+o.total,0),available=assets.reduce((n,o)=>n+o.available,0);
+  return {room:r.id,name:r.name,assets:assets.length,total,available,rate:total?available/total:1};
+ });
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -202,7 +235,9 @@ function readWorld(data){
  }
  const terrain=readTerrain(data.terrain,[base,...outposts],data.removed);
  if(terrain===false)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain};
+ const facility=readFacility(data.facility);
+ if(!facility)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -336,5 +371,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

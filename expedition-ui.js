@@ -150,6 +150,22 @@ window.createExpeditionUI=function(api){
   button.onclick=()=>{if(api.renovateStation(stationSide,stationKind))pack()};panel.append(button);
   if(state.reason)panel.append(node('small','',state.reason));
  }
+ function facilityPanel(el){
+  const report=api.facilityReport();if(!report)return;
+  const panel=node('section','homePanel');
+  panel.append(node('strong','','地域の施設稼働率'));
+  for(const r of report.rates){
+   panel.append(node('small','',r.name+'　'+Math.round(r.rate*100)+'%（'+r.available+'/'+r.total+' セル）'));
+  }
+  panel.append(node('small','','構造・家具・設置部材の利用可能な物理セルから算出。経済活動そのものではありません。'));
+  const labels={damage:'損傷',repair:'修理',recovery:'復旧',install:'設置',remove:'撤去'},causes={impact:'衝撃',explosion:'爆発',fire:'火災',collapse_or_displacement:'崩落・移動',renovation:'改装',repair:'修理',salvage:'回収',construction:'建築',dismantle:'解体',unknown:'不明'};
+  if(report.events.length)panel.append(node('strong','','最近の世界変化'));
+  for(const e of report.events){
+   const r=M.map.allRooms.find(r=>r.id===e.room);
+   panel.append(node('small','',r.name+'：'+e.name+' '+labels[e.kind]+' '+e.quantity+'セル / '+causes[e.cause]+' / '+(e.actor==='player'?'自分':e.actor==='environment'?'環境':'行為者不明')));
+  }
+  el.append(panel);
+ }
  function homePanel(el){
   const state=api.homeOptions();
   if(!state)return;
@@ -196,6 +212,7 @@ window.createExpeditionUI=function(api){
   }
   stationPanel(panel);
   el.append(panel);
+  facilityPanel(el);
  }
  function pack(){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
