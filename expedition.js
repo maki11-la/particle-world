@@ -564,6 +564,17 @@ function vegetationReport(world){
 // One merchant in the cleared entrance hall. Items keep their identity as
 // they move between the merchant and the player's inventory.
 const marketRoom='hall',marketLimit=12,shardLimit=999999;
+const regionalTech=Object.freeze({
+ hall:Object.freeze({culture:'旅人への保護',technique:'繊維仕立て',specialty:'armor',discount:'wood',preferred:'armor'}),
+ workshop:Object.freeze({culture:'修理と再利用',technique:'設備の精密加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
+ archive:Object.freeze({culture:'遺物の保全',technique:'遺物の細工',specialty:'charm',discount:'metal',preferred:'charm'})
+});
+function regionalCulture(room){return Object.hasOwn(regionalTech,room)?regionalTech[room]:null;}
+function regionalRecipe(s,base){
+ const normal=recipe(s,base),region=regionalCulture(s.world.home?.room);
+ if(!ownedBase(s.world)||!normal||!region||defs[base].slot!==region.specialty)return null;
+ return {...normal,[region.discount]:normal[region.discount]-1};
+}
 function freshMarket(){
  return {stock:['coat','charm','chainBlade'].map((base,n)=>({id:'market-hall-'+n,base,rarity:0,level:1,affixes:[]}))};
 }
@@ -579,7 +590,8 @@ function marketQuote(s,item,side){
  const region=s.world.ecology.regions.find(r=>r.id===marketRoom);
  const supply=foodMilli(region),demand=4000+regionalDemand(s.world,marketRoom);
  const scarcity=Math.max(-2,Math.min(8,Math.floor((demand*2-supply)/Math.max(1000,Math.ceil(demand/4)))));
- const base=6+2*item.rarity+Math.floor((item.level-1)/4);
+ const preference=defs[item.base].slot===regionalCulture(marketRoom).preferred?2:0;
+ const base=6+2*item.rarity+Math.floor((item.level-1)/4)+preference;
  const ask=Math.max(3,base+scarcity+Math.max(0,4-s.world.market.stock.length)*2);
  return side==='buy'?ask:Math.floor(ask/2);
 }
@@ -591,7 +603,7 @@ function marketReport(s){
    equipped.has(item.id)?'equipped':stock.length>=marketLimit?'full_market':s.shards>shardLimit-price?'full_shards':'';
   return {item,price,reason};
  };
- return {balance:s.shards,limit:marketLimit,buy:stock.map(i=>offer(i,'buy')),sell:s.inventory.map(i=>offer(i,'sell'))};
+ return {balance:s.shards,limit:marketLimit,preferred:regionalCulture(marketRoom).preferred,buy:stock.map(i=>offer(i,'buy')),sell:s.inventory.map(i=>offer(i,'sell'))};
 }
 function marketTrade(s,side,id,expectedPrice){
  if(!['buy','sell'].includes(side)||typeof id!=='string'||!Number.isSafeInteger(expectedPrice)||expectedPrice<1)return false;
@@ -1078,11 +1090,11 @@ function recipe(s,base){
 }
 function canPay(s,cost){return !!cost&&Object.keys(cost).every(k=>s.world.materials[k]>=cost[k]);}
 function pay(s,cost){for(const k of Object.keys(cost))s.world.materials[k]-=cost[k];}
-function craft(s,base){
- const cost=recipe(s,base);
+function craft(s,base,regional=false){
+ const cost=regional===true?regionalRecipe(s,base):recipe(s,base);
  if(!ownedBase(s.world)||s.inventory.length>=inventoryLimit||!canPay(s,cost))return false;
  let id;
- do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...allBases(s.world).flatMap(b=>b.storage)].some(i=>i.id===id));
+ do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock].some(i=>i.id===id));
  pay(s,cost);
  s.inventory.push({id,base,rarity:0,level:Math.max(1,s.level),affixes:[]});
  return true;
@@ -1176,5 +1188,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

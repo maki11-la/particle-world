@@ -89,6 +89,14 @@ window.createExpeditionUI=function(api){
   make.disabled=s.inventory.length>=M.inventoryLimit||!M.canPay(s,recipe);
   make.onclick=()=>{if(api.craftGear(craftBase)){persist();pack()}};
   const craftRow=node('div','buildRow');craftRow.append(select,make);panel.append(craftRow);
+  const local=M.regionalRecipe(s,craftBase);
+  if(local){
+   const technique=M.regionalCulture(s.world.home.room).technique;
+   const localMake=node('button','','特産製作（'+costText(local)+'）');
+   localMake.disabled=s.inventory.length>=M.inventoryLimit||!M.canPay(s,local);
+   localMake.onclick=()=>{if(api.craftGear(craftBase,true)){persist();pack()}};
+   const line=node('div','buildRow');line.append(localMake,node('small','',technique+'で材料を1節約。同じ装備ができます。'));panel.append(line);
+  }
   const items=s.inventory.filter(i=>i.level<99),upgradeSelect=node('select');upgradeSelect.setAttribute('aria-label','強化する装備');
   if(!items.some(i=>i.id===upgradeId))upgradeId=items[0]?.id||'';
   for(const i of items)upgradeSelect.add(new Option(name(i)+' Lv.'+i.level,i.id,false,i.id===upgradeId));
@@ -288,6 +296,8 @@ window.createExpeditionUI=function(api){
   for(const t of report.territories){
    if(!t.owner)section.append(node('small','',t.name+'：中立'));
    section.append(node('small','',t.name+'の法域：'+t.law+' ｜ 来訪者の通行 '+(t.visitorEntry?'可':'不可')+' ・ 取引 '+(t.visitorTrade?'可':'不可')+' ・ 作業 '+(t.visitorWork?'可':'不可')));
+   const local=M.regionalCulture(t.room);
+   if(local)section.append(node('small','',t.name+'：'+local.culture+' ｜ '+local.technique+'（得意 '+slots[local.specialty]+'、選好 '+slots[local.preferred]+'）'));
   }
   section.append(node('small','','数値は地域の稼働率・食料在庫・所属住民を反映した指標です。'));
   parent.append(section);
@@ -377,7 +387,8 @@ window.createExpeditionUI=function(api){
   section.append(node('strong','','旅客ホールの取引所'));
   if(!state.open){section.append(node('small','',state.restricted?'法域により現在は取引できません。':'旅客ホールの敵を倒すと取引できます。'));el.append(section);return;}
   section.append(node('small','','残高 '+state.balance+'破片 ・ 店の在庫 '+state.buy.length+'/'+state.limit),
-   node('small','','地域の食料が不足し、店の在庫が減ると値上がりします。装備中の品は売れません。'));
+   node('small','','地域の食料が不足し、店の在庫が減ると値上がりします。装備中の品は売れません。'),
+   node('small','','地域の選好：'+slots[state.preferred]+'には通常より高い値段が付きます。'));
   const regions={full_inventory:'所持品が満杯',shards:'破片が不足',equipped:'装備中',full_market:'店の在庫が満杯',full_shards:'破片の上限'};
   for(const [side,offers,label,verb] of [['buy',state.buy,'買う品','購入'],['sell',state.sell,'売る品','売却']]){
    const line=node('div','buildRow'),select=node('select'),button=node('button','',verb);
