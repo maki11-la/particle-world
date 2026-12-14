@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { taskBranch, approvedPr, reserve, verifyRefs, LOCK } from '../tools/worker-coordination.mjs';
+import { taskBranch, approvedPr, reserve, verifyRefs, LOCK, DISPATCH_LOCK } from '../tools/worker-coordination.mjs';
 const base='a'.repeat(40), head='b'.repeat(40);
 const pr={headRefOid:head,state:'OPEN',isDraft:false,baseRefName:'main',headRefName:'worker/land-004',isCrossRepository:false};
 test('task identifiers are stable, case-insensitive and safe',()=>{
@@ -26,6 +26,8 @@ test('only one integrator may hold the global lock',()=>{
  const api=args=>{const ref=args[5];if(refs.has(ref))throw Error('busy');refs.add(ref)};
  reserve(api,LOCK,base);
  assert.throws(()=>reserve(api,LOCK,head),/busy/);
+ reserve(api,DISPATCH_LOCK,base);
+ assert.throws(()=>reserve(api,DISPATCH_LOCK,head),/busy/);
 });
 test('merge approval binds to exact SHA and a ready same-repo worker PR',()=>{
  assert.equal(approvedPr(pr,head),pr);
@@ -38,4 +40,46 @@ test('changed main or changed head invalidates integration',()=>{
  assert.doesNotThrow(()=>verifyRefs(b=>refs[b],base,'worker/land-004',head));
  assert.throws(()=>verifyRefs(b=>b==='main'?head:refs[b],base,'worker/land-004',head));
  assert.throws(()=>verifyRefs(b=>b==='main'?base:base,base,'worker/land-004',head));
+});
+
+import { backlogTasks, readyTask, validatePlan, verifyScope, scopesOverlap, completeBacklog, registerTests } from '../tools/worker-policy.mjs';
+// Fixed fixture, so completing these real tasks later cannot break CI.
+const backlog=[
+ '- [x] LAND-003 done','- [x] LAND-004 done',
+ '- [ ] TRADE-001 stock','- [ ] TRADE-002 shop','- [ ] TRADE-003 logistics',
+ '- [ ] **CBT-001** cues','- [ ] CHR-012 portrait',
+].join('\n');
+const plan=[{id:'TRADE-001',paths:['expedition.js','expedition-ui.js','index.html','tests/economy.cjs']},{id:'CBT-001',paths:['expedition-combat.js','tests/combat-cues.cjs']},{id:'CHR-012',paths:['character-portrait.js','assets/characters/','tests/portrait-qa.cjs']}];
+test('backlog parser: completed, blocked, missing tasks and duplicate IDs are rejected',()=>{
+ assert.equal(backlogTasks(backlog).get('LAND-004'),true);
+ assert.equal(readyTask('TRADE-001',backlog),'TRADE-001');
+ for(const id of ['LAND-004','TRADE-002','TRADE-003','UNKNOWN-001'])assert.throws(()=>readyTask(id,backlog));
+ assert.throws(()=>validatePlan([plan[0],plan[0]],backlog),/Duplicate/);
+});
+test('three disjoint scopes pass; shared entrypoint and nested directories fail',()=>{
+ assert.equal(validatePlan(plan,backlog).length,3);
+ assert.throws(()=>validatePlan([plan[0],{...plan[1],paths:['INDEX.HTML']}],backlog),/Overlapping/);
+ assert.throws(()=>validatePlan([plan[2],{...plan[1],paths:['assets/characters/female/base.webp']}],backlog),/Overlapping/);
+ assert.ok(scopesOverlap('assets/characters/','assets/characters'));
+ assert.throws(()=>validatePlan([{...plan[0],paths:['../index.html']}],backlog),/Unsafe/);
+});
+test('publishing checks changed files against the assigned scope',()=>{
+ assert.doesNotThrow(()=>verifyScope(['assets/characters/female/base.webp','character-portrait.js'],plan[2].paths));
+ assert.throws(()=>verifyScope(['index.html'],plan[2].paths),/Outside/);
+ assert.throws(()=>verifyScope([],plan[2].paths),/No implementation/);
+});
+
+test('serial completion record updates only the assigned checkbox and resume marker',()=>{
+ const md='**次の1件　TRADE-001**\n'+backlog;
+ assert.throws(()=>completeBacklog(md,'TRADE-001',null),/completion note/);
+ const completed=completeBacklog(md,'TRADE-001',{note:'PASS economy test',next:'TRADE-002'});
+ assert.ok(backlogTasks(completed).get('TRADE-001'));assert.equal(backlogTasks(completed).get('TRADE-002'),false);
+ assert.ok(completed.includes('**次の1件　TRADE-002**'));assert.equal(readyTask('TRADE-002',completed),'TRADE-002');
+ assert.equal(completeBacklog(completed,'TRADE-001',null),completed);
+});
+test('serial test registration is idempotent and rejects command injection',()=>{
+ const pkg={scripts:{test:'node tests/model.cjs'}};
+ registerTests(pkg,['tests/economy.cjs','tests/worker-policy.test.mjs','tests/economy.cjs']);
+ assert.equal(pkg.scripts.test,'node tests/model.cjs && node tests/economy.cjs && node --test tests/worker-policy.test.mjs');
+ assert.throws(()=>registerTests(pkg,['tests/x.cjs;echo']),/Invalid/);
 });
