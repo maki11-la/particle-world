@@ -54,7 +54,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=152';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=153';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -293,11 +293,21 @@ window.createExpeditionUI=function(api){
   closeButton.textContent=pause?'再開':'閉じる';
   closeButton.setAttribute('aria-label',pause?'再開':'編集を閉じる');
   if(pause){
-   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),keyboardSettings());
+   const touch=api.touchMode&&api.setTouchMode?[touchSettings()]:[];
+   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,keyboardSettings());
   }else{
    packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();
   }
   modal.showModal();
+ }
+ function touchSettings(){
+  const section=node('section','touchSettings'),label=node('label');
+  const toggle=node('input');toggle.type='checkbox';toggle.id='touchStickSetting';toggle.checked=api.touchMode();
+  const note=node('small','touchSettingsNote','左右だけを操作します。攻撃と状況アクション（跳ぶ・防御・調べる）は従来のボタンです。');
+  const status=node('small','touchSettingsStatus');status.setAttribute('role','status');
+  label.append(toggle,node('span','','左右移動を仮想スティックにする'));
+  toggle.onchange=()=>{status.textContent=api.setTouchMode(toggle.checked)?'':'このタブ内でのみ有効です。'};
+  section.append(label,note,status);return section;
  }
  function keyboardSettings(){
   const details=node('details','keyboardSettings'),status=node('small','keyBindStatus');
