@@ -12,8 +12,8 @@ w.terrain={version:1,width,height:M.terrainHeight,fixed:[[index(factoryX+155,112
  damage:[[index(factoryX+180,103),.75]],bonds:[[index(factoryX+180,103),index(factoryX+180,104),.125]]};
 const migrated=M.readSave(JSON.stringify(old));assert.ok(migrated);
 assert.equal(migrated.world.clock.regions.find(r=>r.id==='factory').local,125);
-assert.deepEqual(migrated.world.clock.regions.slice(-2).map(r=>[r.id,r.waterAt]),[['lab',125],['ruin',125]]);
-assert.deepEqual(migrated.world.ecology.regions.slice(-2).map(r=>[r.id,r.biomass]),[['lab',4],['ruin',9]]);
+assert.deepEqual(migrated.world.clock.regions.slice(4,6).map(r=>[r.id,r.waterAt]),[['lab',125],['ruin',125]]);
+assert.deepEqual(migrated.world.ecology.regions.slice(4,6).map(r=>[r.id,r.biomass]),[['lab',4],['ruin',9]]);
 assert.ok(M.regionalClimate('lab',0).humidity>M.regionalClimate('factory',0).humidity);
 assert.ok(M.regionalClimate('ruin',0).wind>M.regionalClimate('lab',0).wind);
 (async()=>{const h=await harness(),page=h.page,errors=[];page.on('pageerror',e=>errors.push(e.message));
