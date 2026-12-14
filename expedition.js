@@ -269,13 +269,13 @@ function facilityRates(data){
 // Regional renewable woody biomass. A persistent seed bank permits recovery
 // from zero; mineral resources remain separate and are not renewable here.
 const habitats=Object.freeze({
- hall:Object.freeze({name:'根・低木',capacity:32,initial:18}),
- workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5}),
- archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24})
+ hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195}),
+ workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96}),
+ archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
- return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial}))};
+ return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0}))};
 }
 function readEcology(data,ticks){
  if(data===undefined)return freshEcology(ticks);
@@ -283,7 +283,9 @@ function readEcology(data,ticks){
  const seen=new Set(),regions=[];
  for(const r of data.regions){
   if(!r||!Object.hasOwn(habitats,r.id)||seen.has(r.id)||!Number.isSafeInteger(r.biomass)||r.biomass<0||r.biomass>habitats[r.id].capacity)return null;
-  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass});
+  const ash=r.ash??0,soilDamage=r.soilDamage??0,burnLoad=r.burnLoad??0,burned=r.burned??0;
+  if(![[ash,20],[soilDamage,25],[burnLoad,habitats[r.id].capacity],[burned,Number.MAX_SAFE_INTEGER]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
+  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned});
  }
  return {version:1,at:data.at,regions:map.allRooms.map(r=>regions.find(v=>v.id===r.id))};
 }
@@ -301,6 +303,39 @@ function vegetationRate(room){
  const c=regionalClimate(room,0);
  return Math.max(1,Math.round(c.humidity*3*Math.max(.3,1-Math.abs(c.temperature-20)/30)));
 }
+// Game-scale soil: moderate ash is a short-lived nutrient bonus. Repeated
+// burning beyond the local tolerance incurs longer-lasting degradation.
+function soilFertility(r){return Math.max(0,Math.min(140,100+2*r.ash-4*r.soilDamage));}
+function soilGrowth(r){
+ const base=vegetationRate(r.id),f=soilFertility(r);
+ return f<60?0:f<90?Math.max(1,Math.floor(base/2)):f>=106?base+1:base;
+}
+function burnVegetation(world,room,amount){
+ if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(amount)||amount<=0)return 0;
+ settleEcology(world);
+ const r=world.ecology.regions.find(v=>v.id===room);
+ const loss=Math.abs(changeVegetation(world.ecology,room,-amount));
+ if(!loss)return 0;
+ const tolerance=Math.max(2,Math.floor(habitats[room].capacity/4));
+ const excess=Math.min(loss,Math.max(0,r.burnLoad+loss-tolerance));
+ r.ash=Math.min(20,r.ash+loss);
+ r.soilDamage=Math.min(25,r.soilDamage+excess*3);
+ r.burnLoad=Math.min(habitats[room].capacity,r.burnLoad+loss);
+ r.burned=Math.min(Number.MAX_SAFE_INTEGER,r.burned+loss);
+ return loss;
+}
+// Nonblocking root/leaf display and fire probes use the very same cells.
+// The regional biomass is the authoritative stock; no duplicate solid grid.
+function vegetationPoints(world,room,amount=null){
+ const h=habitats[room],r=world.ecology.regions.find(v=>v.id===room);
+ if(!r||!h)return [];
+ const points=[];
+ for(let n=0;n<Math.min(h.capacity,amount??r.biomass);n++){
+  const col=n%16,row=Math.floor(n/16);
+  points.push([h.x-8+col,110-row*3-(col%3)]);
+ }
+ return points;
+}
 function settleEcology(world){
  const ecology=world.ecology,ticks=world.clock.ticks;
  if(ticks<=ecology.at)return 0;
@@ -308,7 +343,16 @@ function settleEcology(world){
  ecology.at=ticks;
  if(!pulses)return 0;
  let grown=0;
- for(const r of ecology.regions)grown+=changeVegetation(ecology,r.id,Math.min(habitats[r.id].capacity,pulses*vegetationRate(r.id)));
+ for(const r of ecology.regions){
+  let left=pulses;
+  // At most the bounded ash/damage/load lifetime needs individual steps.
+  // Once neutral, all remaining growth can be batched.
+  while(left&&(r.ash||r.soilDamage||r.burnLoad)){
+   grown+=changeVegetation(ecology,r.id,soilGrowth(r));left--;
+   r.ash=Math.max(0,r.ash-1);r.soilDamage=Math.max(0,r.soilDamage-1);r.burnLoad=Math.max(0,r.burnLoad-1);
+  }
+  if(left)grown+=changeVegetation(ecology,r.id,Math.min(habitats[r.id].capacity,left*vegetationRate(r.id)));
+ }
  return grown;
 }
 function harvestVegetation(world,room,amount=3){
@@ -320,7 +364,7 @@ function harvestVegetation(world,room,amount=3){
 }
 function vegetationReport(world){
  settleEcology(world);
- return world.ecology.regions.map(r=>({room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,vegetation:habitats[r.id].name,biomass:r.biomass,capacity:habitats[r.id].capacity,regrowth:vegetationRate(r.id)}));
+ return world.ecology.regions.map(r=>({room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,vegetation:habitats[r.id].name,biomass:r.biomass,capacity:habitats[r.id].capacity,regrowth:soilGrowth(r),ash:r.ash,soilDamage:r.soilDamage,burnLoad:r.burnLoad,burned:r.burned,fertility:soilFertility(r)}));
 }
 function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology()}}
 function readBase(data){
@@ -495,5 +539,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

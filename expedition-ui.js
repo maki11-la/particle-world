@@ -153,9 +153,10 @@ window.createExpeditionUI=function(api){
  function ecologyPanel(el){
   const state=api.ecologyReport();if(!state)return;
   const panel=node('section','homePanel');
-  panel.append(node('strong','','植生・自然資源'),node('small','','地域ごとの木質資源。採取した量だけ木材へ移り、ゲーム内1時間ごとに自然再生します。'));
+  panel.append(node('strong','','植生・自然資源'),node('small','','地域ごとの木質資源。少量の焼失は灰で肥沃度を上げ、連続焼失は土地を劣化させます。土壌はゲーム内1時間ごとに回復します。'));
   for(const r of state.regions){
    panel.append(node('small','',r.name+'：'+r.vegetation+' '+r.biomass+'/'+r.capacity+'（再生 '+r.regrowth+'/時）'+(r.room===state.room?'　現在地':'')));
+   panel.append(node('small','','肥沃度 '+r.fertility+' / 灰 '+r.ash+' / 劣化 '+r.soilDamage+' / 累計焼失 '+r.burned));
   }
   const current=state.regions.find(r=>r.room===state.room),gather=node('button','','植生から木材を採取（最大3）');
   gather.disabled=!state.canHarvest||!current?.biomass;
