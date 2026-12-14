@@ -650,7 +650,59 @@ function settleSupply(world,run,ended=false){
  }
  return amount;
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply()}}
+// Residents have stable identities and share the explorer appearance data.
+const residentDefinitions=[
+ {id:'hall.trader',name:'ナギ',faction:'駅の共同体',job:'商人',dayAction:'trade',room:'hall',home:'旧改札横の居室',workplace:'取引所',portrait:{...presets[0]}},
+ {id:'workshop.technician',name:'イオ',faction:'保守班',job:'整備士',dayAction:'work',room:'workshop',home:'設備棟の居室',workplace:'保守の作業台',portrait:{...presets[2]}}
+];
+const residentActions=['shelter','eat','seek_food','rest','trade','work'],residentMeal=500;
+function freshResidents(ticks=0){
+ return {hour:Math.floor(ticks/vegetationPeriod),people:residentDefinitions.map(d=>({id:d.id,hunger:16,fatigue:0,workHours:0,action:'shelter'}))};
+}
+function readResidents(data,ticks){
+ if(data===undefined)return freshResidents(ticks);
+ const hour=Math.floor(ticks/vegetationPeriod);
+ if(!data||!Number.isSafeInteger(data.hour)||data.hour<0||data.hour>hour||
+    !Array.isArray(data.people)||data.people.length!==residentDefinitions.length)return null;
+ const seen=new Set(),people=[];
+ for(const d of residentDefinitions){
+  const r=data.people.find(p=>p?.id===d.id);
+  if(!r||seen.has(r.id)||!residentActions.includes(r.action)||
+     ![r.hunger,r.fatigue].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=100)||
+     !Number.isSafeInteger(r.workHours)||r.workHours<0||r.workHours>data.hour)return null;
+  seen.add(r.id);people.push({id:r.id,hunger:r.hunger,fatigue:r.fatigue,workHours:r.workHours,action:r.action});
+ }
+ return {hour:data.hour,people};
+}
+function residentReport(world){
+ return residentDefinitions.map((definition,i)=>({...definition,...world.residents.people[i]}));
+}
+function settleResidents(world,run,ended=false){
+ const hour=Math.floor(world.clock.ticks/vegetationPeriod),state=world.residents,elapsed=hour-state.hour;
+ if(elapsed<=0)return 0;
+ // When synthetic time skips an interval, needs can accumulate, but only
+ // the current decision consumes food or records a work hour.
+ state.hour=hour;if(!run||ended)return 0;
+ const light=worldTime(world.clock.ticks).hour,day=light>=6&&light<18;
+ const rates=facilityRates(world.facility);
+ for(let i=0;i<residentDefinitions.length;i++){
+  const d=residentDefinitions[i],r=state.people[i],area=world.ecology.regions.find(v=>v.id===d.room);
+  r.hunger=Math.min(100,r.hunger+12*Math.min(9,elapsed));
+  r.fatigue=Math.min(100,r.fatigue+8*Math.min(13,elapsed));
+  const hazard=run.states.get(d.room)?.cleared!==true||rates.find(a=>a.room===d.room).rate<.25;
+  if(hazard){r.action='shelter';r.fatigue=Math.max(0,r.fatigue-8);continue;}
+  if(r.hunger>=36){
+   if(foodMilli(area)>=residentMeal){
+    takeFoodMilli(area,residentMeal);r.hunger-=36;r.action='eat';
+   }else r.action='seek_food';
+   continue;
+  }
+  if(r.fatigue>=40||!day){r.action='rest';r.fatigue=Math.max(0,r.fatigue-32);continue;}
+  r.action=d.dayAction;r.workHours++;
+ }
+ return state.people.length;
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -691,7 +743,8 @@ function readWorld(data){
  if(!ecology)return null;
  const market=readMarket(data.market);if(!market)return null;
  const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply};
+ const residents=readResidents(data.residents,clock.ticks);if(!residents)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -825,5 +878,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
