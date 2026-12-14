@@ -1,0 +1,61 @@
+const assert=require('node:assert/strict');
+const {harness}=require('./harness.cjs');
+(async()=>{const h=await harness(),page=h.page,errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const run=code=>page.evaluate(code=>window.__test.run(code),code);
+ const panel=page.locator('#expeditionMap'),route=page.locator('#mapRoute'),loc=page.locator('#mapLocation');
+ const cursor=panel.locator('.miniCursor'),draw=()=>run('expeditionUI.objective("遠征中")');
+ try{
+  await page.setViewportSize({width:320,height:740});
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
+  await page.goto(h.url+'/?scene=adventure');
+  assert.equal(await route.isVisible(),false);
+  await panel.locator('summary').focus();
+  await page.keyboard.press('Space');
+  await cursor.waitFor({state:'visible'});
+  assert.match(await loc.textContent(),/旅客ホール/);
+  assert.match(await route.textContent(),/東端.*警備/);
+  assert.equal(await panel.getByText('旧遺失物庫',{exact:true}).count(),0);
+  const initialX=+(await cursor.getAttribute('cx'));
+  await run('p.x+=36');await draw();
+  assert.equal(+(await cursor.getAttribute('cx')),initialX+36);
+  await run('p.x=73;p.y=96');
+  await page.keyboard.press('KeyE');
+  assert.match(await loc.textContent(),/保守工房/,'real door refreshes without RAF');
+  await run('p.x=expRoomBase()+73;p.y=96');
+  await page.keyboard.press('KeyE');
+  assert.match(await loc.textContent(),/旅客ホール/);
+  await run('adventure.archiveOpen=true');await draw();
+  assert.equal(await panel.getByText('旧遺失物庫',{exact:true}).count(),1);
+  await run("expEnter('workshop');adventure.shortcutOpen=false");await draw();
+  assert.equal(await panel.getByText('東端への近道',{exact:true}).count(),0);
+  await run('adventure.shortcutOpen=true');await draw();
+  assert.equal(await panel.locator('svg title').filter({hasText:'東端への近道'}).count(),1);
+  await run("expEnter('lab');p.x=expRoomBase()+180;profile.world.polity.relation=24");await draw();
+  assert.match(await route.textContent(),/左の「旧組立工場」/);
+  await run("expEnter('factory');profile.world.polity.relation=-25");await draw();
+  assert.match(await route.textContent(),/行けません/);
+  assert.equal(await panel.locator('.miniBlocked title').filter({hasText:'保守工房'}).count(),1);
+  // Existing retreat rule to the station still applies even when strained.
+  await run("expEnter('workshop')");await draw();assert.match(await route.textContent(),/保守通路/);
+  await run("profile.world.polity.relation=24;expEnter('factory');p.x=expRoomBase()+93;p.y=52");await draw();
+  assert.match(await loc.textContent(),/2F/);
+  assert.match(await route.textContent(),/先に1Fへ/);
+  assert.ok(+(await cursor.getAttribute('cy'))<10);
+  const before=await run("JSON.stringify([profile,[...adventure.states.keys()]])");
+  await draw();await draw();
+  assert.equal(await run("JSON.stringify([profile,[...adventure.states.keys()]])"),before);
+  for(const [width,height] of [[320,740],[390,844],[760,390]]){
+   await page.setViewportSize({width,height});
+   assert.ok(await panel.evaluate(el=>el.getBoundingClientRect().right<=window.innerWidth+1));
+   assert.ok(await panel.locator('svg').evaluate(el=>el.getBoundingClientRect().right<=window.innerWidth+1));
+  }
+  await run("expeditionInit();for(const name of ['hall','workshop']){expEnter(name);adventure.states.get(name).cleared=true;}expEnter('hall');");await draw();
+  assert.doesNotMatch(await route.textContent(),/警備/);
+  assert.equal(await panel.locator('.miniGoal').count(),1);
+  assert.equal(await panel.getByText('旧遺失物庫',{exact:true}).count(),0);
+  await page.locator('#buildingDemo').click();
+  assert.equal(await panel.isVisible(),false);
+  assert.deepEqual(errors,[]);
+  console.log('PASS MAP-006: collapsed, responsive location/level, hidden passages, legal return route, extraction status, no save/state writes, unrelated demo hidden');
+ }finally{await h.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
