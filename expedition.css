@@ -214,3 +214,6 @@ html.gameExpanded body main{
 .keyboardSettings .keyBindingList{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,1fr);align-items:center;gap:4px 10px;margin:8px 0}
 .keyboardSettings button{min-height:40px;overflow-wrap:anywhere}
 .keyBindStatus{display:block;min-height:1.2em;color:#ffdfa3;margin:4px 0}
+
+#contextPreview{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;box-sizing:border-box;padding:3px 7px;border:1px solid #85b5bc;border-radius:4px;background:#14252af5;color:#f4f1d9;font-size:clamp(11px,2.9vw,14px);line-height:1.35;text-align:center;pointer-events:none}
+#contextPreview[hidden]{display:none}

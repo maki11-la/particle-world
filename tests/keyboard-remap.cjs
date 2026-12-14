@@ -9,7 +9,7 @@ const {harness}=require('./harness.cjs');
  const store=()=>run('localStorage.getItem(keyboardSetting)');
  const held=()=>run('[!!keys.left,!!keys.right,!!keys.hit,controlSources.size]');
  const idle=[false,false,false,0];
- const atDoor=()=>run("p.x=expRoomBase()+73;p.y=96");
+ const atDoor=()=>run("p.x=expRoomBase()+73;p.y=96;refreshExpeditionContext()");
  const open=async()=>{
   await page.getByRole('button',{name:'一時停止',exact:true}).click();
   await dialog.getByText('キー割り当て',{exact:true}).click();
@@ -80,6 +80,7 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run('keys.hit'),true,'a pad disconnect cannot release the remapped held keyboard attack');
   await page.keyboard.up('m');
   assert.deepEqual(await held(),idle);
+  await run('cancelPlayerAttack();cool=0'); // Test the remap outside the contextual combat lockout.
   await atDoor();await press('e');
   assert.equal(await run('adventure.room'),'hall');
   await press('u');assert.equal(await run('adventure.room'),'workshop');

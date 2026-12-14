@@ -54,7 +54,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=149';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=150';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -64,6 +64,13 @@ window.createExpeditionUI=function(api){
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button type="button" id="journeyAction">アクション</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。アクションでジャンプ・防御・調べる。パリィ成功で自動反撃、防御中は押したままでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
  const directJump=document.querySelector('[data-key="jump"]'),directDash=document.querySelector('[data-key="dash"]');
  const context=bar.querySelector('#journeyAction');context.hidden=true;context.dataset.key='context';
+ const contextHint=document.createElement('span');
+ contextHint.id='contextPreview';contextHint.hidden=true;frame.append(contextHint);
+ context.setAttribute('aria-describedby',contextHint.id);
+ function contextPreview(text){
+  if(contextHint.textContent!==text)contextHint.textContent=text;
+  if(contextHint.hidden===!!text)contextHint.hidden=!text;
+ }
  context.setAttribute('aria-label','状況アクション：跳ぶ・防御・調べる');
  const actions=directJump.parentElement;
  actions.append(context);api.bindContext(context);
@@ -1049,7 +1056,7 @@ window.createExpeditionUI=function(api){
   draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
- function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(!active){result(null);clearDropComparison();if(modal.open)close()}refresh()}
+ function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(!active){contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode,refresh,result,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
+ return {mode,refresh,result,contextPreview,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };

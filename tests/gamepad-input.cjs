@@ -73,7 +73,7 @@ const {harness}=require('./harness.cjs');
   await pad(0,[4]);assert.equal(await run('adventure.parryUntil'),parry,'holding defense does not retry');
   await pad();
 
-  await run('p.x=73;p.y=96;p.dir=1');
+  await run('p.x=73;p.y=96;p.dir=1;refreshExpeditionContext()');
   await pad(0,[3]);assert.equal(await run('adventure.room'),'workshop');
   await pad(0,[3]);assert.equal(await run('adventure.room'),'workshop','interact is a single edge');
   await pad();await pad(0,[3]);assert.equal(await run('adventure.room'),'hall');

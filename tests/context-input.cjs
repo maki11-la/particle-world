@@ -79,14 +79,14 @@ const {harness}=require('./harness.cjs');
   await page.keyboard.up('u');assert.equal(await run('keys.dash'),true);
   await pad(false);assert.deepEqual(await keys(),idle);
 
-  await ground(73);await run('adventure.counterFX=null;playerInv=0');
+  await ground(73);await run('adventure.counterFX=null;playerInv=0;refreshExpeditionContext()');
   await pad(true);assert.equal(await run('adventure.room'),'workshop');
   await page.keyboard.down('u');assert.equal(await run('adventure.room'),'workshop','a held interact is not paid/activated twice across devices');
   await pad(false);await page.keyboard.up('u');
   await ground(73);
   await context.click();assert.equal(await run('adventure.room'),'hall','touch and pad use the same real door interaction');
 
-  await ground(30);await run('enemies=[];pollGamepad()');
+  await ground(30);await run('enemies=[];refreshExpeditionContext();pollGamepad()');
   await pad(true);assert.ok(await run('keys.jump&&vy<0'),'Y/△ jumps away from a target');
   await page.keyboard.press('Escape');
   assert.equal(await modal.isVisible(),true);assert.deepEqual(await keys(),idle);
@@ -101,7 +101,7 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(await keys(),idle,'disconnect releases only the controller source');
 
   // Physical phone contact on both the movement and contextual buttons.
-  await ground(30);await run('enemies=[];adventure.counterFX=null;adventure.parryUntil=0;');
+  await ground(30);await run('enemies=[];adventure.counterFX=null;adventure.parryUntil=0;refreshExpeditionContext();');
   await page.setViewportSize({width:390,height:740});
   await checkTouchRow(390);
   const cdp=await page.context().newCDPSession(page);

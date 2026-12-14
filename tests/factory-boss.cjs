@@ -14,7 +14,7 @@ assert.deepEqual(M.readSave(JSON.stringify(legacy)).checkpoint.rooms[0].spawnIds
  page.on('pageerror',e=>errors.push(e.message));
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
  const press=code=>page.keyboard.press(code);
- const place=(x,dir=1)=>run("p.x=expRoomBase()+"+x+";p.y=96;p.dir="+dir+";vy=0");
+ const place=(x,dir=1)=>run("p.x=expRoomBase()+"+x+";p.y=96;p.dir="+dir+";vy=0;refreshExpeditionContext()");
  const step=n=>run('for(let i=0;i<'+n+';i++){tick++;combatStep()}');
  const sim=n=>run('for(let i=0;i<'+n+';i++)sim()');
  const timer=()=>run('enemies[0].timer');
