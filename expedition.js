@@ -622,7 +622,7 @@ function supplyState(world,run,ended=false){
  const unlocked=!!run&&doors(origin,run).some(d=>d.to===supplyTo)&&doors(destination,run).some(d=>d.to===supplyFrom);
  const secure=origin.enemies.length===0||run?.states.get(supplyFrom)?.cleared===true;
  const safeArrival=destination.enemies.length===0||run?.states.get(supplyTo)?.cleared===true;
- const source=foodMilli(from),target=foodMilli(to),reserve=Math.max(4000,regionalDemand(world,supplyFrom))+(policyFor(world,world.polity.owners[supplyFrom])==='ration'?2000:0);
+ const source=foodMilli(from),target=foodMilli(to),reserve=Math.max(4000,regionalDemand(world,supplyFrom))+(policyFor(world,territoryOwner(world,supplyFrom))==='ration'?2000:0);
  const desired=Math.max(4000,regionalDemand(world,supplyTo)),gap=Math.max(0,desired-target);
  const open=unlocked&&!ended&&secure&&safeArrival;
  const capacity=Math.min(supplyPerHour,gap,Math.max(0,source-reserve));
@@ -820,6 +820,7 @@ function factionEvent(world,kind,actor,faction,stance){
  if(list.length>factionHistoryLimit)list.splice(0,list.length-factionHistoryLimit);
 }
 function factionStance(world,faction){
+ if(faction===playerGuild)return playerFaction(world)===playerGuild?'friendly':'neutral';
  if(!factionIds.has(faction))return 'neutral';
  const {affiliation,reputation,relation}=world.polity;
  const score=reputation[faction]+(affiliation===faction?30:affiliation&&relation<=-20?-35:0);
@@ -837,6 +838,7 @@ function observeFactionReaction(world,actor,faction){
 }
 function joinFaction(world,residentId){
  const polity=world.polity;
+ if(playerFaction(world)===playerGuild)return false;
  const faction=factionDefinitions.find(f=>polity.leaders[f.id]===residentId)?.id;
  if(!faction||faction===polity.affiliation)return false;
  polity.affiliation=faction;
@@ -853,9 +855,75 @@ function greetResident(world,residentId){
  }
  return observeFactionReaction(world,'resident:'+residentId,resident.factionId);
 }
+// Only the player-founded assembly uses this lightweight lifecycle. The
+// original jurisdictions remain intact beneath a temporary independence claim.
+const playerGuild='assembly',guildName='探索者の自治会',assemblyLimit=32;
+const assemblyKinds=['found','independent','conflict','peace','dissolve'];
+function freshAssembly(ticks=0){return {hour:Math.floor(ticks/vegetationPeriod),current:null,events:[]}}
+function readAssembly(data,ticks){
+ if(data===undefined)return freshAssembly(ticks);
+ if(!data||!Number.isSafeInteger(data.hour)||data.hour<0||data.hour>Math.floor(ticks/vegetationPeriod)||
+  !Array.isArray(data.events)||data.events.length>assemblyLimit)return null;
+ const region=id=>map.allRooms.some(r=>r.id===id);
+ const current=data.current;
+ if(current!==null&&(!current||!region(current.room)||current.parent!==null&&!factionIds.has(current.parent)||
+    !['founded','independent','disputed'].includes(current.status)||!Number.isSafeInteger(current.at)||current.at<0||current.at>ticks||
+    !Number.isSafeInteger(current.hardship)||current.hardship<0||current.hardship>4))return null;
+ if(!data.events.every((e,i)=>e&&region(e.room)&&assemblyKinds.includes(e.kind)&&
+  Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=ticks&&(!i||e.at>=data.events[i-1].at)))return null;
+ return {hour:data.hour,current:current&&{room:current.room,parent:current.parent,status:current.status,at:current.at,hardship:current.hardship},
+  events:data.events.map(({kind,room,at})=>({kind,room,at}))};
+}
+function assemblyEvent(world,kind,room){
+ const events=world.polity.assembly.events;
+ events.push({kind,room,at:world.clock.ticks});
+ if(events.length>assemblyLimit)events.splice(0,events.length-assemblyLimit);
+}
+function organizationState(world,room){
+ const current=world.polity.assembly.current,base=allBases(world).some(b=>ownedBase(b)&&b.home.room===room);
+ const region=world.ecology.regions.find(v=>v.id===room),food=region?foodMilli(region):0;
+ return {current,canFound:base&&!current,canDissolve:base&&current?.room===room,
+  canIndepend:base&&current?.room===room&&current.status==='founded'&&world.clock.ticks-current.at>=vegetationPeriod&&food>=4000};
+}
+function assemblyAction(world,room,action){
+ const state=organizationState(world,room),data=world.polity.assembly;
+ if(action==='found'&&state.canFound){
+  data.current={room,parent:world.polity.owners[room],status:'founded',at:world.clock.ticks,hardship:0};
+ }else if(action==='independent'&&state.canIndepend){
+  data.current.status='independent';
+ }else if(action==='dissolve'&&state.canDissolve){
+  data.current=null;
+ }else return false;
+ assemblyEvent(world,action,room);return true;
+}
+function settleAssembly(world,ended=false){
+ const data=world.polity.assembly,hour=Math.floor(world.clock.ticks/vegetationPeriod);
+ if(hour<=data.hour)return false;
+ data.hour=hour;
+ const org=data.current;if(!org||ended)return false;
+ const base=allBases(world).some(b=>ownedBase(b)&&b.home.room===org.room);
+ const stock=foodMilli(world.ecology.regions.find(r=>r.id===org.room));
+ org.hardship=stock<500?Math.min(4,org.hardship+1):0;
+ if(!base||org.hardship>=4){
+  data.current=null;assemblyEvent(world,'dissolve',org.room);return true;
+ }
+ if(org.status==='founded')return false;
+ const tension=stock<2000||org.parent!==null&&world.polity.relation<=-20;
+ if(tension&&org.status==='independent'){org.status='disputed';assemblyEvent(world,'conflict',org.room);return true;}
+ if(!tension&&org.status==='disputed'){org.status='independent';assemblyEvent(world,'peace',org.room);return true;}
+ return false;
+}
+function territoryOwner(world,room){
+ const current=world.polity.assembly.current;
+ return current?.room===room&&current.status!=='founded'?playerGuild:world.polity.owners[room];
+}
+function playerFaction(world){
+ const current=world.polity.assembly.current;
+ return current&&current.status!=='founded'?playerGuild:world.polity.affiliation;
+}
 function freshPolity(){
  return {owners:{hall:'station',workshop:'maintenance',archive:null},
-  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation(),leadership:freshLeadership()};
+  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation(),leadership:freshLeadership(),assembly:freshAssembly()};
 }
 function readPolity(data,ticks){
  if(data===undefined)return freshPolity();
@@ -867,8 +935,8 @@ function readPolity(data,ticks){
   if(id!==null&&!factionDefinitions.some(f=>f.id===id))return null;
   owners[r.id]=id;
  }
- const leadership=readLeadership(data.leadership,ticks);
- if(!leadership)return null;
+ const leadership=readLeadership(data.leadership,ticks),assembly=readAssembly(data.assembly,ticks);
+ if(!leadership||!assembly)return null;
  for(const f of factionDefinitions){
   const id=data.leaders[f.id];
   if(id!==(leadership.records.find(r=>r.faction===f.id)?.successor??f.leader))return null;
@@ -884,7 +952,7 @@ function readPolity(data,ticks){
     !Array.isArray(events)||events.length>factionHistoryLimit||
     !events.every((e,i)=>e&&factionIds.has(e.faction)&&stanceNames.has(e.stance)&&Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=ticks&&
       (!i||e.at>=events[i-1].at)&&(e.kind==='join'&&e.actor==='player'||e.kind==='reaction'&&reactionActors.has(e.actor))))return null;
- return {owners,leaders,leadership,relation:data.relation,affiliation,reputation:{...reputation},talks:{...talks},reactions:{...reactions},
+ return {owners,leaders,leadership,assembly,relation:data.relation,affiliation,reputation:{...reputation},talks:{...talks},reactions:{...reactions},
   events:events.map(({kind,actor,faction,stance,at})=>({kind,actor,faction,stance,at}))};
 }
 // One jurisdiction decision for residents and players. An unaffiliated
@@ -894,9 +962,11 @@ const lawNames={open:'開放',restricted:'制限',neutral:'中立'};
 function lawDecision(world,room,actorFaction,action){
  const owners=world.polity.owners;
  if(!Object.hasOwn(owners,room)||!legalActions.has(action)||
-    (actorFaction!==null&&!factionDefinitions.some(f=>f.id===actorFaction)))return {allowed:false,code:'invalid'};
- const owner=owners[room];
- if(owner===null||actorFaction===owner||world.polity.relation>-20&&policyFor(world,owner)!=='security')return {allowed:true,code:'allowed'};
+    (actorFaction!==null&&actorFaction!==playerGuild&&!factionIds.has(actorFaction)))return {allowed:false,code:'invalid'};
+ const owner=territoryOwner(world,room);
+ const dispute=world.polity.assembly.current?.status==='disputed';
+ const free=(owner===playerGuild||actorFaction===playerGuild)?!dispute:world.polity.relation>-20&&policyFor(world,owner)!=='security';
+ if(owner===null||actorFaction===owner||free)return {allowed:true,code:'allowed'};
  if(action==='enter'&&actorFaction===null&&room==='hall')return {allowed:true,code:'retreat'};
  return {allowed:false,code:'restricted'};
 }
@@ -906,11 +976,11 @@ function factionReport(world){
  const byRegion=map.allRooms.map(r=>{
   const facility=Math.round(100*rates.find(v=>v.room===r.id).rate);
   const food=foodMilli(world.ecology.regions.find(v=>v.id===r.id));
-  const owner=owners[r.id],allies=inhabitants.filter(p=>p.room===r.id&&p.factionId===owner).length;
+  const owner=territoryOwner(world,r.id),allies=inhabitants.filter(p=>p.room===r.id&&p.factionId===owner).length;
   const foodScore=Math.min(100,Math.floor(food/100));
   const governance=owner?Math.min(100,Math.round(facility*.65+foodScore*.20)+Math.min(15,allies*8)+(policyFor(world,owner)==='recovery'&&allies?6:0)):0;
   return {room:r.id,name:r.name,owner,facility,food,foodScore,governance,
-   law:lawNames[owner===null?'neutral':relation<=-20||policyFor(world,owner)==='security'?'restricted':'open'],
+   law:lawNames[owner===null?'neutral':lawDecision(world,r.id,null,'work').allowed?'open':'restricted'],
    visitorEntry:lawDecision(world,r.id,null,'enter').allowed,
    visitorWork:lawDecision(world,r.id,null,'work').allowed,
    visitorTrade:lawDecision(world,r.id,null,'trade').allowed};
@@ -922,7 +992,11 @@ function factionReport(world){
    territories:territories.map(r=>r.name),governance:mean('governance'),
    security:Math.round(guardBase*mean('facility')/100),economy:mean('foodScore')};
  });
- return {factions,territories:byRegion,succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:world.polity.affiliation,reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
+ const guild=byRegion.find(r=>r.owner===playerGuild);
+ if(guild)factions.push({id:playerGuild,name:guildName,government:'自治会',leader:'探索者',policy:'自治',
+  territories:[guild.name],governance:guild.governance,security:0,economy:guild.foodScore});
+ return {factions,territories:byRegion,organization:world.polity.assembly.current,organizationHistory:world.polity.assembly.events.slice(-8),
+  succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
 function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
@@ -1102,5 +1176,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
