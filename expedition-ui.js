@@ -52,13 +52,32 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=143';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=144';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
  mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks"></svg><div id="mapRoute"></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
+ const resultPanel=document.createElement('details');resultPanel.id='expeditionResult';resultPanel.hidden=true;
+ resultPanel.innerHTML='<summary><strong>遠征結果</strong><span id="resultReward"></span></summary><p id="resultExit"></p><small id="resultHistory" hidden>回収履歴の一部は記録されていません。以下は確認できた分です。</small><h3 id="resultGearTitle"></h3><ul id="resultGear"></ul><p id="resultCollected"></p><small>途中の回収分は記載した3種類のみです。売買・手動分解・支出や現在の残高は含みません。</small>';
+ resultPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
+ bar.querySelector('.buttons').before(resultPanel);
  bar.querySelector('.buttons').after(mapPanel);
+ function result(data){
+  resultPanel.hidden=!data;resultPanel.open=!!data;
+  if(!data){$('resultGear').replaceChildren();return}
+  $('resultReward').textContent='帰還報酬：破片 +'+data.reward;
+  $('resultExit').textContent='帰還口：'+data.exit;
+  $('resultHistory').hidden=!data.partial;
+  $('resultGearTitle').textContent=(data.partial?'記録にある回収装備':'回収装備')+'：'+data.items.length+'個';
+  $('resultGear').replaceChildren(...data.items.map(item=>{
+   const status=item.kept?'':' ／ 帰還時は手元・保管庫になし';
+   return node('li','',M.defs[item.base].name+' Lv.'+item.level+'（'+rarityNames[item.rarity]+'）'+status);
+  }));
+  const {overflowShards,cacheShards,eventShards}=data;
+  $('resultCollected').textContent='途中の回収分：破片 '+(overflowShards+cacheShards+eventShards)+
+   '（満杯時の自動分解 '+overflowShards+'／保管箱 '+cacheShards+'／イベント '+eventShards+'）';
+ }
  let mapKey='',mapCursor;
  mapPanel.addEventListener('toggle',refreshMinimap);
  mapPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
@@ -811,7 +830,7 @@ window.createExpeditionUI=function(api){
   draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
- function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active&&modal.open)close();refresh()}
+ function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active){result(null);if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode,refresh,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
+ return {mode,refresh,result,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };
