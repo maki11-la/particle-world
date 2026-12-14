@@ -52,7 +52,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=140';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=141';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→（同じ方向を2回でダッシュ）　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
@@ -576,12 +576,59 @@ window.createExpeditionUI=function(api){
   }
   panel.append(result);el.append(panel);
  }
- function pack(){
+ function bulkSalvagePanel(result){
+  const section=node('section','gearBulk'),preview=node('div','gearBulkPreview'),status=node('small','gearHint',result);
+  const show=node('button','','一括分解の確認');
+  show.type='button';
+  show.setAttribute('aria-expanded','false');
+  preview.hidden=true;
+  status.setAttribute('role','status');
+  section.append(node('p','gearHint','タブや絞り込みに関係なく、所持装備全体が対象です。装備中・分解ロック中・お気に入りの品は除外します。'),show,preview,status);
+  show.onclick=()=>{
+   if(!preview.hidden){
+    show.setAttribute('aria-expanded','false');preview.hidden=true;
+    return;
+   }
+   status.textContent='';
+   const quote=M.bulkSalvageQuote(s);
+   preview.replaceChildren(node('strong','',quote.items.length+'個を分解 → 破片 +'+quote.reward));
+   if(quote.items.length){
+    const list=node('ul','gearBulkItems');
+    for(const item of quote.items)list.append(node('li','',name(item)+' Lv.'+item.level+' / '+rarityNames[item.rarity]));
+    preview.append(list);
+   }
+   if(quote.reason)preview.append(node('p','gearHint',quote.reason==='empty'?'分解できる装備がありません。':'破片の所持上限を超えるため、一括分解できません。'));
+   const actions=node('div','gearBulkActions'),cancel=node('button','','キャンセル'),apply=node('button','','この'+quote.items.length+'個を分解する');
+   cancel.type=apply.type='button';
+   cancel.onclick=()=>{show.click();show.focus()};
+   apply.disabled=!!quote.reason;
+   apply.onclick=()=>{
+    if(!modal.open||!section.isConnected||preview.hidden)return;
+    const {inventory,shards}=s;
+    if(!M.bulkSalvage(s,quote)){
+     show.click();show.focus();
+     status.textContent='所持品か破片の残高が変わりました。もう一度対象を確認してください。';
+     return;
+    }
+    if(!api.persist()){
+     s.inventory=inventory;s.shards=shards;
+     status.textContent='保存できなかったため、分解していません。';
+     return;
+    }
+    pack(quote.items.length+'個を分解し、破片を'+quote.reward+'個回収しました。');
+    $('panelContent').querySelector('.gearBulk > button').focus();
+   };
+   actions.append(cancel,apply);
+   preview.append(actions);show.setAttribute('aria-expanded','true');preview.hidden=false;cancel.focus();
+  };
+  return section;
+ }
+ function pack(bulkResult=''){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
   lifestylePanel(el);
   marketPanel(el);
-  const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs);
+  const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs,bulkSalvagePanel(bulkResult));
   const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
   const worn=node('section','gearCurrent');worn.append(weaponIcon(current));let wornText=node('div','gearInfo');wornText.append(node('small','','現在の装備'),node('b','',name(current)),node('span','gearHint',action(current)||Object.entries(values(current)).map(([k,v])=>(labels[k]||k)+' +'+v).join('　')||'なし'));worn.append(wornText);el.append(worn);
   const layout=node('div','gearLayout'),list=node('section','gearList');list.append(node('h3','','所持'+slots[packSlot]));

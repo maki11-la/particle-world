@@ -1253,11 +1253,28 @@ function incomingDamage(power,armor,guarding=false){
  return Math.max(1,Math.ceil(afterArmor*(guarding?0.35:1)));
 }
 function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
+const salvageReward=item=>2+item.rarity*3;
 function salvage(s,id){
  const at=s.inventory.findIndex(i=>i.id===id);
  if(at<0||s.inventory[at].locked||Object.values(s.equipped).includes(id))return false;
- s.shards+=2+s.inventory[at].rarity*3;
+ s.shards+=salvageReward(s.inventory[at]);
  s.inventory.splice(at,1);
+ return true;
+}
+function bulkSalvageQuote(s){
+ const worn=new Set(Object.values(s.equipped));
+ const items=s.inventory.filter(i=>!worn.has(i.id)&&!i.locked&&!i.favorite);
+ const reward=items.reduce((sum,item)=>sum+salvageReward(item),0);
+ return {items,reward,reason:items.length===0?'empty':s.shards>shardLimit-reward?'capacity':''};
+}
+function bulkSalvage(s,quote){
+ const current=bulkSalvageQuote(s);
+ if(!quote||quote.reason||current.reason||current.reward!==quote.reward||
+    current.items.length!==quote.items.length||current.items.some((item,i)=>item!==quote.items[i]))return false;
+ const targets=new Set(current.items);
+ // Replacing the array lets the UI keep the original order and object identities on rollback.
+ s.inventory=s.inventory.filter(item=>!targets.has(item));
+ s.shards+=current.reward;
  return true;
 }
 function transfer(s,id,deposit){
@@ -1394,5 +1411,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
