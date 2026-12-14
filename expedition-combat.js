@@ -145,6 +145,40 @@
     if(postureBroken(e,tick))return (e.postureBreakUntil-tick)/postureBreakTicks;
     return (e.posture||0)/postureLimit(e);
   }
+  // Pair coordination is expedition-only and never admits special actors
+  // such as elites/bosses. Role/turn state is transient, like windup timers.
+  const ordinaryKinds=new Set(['scout','guard','gunner','charger','shield']);
+  const coverLimit=54;
+  function coordinationPlan(enemies,p,tick,lineClear){
+    if(enemies.length<2)return null;
+    const px=p.x+p.w*.5,py=p.y+p.h*.5,candidates=[];
+    for(const e of enemies){
+      if(!e.hp||!ordinaryKinds.has(e.kind)||postureBroken(e,tick))continue;
+      const committed=e.state==='wind'||e.state==='charge';
+      if(!committed&&e.state!=='approach')continue;
+      const x=e.x+e.w*.5,y=e.y+e.h*.55,gap=Math.abs(px-x),height=Math.abs(py-(e.y+e.h*.5));
+      if(gap>Math.max(40,e.range+e.w*.5)||height>=e.h*.85||!lineClear(x,y,px,py))continue;
+      // A gunner normally backs away at close range rather than starting
+      // a shot. Do not make a partner wait for that nonexistent attack.
+      const ready=gap<=e.range+e.w*.5-2&&height<e.h*.75&&
+        !(e.kind==='gunner'&&gap<16&&height<12);
+      candidates.push({e,x,y,gap,committed,ready});
+    }
+    if(candidates.length<2)return null;
+    const leaders=candidates.filter(a=>a.ready||a.committed);
+    leaders.sort((a,b)=>Number(b.committed)-Number(a.committed)||
+      (a.e.teamAttackAt??-1)-(b.e.teamAttackAt??-1)||a.gap-b.gap||a.e.id-b.e.id);
+    for(const lead of leaders){
+      const cover=new Set();
+      for(const other of candidates){
+        if(other===lead||other.committed||Math.abs(other.x-lead.x)>62||
+           !lineClear(lead.x,lead.y,other.x,other.y))continue;
+        cover.add(other.e);
+      }
+      if(cover.size)return cover;
+    }
+    return null;
+  }
   function updateEnemies(
     enemies,
     p,
@@ -153,7 +187,14 @@
     tick,
     { lineClear, hurtPlayer, actorBodyImpact, enemyTerrain, actorTerrainImpact, enemyMove, ragdollSolid },
   ) {
+    const covers=adventure&&!battle.result?coordinationPlan(enemies,p,tick,lineClear):null;
     for (let e of enemies) {
+      const assigned=covers?.has(e);
+      if(assigned)e.coverAt??=tick;
+      else if(e.coverAt!==undefined)delete e.coverAt;
+      const covering=!!assigned&&tick-e.coverAt<coverLimit;
+      if(covering)e.teamCover=true;
+      else if(e.teamCover)delete e.teamCover;
       if (e.flash) e.flash--;
       if (e.attackFlash > 0) e.attackFlash--;
       if (!e.hp) {
@@ -217,6 +258,12 @@
             const returning=e.x<e.bossMin&&e.dir>0||e.x>e.bossMax&&e.dir<0;
             if(withinBay||returning)walk=e.dir*e.speed;
           }
+        }else if(covering){
+          // Briefly hold spacing on the current side of the player.
+          // Movement still uses the ordinary collision/step solver.
+          const spacing=e.kind==='gunner'?34:23,gap=Math.abs(dx);
+          if(gap<spacing-3)walk=-e.dir*e.speed*.65;
+          else if(gap>spacing+4)walk=e.dir*e.speed*.65;
         }else if(e.kind==='gunner'&&Math.abs(dx)<16&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
         else {
           const pulse=e.kind==='elite'&&!(e.pulseReady>tick)&&Math.abs(dx)<=e.pulseRange-5&&
@@ -227,6 +274,7 @@
           if(pulse||melee){
             if(e.kind==='elite'){e.usePulse=pulse;if(pulse)e.pulseReady=tick+e.pulseCooldown;}
             e.state='wind';
+            if(adventure&&ordinaryKinds.has(e.kind))e.teamAttackAt=tick;
             e.timer=Math.max(1,(pulse?e.pulseWind:e.wind)+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));
             e.attackDir=e.dir;
           }else if(Math.abs(dx)>e.w*.5+p.w*.5+1)walk=e.dir*e.speed;
@@ -257,7 +305,10 @@
         }
         if (!enemyMove(e, step, 0)) {
           if(e.state==='charge'){e.state='recover';e.timer=e.recover;}
-          else if(e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0){e.state='wind';e.timer=Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));e.attackDir=e.dir;}
+          else if(!covering&&e.kind==='gunner'&&e.state==='approach'&&walk*e.dir<0){
+            e.state='wind';e.timer=Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));e.attackDir=e.dir;
+            if(adventure)e.teamAttackAt=tick;
+          }
           e.remX = 0;
           break;
         }
