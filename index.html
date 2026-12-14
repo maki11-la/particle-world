@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.37</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.38</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #parryHUD:not([hidden]){display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:end;gap:8px;margin:4px 0 0;font-size:.8rem;line-height:1.2}
@@ -829,7 +829,7 @@ function impact(x,y,force,dir,hit=null){
  let seeds=[...new Set(contacts.map(c=>c.x+c.y*W))].filter(i=>owner[i]>=0);
  const {dx:ux,dy:uy,unitX,unitY}=input;
  if(!seeds.length){kickCell(origin,Math.min(8,force),dir,1.35);return {chips:0,scarred:0,loose:1,affected:1,width:1,height:1}}
- if(facility?.matte&&owner[origin]>0){let chunk=matteChunkImpact(origin,force,dir,ux,uy,mode,charge);if(chunk)return chunk;}
+ if(facility?.matte&&owner[origin]>0){let chunk=matteChunkImpact(origin,force,dir,ux,uy,mode,charge);if(chunk){fractureSound(chunk.chips,a[origin]);return chunk;}}
  let freeContact=adventure&&owner[origin]>0?groups.find(b=>b.id===owner[origin]&&!b.foundation?.length):null;
  // Free furniture spends more of a blunt hit on movement than on shattering.
  let budget=force*145*R*R*(freeContact?(mode==='blunt'?.55:.82):1),reach=Math.round(R*(Math.min(22,7+force*.8))*(1+charge*1.1));
@@ -855,6 +855,7 @@ function impact(x,y,force,dir,hit=null){
  }else for(let i of seeds)strikeMotion.set(i,(strikeMotion.get(i)||0)+force*dir*2.4/seeds.length);
  if(result.cracked||chips.emitted.length||seeds.some(i=>owner[i]>0))dirty=true;else{strikeMotion.clear();spallMotion.clear()}
  if(showWave&&!hit?.quietTerrain){waveEffects.push({born:tick,cells:visual});if(waveEffects.length>4)waveEffects.shift()}
+ fractureSound(result.cracked,a[origin]);
  return {chips:result.cracked,spalled:chips.emitted.length,scarred:result.touched.size,loose:0,affected:result.touched.size,width:maxX-minX+1,height:maxY-minY+1};
 }
 // Preserve sparse bond scars when a rigid body moves or rotates.
@@ -985,14 +986,50 @@ function unlockSound(){
   if(audio.state==='suspended')audio.resume().catch(()=>{});
  }catch(e){}
 }
-let audioVoices=0,lastSoundAt=-1;
+let audioVoices=0,lastSoundAt=-1,lastFractureAt=-1;
+function canPlaySound(){return soundOn&&audio?.state==='running'&&audioVoices<8}
+function playSound(t,{volume,len,hz,q,attack,ring,tail,ringVolume,ringLen,ringType}){
+ let gain,source,filter,osc,low,active=false;
+ const clean=()=>{
+  if(active){audioVoices--;active=false}
+  source?.disconnect();filter?.disconnect();gain?.disconnect();osc?.disconnect();low?.disconnect();
+ };
+ try{
+  gain=audio.createGain();source=audio.createBufferSource();filter=audio.createBiquadFilter();
+  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+attack);gain.gain.exponentialRampToValueAtTime(.0001,t+len);
+  source.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.setValueAtTime(hz,t);filter.Q.value=q;
+  source.connect(filter);filter.connect(gain);gain.connect(audio.destination);
+  if(ring){
+   osc=audio.createOscillator();low=audio.createGain();osc.type=ringType;
+   osc.frequency.setValueAtTime(ring,t);osc.frequency.exponentialRampToValueAtTime(tail,t+ringLen-.02);
+   low.gain.setValueAtTime(ringVolume,t);low.gain.exponentialRampToValueAtTime(.0001,t+ringLen-.01);
+   osc.connect(low);low.connect(audio.destination);osc.start(t);osc.stop(t+ringLen);
+  }
+  source.onended=clean;active=true;audioVoices++;source.start(t);source.stop(t+len);
+  return true;
+ }catch{
+  try{source?.stop()}catch{}
+  try{osc?.stop()}catch{}
+  clean();
+  return false;
+ }
+}
 function swingSound(force=1,m=0){
- if(!soundOn||!audio||audio.state!=='running')return;
- try{let t=audio.currentTime;if(audioVoices>=8||t-lastSoundAt<.018)return;lastSoundAt=t;audioVoices++;let volume=Math.min(.22,.045+force*.025),len=m?.15:.10;
-  let gain=audio.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+len);gain.connect(audio.destination);
-  let source=audio.createBufferSource(),filter=audio.createBiquadFilter();source.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.setValueAtTime(m===6?2600:m===2?1200:m===7?420:m?650:1500,t);filter.Q.value=m===6?3:.65;source.connect(filter);filter.connect(gain);source.onended=()=>{audioVoices=Math.max(0,audioVoices-1);source.disconnect();filter.disconnect();gain.disconnect()};source.start(t);source.stop(t+len);
-  if(m){let osc=audio.createOscillator(),low=audio.createGain();osc.type=m===6?'triangle':'sine';osc.frequency.setValueAtTime(m===6?420:Math.max(75,155-force*6),t);osc.frequency.exponentialRampToValueAtTime(m===6?180:48,t+.12);low.gain.setValueAtTime(volume*.70,t);low.gain.exponentialRampToValueAtTime(.0001,t+.13);osc.connect(low);low.connect(audio.destination);osc.onended=()=>{osc.disconnect();low.disconnect()};osc.start(t);osc.stop(t+.14)}
- }catch(e){}
+ if(!canPlaySound())return;
+ const t=audio.currentTime;if(t-lastSoundAt<.018)return;
+ const volume=Math.min(.22,.045+force*.025);
+ if(playSound(t,{volume,len:m?.15:.10,hz:m===6?2600:m===2?1200:m===7?420:m?650:1500,q:m===6?3:.65,attack:.008,
+  ring:m?(m===6?420:Math.max(75,155-force*6)):0,tail:m===6?180:48,ringVolume:volume*.70,ringLen:.14,ringType:m===6?'triangle':'sine'}))lastSoundAt=t;
+}
+function fractureSound(broken,m=0){
+ if(!(broken>0)||!canPlaySound())return;
+ const t=audio.currentTime;if(t-lastFractureAt<.07)return;
+ // Bond counts already come from the solver. A crack along the same seam spans more bonds at higher resolution.
+ const scale=Math.min(1,Math.log2(Math.max(1,broken/R))/6),volume=.08+.12*scale,len=.052+.156*scale;
+ const material=m===6?1.2:m===7?.78:1;
+ // Small, bright cracks become a low rumble with a longer decay as more bonds fail.
+ if(playSound(t,{volume,len,hz:(2650-2080*scale)*material,q:1.35-.7*scale,attack:.004+.008*scale,
+  ring:scale>=.4?145-40*scale:0,tail:50-9*scale,ringVolume:volume*.58*scale,ringLen:len-.005,ringType:'sine'}))lastFractureAt=t;
 }
 function traceSwing(s){
  let tip=s.tip||(s.tip=s.pixels.reduce((a,b)=>b.lx>a.lx?b:a,s.pixels[0]||{lx:0,ly:0}));
@@ -1429,6 +1466,7 @@ function hammerContact(s,hits,elasticRecorded=false){
  s.hammerContact={x:hit.x,y:hit.y,fixed,force,weight,broken,fragments:groups.length-oldCount,moved:pieces.length,maxPush,ux,uy,normal:speed,nx:hit.nx,ny:hit.ny};
  s.hammerLast={x:hit.x,y:hit.y};s.hammerRate=Math.max(.42,1-.50*resistance);
  s.hammerContact.feedback=contactFeedback({...hit,elasticRecorded},m,transfer);
+ fractureSound(broken,m);
  document.getElementById('toolResult').textContent='ハンマー｜'+(speed<.1?'接触・振り抜けない':pieces.length?'塊に力が伝わる':broken?'破断・反動':target?'接触・損傷':'固定面で停止')+'｜衝撃 '+force.toFixed(1);
  if(pieces.length&&s.strikes<2&&s.energy>.10){s.hammerWait=2;return}
  hammerRecoil(s);
@@ -4206,11 +4244,11 @@ function chargedSections(graph,ids,origin,budget,ux,uy,charge){
  return total;
 }
 function rodImpact(s,q){
- let speed=q.speed,ux=q.vx/Math.max(.001,speed),uy=q.vy/Math.max(.001,speed),fixed=true,broken=false,moved=false;
+ let speed=q.speed,ux=q.vx/Math.max(.001,speed),uy=q.vy/Math.max(.001,speed),fixed=true,breakCount=0,broken=false,moved=false;
  let charged=Math.max(0,(s.charge-1)/2),force=Math.min(5.6+8.4*charged,Math.max(.02,speed*.74*(1+1.45*charged)*s.rate)),name=q.m===2?'コンクリート':q.m===6?'金属':'床';
  if(q.f){let f=q.f,l=f.links[q.link],pts=f.points,J=Math.min(5.2+5*charged,force)*R;name=f.name;
   for(let j of [q.link,q.link+1])if(j>0&&j<pts.length-1){pts[j].px-=ux*J;pts[j].py-=uy*J}
-  l.wear+=force*(l.tube?.5:.18);if(l.wear>=1){l.cut=true;broken=true}moved=true;fixed=false;
+  l.wear+=force*(l.tube?.5:.18);if(l.wear>=1){l.cut=true;broken=true;breakCount=1}moved=true;fixed=false;
  }else if(owner[q.i]>0){
   let b=groups.find(b=>b.id===owner[q.i]);if(b){
    let prop=b.rigid?.ref[0]?.artProp;name=facility.props[prop]?.name||name;
@@ -4219,7 +4257,7 @@ function rodImpact(s,q){
    // constrained objects may exhaust a coherent section's bond work.
    let graph=worldBondGraph(),ids=Array.from(b.cells),budget=force*145*R*R*(fixed?(q.m===6?.10:.18):.012)*(1+4.2*charged);
    if(force>.15){let result=charged?chargedSections(graph,ids,q.i,budget,ux,uy,s.charge):chunkFracture(graph,ids,q.i,budget,ux,uy,'blunt');
-    broken=result.cracked>0;if(broken){
+    breakCount=result.cracked;broken=breakCount>0;if(broken){
      if(charged>.25){let motion=force*145*R*R*.32*charged;
       for(let i of ids){let dx=i%W-q.x,dy=((i/W)|0)-q.y,spread=Math.max(-.7,Math.min(.7,dy/(12*R)));spallMotion.set(i,{x:ux+Math.max(-.3,Math.min(.3,dx/(24*R))),y:uy-.45+spread,energy:motion/ids.length});}}
      dirty=true;rebuild();b=groups.find(b=>b.id===owner[q.i])||b}}
@@ -4236,6 +4274,7 @@ function rodImpact(s,q){
  facility.rodContact={x:q.x+.5,y:q.y+.5,until:tick+35,force,speed,fixed,broken,moved,lx:q.lx,name};
  s.hit=true;s.contacts++;s.rate*=fixed&&!broken?.25:broken?.72:.75;
  facility.rodContact.feedback=contactFeedback({x:q.x,y:q.y,ux,uy},q.m,force);
+ fractureSound(breakCount,q.m);
  document.getElementById('toolResult').textContent=(charged>.25?'チャージ打撃：':'接触：')+name+'｜'+(broken?'分離':moved?'移動・回転':'停止・反発');
 }
 function rodRecover(s){s.phase='recover';s.recoverIndex=s.history.length-2}
@@ -4767,6 +4806,7 @@ function supportFracture(s,blockedBelow,fixed=false,loads=null){
   let v=Math.min(1,old+inc);if(v>old){graph.set(e,v);graph.wear?.(c.bid,(v-old)*.13);graph.wear?.(d.bid,(v-old)*.13)}if(v>=1&&old<1)broken++;
  }
  if(!broken)return null;
+ fractureSound(broken,s.current[0]?.m);
  let parts=connectedFragments(s,graph);if(parts){cascadeCount++;cutNotice='荷重で亀裂がつながり分離';noticeTime=150}
  return parts;
 }
@@ -4928,6 +4968,7 @@ function collisionFracture(s){
  if(n<2||cascadeBudget<=0)return null;
  let result=facility?.matte?chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,energy,hit.nx,hit.ny):waveDamage(graph,[seed.bid],scene==='building'?energy*.65:energy,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false,scene==='building');
  if(!result.cracked)return null;
+ fractureSound(result.cracked,seed.m);
  let parts=connectedFragments(s,graph);if(!parts)return null;
  if(!facility?.unified)emitRubbleDust(s,parts);
  cascadeBudget--;cascadeCount++;
@@ -5225,7 +5266,7 @@ function advanceShock(x,y,feedbackStarted,wave){
  // Queued impacts expand over four updates. A detached child inherits the
  // wave ID so it cannot be fractured or accelerated twice by the same front.
  if(wave)wave.radius+=6*R;
- let radius=24*R,radius2=radius*radius,targets=[],graph=worldBondGraph(),old=groups.length;
+ let radius=24*R,radius2=radius*radius,targets=[],graph=worldBondGraph(),old=groups.length,broken=0;
  // Narrow the candidate list using the current occupancy grid, including
  // fragments that moved into range since the previous front.
  let nearby=null;
@@ -5248,7 +5289,7 @@ function advanceShock(x,y,feedbackStarted,wave){
   let strength=1-d/radius;
   let result=localShockFracture(graph,b,near.i,11000*strength*R*R,ux,uy);
   if(adventure)noteFacilityCells(source,'explosion','unknown');
-  targets.push({id:b.id,source,strength,cracked:result.cracked});
+  targets.push({id:b.id,source,strength,cracked:result.cracked});broken+=result.cracked;
  }
  if(dirty||targets.some(t=>t.cracked)){let scope=dirty?null:new Set(targets.filter(t=>t.cracked).map(t=>t.id));dirty=true;rebuild(scope)}
  let affected=new Set(targets.flatMap(t=>t.source.map(i=>owner[i])).filter(id=>id>0)),moved=0,maxPush=0;
@@ -5259,10 +5300,12 @@ function advanceShock(x,y,feedbackStarted,wave){
   b.vx+=dir.x*push;b.vy+=dir.y*push;b.rest=0;if(st){st.vx=b.vx;st.vy=b.vy;st.rest=0}moved++;maxPush=Math.max(maxPush,push);
  }
  if(wave){
-  wave.moved+=moved;wave.done=wave.radius>=radius;
+  wave.moved+=moved;wave.broken=(wave.broken||0)+broken;wave.done=wave.radius>=radius;
   if(!wave.done)return;
-  moved=wave.moved;
+  moved=wave.moved;broken=wave.broken;
  }
+ // One destruction cue for the entire expanding wave, not for every front update.
+ fractureSound(broken);
  debrisUrgencyUntil=Math.max(debrisUrgencyUntil,tick+36);seedShockFlame(x,y);
  if(!feedbackStarted){gameShockFX.push({x,y,t:12,life:12});if(gameShockFX.length>6)gameShockFX.shift();emitArcadeImpactLight(x,y);contactFeedback({x,y,nx:0,ny:-1,elasticRecorded:true},4,18);}
  let priorFire=burning.size;igniteAt(x,y);let ignited=burning.size-priorFire;
@@ -5284,6 +5327,7 @@ function blastAt(x,y){
  if(seeds.length){
   let all=seeds.map(s=>s.i),result=waveDamage(graph,all,2500,18,0,0,.7,false);
   let chips=chipSurface(graph,result,all,650,0,0,.7);
+  fractureSound(result.cracked+chips.broken,a[all[0]]);
   let norm=chips.emitted.reduce((n,c)=>n+Math.sqrt(c.energy),0);
   for(let c of chips.emitted){let dx=c.i%W-x,dy=((c.i/W)|0)-y,d=Math.hypot(dx,dy)||1;spallMotion.set(c.i,{x:dx/d,y:dy/d,energy:180*Math.sqrt(c.energy)/Math.max(1,norm)})}
   for(let s of seeds){let dx=s.i%W-x,d=Math.max(1,s.d);strikeMotion.set(s.i,(strikeMotion.get(s.i)||0)+dx/d*4/seeds.length)}
