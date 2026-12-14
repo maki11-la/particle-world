@@ -69,6 +69,7 @@
     room: r,
     base,
     near,
+    nearFloor,
     cleared,
   }) {
     if (!adventure) return;
@@ -145,6 +146,19 @@
         g.fillStyle = '#ffe3ad';
         g.fillText('調べる', x, 64);
       }
+    }
+    for (const stop of r.floorStops || []) {
+      const x=base+stop.x-cam,y=stop.foot;
+      if(x<-20||x>V+20)continue;
+      const active=nearFloor===stop;
+      g.strokeStyle=active?'#ffe3ad':'#72b3bd';
+      g.lineWidth=active?1.5:0.7;
+      g.strokeRect(x-7,y-13,14,12);
+      g.fillStyle='#14232b';
+      g.fillRect(x-18,y-23,36,9);
+      g.fillStyle=active?'#ffe3ad':'#b9e1dd';
+      g.textAlign='center';
+      g.fillText(stop.id+'F 階段口',x,y-16);
     }
     if (r.extract !== undefined) {
       let x = base + r.extract - cam;
