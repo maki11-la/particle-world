@@ -52,7 +52,10 @@ const archive={
 };
 const factory={
  id:'factory',name:'旧組立工場',depth:3,theme:'factory',spawn:28,
- description:'搬送路と組立架台の残る工場。入口から保守工房へ戻れる。',
+ description:'搬送路と組立架台の残る工場。荷物用昇降機で架台の上へ行ける。',
+ floorAccess:'lift',
+ floorStops:[{id:1,x:96,foot:112},{id:2,x:96,foot:68,span:[89,107]}],
+ floorSupports:[[72,6],[73,6],[74,6],[127,6],[128,6],[129,6]],
  palette:['#172725','#2a4942','#578174','#edcf75'],
  doors:[{x:28,to:'workshop',arrival:285,label:'保守工房',direction:'工房へ'},{x:273,to:'lab',arrival:29,label:'旧環境研究所',direction:'研究所へ'}],
  upperDeck:[
@@ -76,9 +79,10 @@ const lab={
 };
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
- description:'外壁の抜けた廃ビル。階段口から1Fと2Fを行き来できる。',
+ description:'外壁の抜けた廃ビル。非常階段で1Fと2Fを行き来できる。',
+ floorAccess:'emergency',
  floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
- floorSupports:[148,149,150,151],
+ floorSupports:[[148,2],[149,2],[150,2],[151,2]],
  palette:['#302723','#57483d','#a18363','#ffd895'],
  doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'}],
  upperDeck:[

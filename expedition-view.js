@@ -70,6 +70,7 @@
     base,
     near,
     nearFloor,
+    liftBusy,
     cleared,
   }) {
     if (!adventure) return;
@@ -158,7 +159,12 @@
       g.fillRect(x-18,y-23,36,9);
       g.fillStyle=active?'#ffe3ad':'#b9e1dd';
       g.textAlign='center';
-      g.fillText(stop.id+'F 階段口',x,y-16);
+      const lift=r.floorAccess==='lift',name=lift?(liftBusy?'扉閉鎖中':'昇降機'):'非常階段';
+      g.fillText(stop.id+'F '+name,x,y-16);
+      if(lift){
+        g.fillStyle=liftBusy?'#efad57':'#84e5bb';
+        g.fillRect(x+8,y-11,2,3);
+      }
     }
     if (r.extract !== undefined) {
       let x = base + r.extract - cam;
