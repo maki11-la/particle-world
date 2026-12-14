@@ -80,7 +80,7 @@ const lab={
 };
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
- description:'外壁の抜けた廃ビル。非常階段で上下階へ、東の連絡扉からさらに奥へ進める。',
+ description:'外壁の抜けた廃ビル。非常階段があり、東側をエリート警備機が巡回している。',
  floorAccess:'emergency',
  floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
  floorSupports:[[148,2],[149,2],[150,2],[151,2]],
@@ -91,7 +91,9 @@ const ruin={
   [[143,72,31,4,2],[148,76,4,36,2],[190,80,22,4,2],[203,84,4,28,2]]
  ],
  objects:[{id:'ruin.desk',type:'bench',x:165,name:'窓口の古い机'},{id:'ruin.box',type:'crate',x:248,name:'残された保管箱'}],
- enemies:[['scout',213,'ruin.east']]
+ // Keep the original scout slot. v1 checkpoints reuse its HP and reward
+ // record, including saves made before the elite replaced it.
+ enemies:[['elite',213,'ruin.east']]
 };
 // The optional test track has a traversable floor and isolated, short
 // hurdles. These constraints reserve a launch, clearance and landing for

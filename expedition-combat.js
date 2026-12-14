@@ -60,7 +60,7 @@
   function drawRagdoll(g,e,cam){
     const r=e.ragdoll;if(!r)return;
     const n=r.nodes,h=e.h,w=e.w,scale=h/15;
-    const col=e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':'#c45e35';
+    const col=e.kind==='elite'?'#9563ad':e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':'#c45e35';
     g.save();g.globalAlpha=Math.min(1,e.death/ragdollFade);g.lineCap='round';g.lineJoin='round';
     function limb(a,b,width,color){g.strokeStyle=color;g.lineWidth=width*scale;g.beginPath();g.moveTo(n[a].x-cam,n[a].y);g.lineTo(n[b].x-cam,n[b].y);g.stroke();}
     limb(2,9,2.7,'#25323b');limb(9,10,2.4,'#202b33');
@@ -75,6 +75,7 @@
   function enemyAttackBox(e) {
     let cx = e.x + e.w * 0.5,
       reach = e.range + e.w * 0.5;
+    if(e.kind==='elite'&&e.usePulse)return {x:cx-e.pulseRange,y:e.y+e.h-6,w:e.pulseRange*2,h:6};
     if(e.kind==='gunner')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+Math.floor(e.h*.48)-1,w:e.range,h:3};
     if(e.kind==='charger'&&e.state==='wind')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+2,w:e.range,h:e.h-2};
     return { x: e.attackDir > 0 ? cx - 2 : cx - reach, y: e.y + 1, w: reach + 2, h: e.h - 1 };
@@ -86,9 +87,10 @@
     guard:Object.freeze({fill:'rgba(255,88,102,.26)',edge:'#ff5866',bar:'#ff8d98',mark:'#ffd3d8',lean:2,crouch:0,arm:-2.20,glyph:'heavy'}),
     gunner:Object.freeze({fill:'rgba(255,224,102,.22)',edge:'#ffe066',bar:'#fff0a6',mark:'#fff7cf',lean:0,crouch:0,arm:-.06,glyph:'aim'}),
     charger:Object.freeze({fill:'rgba(255,111,43,.28)',edge:'#ff6f2b',bar:'#ffa05e',mark:'#ffd6ae',lean:3,crouch:2,arm:.55,glyph:'charge'}),
-    shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'})
+    shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'}),
+    pulse:Object.freeze({fill:'rgba(207,138,255,.30)',edge:'#cc90ff',bar:'#dcacff',mark:'#f3dcff',lean:0,crouch:2,arm:1.20,glyph:'pulse'})
   });
-  function attackTell(e){return attackTells[e&&e.kind]||attackTells.scout;}
+  function attackTell(e){return e?.kind==='elite'&&e.usePulse?attackTells.pulse:attackTells[e?.kind]||attackTells.scout;}
   // Pressure and breaks are expedition-only, runtime state. The checkpoint
   // continues to carry the existing HP/spawn identity, not temporary combat timers.
   const postureLimits=Object.freeze({scout:42,gunner:40,charger:60,guard:56,shield:54});
@@ -107,6 +109,7 @@
     e.posture=0;e.postureBreakUntil=tick+postureBreakTicks;
     e.postureGraceUntil=e.postureBreakUntil+postureGraceTicks;
     e.state='broken';e.timer=0;e.stun=0;e.attackFlash=0;
+    if(e.kind==='elite')e.usePulse=false;
     return true;
   }
   function advancePosture(e,tick){
@@ -163,35 +166,41 @@
           if(e.kind==='charger'){
             e.state='charge';e.timer=15;e.attackFlash=5;
           }else{
-          let z = enemyAttackBox(e);
-          if (
-            p.x < z.x + z.w &&
-            p.x + p.w > z.x &&
-            p.y < z.y + z.h &&
-            p.y + p.h > z.y &&
-            (e.kind==='gunner'?lineClear(e.x+e.w*.5,z.y+1,p.x+p.w*.5,z.y+1):lineClear(e.x + e.w * 0.5, e.y + e.h * 0.55, p.x + p.w * 0.5, p.y + p.h * 0.5))
-          )
-            hurtPlayer(e);
-          if (e.state === 'wind') {
-            e.state = 'recover';
-            e.timer = e.recover;
-            e.flash = 4;
-            e.attackFlash = e.kind==='gunner'?9:5;
-          }
+            const z=enemyAttackBox(e),cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5;
+            const pulse=e.kind==='elite'&&e.usePulse;
+            if(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y){
+              // The pulse is grounded and can be blocked by material. The
+              // low hitbox also lets a player jump over the active strip.
+              const y=z.y+(pulse?3:1);
+              const clear=pulse?enemyTerrain(e.x,e.y+1,e.w,e.h)&&lineClear(cx,y,px,y):
+                e.kind==='gunner'?lineClear(cx,y,px,y):lineClear(cx,e.y+e.h*.55,px,py);
+              if(clear){
+                if(pulse)e.attackDir=px>=cx?1:-1;
+                hurtPlayer(e);
+              }
+            }
+            if(e.state==='wind'){
+              e.state='recover';e.timer=pulse?e.pulseRecover:e.recover;e.flash=4;
+              e.attackFlash=e.kind==='gunner'?9:5;
+            }
           }
         }
       } else {
         e.dir = dx >= 0 ? 1 : -1;
         if(e.kind==='gunner'&&Math.abs(dx)<16&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
-        else if (
-          Math.abs(dx) <= e.range + e.w * 0.5 - 2 &&
-          Math.abs(dy) < e.h * 0.75 &&
-          lineClear(e.x + e.w * 0.5, e.y + e.h * 0.55, p.x + p.w * 0.5, p.y + p.h * 0.5)
-        ) {
-          e.state = 'wind';
-          e.timer = Math.max(1,e.wind+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));
-          e.attackDir = e.dir;
-        } else if (Math.abs(dx) > e.w * 0.5 + p.w * 0.5 + 1) walk = e.dir * e.speed;
+        else {
+          const pulse=e.kind==='elite'&&!(e.pulseReady>tick)&&Math.abs(dx)<=e.pulseRange-5&&
+            Math.abs(p.y+p.h-e.y-e.h)<6&&enemyTerrain(e.x,e.y+1,e.w,e.h)&&
+            lineClear(e.x+e.w*.5,e.y+e.h-3,p.x+p.w*.5,e.y+e.h-3);
+          const melee=Math.abs(dx)<=e.range+e.w*.5-2&&Math.abs(dy)<e.h*.75&&
+            lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5);
+          if(pulse||melee){
+            if(e.kind==='elite'){e.usePulse=pulse;if(pulse)e.pulseReady=tick+e.pulseCooldown;}
+            e.state='wind';
+            e.timer=Math.max(1,(pulse?e.pulseWind:e.wind)+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));
+            e.attackDir=e.dir;
+          }else if(Math.abs(dx)>e.w*.5+p.w*.5+1)walk=e.dir*e.speed;
+        }
       }
       let launched = adventure && e.impactUntil > tick,
         impactSpeed = Math.abs(e.vx);
