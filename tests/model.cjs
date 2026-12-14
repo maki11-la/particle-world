@@ -38,3 +38,26 @@ assert.deepEqual(m.readSave(JSON.stringify(m.fresh())),m.fresh(),'v1 without che
 assert.equal(m.readSave('{bad'),null);
 assert.equal(m.readSave(JSON.stringify({...m.fresh(),checkpoint:{room:'unknown',hp:20,rooms:[]}})),null);
 assert.equal(m.readSave(JSON.stringify({...m.fresh(),version:2})),null);
+const allIds=m.map.allRooms.flatMap(r=>[r.id,...r.objects.map(o=>o.id),...r.enemies.map(e=>e[2])]);
+assert.ok(allIds.every(id=>typeof id==='string'&&id.length>0));
+assert.equal(new Set(allIds).size,allIds.length);
+const legacy=m.fresh();delete legacy.world;
+legacy.checkpoint={room:'hall',hp:80,rooms:[{id:'hall',hp:[10,20],drops:[]}]};
+const read=data=>m.readSave(JSON.stringify(data));
+const migrated=read(legacy);
+assert.deepEqual(migrated.world,m.fresh().world);
+const hall=migrated.checkpoint.rooms[0];
+assert.deepEqual(hall.spawnIds,['hall.west','hall.east']);
+hall.spawnIds.reverse();hall.hp.reverse();
+assert.deepEqual(read(migrated).checkpoint.rooms[0].hp,[10,20]);
+for(const list of [['hall.east','hall.east'],['bad','hall.east'],[],null]){
+ hall.spawnIds=list;assert.equal(read(migrated),null);
+}
+const land=m.fresh();
+land.world.removed.push('hall.case');land.world.materials.wood=2;
+assert.deepEqual(read(land),land);
+for(const change of [{version:2},{removed:['unknown']},{removed:['hall.case','hall.case']},
+ {materials:{wood:-1,metal:2}},{materials:{wood:1,metal:1.1}}]){
+ assert.equal(read({...land,world:{...land.world,...change}}),null);
+}
+console.log('PASS world data, stable identities, migration, enemy order and invalid references');

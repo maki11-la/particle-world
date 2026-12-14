@@ -31,14 +31,14 @@ const map={
     [[11,62,28,3,4],[12,65,3,11,4],[35,65,3,11,4]],
     [[18,53,14,2,4],[18,55,2,5,4],[30,55,2,5,4],[18,60,14,2,4]]
    ],
-   objects:[{type:'bench',x:40,name:'待合ベンチ'},{type:'crate',x:167,name:'手荷物箱'},{type:'crate',x:167,raise:5,name:'積まれた手荷物箱'}],
-   enemies:[['scout',117],['gunner',211]]},
+   objects:[{id:'hall.bench',type:'bench',x:40,name:'待合ベンチ'},{id:'hall.case',type:'crate',x:167,name:'手荷物箱'},{id:'hall.upper-case',type:'crate',x:167,raise:5,name:'積まれた手荷物箱'}],
+   enemies:[['scout',117,'hall.west'],['gunner',211,'hall.east']]},
   {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
    sprinkler:{x:156,radius:25},
    passage:{flag:'shortcutOpen',hint:'青い通風口に向かって通常攻撃。ホール東端への近道が開く。',
     color:'#87f2ed',x:115,to:'hall',arrival:273,label:'東端への近道',direction:'東端へ'},
-   objects:[{type:'crate',x:45,name:'部品箱'},{type:'workbench',x:146,name:'作業台'},{type:'crate',x:151,raise:6,name:'作業台上の部品箱'},{type:'cabinet',x:211,name:'工具棚'}],
-   enemies:[['charger',119],['guard',189],['shield',270]]}
+   objects:[{id:'workshop.parts',type:'crate',x:45,name:'部品箱'},{id:'workshop.bench',type:'workbench',x:146,name:'作業台'},{id:'workshop.tools',type:'crate',x:151,raise:6,name:'作業台上の部品箱'},{id:'workshop.cabinet',type:'cabinet',x:211,name:'工具棚'}],
+   enemies:[['charger',119,'workshop.west'],['guard',189,'workshop.mid'],['shield',270,'workshop.east']]}
  ]
 };
 // The archive is optional. Only map.rooms count towards extraction.
@@ -48,7 +48,7 @@ const archive={
  palette:['#1b2027','#443e39','#846e50','#ffcf86'],
  doors:[{x:60,to:'hall',arrival:135,label:'旧改札',direction:'戻る'}],
  cache:{x:152,shards:6},enemies:[],
- objects:[{type:'cabinet',x:89,name:'書類棚'},{type:'crate',x:210,name:'古い荷箱'}]
+ objects:[{id:'archive.records',type:'cabinet',x:89,name:'書類棚'},{id:'archive.case',type:'crate',x:210,name:'古い荷箱'}]
 };
 map.allRooms=[...map.rooms,archive];
 function doors(room,run){
@@ -68,7 +68,18 @@ const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',s
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
 const inventoryLimit=120;
-function fresh(){return {version:1,level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+// Run checkpoints expire on extraction. Land and recovered materials do not.
+const fixtureIds=new Set(map.allRooms.flatMap(r=>r.objects.map(o=>o.id)));
+function freshWorld(){return {version:1,removed:[],materials:{wood:0,metal:0}}}
+function readWorld(data){
+ if(data===undefined)return freshWorld();
+ if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
+    new Set(data.removed).size!==data.removed.length||data.removed.some(id=>!fixtureIds.has(id)))return null;
+ const {wood,metal}=data.materials||{};
+ if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
+ return {version:1,removed:data.removed.slice(),materials:{wood,metal}};
+}
+function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
  level=Math.floor(number(level,1,99,1));const owned=new Set(known),unseen=weaponKeys.filter(k=>k!=='blade'&&!owned.has(k));
  const weapon=forceWeapon||rng()<.8,keys=weapon?(unseen.length?unseen:weaponKeys):otherKeys,base=keys[Math.min(keys.length-1,Math.floor(rng()*keys.length))],r=rng(),rarity=r>.92?2:r>.55?1:0;
@@ -87,6 +98,7 @@ function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.e
 function salvage(s,id){if(Object.values(s.equipped).includes(id))return false;let at=s.inventory.findIndex(i=>i.id===id);if(at<0)return false;s.shards+=2+s.inventory[at].rarity*3;s.inventory.splice(at,1);return true}
 function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
+ s.world=readWorld(v.world)||s.world;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
  const ids=new Set();for(let i of Array.isArray(v.inventory)?v.inventory.slice(0,inventoryLimit):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
@@ -114,6 +126,7 @@ function readSave(raw){
   const v=JSON.parse(raw);
   if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
+  if(!readWorld(v.world))return null;
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   if(!v.checkpoint)return s;
@@ -125,6 +138,12 @@ function readSave(raw){
    if(!room||seen.has(room.id)||!Array.isArray(data.hp)||data.hp.length!==room.enemies.length||
       !data.hp.every(h=>Number.isFinite(h)&&h>=0)||!Array.isArray(data.drops)||
       data.drops.length>data.hp.filter(h=>!h).length)return null;
+   const spawnIds=room.enemies.map(e=>e[2]);
+   // Pre-ID saves use the original room order. New saves survive reordering.
+   const savedIds=data.spawnIds===undefined?spawnIds:data.spawnIds;
+   if(!Array.isArray(savedIds)||savedIds.length!==spawnIds.length||
+      new Set(savedIds).size!==savedIds.length||savedIds.some(id=>!spawnIds.includes(id)))return null;
+   const hp=spawnIds.map(id=>data.hp[savedIds.indexOf(id)]);
    seen.add(room.id);
    const drops=[];
    for(const d of data.drops){
@@ -139,7 +158,7 @@ function readSave(raw){
    const gate=room.passage;
    if(gate&&cp[gate.flag]!==true&&wall.some(([key,hp])=>
     hp===0&&[6,7].some(row=>key===Math.floor(gate.x/10)+':'+row)))return null;
-   rooms.push({id:room.id,hp:data.hp,drops,wall});
+   rooms.push({id:room.id,hp,spawnIds,drops,wall});
   }
   if(!seen.has(cp.room))return null;
   s.checkpoint={room:cp.room,hp:cp.hp,rooms,

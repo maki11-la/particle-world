@@ -15,7 +15,10 @@ const {harness}=require('./harness.cjs');
    gamePaused=true;
    for(const e of enemies){e.hp=0;rewardEnemy(e)}
    expeditionStep();expEnter('workshop');battle.hp=53;
-   enemies[0].hp=9;profile.shards=42;persistProfile();
+   enemies[0].hp=9;profile.shards=42;
+   profile.world.removed.push('archive.case');
+   profile.world.materials.wood=3;
+   persistProfile();
   `);
   const drops=await run('adventure.states.get("hall").drops.map(d=>d.item.id)');
   assert.equal(drops.length,2);
@@ -44,6 +47,11 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(await run('gamePaused=true;[profile.shards,adventure.room,!!recoveryMessage]'),[42,'workshop',true]);
   await run('battle.result="lose";persistProfile()');
   assert.equal(await run('!!JSON.parse(localStorage.getItem(saveKey)).checkpoint'),false);
+  await page.reload();
+  assert.deepEqual(await run(`gamePaused=true;[
+   profile.world.materials.wood,profile.world.removed,
+   a[2*Expedition.map.width+210+107*W],enemies[0].spawnId
+  ]`),[3,['archive.case'],0,'hall.west']);
   assert.deepEqual(errors,[]);
   console.log('PASS checkpoint: rooms, HP, loot, JSON export/import, recovery and defeat');
  }finally{await h.close()}
