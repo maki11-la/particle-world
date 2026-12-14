@@ -101,3 +101,6 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .storageRow{display:flex;align-items:center;gap:8px;min-width:0;flex:1 0 100%}
 .storageRow select{flex:1;min-width:0;min-height:40px;background:#12232b;color:#e6f3f5;border:1px solid #53757a;border-radius:6px;padding:4px}
 .homePanel .storageRow button{flex:none}
+.buildRow{display:flex;flex:1 0 100%;gap:8px;align-items:center;flex-wrap:wrap}
+.buildRow select{flex:1;min-height:40px;background:#12232b;color:#e6f3f5;border:1px solid #53757a;border-radius:6px;padding:4px}
+.homePanel .buildRow small{flex:1 1 130px}

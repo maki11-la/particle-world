@@ -1,7 +1,7 @@
 /* Expedition panels and standalone character editor. */
 window.createExpeditionUI=function(api){
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=135';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=136';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
@@ -23,6 +23,30 @@ window.createExpeditionUI=function(api){
  function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
 
+ let buildSide=1,buildMaterial='wood';
+ function buildPanel(panel){
+  const labels={wood:'木材',metal:'金属'},row=node('div','buildRow');
+  const side=node('select'),material=node('select');
+  side.setAttribute('aria-label','建築する側');
+  material.setAttribute('aria-label','建材');
+  for(const n of [-1,1])side.add(new Option(n===1?'旗の右':'旗の左',n,false,n===buildSide));
+  for(const [id,label] of Object.entries(labels))material.add(new Option(label+' '+s.world.materials[id],id,false,id===buildMaterial));
+  side.onchange=()=>{buildSide=Number(side.value);pack()};
+  material.onchange=()=>{buildMaterial=material.value;pack()};
+  row.append(side,material);
+  panel.append(node('strong','','増築'),row,node('small','','床の上に壁と柱を置くと天井が載ります。元の位置に残った完全な部材は撤去・移設で建材に戻ります。'));
+  for(const [kind,def] of Object.entries(M.homeParts)){
+   const state=api.buildOptions(buildSide,kind,buildMaterial);
+   const remove=!!state.existing,mat=remove?state.existing.material:buildMaterial;
+   const button=node('button','',def.name+(remove?'を撤去':'を設置')+'（'+labels[mat]+(remove?'を回収':' '+state.site.cost)+'）');
+   button.disabled=!!state.reason;
+   button.onclick=()=>{if(api.changePart(buildSide,kind,mat,remove)){persist();pack()}};
+   const line=node('div','buildRow');
+   line.append(button);
+   if(state.reason)line.append(node('small','',state.reason));
+   panel.append(line);
+  }
+ }
  function storageRow(panel,deposit){
   const equipped=Object.values(s.equipped);
   const items=deposit?s.inventory.filter(i=>!equipped.includes(i.id)):s.world.storage;
@@ -56,7 +80,7 @@ window.createExpeditionUI=function(api){
   if(!state.here){
    const place=node('button','',home?'ここに移設':'ここに設置');
    place.disabled=!state.place;
-   place.onclick=()=>{if((!home||confirm('現在のアジトをここに移設しますか？'))&&api.placeHome())pack()};
+   place.onclick=()=>{if((!home||confirm('現在のアジトをここに移設しますか？ 元の位置に残った完全な部材は建材に戻ります。'))&&api.placeHome())pack()};
    panel.append(place);
    if(home){
     const travel=node('button','','アジトに戻る');
@@ -69,6 +93,7 @@ window.createExpeditionUI=function(api){
    panel.append(node('small','','収納 '+s.world.storage.length+' / '+M.inventoryLimit+'　装備中の品は預けられません。移設後も中身は残ります。'));
    storageRow(panel,true);
    storageRow(panel,false);
+   buildPanel(panel);
   }
   el.append(panel);
  }
@@ -102,7 +127,7 @@ window.createExpeditionUI=function(api){
   homePanel(el);
   const controls=node('details','saveControls');
   controls.append(node('summary','','中断セーブ・バックアップ'));
-  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。撤去した家具と建材は次の遠征にも残ります。足場・未回収の家具・位置は初期化されます。'));
+  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。アジトと収納、元の位置に残った完全な増築部材、撤去済みの家具と建材は次の遠征にも引き継ぎます。地形・破片・未回収の家具・現在地は初期化されます。'));
   const status=node('p','');status.setAttribute('role','status');
   const save=node('button','','今の進行を保存');
   save.onclick=()=>{status.textContent=api.persist()?'このブラウザに保存しました。':'保存できません。ファイルに書き出してください。'};

@@ -70,7 +70,31 @@ let sequence=0;
 const inventoryLimit=120;
 // Run checkpoints expire on extraction. Land and recovered materials do not.
 const fixtureIds=new Set(map.allRooms.flatMap(r=>r.objects.map(o=>o.id)));
-function freshWorld(){return {version:1,home:null,removed:[],materials:{wood:0,metal:0},storage:[]}}
+// Each side has a ten-cell bay. Y is relative to the player's feet.
+const homeParts={
+ floor:{name:'床',x:0,y:-1,w:10,h:1},
+ wall:{name:'壁',x:8,y:-19,w:2,h:18},
+ post:{name:'柱',x:0,y:-19,w:1,h:18},
+ roof:{name:'天井',x:0,y:-20,w:10,h:1}
+};
+function partRect(home,{side,kind}){
+ const {x,y,w,h}=homeParts[kind];
+ return {x:side===1?home.x+9+x:home.x-2-x-w,y:home.y+16+y,w,h,cost:Math.ceil(w*h/10)};
+}
+function readParts(home,parts=[]){
+ if(!Array.isArray(parts)||parts.length>8||(!home&&parts.length))return null;
+ const result=[];
+ for(const part of parts){
+  if(!part||![-1,1].includes(part.side)||!['wood','metal'].includes(part.material)||
+     typeof part.kind!=='string'||!Object.hasOwn(homeParts,part.kind))return null;
+  const {side,kind,material}=part;
+  const {x,y,w,h}=partRect(home,part);
+  if(x<0||x+w>map.width||y<0||y+h>112||result.some(p=>p.side===side&&p.kind===kind))return null;
+  result.push({side,kind,material});
+ }
+ return result;
+}
+function freshWorld(){return {version:1,home:null,removed:[],materials:{wood:0,metal:0},storage:[],parts:[]}}
 function readWorld(data){
  if(data===undefined)return freshWorld();
  if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
@@ -81,12 +105,14 @@ function readWorld(data){
  if(home!==null&&(!map.allRooms.some(r=>r.id===home.room)||
     !Number.isInteger(home.x)||home.x<0||home.x+7>map.width||
     !Number.isInteger(home.y)||home.y<0||home.y+16>=132))return null;
+ const parts=readParts(home,data.parts);
+ if(!parts)return null;
  const storage=data.storage===undefined?[]:data.storage;
  if(!Array.isArray(storage)||storage.length>inventoryLimit||(!home&&storage.length))return null;
  const vault={inventory:[],shards:0};
  restoreItems(vault,storage);
  if(vault.inventory.length!==storage.length)return null;
- return {version:1,home:home&&{room:home.room,x:home.x,y:home.y},removed:data.removed.slice(),materials:{wood,metal},storage:vault.inventory};
+ return {version:1,home:home&&{room:home.room,x:home.x,y:home.y},removed:data.removed.slice(),materials:{wood,metal},storage:vault.inventory,parts};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -193,5 +219,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={homeParts,partRect,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
