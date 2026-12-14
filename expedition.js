@@ -192,8 +192,42 @@ const alternateWing=Object.freeze({
  trial:[{x:trialEntry,to:'lab',arrival:274,label:'研究所への入口',direction:'入口へ戻る'},
   {x:trialReturn,to:'lab',arrival:274,label:'試験線の戻り口',direction:'研究所へ帰る'}]
 });
-function doors(room,run){
- const normal=run?.routeVariant===1?(alternateWing[room.id]??room.doors):room.doors;
+// These service tunnels bypass one or two stops, never the mandatory
+// rooms. x=59 leaves both the western entrance and the lift usable.
+// The fire controls are on the far side: take the ordinary route first.
+function serviceTunnel(control,other,hazard,action,color){
+ const ends={};
+ for(const [from,to] of [[control,other],[other,control]]){
+  const open={x:59,to:to.id,arrival:59,label:to.name+'への近道',direction:'近道'};
+  ends[from.id]={open,closed:{...open,label:open.label+'（'+hazard+'）',hazard,action,color,control}};
+ }
+ return ends;
+}
+const serviceTunnels=[false,true].map(reverse=>{
+ const mid=reverse?ruin:lab,far=reverse?lab:ruin;
+ return {
+  outage:serviceTunnel(factory,trial,'停電','予備電源を入れる','#ffda75'),
+  flood:serviceTunnel(mid,trial,'浸水','排水ポンプを始動','#78ceff'),
+  fire:serviceTunnel(far,factory,'火災','消火設備を作動','#ff906a')
+ };
+});
+function nextServiceRoute(previous){
+ const cycle=Object.keys(serviceTunnels[0]);
+ return {id:cycle[(cycle.indexOf(previous?.id)+1)%cycle.length],restored:false};
+}
+function readServiceRoute(data){
+ if(data===undefined)return nextServiceRoute();
+ if(!data||typeof data.id!=='string'||!Object.hasOwn(serviceTunnels[0],data.id)||typeof data.restored!=='boolean')return null;
+ return {id:data.id,restored:data.restored};
+}
+// Navigation and residents only see open routes. Renderers and interaction
+// also need the closed door, with a stable identity for hover highlighting.
+function doors(room,run,includeClosed=false){
+ const variant=run?.routeVariant===1?1:0;
+ const normal=variant?(alternateWing[room.id]??room.doors):room.doors;
+ const service=run?.serviceRoute;
+ const end=service&&serviceTunnels[variant][service.id]?.[room.id];
+ if(end&&(service.restored||includeClosed))return [...normal,service.restored?end.open:end.closed];
  return room.passage&&run?.[room.passage.flag]?[...normal,room.passage]:normal;
 }
 // One set of rects creates both visible and collidable material.
@@ -1151,7 +1185,7 @@ function factionReport(world){
   succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
-function freshWorld(){return {version:1,routeVariant:0,runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
+function freshWorld(){return {version:1,routeVariant:0,serviceRoute:nextServiceRoute(),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -1197,7 +1231,8 @@ function readWorld(data){
  const routeVariant=data.routeVariant===undefined?0:data.routeVariant;
  if(routeVariant!==0&&routeVariant!==1)return null;
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
- return {version:1,routeVariant,runEvent,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
+ const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
+ return {version:1,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -1338,5 +1373,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

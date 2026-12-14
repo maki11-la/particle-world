@@ -134,17 +134,22 @@
       g.fillStyle = '#bcd0d4';
       g.fillText(obj.name, x, y - 4);
     }
-    for (let d of Expedition.doors(r, adventure)) {
+    for (let d of Expedition.doors(r, adventure, true)) {
       let x = base + d.x - cam;
       if (x < -22 || x > V + 22) continue;
-      g.strokeStyle = near === d ? '#ffdd9a' : '#72b3bd';
+      g.strokeStyle = d.color || (near === d ? '#ffdd9a' : '#72b3bd');
       g.lineWidth = near === d ? 1.5 : 0.7;
       g.strokeRect(x - 9, 78, 18, 34);
       g.fillStyle = '#14232b';
       g.fillRect(x - 16, 68, 32, 9);
       g.fillStyle = '#b9e1dd';
       g.textAlign = 'center';
-      g.fillText(d.direction, x, 75);
+      if (d.hazard) {
+        g.fillStyle = d.color;
+        g.fillRect(x - 8, 87, 16, 2);
+        g.fillRect(x - 8, 92, 16, 2);
+      }
+      g.fillText(d.hazard || d.direction, x, 75);
       if (near === d) {
         g.fillStyle = '#ffe3ad';
         g.fillText('調べる', x, 64);
@@ -283,11 +288,29 @@
       for (const [x,y,w,h] of [[70,54,29,4],[92,58,13,4],[121,54,37,6],[163,54,28,2]]) rect(x,y,w,h,trim);
       for (let x = 69; x < 204; x += 21) rect(x, 67 + (x % 5), 12, 2, wall);
     }
-    for (let d of Expedition.doors(r, adventure)) {
+    for (let d of Expedition.doors(r, adventure, true)) {
       rect(d.x - 11, 76, 22, 36, dark);
       rect(d.x - 8, 79, 16, 33, trim);
       rect(d.x - 6, 81, 12, 31, '#18262d');
       rect(d.x + 3, 94, 2, 3, light);
+      // The emergency is inside the tunnel, not loose water or heat on
+      // the playable floor. Keep its tell inside the door frame.
+      if (d.hazard) {
+        const left = d.x - 6;
+        if (adventure.serviceRoute.id === 'flood') {
+          rect(left, 98, 12, 14, '#266899');
+          rect(left, 98, 12, 1, d.color);
+          rect(left + 2, 101, 5, 1, '#70acd6');
+        } else if (adventure.serviceRoute.id === 'fire') {
+          [8, 14, 10, 16, 9, 12].forEach((h, i) => {
+            rect(left + 2*i, 112 - h, 2, h, '#cf522d');
+            rect(left + 2*i, 118 - h, 2, h - 6, d.color);
+          });
+        } else {
+          rect(left, 81, 12, 31, '#090f13');
+          rect(left + 4, 83, 4, 2, d.color);
+        }
+      }
     }
     if (r.theme === 'factory') {
       rect(60, 32, 184, 4, trim);
