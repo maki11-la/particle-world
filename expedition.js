@@ -622,7 +622,7 @@ function supplyState(world,run,ended=false){
  const unlocked=!!run&&doors(origin,run).some(d=>d.to===supplyTo)&&doors(destination,run).some(d=>d.to===supplyFrom);
  const secure=origin.enemies.length===0||run?.states.get(supplyFrom)?.cleared===true;
  const safeArrival=destination.enemies.length===0||run?.states.get(supplyTo)?.cleared===true;
- const source=foodMilli(from),target=foodMilli(to),reserve=Math.max(4000,regionalDemand(world,supplyFrom));
+ const source=foodMilli(from),target=foodMilli(to),reserve=Math.max(4000,regionalDemand(world,supplyFrom))+(policyFor(world,world.polity.owners[supplyFrom])==='ration'?2000:0);
  const desired=Math.max(4000,regionalDemand(world,supplyTo)),gap=Math.max(0,desired-target);
  const open=unlocked&&!ended&&secure&&safeArrival;
  const capacity=Math.min(supplyPerHour,gap,Math.max(0,source-reserve));
@@ -687,7 +687,7 @@ function residentReport(world){
  return residentDefinitions.map((definition,i)=>{
   const resident=world.residents.people[i];
   return {...definition,...resident,homeRoom:definition.room,displaced:resident.room!==definition.room,settled:resident.stable>=refugeStable};
- });
+ }).filter(r=>residentAvailable(world,r.id));
 }
 function settlementReport(world,run){
  const residents=residentReport(world);
@@ -714,7 +714,8 @@ function settleResidents(world,run,ended=false){
   .filter(target=>lawDecision(world,target,faction,'enter').allowed);
  const viable=id=>safe(id)&&foodMilli(area(id))>=refugeFood;
  for(let i=0;i<residentDefinitions.length;i++){
-  const d=residentDefinitions[i],r=state.people[i],local=area(r.room);
+  const d=residentDefinitions[i],r=state.people[i];if(!residentAvailable(world,r.id))continue;
+  const local=area(r.room);
   r.hunger=Math.min(100,r.hunger+12*Math.min(9,elapsed));
   r.fatigue=Math.min(100,r.fatigue+8*Math.min(13,elapsed));
   const hazard=!safe(r.room),shortage=r.hunger>=36&&foodMilli(local)<residentMeal;
@@ -755,6 +756,59 @@ const factionDefinitions=[
  {id:'maintenance',name:'保守班',government:'整備責任者の指揮',leader:'workshop.technician',guardBase:40}
 ];
 const factionIds=new Set(factionDefinitions.map(f=>f.id)),residentIds=new Set(residentDefinitions.map(r=>r.id));
+const successionHours=6,policyNames={standard:'通常',ration:'備蓄・配給優先',security:'警戒優先',recovery:'復興・協力優先'};
+const successors={
+ station:{ration:{id:'station.quartermaster',name:'備蓄係ユキ'},security:{id:'station.warden',name:'警備係レン'},recovery:{id:'station.delegate',name:'代表ミナ'}},
+ maintenance:{ration:{id:'maintenance.quartermaster',name:'配給係シオ'},security:{id:'maintenance.warden',name:'警備係ソラ'},recovery:{id:'maintenance.delegate',name:'調整役ハル'}}
+};
+function freshLeadership(ticks=0){
+ return {hour:Math.floor(ticks/vegetationPeriod),pressure:Object.fromEntries(factionDefinitions.map(f=>[f.id,0])),records:[]};
+}
+function policyFor(world,faction){
+ return world.polity.leadership.records.find(r=>r.faction===faction)?.policy||'standard';
+}
+function residentAvailable(world,id){
+ return !world.polity.leadership.records.some(r=>r.previous===id);
+}
+function leaderName(id){
+ for(const group of Object.values(successors))for(const officer of Object.values(group))if(officer.id===id)return officer.name;
+ return residentDefinitions.find(r=>r.id===id)?.name??'不明';
+}
+function readLeadership(data,ticks){
+ if(data===undefined)return freshLeadership(ticks);
+ const hour=Math.floor(ticks/vegetationPeriod);
+ if(!data||!Number.isSafeInteger(data.hour)||data.hour<0||data.hour>hour||!data.pressure||
+    ![...factionIds].every(k=>Number.isSafeInteger(data.pressure[k])&&data.pressure[k]>=0&&data.pressure[k]<=successionHours)||
+    Object.keys(data.pressure).length!==factionIds.size||!Array.isArray(data.records)||data.records.length>factionIds.size)return null;
+ const seen=new Set();
+ for(const r of data.records){
+  const f=factionDefinitions.find(v=>v.id===r?.faction);
+  if(!f||seen.has(f.id)||r.previous!==f.leader||!Object.hasOwn(successors[f.id],r.policy)||successors[f.id][r.policy].id!==r.successor||
+     !['shortage','danger'].includes(r.cause)||!Number.isSafeInteger(r.at)||r.at<0||r.at>ticks)return null;
+  seen.add(f.id);
+ }
+ return {hour:data.hour,pressure:{...data.pressure},records:data.records.map(({faction,previous,successor,policy,cause,at})=>({faction,previous,successor,policy,cause,at}))};
+}
+function settleLeadership(world,run,ended=false){
+ const state=world.polity.leadership,hour=Math.floor(world.clock.ticks/vegetationPeriod);
+ if(hour<=state.hour)return 0;
+ state.hour=hour;if(!run||ended)return 0;
+ const rates=facilityRates(world.facility);let transitions=0;
+ for(const f of factionDefinitions){
+  if(world.polity.leaders[f.id]!==f.leader)continue;
+  const resident=world.residents.people.find(p=>p.id===f.leader),region=world.ecology.regions.find(p=>p.id===resident.room);
+  const food=foodMilli(region);
+  const shortage=food<residentMeal&&resident.hunger>=80;
+  const danger=rates.find(v=>v.room===resident.room).rate<.2&&run.states.get(resident.room)?.cleared!==true;
+  state.pressure[f.id]=shortage||danger?Math.min(successionHours,state.pressure[f.id]+1):0;
+  if(state.pressure[f.id]<successionHours)continue;
+  const policy=shortage?'ration':world.polity.relation>=20?'recovery':'security';
+  const successor=successors[f.id][policy].id;
+  state.records.push({faction:f.id,previous:f.leader,successor,policy,cause:shortage?'shortage':'danger',at:world.clock.ticks});
+  world.polity.leaders[f.id]=successor;transitions++;
+ }
+ return transitions;
+}
 const stanceNames=new Set(['friendly','neutral','wary']),factionHistoryLimit=32;
 const reactionActors=new Set([...residentDefinitions.map(r=>'resident:'+r.id),...map.allRooms.map(r=>'guard:'+r.id)]);
 function freshReputation(){
@@ -801,7 +855,7 @@ function greetResident(world,residentId){
 }
 function freshPolity(){
  return {owners:{hall:'station',workshop:'maintenance',archive:null},
-  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation()};
+  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation(),leadership:freshLeadership()};
 }
 function readPolity(data,ticks){
  if(data===undefined)return freshPolity();
@@ -813,9 +867,11 @@ function readPolity(data,ticks){
   if(id!==null&&!factionDefinitions.some(f=>f.id===id))return null;
   owners[r.id]=id;
  }
+ const leadership=readLeadership(data.leadership,ticks);
+ if(!leadership)return null;
  for(const f of factionDefinitions){
   const id=data.leaders[f.id];
-  if(!residentDefinitions.some(d=>d.id===id&&d.factionId===f.id))return null;
+  if(id!==(leadership.records.find(r=>r.faction===f.id)?.successor??f.leader))return null;
   leaders[f.id]=id;
  }
  const defaults=freshReputation(),affiliation=data.affiliation===undefined?null:data.affiliation;
@@ -828,7 +884,7 @@ function readPolity(data,ticks){
     !Array.isArray(events)||events.length>factionHistoryLimit||
     !events.every((e,i)=>e&&factionIds.has(e.faction)&&stanceNames.has(e.stance)&&Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=ticks&&
       (!i||e.at>=events[i-1].at)&&(e.kind==='join'&&e.actor==='player'||e.kind==='reaction'&&reactionActors.has(e.actor))))return null;
- return {owners,leaders,relation:data.relation,affiliation,reputation:{...reputation},talks:{...talks},reactions:{...reactions},
+ return {owners,leaders,leadership,relation:data.relation,affiliation,reputation:{...reputation},talks:{...talks},reactions:{...reactions},
   events:events.map(({kind,actor,faction,stance,at})=>({kind,actor,faction,stance,at}))};
 }
 // One jurisdiction decision for residents and players. An unaffiliated
@@ -840,7 +896,7 @@ function lawDecision(world,room,actorFaction,action){
  if(!Object.hasOwn(owners,room)||!legalActions.has(action)||
     (actorFaction!==null&&!factionDefinitions.some(f=>f.id===actorFaction)))return {allowed:false,code:'invalid'};
  const owner=owners[room];
- if(owner===null||actorFaction===owner||world.polity.relation>-20)return {allowed:true,code:'allowed'};
+ if(owner===null||actorFaction===owner||world.polity.relation>-20&&policyFor(world,owner)!=='security')return {allowed:true,code:'allowed'};
  if(action==='enter'&&actorFaction===null&&room==='hall')return {allowed:true,code:'retreat'};
  return {allowed:false,code:'restricted'};
 }
@@ -852,9 +908,9 @@ function factionReport(world){
   const food=foodMilli(world.ecology.regions.find(v=>v.id===r.id));
   const owner=owners[r.id],allies=inhabitants.filter(p=>p.room===r.id&&p.factionId===owner).length;
   const foodScore=Math.min(100,Math.floor(food/100));
-  const governance=owner?Math.min(100,Math.round(facility*.65+foodScore*.20)+Math.min(15,allies*8)):0;
+  const governance=owner?Math.min(100,Math.round(facility*.65+foodScore*.20)+Math.min(15,allies*8)+(policyFor(world,owner)==='recovery'&&allies?6:0)):0;
   return {room:r.id,name:r.name,owner,facility,food,foodScore,governance,
-   law:lawNames[owner===null?'neutral':relation<=-20?'restricted':'open'],
+   law:lawNames[owner===null?'neutral':relation<=-20||policyFor(world,owner)==='security'?'restricted':'open'],
    visitorEntry:lawDecision(world,r.id,null,'enter').allowed,
    visitorWork:lawDecision(world,r.id,null,'work').allowed,
    visitorTrade:lawDecision(world,r.id,null,'trade').allowed};
@@ -862,11 +918,11 @@ function factionReport(world){
  const factions=factionDefinitions.map(({id,name,government,guardBase})=>{
   const territories=byRegion.filter(r=>r.owner===id);
   const mean=field=>territories.length?Math.round(territories.reduce((sum,r)=>sum+r[field],0)/territories.length):0;
-  return {id,name,government,leader:residentDefinitions.find(d=>d.id===leaders[id]).name,
+  return {id,name,government,leader:leaderName(leaders[id]),policy:policyNames[policyFor(world,id)],
    territories:territories.map(r=>r.name),governance:mean('governance'),
    security:Math.round(guardBase*mean('facility')/100),economy:mean('foodScore')};
  });
- return {factions,territories:byRegion,affiliation:world.polity.affiliation,reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
+ return {factions,territories:byRegion,succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:world.polity.affiliation,reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
 function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
@@ -1046,5 +1102,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

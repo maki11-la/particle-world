@@ -257,10 +257,13 @@ window.createExpeditionUI=function(api){
   }
   for(const f of report.factions){
    const entry=node('section','homePanel');entry.setAttribute('aria-label',f.name);
-   entry.append(node('strong','',f.name),node('small','','指導者 '+f.leader+' ｜ '+f.government),
+   entry.append(node('strong','',f.name),node('small','','指導者 '+f.leader+' ｜ '+f.government),node('small','','政策：'+f.policy),
     node('small','','支配地域：'+(f.territories.join('、')||'なし')),node('small','','評判 '+report.reputation[f.id]),
     node('small','','統治力 '+f.governance+' ／ 警備力 '+f.security+' ／ 食料経済 '+f.economy));
    section.append(entry);
+  }
+  for(const event of report.succession||[]){
+   section.append(node('small','',names[event.faction]+'：'+event.fromName+'の死亡後、'+event.toName+'が継承（'+event.policyName+'）'));
   }
   for(const t of report.territories){
    if(!t.owner)section.append(node('small','',t.name+'：中立'));
