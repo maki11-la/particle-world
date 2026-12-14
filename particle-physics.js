@@ -1,6 +1,17 @@
 /* Particle World · particle-physics */
 (function (root) {
   'use strict';
+  // Common contact input for grid damage, springs and simulated actors.
+  // The raw direction remains available to the existing fracture model.
+  function impactInput(x, y, magnitude, dx, dy) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) ||
+        !Number.isFinite(magnitude) || magnitude <= 0 ||
+        !Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+    const length = Math.hypot(dx, dy);
+    if (!Number.isFinite(length)) return null;
+    return {x, y, magnitude, dx, dy, length,
+      unitX: length ? dx / length : 0, unitY: length ? dy / length : 0};
+  }
   function rasterPose(s, x, y, angle, blockedAt, onContact, W, inside) {
     let cos = Math.cos(angle),
       sin = Math.sin(angle),
@@ -242,5 +253,5 @@
     }
     return out.length > 1 ? out : null;
   }
-  root.ParticlePhysics = { rasterPose, rigidBondGraph, fragmentState, connectedFragments };
+  root.ParticlePhysics = { impactInput, rasterPose, rigidBondGraph, fragmentState, connectedFragments };
 })(window);
