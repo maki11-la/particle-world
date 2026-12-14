@@ -226,11 +226,21 @@
       rect(d.x - 6, 81, 12, 31, '#18262d');
       rect(d.x + 3, 94, 2, 3, light);
     }
+    if (r.theme === 'factory') {
+      rect(60, 32, 184, 4, trim);
+      for (let x = 69; x < 239; x += 24) {
+        rect(x, 34, 6, 2, light);
+        rect(x + 5, 36, 1, 12, wall);
+        rect(x + 3, 47, 5, 2, trim);
+      }
+      rect(72, 94, 58, 2, wall);
+      for (let x = 74; x < 128; x += 8) rect(x, 94, 3, 1, light);
+    }
     g.font = 'bold 8px monospace';
     g.fillStyle = light;
     g.textAlign = 'left';
     g.fillText(
-      r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
+      r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
       12 - local,
       48,
     );

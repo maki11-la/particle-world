@@ -10,14 +10,14 @@ assert.ok(M.advanceClock(clock,'hall',120));
 assert.ok(M.advanceClock(clock,'workshop',180));
 assert.ok(M.markClockObserved(clock,'archive'));
 const report=M.clockReport(clock);
-assert.deepEqual(report.regions.map(r=>[r.id,r.local,r.away,r.lastLocal,r.lastObserved]),[['hall',120,180,120,0],['workshop',180,120,300,0],['archive',0,300,0,300]]);
+assert.deepEqual(report.regions.map(r=>[r.id,r.local,r.away,r.lastLocal,r.lastObserved]),[['hall',120,180,120,0],['workshop',180,120,300,0],['archive',0,300,0,300],['factory',0,300,0,0]]);
 assert.equal(M.advanceClock(clock,'unknown',5),false);
 assert.equal(M.advanceClock(clock,'hall',-1),false);
 assert.equal(clock.ticks,300);
 const model=M.fresh();model.world.clock=clock;
 assert.deepEqual(M.readSave(JSON.stringify(model)),model);
 for(const mutate of [
- c=>c.ticks=-1,c=>c.ticks++,c=>c.regions[0].local=301,c=>c.regions[0].lastLocal=119,c=>c.regions[0].lastObserved=301,c=>c.regions[1].id='hall',c=>c.regions.pop()
+ c=>c.ticks=-1,c=>c.ticks++,c=>c.regions[0].local=301,c=>c.regions[0].lastLocal=119,c=>c.regions[0].lastObserved=301,c=>c.regions[1].id='hall',c=>c.regions.splice(2,1)
 ]){const bad=JSON.parse(JSON.stringify(model));mutate(bad.world.clock);assert.equal(M.readSave(JSON.stringify(bad)),null);}
 const legacy=JSON.parse(JSON.stringify(model));delete legacy.world.clock;
 assert.deepEqual(M.readSave(JSON.stringify(legacy)).world.clock,M.fresh().world.clock);
@@ -29,20 +29,20 @@ try{
  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure');
  assert.equal(await run("profile.world.clock.ticks"),0);
  await run("gamePaused=true;for(let i=0;i<60;i++)sim()");
- assert.deepEqual(await run("Expedition.clockReport(profile.world.clock).regions.map(r=>[r.local,r.away,r.lastLocal])"),[[60,0,60],[0,60,0],[0,60,0]]);
+ assert.deepEqual(await run("Expedition.clockReport(profile.world.clock).regions.map(r=>[r.local,r.away,r.lastLocal])"),[[60,0,60],[0,60,0],[0,60,0],[0,60,0]]);
  await run("expEnter('workshop');for(let i=0;i<120;i++)sim();expEnter('hall');for(let i=0;i<30;i++)sim()");
  assert.equal(await run("profile.world.clock.ticks"),210);
- assert.deepEqual(await run("Expedition.clockReport(profile.world.clock).regions.map(r=>[r.local,r.away,r.lastLocal])"),[[90,120,210],[120,90,180],[0,210,0]]);
+ assert.deepEqual(await run("Expedition.clockReport(profile.world.clock).regions.map(r=>[r.local,r.away,r.lastLocal])"),[[90,120,210],[120,90,180],[0,210,0],[0,210,0]]);
  await run("observeFacility();noteFacilityCells([8+95*W],'impact','player');put(8,95,0);rebuild();persistProfile()");
  const before=await run("JSON.stringify(profile.world.clock)");
  const evt=await run("profile.world.facility.events.find(e=>e.id==='hall:frame:-1:column'&&e.kind==='damage')");
  assert.equal(evt.at,210);
- assert.deepEqual(JSON.parse(before).regions.map(r=>r.lastObserved),[210,210,210]);
+ assert.deepEqual(JSON.parse(before).regions.map(r=>r.lastObserved),[210,210,210,210]);
  await page.reload();
  assert.equal(await run("JSON.stringify(profile.world.clock)"),before);
  assert.equal(await run("profile.world.facility.events.find(e=>e.seq==="+evt.seq+").at"),210);
  await run("gamePaused=true;expEnter('archive');for(let i=0;i<30;i++)sim();persistProfile()");
- assert.deepEqual(await run("Expedition.clockReport(profile.world.clock).regions.map(r=>[r.local,r.away,r.lastLocal])"),[[90,150,210],[120,120,180],[30,210,240]]);
+ assert.deepEqual(await run("Expedition.clockReport(profile.world.clock).regions.map(r=>[r.local,r.away,r.lastLocal])"),[[90,150,210],[120,120,180],[30,210,240],[0,240,0]]);
  await run("expeditionInit();gamePaused=true;");
  assert.equal(await run("profile.world.clock.ticks"),240);
  await run("for(let i=0;i<60;i++)sim();updateBattleHUD()");

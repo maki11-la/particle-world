@@ -33,7 +33,7 @@ const map={
    ],
    objects:[{id:'hall.bench',type:'bench',x:40,name:'待合ベンチ'},{id:'hall.case',type:'crate',x:167,name:'手荷物箱'},{id:'hall.upper-case',type:'crate',x:167,raise:5,name:'積まれた手荷物箱'}],
    enemies:[['scout',117,'hall.west'],['gunner',211,'hall.east']]},
-  {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'}],
+  {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'},{x:285,to:'factory',arrival:28,label:'旧組立工場',direction:'工場へ'}],
    sprinkler:{x:156,radius:25},
    passage:{flag:'shortcutOpen',hint:'青い通風口に向かって通常攻撃。ホール東端への近道が開く。',
     color:'#87f2ed',x:115,to:'hall',arrival:273,label:'東端への近道',direction:'東端へ'},
@@ -50,13 +50,33 @@ const archive={
  cache:{x:152,shards:6},enemies:[],
  objects:[{id:'archive.records',type:'cabinet',x:89,name:'書類棚'},{id:'archive.case',type:'crate',x:210,name:'古い荷箱'}]
 };
-map.allRooms=[...map.rooms,archive];
+const factory={
+ id:'factory',name:'旧組立工場',depth:3,theme:'factory',spawn:28,
+ description:'搬送路と組立架台の残る工場。入口から保守工房へ戻れる。',
+ palette:['#172725','#2a4942','#578174','#edcf75'],
+ doors:[{x:28,to:'workshop',arrival:285,label:'保守工房',direction:'工房へ'}],
+ upperDeck:[
+  [[71,68,62,3,6],[72,71,3,41,6],[127,71,3,41,6]],
+  [[78,63,11,5,4],[108,64,13,4,4]]
+ ],
+ objects:[{id:'factory.rack',type:'cabinet',x:153,name:'組立部品棚'},{id:'factory.pallet',type:'crate',x:229,name:'未出荷の荷箱'}],
+ enemies:[['guard',207,'factory.east']]
+};
+map.allRooms=[...map.rooms,archive,factory];
+// World extensions only append to this stable order; older saves may contain a prefix.
+const firstRegionCount=3;
+function validRegionRoster(ids){
+ const known=new Set(ids);
+ return ids.length>=firstRegionCount&&ids.length<=map.allRooms.length&&known.size===ids.length&&
+  map.allRooms.slice(0,ids.length).every(r=>known.has(r.id));
+}
 // Fictional regional climate. The same coefficients apply to present and
 // absent rooms. They are game-scale modifiers, not engineering values.
 const climates=Object.freeze({
  hall:Object.freeze({name:'通風',temperature:18,humidity:.45,wind:.65,ventilation:.8}),
  workshop:Object.freeze({name:'乾燥・暖気',temperature:26,humidity:.30,wind:-.32,ventilation:.48}),
- archive:Object.freeze({name:'冷涼・多湿',temperature:12,humidity:.80,wind:.08,ventilation:.12})
+ archive:Object.freeze({name:'冷涼・多湿',temperature:12,humidity:.80,wind:.08,ventilation:.12}),
+ factory:Object.freeze({name:'乾燥・強い排気',temperature:21,humidity:.24,wind:.82,ventilation:.88})
 });
 function regionalClimate(room,ticks=0){
  if(!Object.hasOwn(climates,room))return null;
@@ -137,10 +157,12 @@ function readParts(home,parts=[]){
 const playerOwner='player',owners=new Set([playerOwner,'security']);
 function allBases(world){return [world,...(world.outposts||[])].filter(b=>b.home);}
 function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
-const terrainWidth=map.width*map.allRooms.length,terrainHeight=132,terrainSize=terrainWidth*terrainHeight;
+const terrainWidth=map.width*map.allRooms.length,terrainHeight=132,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
 function readTerrain(data,bases,removed){
  if(data==null)return null;
- if(!data||data.version!==1||data.width!==terrainWidth||data.height!==terrainHeight)return false;
+ if(!data||data.version!==1||!Number.isInteger(data.width)||data.width<firstRegionCount*map.width||data.width>terrainWidth||data.width%map.width!==0||data.height!==terrainHeight)return false;
+ const width=data.width,terrainSize=width*terrainHeight;
+ const savedRooms=new Set(map.allRooms.slice(0,width/map.width).map(r=>r.id));
  const occupied=new Uint8Array(terrainSize),fixed=new Uint8Array(terrainSize);
  // RLE: [linear cell index, count, material]. Each occupied cell belongs
  // to exactly one saved rigid body or the loose material layer.
@@ -161,13 +183,13 @@ function readTerrain(data,bases,removed){
  const partKeys=new Set(bases.filter(b=>b.home).flatMap(b=>b.parts.filter(p=>p.damaged).map(p=>b.home.room+':'+p.side+':'+p.kind)));
  for(const b of data.bodies){
   if(!b||!Array.isArray(b.runs)||!b.runs.length||!runs(b.runs,occupied,1)||!Array.isArray(b.feet))return false;
-  if(b.fixture!==undefined&&(!fixtureIds.has(b.fixture)||removed.includes(b.fixture)||!Number.isInteger(b.size)||b.size<1||b.size>terrainSize))return false;
-  if(b.part!==undefined&&!partKeys.has(b.part))return false;
+  if(b.fixture!==undefined&&(!fixtureIds.has(b.fixture)||!savedRooms.has(b.fixture.split('.')[0])||removed.includes(b.fixture)||!Number.isInteger(b.size)||b.size<1||b.size>terrainSize))return false;
+  if(b.part!==undefined&&(!partKeys.has(b.part)||!savedRooms.has(b.part.split(':')[0])))return false;
   const contains=i=>b.runs.some(([start,n])=>i>=start&&i<start+n);
   if(b.feet.length>terrainSize||new Set(b.feet).size!==b.feet.length||b.feet.some(i=>!Number.isInteger(i)||i<0||i>=terrainSize||!contains(i)))return false;
  }
  for(let i=0;i<terrainSize;i++)if(occupied[i]&&fixed[i]>1)return false;
- const exists=i=>i>=0&&i<terrainSize&&(occupied[i]||fixed[i]>1||(!fixed[i]&&i>=112*terrainWidth));
+ const exists=i=>i>=0&&i<terrainSize&&(occupied[i]||fixed[i]>1||(!fixed[i]&&i>=112*width));
  if(!Array.isArray(data.damage)||data.damage.length>terrainSize||!Array.isArray(data.bonds)||data.bonds.length>terrainSize*2)return false;
  const seen=new Set();
  for(const d of data.damage){
@@ -177,7 +199,7 @@ function readTerrain(data,bases,removed){
  seen.clear();
  for(const b of data.bonds){
   if(!Array.isArray(b)||b.length!==3||!Number.isInteger(b[0])||!Number.isInteger(b[1])||!exists(b[0])||!exists(b[1])||
-     !(b[1]-b[0]===terrainWidth||b[1]-b[0]===1&&b[1]%terrainWidth!==0)||!Number.isFinite(b[2])||b[2]<=0||b[2]>10000)return false;
+     !(b[1]-b[0]===width||b[1]-b[0]===1&&b[1]%width!==0)||!Number.isFinite(b[2])||b[2]<=0||b[2]>10000)return false;
   const k=b[0]*terrainSize+b[1];if(seen.has(k))return false;seen.add(k);
  }
  return data;
@@ -190,7 +212,7 @@ function freshClock(){
 }
 function readClock(data){
  if(data===undefined)return freshClock();
- if(!data||data.version!==1||!Number.isSafeInteger(data.ticks)||data.ticks<0||data.ticks>worldTickLimit||!Array.isArray(data.regions)||data.regions.length!==map.allRooms.length)return null;
+ if(!data||data.version!==1||!Number.isSafeInteger(data.ticks)||data.ticks<0||data.ticks>worldTickLimit||!Array.isArray(data.regions)||!validRegionRoster(data.regions.map(r=>r?.id)))return null;
  const ticks=data.ticks,regions=[],seen=new Set();
  for(const r of data.regions){
   if(!r||!map.allRooms.some(m=>m.id===r.id)||seen.has(r.id)||![r.local,r.lastLocal,r.lastObserved].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=ticks)||r.lastLocal<r.local||(!r.local&&r.lastLocal))return null;
@@ -201,7 +223,7 @@ function readClock(data){
  let sum=0;
  for(const r of regions){if(r.local>ticks-sum)return null;sum+=r.local;}
  if(sum!==ticks)return null;
- return {version:1,ticks,regions:map.allRooms.map(m=>regions.find(r=>r.id===m.id))};
+ return {version:1,ticks,regions:map.allRooms.map(m=>regions.find(r=>r.id===m.id)??{id:m.id,local:0,lastLocal:0,lastObserved:0,waterAt:ticks,remoteWater:0})};
 }
 function advanceClock(clock,room,steps=1){
  const r=clock.regions.find(r=>r.id===room);
@@ -274,7 +296,8 @@ function facilityRates(data){
 const habitats=Object.freeze({
  hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16,prey:4,preyMax:8,predators:1,predatorMax:2,ration:4000}),
  workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
- archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3,ration:5000})
+ archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3,ration:5000}),
+ factory:Object.freeze({name:'架台下の草',capacity:8,initial:3,x:100,farm:0,farmMax:4,prey:1,preyMax:3,predators:0,predatorMax:1,ration:2500})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
@@ -282,7 +305,7 @@ function freshEcology(at=0){
 }
 function readEcology(data,ticks){
  if(data===undefined)return freshEcology(ticks);
- if(!data||data.version!==1||!Number.isSafeInteger(data.at)||data.at<0||data.at>ticks||!Array.isArray(data.regions)||data.regions.length!==map.allRooms.length)return null;
+ if(!data||data.version!==1||!Number.isSafeInteger(data.at)||data.at<0||data.at>ticks||!Array.isArray(data.regions)||!validRegionRoster(data.regions.map(r=>r?.id)))return null;
  const seen=new Set(),regions=[];
  for(const r of data.regions){
   if(!r||!Object.hasOwn(habitats,r.id)||seen.has(r.id)||!Number.isSafeInteger(r.biomass)||r.biomass<0||r.biomass>habitats[r.id].capacity)return null;
@@ -294,7 +317,8 @@ function readEcology(data,ticks){
   if(![[prey,habitats[r.id].preyMax],[predators,habitats[r.id].predatorMax]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
   seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry,shortage,prey,predators});
  }
- return {version:1,at:data.at,regions:map.allRooms.map(r=>regions.find(v=>v.id===r.id))};
+ const defaults=freshEcology(data.at);
+ return {version:1,at:data.at,regions:defaults.regions.map(r=>regions.find(v=>v.id===r.id)??r)};
 }
 // A single bounded stock mutation is used for growth and extraction.
 // LAND-002 can use the same mutation for fire loss.
@@ -567,7 +591,8 @@ const marketRoom='hall',marketLimit=12,shardLimit=999999;
 const regionalTech=Object.freeze({
  hall:Object.freeze({culture:'旅人への保護',technique:'繊維仕立て',specialty:'armor',discount:'wood',preferred:'armor'}),
  workshop:Object.freeze({culture:'修理と再利用',technique:'設備の精密加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
- archive:Object.freeze({culture:'遺物の保全',technique:'遺物の細工',specialty:'charm',discount:'metal',preferred:'charm'})
+ archive:Object.freeze({culture:'遺物の保全',technique:'遺物の細工',specialty:'charm',discount:'metal',preferred:'charm'}),
+ factory:Object.freeze({culture:'部品の規格化',technique:'架台と金物の加工',specialty:'weapon',discount:'metal',preferred:'weapon'})
 });
 function regionalCulture(room){return Object.hasOwn(regionalTech,room)?regionalTech[room]:null;}
 function regionalRecipe(s,base){
@@ -934,16 +959,16 @@ function playerFaction(world){
  return current&&current.status!=='founded'?playerGuild:world.polity.affiliation;
 }
 function freshPolity(){
- return {owners:{hall:'station',workshop:'maintenance',archive:null},
+ return {owners:{hall:'station',workshop:'maintenance',archive:null,factory:null},
   leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation(),leadership:freshLeadership(),assembly:freshAssembly()};
 }
 function readPolity(data,ticks){
  if(data===undefined)return freshPolity();
  if(!data||!data.owners||!data.leaders||!Number.isSafeInteger(data.relation)||Math.abs(data.relation)>100||
-    Object.keys(data.owners).length!==map.allRooms.length||Object.keys(data.leaders).length!==factionDefinitions.length)return null;
+    !validRegionRoster(Object.keys(data.owners))||Object.keys(data.leaders).length!==factionDefinitions.length)return null;
  const owners={},leaders={};
  for(const r of map.allRooms){
-  const id=data.owners[r.id];
+  const id=Object.hasOwn(data.owners,r.id)?data.owners[r.id]:null;
   if(id!==null&&!factionDefinitions.some(f=>f.id===id))return null;
   owners[r.id]=id;
  }
@@ -1034,7 +1059,7 @@ function readWorld(data){
  const {wood,metal}=data.materials||{};
  if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
  const base=readBase(data),extra=data.outposts??[];
- if(!base||!Array.isArray(extra)||extra.length>=map.allRooms.length||(!base.home&&extra.length))return null;
+ if(!base||!Array.isArray(extra)||extra.length>maxOutposts||(!base.home&&extra.length))return null;
  const rooms=new Set(base.home?[base.home.room]:[]),outposts=[];
  for(const entry of extra){
   if(!entry||typeof entry!=='object')return null;
@@ -1188,5 +1213,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
