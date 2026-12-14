@@ -249,7 +249,8 @@
     }
     g.restore();
   }
-  function drawExpeditionBackdrop(g, r, local, V, wallTiles, adventure, reducedMotion = false, cache = null) {
+  const pristineWall=new Map();
+  function drawExpeditionBackdrop(g, r, local, V, wallTiles = pristineWall, adventure, reducedMotion = false, cache = null) {
     let [dark, wall, trim, light] = r.palette;
     g.save();
     let grad = g.createLinearGradient(0, 0, 0, 112);
