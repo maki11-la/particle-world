@@ -268,14 +268,17 @@ function facilityRates(data){
 }
 // Regional renewable woody biomass. A persistent seed bank permits recovery
 // from zero; mineral resources remain separate and are not renewable here.
+// ration is the daily milli-food demand of one player-owned base (home or
+// outpost) in that region. Residents are not modelled yet; LIFE-001 can make
+// this demand depend on the actual population without changing the stock.
 const habitats=Object.freeze({
- hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16,prey:4,preyMax:8,predators:1,predatorMax:2}),
- workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1}),
- archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3})
+ hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16,prey:4,preyMax:8,predators:1,predatorMax:2,ration:4000}),
+ workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
+ archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3,ration:5000})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
- return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0,farmArea:habitats[r.id].farm,irrigation:0,food:0,foodCarry:0,prey:habitats[r.id].prey,predators:habitats[r.id].predators}))};
+ return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0,farmArea:habitats[r.id].farm,irrigation:0,food:0,foodCarry:0,shortage:0,prey:habitats[r.id].prey,predators:habitats[r.id].predators}))};
 }
 function readEcology(data,ticks){
  if(data===undefined)return freshEcology(ticks);
@@ -285,11 +288,11 @@ function readEcology(data,ticks){
   if(!r||!Object.hasOwn(habitats,r.id)||seen.has(r.id)||!Number.isSafeInteger(r.biomass)||r.biomass<0||r.biomass>habitats[r.id].capacity)return null;
   const ash=r.ash??0,soilDamage=r.soilDamage??0,burnLoad=r.burnLoad??0,burned=r.burned??0;
   if(![[ash,20],[soilDamage,25],[burnLoad,habitats[r.id].capacity],[burned,Number.MAX_SAFE_INTEGER]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
-  const farmArea=r.farmArea??habitats[r.id].farm,irrigation=r.irrigation??0,food=r.food??0,foodCarry=r.foodCarry??0;
-  if(![[farmArea,habitats[r.id].farmMax],[irrigation,60],[food,foodLimit],[foodCarry,999]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max)||food===foodLimit&&foodCarry)return null;
+  const farmArea=r.farmArea??habitats[r.id].farm,irrigation=r.irrigation??0,food=r.food??0,foodCarry=r.foodCarry??0,shortage=r.shortage??0;
+  if(![[farmArea,habitats[r.id].farmMax],[irrigation,60],[food,foodLimit],[foodCarry,999],[shortage,shortageLimit]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max)||food===foodLimit&&foodCarry)return null;
   const prey=r.prey??habitats[r.id].prey,predators=r.predators??habitats[r.id].predators;
   if(![[prey,habitats[r.id].preyMax],[predators,habitats[r.id].predatorMax]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
-  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry,prey,predators});
+  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry,shortage,prey,predators});
  }
  return {version:1,at:data.at,regions:map.allRooms.map(r=>regions.find(v=>v.id===r.id))};
 }
@@ -356,6 +359,71 @@ function addFood(r,hours,rate){
  const total=r.foodCarry+added;
  r.food+=Math.floor(total/1000);r.foodCarry=total%1000;
 }
+// Production and consumption share one bounded regional stock. Internally a
+// region keeps whole food plus a 0..999 milli-unit remainder, so splitting an
+// interval across saves never loses or re-creates fractions.
+const shortageLimit=foodLimit*1000;
+function foodMilli(r){return r.food*1000+r.foodCarry;}
+function setFoodMilli(r,milli){
+ const v=Math.max(0,Math.min(shortageLimit,Math.floor(milli)));
+ r.food=Math.floor(v/1000);r.foodCarry=v%1000;return v;
+}
+function addFoodMilli(r,delta){
+ if(!Number.isSafeInteger(delta)||delta<=0)return 0;
+ const before=foodMilli(r),after=setFoodMilli(r,before+delta);
+ return after-before;
+}
+function takeFoodMilli(r,delta){
+ if(!Number.isSafeInteger(delta)||delta<=0)return 0;
+ const before=foodMilli(r),after=setFoodMilli(r,before-delta);
+ return before-after;
+}
+function baseCount(world,room){
+ let bases=0;
+ for(const b of allBases(world))if(b.home.room===room&&ownedBase(b))bases++;
+ return bases;
+}
+// One owned base eats one regional ration per 24 elapsed hours. Residents are
+// not modelled yet, so LIFE-001 can replace this fixed demand with population.
+function regionalDemand(world,room){
+ const h=habitats[room];
+ return h?h.ration*baseCount(world,room):0;
+}
+function consumeDailyFood(world,r){
+ const demand=regionalDemand(world,r.id);
+ if(!demand)return 0;
+ const eaten=takeFoodMilli(r,demand),deficit=demand-eaten;
+ if(deficit)r.shortage=Math.min(shortageLimit,r.shortage+deficit);
+ return eaten;
+}
+function dayHours(hour,hours){
+ let day=12*Math.floor(hours/24);
+ for(let k=0;k<hours%24;k++)if(worldTime((hour+k)*vegetationPeriod).phase==='day')day++;
+ return day;
+}
+function addFoodHours(r,hour,hours,dayRate,nightRate){
+ const day=dayHours(hour,hours);
+ addFood(r,day,dayRate);addFood(r,hours-day,nightRate);
+}
+// With a fixed day/night production pair and a fixed daily demand, the bounded
+// stock path is deterministic. Closed form keeps a billion-hour gap cheap while
+// matching hourly settlement exactly, including the crossing day's shortage.
+function settleFoodDays(r,days,dayRate,nightRate,demand){
+ if(days<=0)return;
+ const production=12*(dayRate+nightRate),stock=foodMilli(r);
+ if(!demand){addFoodMilli(r,days*production);return;}
+ let next=stock,short=0;
+ if(production>=demand){
+  const target=Math.max(0,shortageLimit-demand),step=production-demand;
+  next=step>0?Math.min(target,stock+days*step):Math.min(stock,target);
+ }else{
+  const decline=demand-production,quiet=Math.floor(stock/decline);
+  if(days<=quiet)next=stock-days*decline;
+  else{const rest=stock-quiet*decline;short=(days-quiet)*decline-rest;next=0;}
+ }
+ setFoodMilli(r,next);
+ if(short)r.shortage=Math.min(shortageLimit,r.shortage+short);
+}
 function irrigateFarm(world,room,units){
  if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(units)||units<=0)return 0;
  settleEcology(world);
@@ -378,6 +446,29 @@ function agricultureReport(world){
   room:r.id,area:r.farmArea,maxArea:habitats[r.id].farmMax,food:r.food,irrigation:r.irrigation,
   ...farmYield(r,regionalClimate(r.id,world.clock.ticks),Math.round(rates.find(v=>v.room===r.id).rate*100))
  }));
+}
+// Read-only regional economy view for a later UI: the same stock fields that
+// production writes, not a second inventory. Production is gross per day at
+// the reference day/night climate; demand is the owned-base ration.
+function economyReport(world){
+ settleEcology(world);
+ const rates=facilityRates(world.facility);
+ return world.ecology.regions.map(r=>{
+  const facility=Math.round(rates.find(v=>v.room===r.id).rate*100);
+  const dayRate=farmYield(r,regionalClimate(r.id,0),facility).rate;
+  const nightRate=farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate;
+  return {room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,bases:baseCount(world,r.id),
+   food:r.food,foodCarry:r.foodCarry,foodMilli:foodMilli(r),shortage:r.shortage,shortageLimit,
+   dailyDemand:regionalDemand(world,r.id),dayRate,nightRate,dailyProduction:12*(dayRate+nightRate),facility};
+ });
+}
+// Single bounded stock mutation for later trading or explicit transfers.
+// Positive adds, negative removes; both clamp, so stock is never duplicated.
+function changeRegionalFood(world,room,deltaMilli){
+ if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(deltaMilli)||!deltaMilli)return 0;
+ settleEcology(world);
+ const r=world.ecology.regions.find(v=>v.id===room);
+ return deltaMilli>0?addFoodMilli(r,deltaMilli):-takeFoodMilli(r,-deltaMilli);
 }
 // One daily food-chain transition. Only animals which found food
 // survive. Grazing uses the same biomass stock as harvest and fire.
@@ -434,15 +525,26 @@ function settleEcology(world){
   while(left&&(r.ash||r.soilDamage||r.burnLoad||r.irrigation)){
    addFood(r,1,farmYield(r,regionalClimate(r.id,hour*vegetationPeriod),facility).rate);
    grown+=changeVegetation(ecology,r.id,soilGrowth(r));left--;hour++;
-   if(hour%wildlifeHours===0)wildlifeDay(ecology,r);
+   if(hour%wildlifeHours===0){wildlifeDay(ecology,r);consumeDailyFood(world,r);}
    r.ash=Math.max(0,r.ash-1);r.soilDamage=Math.max(0,r.soilDamage-1);r.burnLoad=Math.max(0,r.burnLoad-1);
    r.irrigation=Math.max(0,r.irrigation-4);
   }
   if(left){
-   let day=12*Math.floor(left/24);
-   for(let k=0;k<left%24;k++)if(worldTime((hour+k)*vegetationPeriod).phase==='day')day++;
-   addFood(r,day,farmYield(r,regionalClimate(r.id,0),facility).rate);
-   addFood(r,left-day,farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate);
+   const dayRate=farmYield(r,regionalClimate(r.id,0),facility).rate,nightRate=farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate;
+   const demand=regionalDemand(world,r.id);
+   if(!demand){
+    const day=dayHours(hour,left);
+    addFood(r,day,dayRate);addFood(r,left-day,nightRate);
+   }else{
+    let rest=left,h=hour,lead=wildlifeHours-h%wildlifeHours;
+    if(rest<lead)addFoodHours(r,h,rest,dayRate,nightRate);
+    else{
+     addFoodHours(r,h,lead,dayRate,nightRate);h+=lead;rest-=lead;consumeDailyFood(world,r);
+     const days=Math.floor(rest/wildlifeHours);
+     if(days){settleFoodDays(r,days,dayRate,nightRate,demand);rest-=days*wildlifeHours;h+=days*wildlifeHours;}
+     if(rest)addFoodHours(r,h,rest,dayRate,nightRate);
+    }
+   }
    grown+=growWithWildlife(ecology,r,hour,left);
   }
  }
@@ -632,5 +734,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
