@@ -31,8 +31,13 @@ const {harness}=require('./harness.cjs');
   await h.page.locator('#heldTool').selectOption(String(variant));
   assert.equal(await run('heldTool'),variant,'existing extra weapon variants are selectable');
   await h.page.keyboard.press('0');assert.equal(await run('heldTool'),0,'0 selects fists');
-  await h.page.getByRole('button',{name:'キャラクリ',exact:true}).click();
-  assert.equal(await h.page.locator('#characterScreen').isVisible(),true,'character editor remains separate');
+  // The button uses location.assign; a completed click alone does not mean the editor has loaded.
+  await Promise.all([
+   h.page.waitForURL(url=>url.searchParams.get('scene')==='character',{waitUntil:'domcontentloaded'}),
+   h.page.getByRole('button',{name:'キャラクリ',exact:true}).click()
+  ]);
+  await h.page.locator('#characterScreen').waitFor({state:'visible'});
+  assert.equal(await h.page.locator('#game').isVisible(),false,'character editor remains separate from the game canvas');
   await h.page.goto(h.url+'/?scene=adventure');
   await h.page.keyboard.press('i');
   assert.equal(await h.page.locator('#expeditionDialog').evaluate(el=>el.open),true,'I opens equipment');
