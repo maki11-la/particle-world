@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
+const {strikeCache,stepOnCache}=require('./cache-fixture.cjs');
 (async()=>{
  const h=await harness(), errors=[];
  const page=h.page;
@@ -31,6 +32,10 @@ const {harness}=require('./harness.cjs');
   await run('p.x=expRoomBase()+149;p.y=96');
   await page.locator('#journeyAction').click();
   await page.keyboard.press('e');
+  assert.deepEqual(await run('[profile.shards,adventure.cacheTaken]'),[0,false],'the action button no longer opens a cache');
+  await run(strikeCache);
+  assert.deepEqual(await run('[profile.shards,adventure.cacheTaken]'),[0,false],'opening does not collect');
+  await run(stepOnCache);
   assert.deepEqual(await run('[profile.shards,adventure.cacheTaken]'),[6,true]);
   await page.reload();
   assert.deepEqual(await run('[adventure.room,adventure.cacheTaken,profile.shards]'),['archive',true,6]);

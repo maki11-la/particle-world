@@ -53,10 +53,10 @@ const map={
 // Optional areas do not affect the extraction requirement in map.rooms.
 const archive={
  id:'archive',name:'旧遺失物庫',depth:2,theme:'archive',spawn:60,
- description:'中央の保管箱を調べる。西の扉から旅客ホールに戻れる。',
+ description:'中央に固有品の保管箱。攻撃で開き、落ちた報酬に触れて回収する。',
  palette:['#1b2027','#443e39','#846e50','#ffcf86'],
  doors:[{x:60,to:'hall',arrival:135,label:'旧改札',direction:'戻る'}],
- cache:{x:152,shards:6,relic:archiveRelic},enemies:[],
+ cache:{x:152,shards:6,relic:archiveRelic,name:'固有品の保管箱'},enemies:[],
  objects:[{id:'archive.records',type:'cabinet',x:89,name:'書類棚'},{id:'archive.case',type:'crate',x:210,name:'古い荷箱'}]
 };
 const factory={
@@ -84,6 +84,7 @@ const lab={
   [[93,78,28,2,6],[93,80,2,32,6],[119,80,2,32,6],[97,70,20,8,7]],
   [[145,63,44,2,4],[146,65,2,47,6],[185,65,2,47,6]]
  ],
+ cache:{x:63,shards:2,name:'補給箱'},
  objects:[{id:'lab.instrument',type:'workbench',x:195,name:'計測機器の作業台'},{id:'lab.samples',type:'cabinet',x:218,name:'試料保管庫'}],
  enemies:[['gunner',158,'lab.mid']]
 };
@@ -1583,6 +1584,14 @@ function readSave(raw){
    archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true,shortcutOpen:cp.shortcutOpen===true,
    spray:Number.isInteger(cp.spray)&&cp.spray>=-1&&cp.spray<=180?cp.spray:-1};
   if(cp.floor!==undefined)s.checkpoint.floor=cp.floor;
+  // Optional per-run lid state. cacheTaken still means the archive's
+  // original six shards were collected; archiveOpen is still the passage.
+  const cacheStates={};
+  for(const room of map.allRooms)if(room.cache&&seen.has(room.id)){
+   const state=cp.cacheStates?.[room.id];
+   if(state==='open'||state==='taken'&&room.id!=='archive')cacheStates[room.id]=state;
+  }
+  if(Object.keys(cacheStates).length)s.checkpoint.cacheStates=cacheStates;
   // A missing or invalid optional history must not discard a valid checkpoint.
   const loot=readRunLoot(cp.loot);
   if(loot)s.checkpoint.loot=loot;

@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
+const {strikeCache,stepOnCache}=require('./cache-fixture.cjs');
 (async()=>{
  const h=await harness(),page=h.page,errors=[],dialogs=[];
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
@@ -33,18 +34,18 @@ const {harness}=require('./harness.cjs');
    if(!Expedition.salvage(profile,id))throw Error('Test fixture could not dismantle collected gear');
    return id;
   })()`);
-  await at('archive',152);
+  await at('archive',152);await run(strikeCache);
   const cacheState=()=>run(`[adventure.cacheTaken,adventure.loot,profile.shards,profile.gearCatalog,profile.inventory.map(i=>i.id),profile.checkpoint]`);
   await run('persistProfile()');
   const beforeCache=await cacheState();
   await run("window.cacheWriter=writeSave;writeSave=()=>{throw Error('fixture cache failure')}");
-  await press();
+  await run(stepOnCache);
   assert.deepEqual(await cacheState(),beforeCache,'failed cache saves roll back both rewards and the checkpoint ledger');
   await run('writeSave=window.cacheWriter');
-  await press(); // actual crate pickup
+  await run(stepOnCache);
   assert.equal(await run('adventure.cacheTaken'),true);
-  const afterCache=await cacheState();await press();
-  assert.deepEqual(await cacheState(),afterCache,'repeat cache interaction grants neither shards nor another relic');
+  const afterCache=await cacheState();await run(stepOnCache);
+  assert.deepEqual(await cacheState(),afterCache,'returning to the cache grants neither shards nor another relic');
   await at('workshop',76);await clear();
   await run(`
    for(let i=profile.inventory.length;i<Expedition.inventoryLimit;i++)profile.inventory.push({id:'old-'+i,base:'coat',rarity:0,level:90,affixes:[]});
