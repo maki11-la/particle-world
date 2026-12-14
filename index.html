@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.57</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.58</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #parryHUD:not([hidden]){display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:end;gap:8px;margin:4px 0 0;font-size:.8rem;line-height:1.2}
@@ -495,6 +495,66 @@ function settledFooting(x,y){
  if(id<0)return false;
  const b=groups.find(group=>group.id===id);
  return !!b&&(!!b.foundation?.length||b.rigid?.rest>=6);
+}
+// A short step above walking height needs a real, stable deck, not a
+// floating prop. Only inspect the rows/columns newly occupied by the body.
+function stableLedgeFooting(x,y,width,all=true){
+ let last=-1,stable=false;
+ for(let i=x;i<x+width;i++){
+  if(!solidAt(i,y)){if(all)return false;continue;}
+  const id=owner[i+y*W];
+  if(id!==last){
+   last=id;stable=settledFooting(i,y);
+   if(stable&&id>0){
+    const b=groups.find(group=>group.id===id),r=b.rigid;
+    if(!b.foundation?.length&&r){
+     // The collision grid may still contain a body that has just been
+     // hit or lost its footing before the next sleeping-body update.
+     const feet=r.sleepFeet;
+     const contactAt=i=>feet[i]&&a[feet[i][0]]&&owner[feet[i][0]]===feet[i][1];
+     const hasContact=!feet||contactAt(0)||contactAt(feet.length>>1)||contactAt(feet.length-1);
+     stable=Math.abs(r.vx)<.015&&Math.abs(r.vy)<.05&&Math.abs(r.omega)<.0005&&hasContact;
+    }
+   }
+  }
+  if(all&&!stable)return false;
+  if(!all&&stable)return true;
+ }
+ return all;
+}
+function expeditionLedge(){
+ if(vy<0||keys.jump||!stableLedgeFooting(p.x,p.y+p.h,p.w,false))return null;
+ const dir=p.dir,edge=dir>0?p.x+p.w:p.x-1,x=p.x+dir*p.w,foot=p.y+p.h;
+ const {lo,hi}=officeBounds();
+ if(x<lo||x+p.w>hi)return null;
+ let top=foot;
+ for(let y=p.y;y<foot;y++)if(solidAt(edge,y)){top=y;break;}
+ const rise=foot-top,y=top-p.h;
+ if(rise<=Math.floor(p.h*.375)||rise>Math.floor(p.h*.5625)||y<0)return null;
+ // Vertical sweep above the old footprint, then horizontal sweep over
+ // the ledge. This includes headroom and excludes wall corners or gaps.
+ for(let j=y;j<p.y;j++)for(let i=p.x;i<p.x+p.w;i++)if(solidAt(i,j))return null;
+ for(let j=y;j<top;j++)for(let i=x;i<x+p.w;i++)if(solidAt(i,j))return null;
+ if(!stableLedgeFooting(x,top,p.w))return null;
+ return {x,y,dir};
+}
+function stepExpeditionTraverse(move){
+ const route=adventure?.traverse;
+ if(!route)return false;
+ if(battle.result||contextFightBusy()||keys.jump||vy!==0||p.dir!==route.dir||move===-route.dir||
+    p.x!==route.atX||p.y!==route.atY||!stableLedgeFooting(route.x,route.y+p.h,p.w)){
+  adventure.traverse=null;return false;
+ }
+ // Commit at most two ordinary one-cell moves per simulation tick, not
+ // a snap to the target. If matter moves into the path, gravity resumes.
+ for(let n=0;n<2;n++){
+  const up=p.y>route.y;
+  if(!tryMoveGrid(up?0:route.dir,up?-1:0)){adventure.traverse=null;return n>0;}
+  route.atX=p.x;route.atY=p.y;
+  if(p.x===route.x&&p.y===route.y){adventure.traverse=null;break;}
+ }
+ p.on=grounded();
+ return true;
 }
 function stepDownRubble(){
  for(let dy=1;dy<=2*R;dy++){
@@ -3166,7 +3226,7 @@ function expeditionMapInfo(){
 function expEnter(id,arrival=null){
  shownContext=null;contextNoticeUntil=0;expeditionUI.contextPreview('');
  if(!Expedition.map.allRooms.some(r=>r.id===id))return;
- adventure.pendingLift=null;
+ adventure.pendingLift=null;adventure.traverse=null;
  adventure.latestPickupComparison=null;expeditionUI.clearDropComparison();
  if(adventure.room&&adventure.room!==id){
   settleRemoteWater();
@@ -4095,6 +4155,9 @@ function expeditionContextAction(previous=null){
   if(contextFightBusy())return simple('busy','block','攻撃・防御などが終わってから');
   return target;
  }
+ if(adventure.traverse)return simple('traversing','block','段差を越えています');
+ const ledge=!contextFightBusy()&&!adventure.pendingLift&&expeditionLedge();
+ if(ledge)return {...simple('ledge','traverse','段差を越える'),key:r.id+':ledge:'+ledge.x+':'+ledge.y,ledge};
  return simple('jump','jump','ジャンプ');
 }
 function refreshExpeditionContext(candidate=expeditionContextAction(shownContext)){
@@ -4433,7 +4496,7 @@ function updateParryHUD(){
  if(windowRatio!==parryWindowRatio){parryWindowRatio=windowRatio;parryWindowFill.style.transform='scaleX('+windowRatio+')'}
  if(recoveryRatio!==parryRecoveryRatio){parryRecoveryRatio=recoveryRatio;parryRecoveryFill.style.transform='scaleX('+recoveryRatio+')'}
 }
-function clearExpeditionInput(){if(!adventure)return;adventure.moveTap=null;adventure.attackHold=null;adventure.aiming=false;adventure.shotQueued=0;adventure.parryUntil=0;adventure.flameF=adventure.flameG=adventure.flameP=false;chargeUI();updateParryHUD();}
+function clearExpeditionInput(){if(!adventure)return;adventure.traverse=null;adventure.moveTap=null;adventure.attackHold=null;adventure.aiming=false;adventure.shotQueued=0;adventure.parryUntil=0;adventure.flameF=adventure.flameG=adventure.flameP=false;chargeUI();updateParryHUD();}
 function expeditionParry(){if(!canExpeditionParry())return false;cancelPlayerAttack();dash=0;recoil=0;let dir=(keys.right?1:0)-(keys.left?1:0);if(dir)p.dir=dir;adventure.fireUntil=0;adventure.parryUntil=tick+parryWindowTicks;adventure.parryRecoveryTicks=parryRechargeTicks;adventure.parryReady=tick+adventure.parryRecoveryTicks;expeditionBurst(p.x+p.w/2+p.dir*7,p.y+8,'#8de8fa',8);swingSound(1,6);updateBattleHUD();return true;}
 function updateBattleHUD(){if(!battle)return;const clockHUD=document.getElementById('worldClockHUD');clockHUD.hidden=!adventure;
  if(adventure){const minute=Math.floor(profile.world.clock.ticks/Expedition.worldTicksPerMinute);
@@ -6027,10 +6090,15 @@ function pressControl(source,k){
   if(!k)return;
   contextSources.add(source);
  }
- if(k==='interact'||k==='block'){
+ if(k==='interact'||k==='block'||k==='traverse'){
   controlSources.set(source,k);
   if(target?.action==='interact'){
    expeditionInteract(target);
+   refreshExpeditionContext();
+  }else if(target?.action==='traverse'){
+   const ledge=target.ledge;
+   adventure.traverse={...ledge,atX:p.x,atY:p.y};
+   xrem=yrem=vy=jumpLoad=0;
    refreshExpeditionContext();
   }
   return;
@@ -6043,7 +6111,7 @@ function releaseControl(source,cancel=false){
  if(!controlSources.has(source))return;
  const k=controlSources.get(source);
  controlSources.delete(source);contextSources.delete(source);
- if(k==='interact'||k==='block')return;
+ if(k==='interact'||k==='block'||k==='traverse')return;
  for(const held of controlSources.values())if(held===k)return;
  endAction(k,cancel);
 }
@@ -6242,7 +6310,7 @@ c.onpointerdown=e=>{e.preventDefault();if(gamePaused)return;if(adventure&&effect
 c.onpointermove=e=>{if(gamePaused)return;if(adventure&&effectiveTool()?.special==='flame'&&adventure.flamePointer===e.pointerId){aimFlameAt(coords(e));return;}if((facility&&!facility.unified)||battle)return;if(tool>=8){if(tool===11&&aim)aim=coords(e);return}if(assemblyMode){movePartDrag(coords(e));return}if(aim)touch(e)};
 c.onpointerup=e=>{if(gamePaused)return;if(adventure&&adventure.flamePointer===e.pointerId){adventure.flamePointer=null;setFlameInput('P',false);return;}if((facility&&!facility.unified)||battle)return;if(tool>=8){aim=null;return}if(assemblyMode){partDrag=null;return}if(cutStart&&aim&&!tool){let end=coords(e);cutLine(cutStart.x,cutStart.y,end.x,end.y,2)}cutStart=null;aim=null};
 c.onpointercancel=c.onlostpointercapture=e=>{if(adventure&&adventure.flamePointer===e.pointerId){adventure.flamePointer=null;setFlameInput('P',false);}partDrag=null;cutStart=null;aim=null};
-function sim(){tick++;if(adventure?.room)Expedition.advanceClock(profile.world.clock,adventure.room);let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit)adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
+function sim(){tick++;if(adventure?.room)Expedition.advanceClock(profile.world.clock,adventure.room);let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit)adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  landing=!wasGrounded&&grounded()?Math.min(1,fallSpeed/(3*R)):Math.max(0,landing-.15);
  if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();advanceSwing();stepGameRockets();if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty;topologyOwners.clear();thermalStep();if(dirty)rebuild(thermalScoped&&topologyOwners.size&&!topologyOwners.has(0)?new Set(topologyOwners):null);let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)));if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(adventure&&tick%60===0)observeFacility()}
 // Render moving bodies from continuous local coordinates, while the collision grid
