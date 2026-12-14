@@ -1250,7 +1250,13 @@ function incomingDamage(power,armor,guarding=false){
  return Math.max(1,Math.ceil(afterArmor*(guarding?0.35:1)));
 }
 function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
-function salvage(s,id){if(Object.values(s.equipped).includes(id))return false;let at=s.inventory.findIndex(i=>i.id===id);if(at<0)return false;s.shards+=2+s.inventory[at].rarity*3;s.inventory.splice(at,1);return true}
+function salvage(s,id){
+ const at=s.inventory.findIndex(i=>i.id===id);
+ if(at<0||s.inventory[at].locked||Object.values(s.equipped).includes(id))return false;
+ s.shards+=2+s.inventory[at].rarity*3;
+ s.inventory.splice(at,1);
+ return true;
+}
 function transfer(s,id,deposit){
  if(!ownedBase(s.world)||Object.values(s.equipped).includes(id))return false;
  const {inventory,world:{storage}}=s;
@@ -1288,7 +1294,19 @@ function upgrade(s,id){
  pay(s,cost);s.inventory.find(i=>i.id===id).level++;return true;
 }
 function restoreItems(s,items){
- const ids=new Set();for(let i of Array.isArray(items)?items.slice(0,inventoryLimit):[]){if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;ids.add(i.id);if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}if(!Object.hasOwn(defs,i.base))continue;s.inventory.push({id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))})}
+ const ids=new Set();
+ for(const i of Array.isArray(items)?items.slice(0,inventoryLimit):[]){
+  if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;
+  ids.add(i.id);
+  if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}
+  if(!Object.hasOwn(defs,i.base))continue;
+  // Missing flags are valid v1 gear. Reject malformed flags instead of silently unlocking a saved item.
+  if((i.favorite!==undefined&&typeof i.favorite!=='boolean')||(i.locked!==undefined&&typeof i.locked!=='boolean'))continue;
+  const item={id:i.id,base:i.base,rarity:Math.floor(number(i.rarity,0,2,0)),level:Math.floor(number(i.level,1,99,1)),affixes:(Array.isArray(i.affixes)?i.affixes:[]).filter(a=>a&&Object.hasOwn(affixes,a.key)).slice(0,2).map(a=>({key:a.key,value:number(a.value,0,100,0)}))};
+  if(i.favorite!==undefined)item.favorite=i.favorite;
+  if(i.locked!==undefined)item.locked=i.locked;
+  s.inventory.push(item);
+ }
 }
 function restore(raw){
  let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
