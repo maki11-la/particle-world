@@ -68,7 +68,8 @@ const utilities={
  outlet:{name:'散水口',width:4,height:6,parts:[[1,0,3,2,6],[1,2,1,4,6],[0,5,4,1,6]],network:'water',role:'load'},
  generator:{name:'発電機',width:6,height:6,parts:[[0,0,6,6,6]],network:'power',role:'source'},
  cable:{name:'配線端子',width:5,height:3,parts:[[0,0,5,1,6],[0,1,1,2,6],[4,1,1,2,6]],network:'power',role:'relay'},
- lamp:{name:'照明',width:4,height:8,parts:[[0,0,4,2,6],[1,2,2,6,6]],network:'power',role:'load'}
+ lamp:{name:'照明',width:4,height:8,parts:[[0,0,4,2,6],[1,2,2,6,6]],network:'power',role:'load'},
+ turret:{name:'防衛タレット',width:5,height:8,parts:[[0,0,5,2,6],[1,2,3,6,6]],network:'power',role:'load'}
 };
 Object.assign(furniture,utilities);
 const waterCapacity=60;
@@ -103,7 +104,7 @@ function partRect(home,{side,kind,offset=0}){
  return {x:side===1?home.x+9+x:home.x-2-x-w,y:home.y+16+y,w,h,cost:Math.ceil((f?furnitureCells(kind).length:w*h)/10)};
 }
 function readParts(home,parts=[]){
- if(!Array.isArray(parts)||parts.length>28||(!home&&parts.length))return null;
+ if(!Array.isArray(parts)||parts.length>30||(!home&&parts.length))return null;
  const result=[];
  for(const part of parts){
   if(!part||![-1,1].includes(part.side)||!['wood','metal'].includes(part.material)||
@@ -120,14 +121,13 @@ function readParts(home,parts=[]){
  }
  return result;
 }
-function freshWorld(){return {version:1,home:null,removed:[],materials:{wood:0,metal:0},storage:[],parts:[]}}
-function readWorld(data){
- if(data===undefined)return freshWorld();
- if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
-    new Set(data.removed).size!==data.removed.length||data.removed.some(id=>!fixtureIds.has(id)))return null;
- const {wood,metal}=data.materials||{};
- if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
- const home=data.home??null;
+const playerOwner='player',owners=new Set([playerOwner,'security']);
+function allBases(world){return [world,...(world.outposts||[])].filter(b=>b.home);}
+function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[]}}
+function readBase(data){
+ const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
+ if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
  if(home!==null&&(!map.allRooms.some(r=>r.id===home.room)||
     !Number.isInteger(home.x)||home.x<0||home.x+7>map.width||
     !Number.isInteger(home.y)||home.y<0||home.y+16>=132))return null;
@@ -138,7 +138,24 @@ function readWorld(data){
  const vault={inventory:[],shards:0};
  restoreItems(vault,storage);
  if(vault.inventory.length!==storage.length)return null;
- return {version:1,home:home&&{room:home.room,x:home.x,y:home.y},removed:data.removed.slice(),materials:{wood,metal},storage:vault.inventory,parts};
+ return {home:home&&{room:home.room,x:home.x,y:home.y},homeOwner,storage:vault.inventory,parts};
+}
+function readWorld(data){
+ if(data===undefined)return freshWorld();
+ if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
+    new Set(data.removed).size!==data.removed.length||data.removed.some(id=>!fixtureIds.has(id)))return null;
+ const {wood,metal}=data.materials||{};
+ if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
+ const base=readBase(data),extra=data.outposts??[];
+ if(!base||!Array.isArray(extra)||extra.length>=map.allRooms.length||(!base.home&&extra.length))return null;
+ const rooms=new Set(base.home?[base.home.room]:[]),outposts=[];
+ for(const entry of extra){
+  if(!entry||typeof entry!=='object')return null;
+  const other=readBase(entry);
+  if(!other?.home||rooms.has(other.home.room))return null;
+  rooms.add(other.home.room);outposts.push(other);
+ }
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal}};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -158,7 +175,7 @@ function incomingDamage(power,armor,guarding=false){
 function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
 function salvage(s,id){if(Object.values(s.equipped).includes(id))return false;let at=s.inventory.findIndex(i=>i.id===id);if(at<0)return false;s.shards+=2+s.inventory[at].rarity*3;s.inventory.splice(at,1);return true}
 function transfer(s,id,deposit){
- if(!s.world.home||Object.values(s.equipped).includes(id))return false;
+ if(!ownedBase(s.world)||Object.values(s.equipped).includes(id))return false;
  const {inventory,world:{storage}}=s;
  const [from,to]=deposit?[inventory,storage]:[storage,inventory];
  const at=from.findIndex(i=>i.id===id);
@@ -176,9 +193,9 @@ function canPay(s,cost){return !!cost&&Object.keys(cost).every(k=>s.world.materi
 function pay(s,cost){for(const k of Object.keys(cost))s.world.materials[k]-=cost[k];}
 function craft(s,base){
  const cost=recipe(s,base);
- if(!s.world.home||s.inventory.length>=inventoryLimit||!canPay(s,cost))return false;
+ if(!ownedBase(s.world)||s.inventory.length>=inventoryLimit||!canPay(s,cost))return false;
  let id;
- do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...s.world.storage].some(i=>i.id===id));
+ do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...allBases(s.world).flatMap(b=>b.storage)].some(i=>i.id===id));
  pay(s,cost);
  s.inventory.push({id,base,rarity:0,level:Math.max(1,s.level),affixes:[]});
  return true;
@@ -190,7 +207,7 @@ function upgradeCost(s,id){
 }
 function upgrade(s,id){
  const cost=upgradeCost(s,id);
- if(!s.world.home||!canPay(s,cost))return false;
+ if(!ownedBase(s.world)||!canPay(s,cost))return false;
  pay(s,cost);s.inventory.find(i=>i.id===id).level++;return true;
 }
 function restoreItems(s,items){
@@ -230,7 +247,7 @@ function readSave(raw){
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   const ids=new Set(s.inventory.map(i=>i.id));
-  for(const item of s.world.storage){
+  for(const item of allBases(s.world).flatMap(b=>b.storage)){
    if(ids.has(item.id)||Object.values(v.equipped).includes(item.id))return null;
    ids.add(item.id);
   }
@@ -272,5 +289,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

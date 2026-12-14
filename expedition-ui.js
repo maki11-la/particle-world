@@ -90,7 +90,7 @@ window.createExpeditionUI=function(api){
   for(const [id,def] of Object.entries(M.utilities))kind.add(new Option(def.name,id,false,id===utilityKind));
   for(let n=0;n<=48;n++)offset.add(new Option('距離 '+n,n,false,n===utilityOffset));
   kind.onchange=()=>{utilityKind=kind.value;pack()};offset.onchange=()=>{utilityOffset=Number(offset.value);pack()};
-  row.append(kind,offset);panel.append(node('strong','','給水・給電設備'),node('small','','金属で配置。タンク→配管→散水口、発電機→配線端子→照明。各接続は22セル以内。'),row);
+  row.append(kind,offset);panel.append(node('strong','','給水・給電設備'),node('small','','金属で配置。タンク→配管→散水口、発電機→配線端子→照明・防衛タレット。各接続は22セル以内。タレットは敵対する警備装置を射撃。'),row);
   const state=api.buildOptions(buildSide,utilityKind,'metal',utilityOffset);
   if(!state)return;
   const status=api.utilityStatus(buildSide,utilityKind);
@@ -139,6 +139,7 @@ window.createExpeditionUI=function(api){
   const home=s.world.home,room=M.map.allRooms.find(r=>r.id===home?.room);
   const panel=node('section','homePanel');
   panel.append(node('strong','',home?'アジト　'+room.name+' ・ '+home.x+', '+home.y:'アジトを設置'));
+  if(home)panel.append(node('small','',state.owned?'所有者：プレイヤー':'所有者：警備勢力（操作不可）'));
   const hint=!state.clear?'この区画の敵を倒すと設置・移動できます。':
    state.here?'現在地はアジトです。':!state.place?'平らで熱くない足場に立ってください。':
    home&&!state.travel?'帰るにはアジトの区画をクリアし、足場を確保してください。':'場所は次の遠征にも残ります。';
@@ -149,10 +150,23 @@ window.createExpeditionUI=function(api){
    place.onclick=()=>{if((!home||confirm('現在のアジトをここに移設しますか？ 元の位置に残った完全な部材は建材に戻ります。'))&&api.placeHome())pack()};
    panel.append(place);
    if(home){
+    if(state.create){
+     const create=node('button','','別のアジトを設置');
+     create.onclick=()=>{if(api.createOutpost())pack()};panel.append(create);
+    }
     const travel=node('button','','アジトに戻る');
     travel.disabled=!state.travel;
     travel.onclick=()=>{if(api.travelHome())close()};
     panel.append(travel);
+   }
+  }
+  if(state.outposts.length){
+   panel.append(node('strong','','他の拠点'));
+   for(const base of state.outposts){
+    const r=M.map.allRooms.find(r=>r.id===base.room),row=node('div','buildRow');
+    row.append(node('small','',r.name+' ・ '+base.x+' / '+(base.owner===M.playerOwner?'自分':'警備勢力')));
+    const visit=node('button','','移動・切替');visit.disabled=!base.visit;
+    visit.onclick=()=>{if(api.visitOutpost(base.room))close()};row.append(visit);panel.append(row);
    }
   }
   if(state.here&&state.clear){
