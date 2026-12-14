@@ -12,7 +12,7 @@ window.createExpeditionUI=function(api){
  function persist(){api.persist();refresh()}
  function close(){if(modal.contains(document.activeElement))document.activeElement.blur();modal.close();api.pause(false);panel=''}
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
- function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';pack();if(!modal.open)modal.showModal()}
+ function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();if(!modal.open)modal.showModal()}
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
@@ -325,7 +325,7 @@ window.createExpeditionUI=function(api){
  let marketMessage='';
  function marketPanel(el){
   const state=api.shopReport?.();if(!state)return;
-  const section=node('section','homePanel');section.setAttribute('aria-label','旅客ホールの取引所');
+  const section=node('section','homePanel');section.id='marketPanel';section.setAttribute('aria-label','旅客ホールの取引所');
   section.append(node('strong','','旅客ホールの取引所'));
   if(!state.open){section.append(node('small','','旅客ホールの敵を倒すと取引できます。'));el.append(section);return;}
   section.append(node('small','','残高 '+state.balance+'破片 ・ 店の在庫 '+state.buy.length+'/'+state.limit),
@@ -349,9 +349,32 @@ window.createExpeditionUI=function(api){
   }
   const message=node('div','',marketMessage);message.setAttribute('role','status');section.append(message);el.append(section);
  }
+ let lifestyleMessage='';
+ function lifestylePanel(el){
+  const state=api.lifestyleReport?.();if(!state)return;
+  const panel=node('section','homePanel');panel.setAttribute('aria-label','生活の行動');
+  panel.append(node('strong','','生活の行動'),node('small','','どれも任意。食事や休息をしなくても遠征できます。'));
+  if(!state.clear){panel.append(node('small','','区画が安全になると利用できます。'));el.append(panel);return;}
+  const result=node('p','',lifestyleMessage);result.setAttribute('role','status');
+  const act=(label,kind,enabled,id)=>{const b=node('button','',label);b.type='button';b.disabled=!enabled;
+   b.onclick=()=>{lifestyleMessage=api.lifestyleAction(kind,id).message;pack()};return b;};
+  const row=node('div','buildRow');
+  row.append(act('食事（食料1 / HP最大12回復）','eat',state.canEat),
+   act('アジトで休息（1時間 / HP最大20回復）','rest',state.canRest));
+  panel.append(row);
+  if(!state.here)panel.append(node('small','','休息は自分のアジトの旗の近くでできます。'));
+  for(const resident of state.locals)panel.append(act(resident.name+'と話す','talk',true,resident.id));
+  if(state.canTrade){
+   const trade=node('button','','取引所を見る');trade.type='button';
+   trade.onclick=()=>{const shop=$('marketPanel');shop.scrollIntoView({block:'nearest'});shop.querySelector('select')?.focus()};
+   panel.append(trade);
+  }
+  panel.append(result);el.append(panel);
+ }
  function pack(){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
+  lifestylePanel(el);
   marketPanel(el);
   const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs);
   const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;

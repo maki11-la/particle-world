@@ -1,0 +1,54 @@
+const assert=require('node:assert/strict');
+const {harness}=require('./harness.cjs');
+const {vegetationPeriod}=require('../expedition.js');
+(async()=>{
+ const h=await harness(),page=h.page,errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const run=code=>page.evaluate(code=>window.__test.run(code),code);
+ const ui=page.getByRole('region',{name:'生活の行動'});
+ const state=()=>run("({hp:battle.hp,ticks:profile.world.clock.ticks,food:lifestyleReport().food,shards:profile.shards})");
+ try{
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure');
+  const before=await state();
+  assert.equal(await run("lifestyleAction('eat').ok"),false);
+  assert.equal(await run("lifestyleAction('rest').ok"),false);
+  assert.deepEqual(await state(),before,'hostile conditions must not charge or change the clock');
+  await page.locator('#packOpen').click();
+  assert.ok(await ui.getByText('区画が安全になると利用できます。',{exact:true}).isVisible());
+  await page.getByRole('button',{name:'編集を閉じる',exact:true}).click();
+  await run(`(()=>{
+   for(const e of enemies)defeatEnemy(e);expeditionStep();
+   const food=profile.world.ecology.regions.find(r=>r.id==='hall');
+   food.farmArea=0;food.food=3;food.foodCarry=250;
+   battle.hp=40;updateBattleHUD();
+  })()`);
+  const beforeChoice=await state();
+  assert.equal(await run("lifestyleAction('rest').ok"),false,'rest must require an owned base');
+  assert.equal(await run("lifestyleAction('talk','absent').ok"),false);
+  assert.deepEqual(await state(),beforeChoice);
+  await page.locator('#packOpen').click();
+  await ui.getByRole('button',{name:'ナギと話す',exact:true}).click();
+  assert.match(await ui.getByRole('status').textContent(),/^ナギ：/);
+  assert.deepEqual(await state(),beforeChoice,'conversation does not consume resources or automatically advance time');
+  await ui.getByRole('button',{name:'取引所を見る',exact:true}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-label')),'買う品');
+  await ui.getByRole('button',{name:'食事（食料1 / HP最大12回復）',exact:true}).click();
+  const afterMeal=await state();
+  assert.deepEqual(afterMeal,{...beforeChoice,hp:52,food:2250});
+  assert.match(await ui.getByRole('status').textContent(),/^食事した。 HP \+12/);
+  await page.getByRole('button',{name:'編集を閉じる',exact:true}).click();
+  await run("p.x=92;p.y=96;if(!placeHome())throw Error('home fixture could not place base')");
+  await page.locator('#packOpen').click();
+  await ui.getByRole('button',{name:'アジトで休息（1時間 / HP最大20回復）',exact:true}).click();
+  const afterRest=await state();
+  assert.equal(afterRest.ticks,afterMeal.ticks+vegetationPeriod);
+  assert.equal(afterRest.hp,72);
+  assert.equal(afterRest.food,afterMeal.food);
+  assert.match(await ui.getByRole('status').textContent(),/^1時間休んだ。 HP \+20/);
+  await page.reload();
+  assert.deepEqual(await state(),afterRest,'save/reload keeps optional action costs and effects');
+  assert.deepEqual(errors,[]);
+  console.log('PASS LIFE-003: optional meals, safe-base rest, dialogue and store route; no charge when blocked, persistence, mobile UI');
+ }finally{await h.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
