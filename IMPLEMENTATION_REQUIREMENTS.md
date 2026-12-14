@@ -143,6 +143,12 @@
 - [既存ガンブレード](gunblade-body-motion.js)にも、[Quaternius Universal Animation Library 2（CC0）](https://quaternius.com/packs/universalanimationlibrary2.html)をBlenderで横から投影して使う先例がある。今回は既存のコンボをそのまま増やさない。[World Chase Tagの公式映像](https://www.youtube.com/channel/UCvo8BitSExXgP-eYjXwJvgw) は姿勢と進路の読みやすさ、[Downwell公式トレーラー](https://www.youtube.com/watch?v=UygovwXlbsU) は攻撃と移動を一つの入力で重ねる発想の参考。動画素材や既存モーションは転用しない。
 - [共通13関節の比較試験](experiments/motion-study/README.md)では、Blenderから実際に二つの動作を書き出し、共通リグの姿勢を全サンプルで照合した。近距離の操作キャラは地形に追随しやすい関節方式を先に試す。遠景の多数描画にはスプライトを候補とする。現行ゲームの入力・セーブ・当たり判定には未接続。
 
+**既存操作との接続（ローカル試験だけ）**
+
+- [反動支点の練習場](experiments/recoil-retreat/README.md)では、表示オプションを有効にした時だけ、既存の打撃が固定された板に当たると反動の姿勢を描く。後ろの足場に実際に着くまで着地ポーズは出さない。通常の構え、武器の位置、攻撃の当たり方、固定のない板や通常壁の表示は既存処理を優先する。
+- [低い抜け道の練習場](experiments/low-route/README.md)では、立位の当たり判定が梁に入らない間は低い姿勢を保ち、本当に立てる空間に出てから戻る。足運びは実際の移動距離に合わせ、攻撃や落下などは元の表示に戻す。
+- いずれも2Dのゲーム状態は読み取るだけで、Blenderのポーズは武器の接触、速度、報酬、セーブに使わない。通常のキャンペーンには設定も描画も追加しない。本試験の見た目の差は姿勢に限る。
+
 ### マップ接続と宝箱の操作（2026-12-14 ユーザー指定）
 
 **確定方針（既存実装より優先）**

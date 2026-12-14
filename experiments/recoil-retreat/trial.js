@@ -1,5 +1,5 @@
 // Inserted only into the sandbox preview at the #90 boot marker.
-function setupRetreatTrial(mode,test){
+function setupRetreatTrial(mode,test,motion,other){
  'use strict';
  const contact=applySweptContact,drawEffects=drawExpeditionEffects;
  const mount=mode==='stock'?'supported':mode,enabled=mode!=='stock';
@@ -58,6 +58,7 @@ function setupRetreatTrial(mode,test){
    s.retreatSpent=true;
    if(enabled)recoil=-s.dir*Math.min(3.6,1.1+chosen.approach*.63)*R;
    braced={tick,x:p.x,y:p.y,contact:[chosen.c.x,chosen.c.y],supports:chosen.pins.size,applied:enabled};
+   if(enabled&&mount==='supported'&&chosen.c.x>=face&&chosen.c.x<face+5)motion?.supportedContact(s);
    if(enabled)status.value='反力で後退。板が外れた次の一撃では退かない。';
   }
  };
@@ -70,7 +71,7 @@ function setupRetreatTrial(mode,test){
 
  // One private encounter initialization. After this block neither a
  // probe nor the variant controls move actors or edit terrain.
- profile.inventory.push({id:'retreat-stock-hammer',base:'boostHammer',rarity:0,level:1,affixes:[]});
+ profile.inventory.push({id:'retreat-stock-hammer',base:other?'blade':'boostHammer',rarity:0,level:1,affixes:[]});
  profile.equipped.weapon='retreat-stock-hammer';
  profile.world.removed=['factory.rack'];
  profile.checkpoint={room:'factory',hp:100,rooms:[{id:'factory',hp:[126],wall:[],drops:[]}]};
@@ -144,7 +145,33 @@ function setupRetreatTrial(mode,test){
    write:check(()=>window.localStorage.setItem('trial-isolation-canary','bad')),
    parent:check(()=>window.parent.localStorage.getItem('trial-isolation-canary'))
   };
-  window.retreatProbe={isolation:()=>noRealStorage,read:()=>{
+  const wind=(q)=>({origin:q.o,pose:q.pose,dir:q.dir,weapon:q.v?.name??null,
+   hand:q.hand,other:q.other,pixels:q.v?.pixels?.map(cell=>posePoint(q.s,cell,q.pose,q.o))??[]});
+  const pixels=()=>{
+   // Only the test explicitly requests a genuine stock canvas pass.
+   const original=drawHeldTool;
+   let applied=null;
+   drawHeldTool=q=>{applied=wind(q);return original(q);};
+   try{drawWithCamera(1,1000/60);}finally{drawHeldTool=original;}
+   return {motion:motion?.read()??{phase:'stock'},held:applied};
+  };
+  function fieldFingerprint(){
+   let material=2166136261,damageHash=2166136261;
+   for(let i=0;i<N;i++){
+    material=Math.imul(material^(a[i]+256*owner[i]),16777619);
+    damageHash=Math.imul(damageHash^Math.floor(damage[i]*0x1000000),16777619);
+   }
+   return {material,damageHash,scars:[...bondScars],rigids:groups.map(b=>[
+    b.id,b.vx,b.vy,b.omega,b.rigid?.x,b.rigid?.y,b.rigid?.vx,b.rigid?.vy,b.rigid?.angle
+   ])};
+  }
+  const physics=()=>({
+   p:{x:p.x,y:p.y,w:p.w,h:p.h,dir:p.dir},vx:xrem,vy,yrem,recoil,
+   phase:adventure.phase,clock:profile.world.clock.ticks,xp:profile.xp,
+   blade:wind(characterJoints()),pins:pinCells.map(i=>[a[i],owner[i],damage[i],bondScars.get(gridKey(i-W,i))??null]),
+   terrain:fieldFingerprint()
+  });
+  window.retreatProbe={isolation:()=>noRealStorage,physics,pixels,read:()=>{
   const z=enemyAttackBox(boss),panel=groups.find(g=>g.cells.includes(panelCells[0]));
   const remaining=panel?.foundation?.filter(i=>pinCells.includes(i)).length??0;
   return {tick,room:adventure.room,x:p.x-base,y:p.y,w:p.w,on:grounded(),vy,hp:battle.hp,inv:playerInv,

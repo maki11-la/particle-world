@@ -42,10 +42,28 @@ function start({test=false}={}){
  if(inner.split(boot).length!==2||inner.split(renderer).length!==2)throw Error('Unexpected stock boot boundary.');
  const at=inner.indexOf(boot),after=inner.indexOf(renderer,at);
  if(after<at)throw Error('Unexpected renderer position.');
- const pages=new Map();
- for(const mode of modes)for(const weapon of weapons){
+ const pages=new Map(),avatarPages=new Map();
+ const setup=(mode,weapon)=>{
   const args=JSON.stringify(mode)+','+JSON.stringify(weapon);
-  pages.set(mode+':'+weapon,inner.slice(0,at)+stage+'\nseedLowRoute('+args+');initExpeditionUI();setupLowRoute('+args+','+test+')'+inner.slice(after));
+  return '\nseedLowRoute('+args+');initExpeditionUI();setupLowRoute('+args+','+test+')';
+ };
+ for(const mode of modes)for(const weapon of weapons)
+  pages.set(mode+':'+weapon,inner.slice(0,at)+stage+setup(mode,weapon)+inner.slice(after));
+ // Load only on the opted-in path. Missing/invalid preview art must not
+ // stop the default drill, and campaign never reads this local clip.
+ function avatarPage(mode,weapon){
+  const key=mode+':'+weapon;
+  if(avatarPages.has(key))return avatarPages.get(key);
+  const art=fs.readFileSync(path.join(__dirname,'avatar.js'),'utf8');
+  const clip=JSON.parse(fs.readFileSync(path.join(__dirname,'avatar-poses.json'),'utf8'));
+  if(clip.version!=='courier-pose2d-v1'||clip.joints.join(',')!==
+     'pelvis,chest,head,shoulder_l,shoulder_r,elbow_l,elbow_r,wrist_l,wrist_r,knee_l,knee_r,ankle_l,ankle_r'||
+     clip.frames.length!==36||!clip.frames.every(row=>row.length===26&&row.every(Number.isFinite)))throw Error('Invalid local ART-002 pose clip.');
+  const safeClip=JSON.stringify(clip).replace(/</g,'\\u003c');
+  const page=inner.slice(0,at)+stage+'\n'+art+setup(mode,weapon)+
+   ';mountLowRouteAvatar('+safeClip+','+test+')'+inner.slice(after);
+  avatarPages.set(key,page);
+  return page;
  }
  let boundHost;
  const server=http.createServer((req,res)=>{
@@ -62,9 +80,11 @@ function start({test=false}={}){
    }
    if(route==='/low-route/frame'){
     const mode=url.searchParams.get('mode'),weapon=url.searchParams.get('weapon');
+    const variant=url.searchParams.get('avatar'),expected=variant===null?2:3;
+    const allowed=variant===null||variant==='courier';
     const page=pages.get(mode+':'+weapon);
-    if(!page||url.searchParams.size!==2)return res.writeHead(400).end('Choose this experiment from /low-route.');
-    return send(page,mime['.html'],{'Content-Security-Policy':"sandbox allow-scripts; frame-ancestors 'self'"});
+    if(!allowed||!page||url.searchParams.size!==expected)return res.writeHead(400).end('Choose this experiment from /low-route.');
+    return send(variant===null?page:avatarPage(mode,weapon),mime['.html'],{'Content-Security-Policy':"sandbox allow-scripts; frame-ancestors 'self'"});
    }
    if(route==='/'||route==='/index.html')return send(stock,mime['.html']);
    const parts=route.split('/').slice(1),type=mime[path.extname(route)];
