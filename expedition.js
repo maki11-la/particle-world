@@ -267,6 +267,22 @@ const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',s
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
 const inventoryLimit=120;
+const runLootLimit=inventoryLimit;
+function freshRunLoot(partial=false){return {items:[],overflowShards:0,cacheShards:0,eventShards:0,partial}}
+function readRunLoot(data){
+ if(!data||!Array.isArray(data.items)||data.items.length>runLootLimit||typeof data.partial!=='boolean')return null;
+ const loot=freshRunLoot(data.partial),items=new Set();
+ for(const k of ['overflowShards','cacheShards','eventShards']){
+  if(!Number.isSafeInteger(data[k])||data[k]<0||data[k]>999999)return null;
+  loot[k]=data[k];
+ }
+ for(const item of data.items){
+  if(!item||typeof item.id!=='string'||item.id.length>80||items.has(item.id)||typeof item.base!=='string'||!Object.hasOwn(defs,item.base)||
+   !Number.isInteger(item.rarity)||!rarities[item.rarity]||!Number.isInteger(item.level)||item.level<1||item.level>99)return null;
+  const {id,base,rarity,level}=item;items.add(id);loot.items.push({id,base,rarity,level});
+ }
+ return loot;
+}
 // Run checkpoints expire on extraction. Land and recovered materials do not.
 const fixtureIds=new Set(map.allRooms.flatMap(r=>r.objects.map(o=>o.id)));
 // Each side has a ten-cell bay. Y is relative to the player's feet.
@@ -1461,8 +1477,11 @@ function readSave(raw){
    archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true,shortcutOpen:cp.shortcutOpen===true,
    spray:Number.isInteger(cp.spray)&&cp.spray>=-1&&cp.spray<=180?cp.spray:-1};
   if(cp.floor!==undefined)s.checkpoint.floor=cp.floor;
+  // A missing or invalid optional history must not discard a valid checkpoint.
+  const loot=readRunLoot(cp.loot);
+  if(loot)s.checkpoint.loot=loot;
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,discoverGear,catalogReport,roll,itemStats,stats,gearSetReport,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,discoverGear,catalogReport,roll,itemStats,stats,gearSetReport,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
