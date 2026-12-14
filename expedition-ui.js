@@ -964,8 +964,15 @@ window.createExpeditionUI=function(api){
   if(salvage){
    const collect=node('button','gearRecovery',salvage.name+'の残骸を撤去して建材を回収');
    collect.disabled=!salvage.available;
-   collect.onclick=()=>{if(api.recoverFurniture(salvage.id)){persist();pack()}};
-   el.append(node('p','gearHint','回収予定：木材 '+salvage.wood+' ／ 金属 '+salvage.metal+(salvage.available?'':'（建材の空きが足りません）')),collect);
+   const outcome=node('p','gearHint','');outcome.hidden=true;outcome.setAttribute('role','status');
+   collect.onclick=()=>{
+    if(api.recoverFurniture(salvage.id))pack();
+    else{
+     outcome.hidden=false;
+     outcome.textContent=api.storageError?.()?'保存できなかったため、建材は残骸に残しました。':'回収できません。';
+    }
+   };
+   el.append(node('p','gearHint','回収予定：木材 '+salvage.wood+' ／ 金属 '+salvage.metal+(salvage.available?'':'（建材の空きが足りません）')),collect,outcome);
   }
   homePanel(el);
   const controls=node('details','saveControls');
