@@ -88,7 +88,7 @@ function mountFirstExpeditionGuide(parent,profile){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=154';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=155';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -126,9 +126,43 @@ window.createExpeditionUI=function(api){
   }
  }
  context.setAttribute('aria-label','状況アクション：跳ぶ・防御・調べる');
- const actions=directJump.parentElement;
+ const actions=directJump.parentElement,touchRow=actions.closest('.row');
+ const movement=touchRow.firstElementChild,attack=actions.querySelector('[data-key="hit"]');
  actions.append(context);api.bindContext(context);
- document.getElementById('combatHUD').after(bar);bar.before(actions.closest('.row'));
+ touchRow.classList.add('expeditionTouchRow');
+ document.getElementById('combatHUD').after(bar);bar.before(touchRow);
+ const touchLayoutKey='particle-world:touch-layout-v1';
+ const touchOrders=new Map([
+  ['standard',['標準：移動・攻撃・アクション',false,false]],
+  ['action-first',['移動・アクション・攻撃',false,true]],
+  ['move-right',['攻撃・アクション・移動',true,false]],
+  ['move-right-swapped',['アクション・攻撃・移動',true,true]]
+ ]);
+ const touchGroups=new Map([['move','移動'],['attack','攻撃'],['context','状況アクション']]);
+ const defaultTouchLayout={order:'standard',move:'standard',attack:'standard',context:'standard'};
+ let touchLayout={...defaultTouchLayout};
+ try{
+  const saved=JSON.parse(localStorage.getItem(touchLayoutKey));
+  if(touchOrders.has(saved?.order))touchLayout.order=saved.order;
+  for(const group of touchGroups.keys())if(saved?.[group]==='large')touchLayout[group]='large';
+ }catch{} // Malformed or unavailable browser storage must not disable gameplay.
+ function applyTouchLayout(active){
+  const current=active?touchLayout:defaultTouchLayout;
+  const [,moveRight,contextFirst]=touchOrders.get(current.order);
+  // Move existing controls in the DOM so reading/tab order follows the row.
+  const first=moveRight?actions:movement,last=contextFirst?attack:context;
+  if(touchRow.firstElementChild!==first)touchRow.prepend(first);
+  if(actions.lastElementChild!==last)actions.append(last);
+  for(const group of touchGroups.keys())
+   touchRow.toggleAttribute('data-touch-'+group+'-large',current[group]==='large');
+ }
+ function cancelRotatedTouches(){
+  if(!bar.hidden)api.cancelTouchLayoutInputs?.();
+ }
+ window.matchMedia?.('(orientation: portrait)')?.addEventListener?.('change',cancelRotatedTouches);
+ if(window.screen?.orientation?.addEventListener)
+  window.screen.orientation.addEventListener('change',cancelRotatedTouches);
+ else window.addEventListener('orientationchange',cancelRotatedTouches);
  const mapPanel=document.createElement('details');mapPanel.id='expeditionMap';
  mapPanel.innerHTML='<summary>ミニマップ</summary><div id="mapLocation"></div><svg id="minimapGraphic" role="img" aria-labelledby="mapLocation mapRoute" aria-describedby="mapSurvey mapLinks"></svg><div id="mapRoute"></div><div id="mapSurvey"></div><div id="mapLinks" class="mapSrOnly"></div><small id="mapLegend">● 現在地　│ 扉　× 通行止め　◆ 階移動　▲ 帰還方向　━ 探索済み　┄ 未探索</small><ul id="mapAreas" aria-label="見つけた区画の探索状況"></ul>';
  const resultPanel=document.createElement('details');resultPanel.id='expeditionResult';resultPanel.hidden=true;
@@ -329,7 +363,8 @@ window.createExpeditionUI=function(api){
   closeButton.setAttribute('aria-label',pause?'再開':'編集を閉じる');
   if(pause){
    const touch=api.touchMode&&api.setTouchMode?[touchSettings()]:[];
-   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,keyboardSettings());
+   const layout=bar.hidden?[]:[touchLayoutSettings()];
+   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,...layout,keyboardSettings());
   }else{
    packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();
   }
@@ -343,6 +378,36 @@ window.createExpeditionUI=function(api){
   label.append(toggle,node('span','','左右移動を仮想スティックにする'));
   toggle.onchange=()=>{status.textContent=api.setTouchMode(toggle.checked)?'':'このタブ内でのみ有効です。'};
   section.append(label,note,status);return section;
+ }
+ function touchLayoutSettings(){
+  const details=node('details','touchLayoutSettings'),status=node('small','touchSettingsStatus');
+  const help=node('small','touchLayoutNote','並びは画面の左から右です。大きさは操作ごとに選べます。');
+  const rows=node('div','touchLayoutRows'),controls=new Map();
+  help.id='touchLayoutNote';status.setAttribute('role','status');
+  function update(next,reset=false){
+   touchLayout=next;applyTouchLayout(true);
+   for(const [key,select] of controls)select.value=next[key];
+   try{
+    if(reset)localStorage.removeItem(touchLayoutKey);
+    else localStorage.setItem(touchLayoutKey,JSON.stringify(next));
+    status.textContent=reset?'配置とサイズを標準に戻しました。':'配置とサイズを保存しました。';
+   }catch{status.textContent='保存できません。このタブ内でのみ有効です。';}
+  }
+  function choice(key,caption,options){
+   const label=node('label'),select=node('select');
+   select.setAttribute('aria-describedby',help.id);
+   for(const [value,text] of options){const option=node('option','',text);option.value=value;select.append(option);}
+   select.value=touchLayout[key];
+   select.onchange=()=>update({...touchLayout,[key]:select.value});
+   controls.set(key,select);label.append(node('span','',caption),select);rows.append(label);
+  }
+  choice('order','ボタンの並び',[...touchOrders].map(([key,[label]])=>[key,label]));
+  for(const [key,label] of touchGroups)
+   choice(key,label+'の大きさ',[['standard','標準'],['large','大きめ']]);
+  const reset=node('button','','配置とサイズを標準に戻す');
+  reset.type='button';reset.onclick=()=>update({...defaultTouchLayout},true);
+  details.append(node('summary','','タッチ配置とサイズ'),help,rows,reset,status);
+  return details;
  }
  function keyboardSettings(){
   const details=node('details','keyboardSettings'),status=node('small','keyBindStatus');
@@ -1232,5 +1297,5 @@ window.createExpeditionUI=function(api){
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
  function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(active)firstGuide.sync();if(!active){fieldConversation(null);contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode,refresh,result,contextPreview,fieldConversation,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,openFieldService,closeFieldService,paused:()=>modal.open};
+ return {mode:active=>{mode(active);applyTouchLayout(active)},refresh,result,contextPreview,fieldConversation,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,openFieldService,closeFieldService,paused:()=>modal.open};
 };
