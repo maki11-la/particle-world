@@ -11,7 +11,8 @@ const {harness}=require('./harness.cjs');
     if(!adventure||battle.result)return;
     if(adventure.room!==lastRoom){window.playLog.push({room:adventure.room,hp:battle.hp,tick});lastRoom=adventure.room}
     let enemy=enemies.filter(e=>e.hp>0).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-    let r=expRoom(),door=r.doors.find(d=>!adventure.states.get(d.to)?.cleared)||r.doors.at(-1);
+    let r=expRoom(),route=r.doors.filter(d=>Expedition.map.rooms.some(room=>room.id===d.to));
+    let door=route.find(d=>!adventure.states.get(d.to)?.cleared)||route.at(-1);
     let loot=!enemy&&adventure.drops[0];
     let goal=enemy?enemy.x+enemy.w/2:loot?loot.x:expRoomBase(r)+(expAllClear()&&r.extract!==undefined?r.extract:door.x);
     let dx=goal-(p.x+p.w/2),near=Math.abs(dx)<20;

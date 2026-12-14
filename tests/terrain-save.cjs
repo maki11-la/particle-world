@@ -8,7 +8,7 @@ try{
  assert.equal(result.pristine,true);assert.ok(result.bytes>0&&result.bytes<300000);
  const snap=result.terrain;
  assert.ok(snap.bodies.some(b=>b.fixture==='hall.case'));
- assert.ok(snap.loose.some(([i,n,m])=>i<=160+103*930&&i+n>160+103*930&&m===3));
+ assert.ok(snap.loose.some(([i,n,m])=>i<=160+103*snap.width&&i+n>160+103*snap.width&&m===3));
  const initial=await run("JSON.stringify(captureTerrain())");
  await run("expEnter('workshop');expEnter('hall')");
  assert.equal(await run("JSON.stringify(captureTerrain())"),initial,'room revisit retains physical state');
