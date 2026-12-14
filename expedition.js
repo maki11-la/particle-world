@@ -24,7 +24,7 @@ const map={
  name:'旧環状線・第七中継所',story:'閉鎖された地下交通施設。表側は旅客ホール、奥側は保守工房。無人の警備装置が残る。',
  width:310,
  rooms:[
-  {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,
+  {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,extractLabel:'旅客ホール東端',
    passage:{flag:'archiveOpen',hint:'壁にひびが入っている。金色の印に向かって通常攻撃。',color:'#ffda84',x:135,to:'archive',arrival:60,label:'旧遺失物庫',direction:'倉庫へ'},
    // Hall mezzanine and storage box. Each tier has its own bonds.
    upperDeck:[
@@ -118,7 +118,10 @@ function generateTrialCourse(seed){
 }
 const trial={
  id:'trial',name:'増設試験線',depth:6,theme:'trial',spawn:trialEntry,
- description:'自動配置の低い障害物を越えて、東端の戻り口まで進む。',
+ description:'障害物を越えた先に非常口と、手前の区画へ続く戻り口がある。',
+ // The clear gap beyond the last obstacle leaves room for both the
+ // emergency exit and the salvage encounter at x=253.
+ extract:233,extractRadius:6,extractLabel:'試験線の非常口',
  palette:['#262135','#483858','#806b99','#e3cdff'],
  doors:[{x:trialEntry,to:'ruin',arrival:267,label:'旧庁舎への入口',direction:'入口へ戻る'},
   {x:trialReturn,to:'ruin',arrival:273,label:'試験線の戻り口',direction:'旧庁舎へ帰る'}],
