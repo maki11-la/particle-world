@@ -21,6 +21,9 @@ for(const bad of [null,2,-1,'1']){
 }
 (async()=>{const h=await harness(),page=h.page,errors=[];page.on('pageerror',e=>errors.push(e.message));
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
+ // The carried-over base and the test break belong to the optional room,
+ // but are independent of its western courtyard and pre-carved cellar.
+ const baseX=224,breakX=240;
  const traverse=async(room,x)=>{
   assert.equal(await run('adventure.room'),room);
   await run(`p.x=expRoomBase()+${x}-3;p.y=96;refreshExpeditionContext()`);
@@ -35,17 +38,19 @@ for(const bad of [null,2,-1,'1']){
   assert.equal(await traverse('lab',274),'ruin');
   const baseState=await run(`(()=>{
    for(const e of enemies)defeatEnemy(e);expeditionStep();
-   p.x=expRoomBase()+49;p.y=96;
-   if(!placeHome())throw Error('Could not establish existing base');
+   p.x=expRoomBase()+${baseX};p.y=96;
+   if(rectOccupied(p.x,p.y)||!grounded()||!placeHome())throw Error('Could not establish existing base');
    profile.world.storage.push(Expedition.roll(1,()=>.1));
-   put(expRoomBase()+61,112,0);rebuild();persistProfile();
+   const floor=expRoomBase()+${breakX};
+   if(a[floor+112*W]!==2)throw Error('Need unbroken stone to test terrain persistence');
+   put(floor,112,0);rebuild();persistProfile();
    return JSON.stringify([profile.world.home,profile.world.storage]);
   })()`);
   await page.locator('#replay').click();
   assert.equal(await run('adventure.routeVariant'),1);
   await run("expEnter('factory')");
   assert.equal(await traverse('factory',273),'ruin');
-  assert.equal(await run('a[expRoomBase()+61+112*W]'),0);
+  assert.equal(await run(`a[expRoomBase()+${breakX}+112*W]`),0);
   assert.equal(await run('JSON.stringify([profile.world.home,profile.world.storage])'),baseState);
   assert.equal(await traverse('ruin',267),'lab');
   assert.equal(await traverse('lab',274),'trial');
@@ -53,6 +58,8 @@ for(const bad of [null,2,-1,'1']){
   await page.reload();
   assert.deepEqual(await run('[adventure.routeVariant,adventure.room,expAllClear()]'),[1,'lab',false]);
   assert.equal(await traverse('lab',29),'ruin');
+  assert.equal(await run(`a[expRoomBase()+${breakX}+112*W]`),0,'the newly broken floor stays broken after reload and return');
+  assert.equal(await run('JSON.stringify([profile.world.home,profile.world.storage])'),baseState);
   assert.equal(await traverse('ruin',31),'factory');
   await page.locator('#replay').click();
   assert.equal(await run('adventure.routeVariant'),0);

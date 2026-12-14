@@ -4466,6 +4466,36 @@ function serviceBlock(door){
  if(!visitorLaw(adventure.room,'work'))return 'この法域での作業は制限されています';
  return '';
 }
+// Keep ordinary arrivals and round trips to an intact courtyard exact.
+// An opened shaft can remove the new street under this one old tunnel.
+function courtyardServiceLanding(door){
+ if(door.direction!=='近道'||!adventure.serviceRoute?.restored||door.to!==adventure.courtyard)return;
+ const room=Expedition.map.allRooms.find(r=>r.id===door.to),c=room?.cellar;
+ if(!c||door.arrival<c.escape[0]||door.arrival>c.escape[1])return;
+ const base=expRoomBase(room),origin=door.arrival-Math.floor(p.w/2),wx=base+origin;
+ // A solid lid or any old support should still use the normal arrival.
+ if(rectOccupied(wx,112-p.h)||groundAt(wx,112))return;
+ function groundAt(x,y){for(let dx=0;dx<p.w;dx++)if(solidAt(x+dx,y))return true;return false;}
+ function reachesDoor(x,y){
+  const center=x+p.w/2;
+  if(Math.abs(center-door.x)>=11||solidAt(base+door.x,104))return false;
+  return lineClear(base+center,y+p.h/2,base+door.x,104);
+ }
+ for(let d=0;d<=14;d++)for(const x of d?[origin-d,origin+d]:[origin]){
+  for(let foot=c.surface-1;foot<=112;foot++){
+   const site={room:room.id,x,y:foot-p.h};
+   if(!safeHomeSite(site))continue;
+   if(reachesDoor(x,site.y))return site;
+   // A body-width landing can sit one normal walking cell further back
+   // from the lip than the action radius. Keep the return reachable.
+   const nearer=x+Math.sign(door.x-x-p.w/2);
+   if(reachesDoor(nearer,site.y)&&!rectOccupied(base+nearer,site.y)&&
+      stableLedgeFooting(base+nearer,foot,p.w,false))return site;
+  }
+ }
+ const entrance={room:room.id,x:room.spawn-Math.floor(p.w/2),y:112-p.h};
+ return safeHomeSite(entrance)?entrance:null;
+}
 function restoreServiceRoute(door){
  const reason=serviceBlock(door);
  if(reason){battleNotice(door.hazard+'：'+reason);return;}
@@ -4810,6 +4840,9 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
  if(door){
   if(!visitorLaw(door.to,'enter')){battleNotice('この法域への立ち入りは制限されています。');return;}
   if(door.hazard){restoreServiceRoute(door);return;}
+  const landing=courtyardServiceLanding(door);
+  if(landing===null){battleNotice('近道の到着側に安全な足場がない。通常ルートを使ってください。');return;}
+  if(landing){landAtHomeSite(landing);return;}
   expEnter(door.to,door.arrival);persistProfile();return;
  }
  if(target?.floor){requestFloorTravel(r,target.floor);return;}

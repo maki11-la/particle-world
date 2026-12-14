@@ -162,6 +162,56 @@ async function gameplay(page,url){
  assert.ok(inside[1]>106&&inside[3],JSON.stringify({lanes,inside}));
  assert.equal(await x.room(),'ruin','the entire actor reentered below the local outdoor surface');
 }
+async function serviceArrival(page,url){
+ const x=driver(page),act=()=>page.keyboard.press('e');
+ await freeze(page);await page.goto(url+'/?scene=adventure');
+ for(const [variant,hazard,other] of [[0,'fire','factory'],[1,'flood','trial']]){
+  await x.run(`Object.assign(profile,Expedition.fresh());delete profile.checkpoint;
+   profile.world.routeVariant=${variant};profile.world.serviceRoute={id:'${hazard}',restored:false};
+   expeditionInit();expEnter('ruin',31);
+   for(const e of enemies)defeatEnemy(e);expeditionStep();`);
+  await x.move('ArrowRight',s=>s[0]===56&&s[2]===106&&s[3]);
+  assert.equal(await x.run('shownContext?.door?.x'),59,'the original service marker is reachable on the raised street');
+  await act();assert.equal(await x.run('adventure.serviceRoute.restored'),true);
+  await act();assert.equal(await x.room(),other);
+  await act();assert.equal(await x.room(),'ruin');
+  assert.deepEqual((await x.pos()).slice(0,4),[56,90,106,true],'an intact roof keeps the exact ordinary arrival');
+
+  // The normal attack still changes terrain; only the subsequent service
+  // arrival is moved, not normal exterior walking through an excavated hole.
+  await x.aim(37,90,1,67);await page.keyboard.press('g');await x.sim(55);
+  await x.aim(64,90,-1,65);await page.keyboard.press('g');await x.sim(160);
+  assert.equal((await x.fields()).alternate,true);
+  assert.equal(await x.run(`(()=>{
+   const b=expRoomBase(),c=expRoom().cellar;
+   return Array.from({length:p.w},(_,i)=>56+i).every(i=>!solidAt(b+i,c.surface)&&!solidAt(b+i,112));
+  })()`),true,'the former destination really has a hole');
+  await x.move('ArrowLeft',s=>s[0]>=65&&s[0]<=66&&s[3]);
+  assert.equal(await x.run('shownContext?.door?.x'),59);
+  await act();assert.equal(await x.room(),other);
+  await act();assert.equal(await x.room(),'ruin');
+  const landed=await x.pos();
+  assert.ok(landed[0]!==56&&landed[2]<=112&&landed[3]&&!landed[4],JSON.stringify(landed));
+  assert.ok(await x.run("safeHomeSite({room:'ruin',x:p.x-expRoomBase(),y:p.y})"),
+   'post-excavation return has full clearance and full-width real support');
+  const settled=await x.sim(30);x.assertSpace(settled);
+  assert.equal(settled.at(-1)[2],landed[2],'no hidden fall into the shaft follows the tunnel arrival');
+  if(await x.run('shownContext?.door?.x!==59')){
+   const key=landed[0]+3.5<59?'ArrowRight':'ArrowLeft';
+   await x.move(key,s=>Math.abs(s[0]+3.5-59)<11&&s[3]);
+  }
+  await act();assert.equal(await x.room(),other,'the original return action is within reach of the safe landing');
+  if(variant===0){
+   await x.run(`(()=>{
+    const base=expRoomBase(Expedition.map.allRooms.find(r=>r.id==='ruin'));
+    for(let x=42;x<=76;x++)if(x<56||x>62)put(base+x,98,2,0);
+    rebuild();
+   })()`);
+   await act();assert.deepEqual(await x.pos(),[28,96,112,true,false],
+    'if all nearby landings are obstructed, use the existing supported room entrance');
+  }
+ }
+}
 async function legacy(page,url){
  const x=driver(page);
  await freeze(page);await page.goto(url+'/?scene=adventure');
@@ -201,6 +251,8 @@ async function legacy(page,url){
   await gameplay(phone,h.url);
   const old=await h.browser.newPage();
   old.on('pageerror',e=>errors.push(e.message));await legacy(old,h.url);
+  const route=await h.browser.newPage();
+  route.on('pageerror',e=>errors.push(e.message));await serviceArrival(route,h.url);
   assert.deepEqual(errors,[]);
   console.log('PASS MAP-016: real digging and exit, build and seal under legal support, paid once, safe reload and legacy footprint');
  }finally{await h.close()}
