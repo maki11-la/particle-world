@@ -205,3 +205,10 @@ html.gameExpanded body main{
 #expeditionDialog.pauseMenu #panelTitle{font-size:1.1rem}
 #expeditionDialog.pauseMenu #panelClose{min-height:44px;background:#386d6a}
 #expeditionDialog.pauseMenu #panelContent p{margin:12px 0 4px;color:#c8dadd}
+
+#expeditionDialog .keyboardSettings{border:1px solid #536e77;background:#1c3038;padding:8px}
+.keyboardSettings summary{min-height:34px;align-content:center;font-weight:600}
+.keyboardSettings summary:focus-visible{outline:2px solid #ffd68c;outline-offset:2px}
+.keyboardSettings .keyBindingList{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,1fr);align-items:center;gap:4px 10px;margin:8px 0}
+.keyboardSettings button{min-height:40px;overflow-wrap:anywhere}
+.keyBindStatus{display:block;min-height:1.2em;color:#ffdfa3;margin:4px 0}
