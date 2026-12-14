@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>動く足場で折り返す | Particle World 操作ラボ</title>
+<link rel="stylesheet" href="./phone.css">
+<script src="./launch.js" defer></script>
+</head>
+<body>
+<main>
+ <header><h1>動く足場で折り返す</h1>
+ <div class="actions">
+  <button id="play" type="button">試験を開く</button>
+  <button id="leave" type="button" hidden>終了</button>
+ </div></header>
+ <p id="status" role="status"></p>
+ <details id="how">
+  <summary>遊び方・本編セーブについて</summary>
+  <p>左右で移動、アクション（E）でジャンプ。空中でもう一度押すと二段ジャンプです。</p>
+  <p>右に滑る荷台に乗ったら、左へ跳び返して荷物へ。遅れたときは、右の固定桟橋の左で二段ジャンプし、板より高くなってから右へ乗れます。左端へ歩き、そこから跳び返します。</p>
+  <p>独立したラボです。本編のセーブは読み込まず、試験の結果も保存しません。</p>
+ </details>
+ <div id="arena"></div>
+ <noscript>操作ラボにはJavaScriptが必要です。</noscript>
+</main>
+</body></html>
