@@ -13,7 +13,7 @@
       [-.23,.80,.7],[-.29,.94,.7],[.23,.80,.7],[.29,.94,.7]
     ];
     const weights=[.12,.22,.24,.055,.045,.055,.045,.055,.055,.055,.055];
-    const total=weights.reduce((a,b)=>a+b,0),mass=w*h*.225*(e.kind==='guard'?1.35:e.kind==='shield'?1.2:1);
+    const total=weights.reduce((a,b)=>a+b,0),mass=w*h*.225*(e.kind==='boss'?1.6:e.kind==='guard'?1.35:e.kind==='shield'?1.2:1);
     const centerY=y+h*coords.reduce((v,c,i)=>v+c[1]*weights[i],0)/total;
     const centerX=cx+w*d*coords.reduce((v,c,i)=>v+c[0]*weights[i],0)/total;
     const inertia=coords.reduce((v,c,i)=>v+mass*weights[i]/total*((cx+c[0]*w*d-centerX)**2+(y+c[1]*h-centerY)**2),0);
@@ -60,7 +60,7 @@
   function drawRagdoll(g,e,cam){
     const r=e.ragdoll;if(!r)return;
     const n=r.nodes,h=e.h,w=e.w,scale=h/15;
-    const col=e.kind==='elite'?'#9563ad':e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':'#c45e35';
+    const col=e.kind==='boss'?'#697d83':e.kind==='elite'?'#9563ad':e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':'#c45e35';
     g.save();g.globalAlpha=Math.min(1,e.death/ragdollFade);g.lineCap='round';g.lineJoin='round';
     function limb(a,b,width,color){g.strokeStyle=color;g.lineWidth=width*scale;g.beginPath();g.moveTo(n[a].x-cam,n[a].y);g.lineTo(n[b].x-cam,n[b].y);g.stroke();}
     limb(2,9,2.7,'#25323b');limb(9,10,2.4,'#202b33');
@@ -72,12 +72,27 @@
     g.save();g.translate(head.x-cam,head.y);g.rotate(ang);g.fillStyle='#303d47';g.fillRect(-w*.40,-h*.14,w*.80,h*.28);g.fillStyle=col;g.fillRect(-w*.31,-h*.11,w*.62,h*.19);g.fillStyle='#b4a478';g.fillRect((e.dir>0?.04:-.24)*w,-h*.045,w*.20,scale);g.restore();
     g.restore();
   }
+  const bossPhase=e=>e.hp*2<=e.max?2:1;
+  function startBossWind(e,p,dx,{enemyTerrain,lineClear}){
+    const stomp=bossPhase(e)===2&&e.bossAttack!=='stomp';
+    const y=stomp?e.y+e.h-3:e.y+e.h*.55,feet=p.y+p.h-(e.y+e.h);
+    const visible=stomp?Math.abs(feet)<7:Math.abs(p.y+p.h*.5-y)<e.h*.8;
+    if(Math.abs(dx)>e.bossReach-8||!visible||!enemyTerrain(e.x,e.y+1,e.w,e.h)||
+       !lineClear(e.x+e.w*.5,y,p.x+p.w*.5,stomp?y:p.y+p.h*.5))return false;
+    e.bossAttack=stomp?'stomp':'sweep';e.state='wind';e.attackDir=e.dir;
+    e.timer=e.attackWind=stomp?e.stompWind:e.wind;
+    return true;
+  }
   function enemyAttackBox(e) {
-    let cx = e.x + e.w * 0.5,
-      reach = e.range + e.w * 0.5;
+    const cx=e.x+e.w*.5;
+    if(e.kind==='boss'){
+      return e.bossAttack==='stomp'?{x:cx-e.bossReach,y:e.y+e.h-7,w:e.bossReach*2,h:7}:
+        {x:e.attackDir>0?cx-3:cx-e.bossReach,y:e.y+8,w:e.bossReach+3,h:e.h-8};
+    }
     if(e.kind==='elite'&&e.usePulse)return {x:cx-e.pulseRange,y:e.y+e.h-6,w:e.pulseRange*2,h:6};
     if(e.kind==='gunner')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+Math.floor(e.h*.48)-1,w:e.range,h:3};
     if(e.kind==='charger'&&e.state==='wind')return {x:e.attackDir>0?cx:cx-e.range,y:e.y+2,w:e.range,h:e.h-2};
+    const reach=e.range+e.w*.5;
     return { x: e.attackDir > 0 ? cx - 2 : cx - reach, y: e.y + 1, w: reach + 2, h: e.h - 1 };
   }
   // Purely cosmetic windup language: one silhouette, colour and mark per role.
@@ -88,12 +103,17 @@
     gunner:Object.freeze({fill:'rgba(255,224,102,.22)',edge:'#ffe066',bar:'#fff0a6',mark:'#fff7cf',lean:0,crouch:0,arm:-.06,glyph:'aim'}),
     charger:Object.freeze({fill:'rgba(255,111,43,.28)',edge:'#ff6f2b',bar:'#ffa05e',mark:'#ffd6ae',lean:3,crouch:2,arm:.55,glyph:'charge'}),
     shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'}),
-    pulse:Object.freeze({fill:'rgba(207,138,255,.30)',edge:'#cc90ff',bar:'#dcacff',mark:'#f3dcff',lean:0,crouch:2,arm:1.20,glyph:'pulse'})
+    pulse:Object.freeze({fill:'rgba(207,138,255,.30)',edge:'#cc90ff',bar:'#dcacff',mark:'#f3dcff',lean:0,crouch:2,arm:1.20,glyph:'pulse'}),
+    sweep:Object.freeze({fill:'rgba(250,166,94,.28)',edge:'#ffaa68',bar:'#ffd1a6',mark:'#fff0dc',lean:2,crouch:1,arm:-1.85,glyph:'bossSweep'}),
+    stomp:Object.freeze({fill:'rgba(108,219,180,.32)',edge:'#6cdbb4',bar:'#9af5cf',mark:'#d8ffed',lean:0,crouch:2,arm:1.10,glyph:'bossStomp'})
   });
-  function attackTell(e){return e?.kind==='elite'&&e.usePulse?attackTells.pulse:attackTells[e?.kind]||attackTells.scout;}
+  function attackTell(e){
+    if(e?.kind==='boss')return e.bossAttack==='stomp'?attackTells.stomp:attackTells.sweep;
+    return e?.kind==='elite'&&e.usePulse?attackTells.pulse:attackTells[e?.kind]||attackTells.scout;
+  }
   // Pressure and breaks are expedition-only, runtime state. The checkpoint
   // continues to carry the existing HP/spawn identity, not temporary combat timers.
-  const postureLimits=Object.freeze({scout:42,gunner:40,charger:60,guard:56,shield:54});
+  const postureLimits=Object.freeze({scout:42,gunner:40,charger:60,guard:56,shield:54,boss:72});
   const postureBreakTicks=54,postureGraceTicks=48,postureDecayDelay=84;
   const postureLimit=e=>postureLimits[e.kind]||postureLimits.scout;
   const postureBroken=(e,tick)=>e.postureBreakUntil>tick;
@@ -167,27 +187,37 @@
             e.state='charge';e.timer=15;e.attackFlash=5;
           }else{
             const z=enemyAttackBox(e),cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5;
-            const pulse=e.kind==='elite'&&e.usePulse;
+            const pulse=e.kind==='elite'&&e.usePulse,stomp=e.kind==='boss'&&e.bossAttack==='stomp';
+            const low=pulse||stomp;
             if(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y){
-              // The pulse is grounded and can be blocked by material. The
-              // low hitbox also lets a player jump over the active strip.
-              const y=z.y+(pulse?3:1);
-              const clear=pulse?enemyTerrain(e.x,e.y+1,e.w,e.h)&&lineClear(cx,y,px,y):
+              // Low waves need ground under the attacker and can be
+              // jumped or blocked by material along the active strip.
+              const y=z.y+(low?3:1);
+              const clear=low?enemyTerrain(e.x,e.y+1,e.w,e.h)&&lineClear(cx,y,px,y):
                 e.kind==='gunner'?lineClear(cx,y,px,y):lineClear(cx,e.y+e.h*.55,px,py);
               if(clear){
-                if(pulse)e.attackDir=px>=cx?1:-1;
+                if(low)e.attackDir=px>=cx?1:-1;
                 hurtPlayer(e);
               }
             }
             if(e.state==='wind'){
-              e.state='recover';e.timer=pulse?e.pulseRecover:e.recover;e.flash=4;
+              e.state='recover';e.timer=pulse?e.pulseRecover:stomp?e.stompRecover:e.recover;e.flash=4;
               e.attackFlash=e.kind==='gunner'?9:5;
             }
           }
         }
       } else {
         e.dir = dx >= 0 ? 1 : -1;
-        if(e.kind==='gunner'&&Math.abs(dx)<16&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
+        if(e.kind==='boss'){
+          // Keep its voluntary patrol out of the lift and both doorways;
+          // ordinary hit and terrain reactions still move its body.
+          if(!startBossWind(e,p,dx,{enemyTerrain,lineClear})&&Math.abs(dx)>e.w*.5+p.w*.5+1){
+            const target=e.x+e.dir*e.speed;
+            const withinBay=target>=e.bossMin&&target<=e.bossMax;
+            const returning=e.x<e.bossMin&&e.dir>0||e.x>e.bossMax&&e.dir<0;
+            if(withinBay||returning)walk=e.dir*e.speed;
+          }
+        }else if(e.kind==='gunner'&&Math.abs(dx)<16&&Math.abs(dy)<12&&lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5))walk=-e.dir*e.speed;
         else {
           const pulse=e.kind==='elite'&&!(e.pulseReady>tick)&&Math.abs(dx)<=e.pulseRange-5&&
             Math.abs(p.y+p.h-e.y-e.h)<6&&enemyTerrain(e.x,e.y+1,e.w,e.h)&&
@@ -274,5 +304,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);

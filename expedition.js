@@ -58,7 +58,7 @@ const archive={
 };
 const factory={
  id:'factory',name:'旧組立工場',depth:3,theme:'factory',spawn:28,
- description:'搬送路と組立架台の残る工場。荷物用昇降機で架台の上へ行ける。',
+ description:'荷物用昇降機で架台の上へ行ける。搬送路の東側に大型警備機「組立重機」がいる。',
  floorAccess:'lift',
  floorStops:[{id:1,x:96,foot:112},{id:2,x:96,foot:68,span:[89,107]}],
  floorSupports:[[72,6],[73,6],[74,6],[127,6],[128,6],[129,6]],
@@ -69,7 +69,8 @@ const factory={
   [[78,63,11,5,4],[108,64,13,4,4]]
  ],
  objects:[{id:'factory.rack',type:'cabinet',x:153,name:'組立部品棚'},{id:'factory.pallet',type:'crate',x:229,name:'未出荷の荷箱'}],
- enemies:[['guard',207,'factory.east']]
+ // Preserve the original guard checkpoint slot, including cleared saves.
+ enemies:[['boss',192,'factory.east']]
 };
 const lab={
  id:'lab',name:'旧環境研究所',depth:4,theme:'lab',spawn:29,
