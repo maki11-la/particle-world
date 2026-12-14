@@ -440,6 +440,28 @@ function tryMove(dx,dy){
  if(load.weight>jumpLoad){vy*=jumpScale(load.weight)/jumpScale(jumpLoad);jumpLoad=load.weight}
  return true;
 }
+// Follow a shallow downward step across a rubble pile. Do not magnetize
+// jumping players to the floor or snap onto still-falling fragments.
+function settledFooting(x,y){
+ const id=owner[x+y*W];
+ if(id===0)return solidAt(x,y);
+ if(id<0)return false;
+ const b=groups.find(group=>group.id===id);
+ return !!b&&(!!b.foundation?.length||b.rigid?.rest>=6);
+}
+function stepDownRubble(){
+ for(let dy=1;dy<=2*R;dy++){
+  const y=p.y+p.h+dy;
+  if(y>=H||rectOccupied(p.x,p.y+dy))return;
+  for(let x=p.x;x<p.x+p.w;x++){
+   if(!solidAt(x,y))continue;
+   if(settledFooting(x,y)&&tryMoveGrid(0,dy)){
+    p.on=true;vy=0;yrem=0;
+   }
+   return;
+  }
+ }
+}
 function horizontal(dx){
  let nx=p.x+dx;
  if(nx<0||nx+p.w>W)return false;
@@ -447,10 +469,16 @@ function horizontal(dx){
   let edge=dx>0?nx+p.w-1:nx;
   for(let y=p.y+p.h-1;y>=p.y+p.h-2;y--)pressGrain(edge,y,nx,p.y,dx,false);
  }
- if(!rectOccupied(nx,p.y))return tryMoveGrid(dx,0);
+ if(!rectOccupied(nx,p.y)){
+  const walking=(adventure||scene==='building')&&vy>=0&&grounded();
+  if(!tryMoveGrid(dx,0))return false;
+  if(walking&&!grounded())stepDownRubble();
+  return true;
+ }
  if(adventure&&grounded()){
   let edge=dx>0?nx+p.w-1:nx,seen=new Set();
-  for(let y=p.y+2;y<p.y+p.h-1;y++){let id=owner[edge+y*W];if(id<=0||seen.has(id))continue;seen.add(id);let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick)continue;b._playerPushTick=tick;expeditionBodyImpulse(b,edge,p.y+p.h*.55,dx*9*R*R,0);}
+  // Shallow steps support the feet. Only push props above that height.
+  for(let y=p.y+2;y<p.y+p.h-2*R;y++){let id=owner[edge+y*W];if(id<=0||seen.has(id))continue;seen.add(id);let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick)continue;b._playerPushTick=tick;expeditionBodyImpulse(b,edge,p.y+p.h*.55,dx*9*R*R,0);}
  }
  if(!grounded()){blocked='空中の障害物';return false}
  let maxStep=Math.floor(p.h*.375);
