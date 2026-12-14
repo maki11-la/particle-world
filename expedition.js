@@ -93,6 +93,20 @@ function restore(raw){
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
  }catch{}return s;
 }
+function readWall(entries=[]){
+ // The rear surface is 10 cells wide per tile, with rows 0..7.
+ const cols=Math.ceil(map.width/10);
+ if(!Array.isArray(entries)||entries.length>cols*8)return null;
+ const keys=new Set();
+ for(const entry of entries){
+  if(!Array.isArray(entry)||entry.length!==2)return null;
+  const [key,hp]=entry;
+  if(typeof key!=='string'||!/^(0|[1-9]\d*):[0-7]$/.test(key)||
+     Number(key.split(':')[0])>=cols||keys.has(key)||(hp!==0&&hp!==1))return null;
+  keys.add(key);
+ }
+ return entries;
+}
 // Older v1 profiles have no checkpoint. Reject malformed backups before
 // replacing a working profile. Keep legacy gear migration in restore().
 function readSave(raw){
@@ -119,7 +133,13 @@ function readSave(raw){
     ids.add(item.id);
     drops.push({item,x:number(d.x,4,map.width-4,room.spawn),deferred:d.deferred===true});
    }
-   rooms.push({id:room.id,hp:data.hp,drops});
+   const wall=readWall(data.wall);
+   if(!wall)return null;
+   // A destroyed passage tile must remain usable after loading.
+   const gate=room.passage;
+   if(gate&&cp[gate.flag]!==true&&wall.some(([key,hp])=>
+    hp===0&&[6,7].some(row=>key===Math.floor(gate.x/10)+':'+row)))return null;
+   rooms.push({id:room.id,hp:data.hp,drops,wall});
   }
   if(!seen.has(cp.room))return null;
   s.checkpoint={room:cp.room,hp:cp.hp,rooms,

@@ -44,7 +44,7 @@ window.createExpeditionUI=function(api){
   const recover=node('button','gearRecovery','破片6でHPを40回復');recover.disabled=s.shards<6||!api.canHeal();recover.onclick=()=>{if(s.shards>=6&&api.canHeal()){s.shards-=6;api.heal(40);persist();pack()}};el.append(recover);
   const controls=node('details','saveControls');
   controls.append(node('summary','','中断セーブ・バックアップ'));
-  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品を保存します。地形と位置は初期化されます。'));
+  controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。足場・家具・位置は初期化されます。'));
   const status=node('p','');status.setAttribute('role','status');
   const save=node('button','','今の進行を保存');
   save.onclick=()=>{status.textContent=api.persist()?'このブラウザに保存しました。':'保存できません。ファイルに書き出してください。'};
