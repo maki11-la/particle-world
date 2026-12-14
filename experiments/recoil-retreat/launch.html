@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>反動支点 | Particle World 非公開試験</title>
+ <link rel="stylesheet" href="/trial/launch.css">
+ <script src="/trial/launch.js" defer></script>
+</head>
+<body>
+ <main>
+  <h1>反動支点</h1>
+  <p>赤いなぎ払いの予告中、黄印から攻撃。板が床とつながっていれば、反動で手前の低い足場へ退けます。</p>
+  <form>
+   <label for="mode">試す条件</label>
+   <select id="mode" name="mode">
+    <option value="supported">固定された板</option>
+    <option value="stock">比較：固定・通常の攻撃</option>
+    <option value="loose">比較：留め具なし</option>
+    <option value="wall">比較：普通の壁</option>
+   </select>
+   <div class="buttons">
+    <button type="submit" id="play">試す</button>
+    <button type="button" id="leave" hidden>試験を終了</button>
+   </div>
+  </form>
+  <p id="help">A/D で移動、F で攻撃、E で状況アクション（ジャンプ・防御など）。タッチ操作も使えます。通常のセーブは使いません。</p>
+  <div id="arena"></div>
+ </main>
+</body>
+</html>
