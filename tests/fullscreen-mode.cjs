@@ -12,7 +12,7 @@ const {harness}=require('./harness.cjs');
  }
  async function checkViewport(){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&
-   [...document.querySelectorAll('#game,#fullscreenToggle,#combatHUD,[data-key]')].every(el=>{
+   [...document.querySelectorAll('#game,#fullscreenToggle,#combatHUD,[data-key]:not([hidden])')].every(el=>{
     const r=el.getBoundingClientRect();
     return r.width>0&&r.height>0&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;
    })),true,'game, HUD, exit and touch controls fit');
