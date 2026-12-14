@@ -94,12 +94,20 @@ const ruinLegacyLanding=[[143,72,31,4,2],[148,76,4,36,2]];
 const ruinLanding=[...ruinLegacyLanding,[146,109,8,3,2]];
 const ruinStairFeet=[67,68,69,70,71,72,73,74,75,77,78,79,
  100,101,102,103,104,105,106,107,136,137,138,139,140,141,142,143,146,147,148,149,150,151,152,153];
+// One local exposed courtyard. Its real soil surface rises to 106;
+ // the existing grid and the rest of the ruin keep their original heights.
+const ruinCellar={
+ west:38,east:66,surface:106,bed:130,inside:[44,65],mouth:[46,53],escape:[55,65],
+ landing:{x:67,y:90},liner:[43,66],linerTop:120,
+ platform:[[44,124,9,1,4],[44,125,2,5,4]],platformFeet:[44,45],
+ seal:[[43,105,12,1,4]],sealFeet:[43,44,45]
+};
 const ruin={
  id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
  description:'外壁の抜けた廃ビル。非常階段があり、東側をエリート警備機が巡回している。',
  floorAccess:'emergency',
  floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
- stairDeck:0,stairLanding:ruinLanding,legacyUpperLanding:ruinLegacyLanding,
+ stairDeck:0,stairLanding:ruinLanding,legacyUpperLanding:ruinLegacyLanding,cellar:ruinCellar,
  floorSupports:ruinStairFeet.map(x=>[x,2]),
  palette:['#302723','#57483d','#a18363','#ffd895'],
  doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'},{x:267,to:'trial',arrival:31,label:'増設試験線',direction:'試験線へ'}],

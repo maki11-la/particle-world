@@ -594,14 +594,19 @@ window.createExpeditionUI=function(api){
   for(const n of [-1,1])side.add(new Option(n===-1?'区画西側':'区画東側',n,false,n===stationSide));
   const options={column:'既存の柱',beam:'既存の梁',braceColumn:'補強柱',braceBeam:'補強梁'};
   if(stationSide===-1&&api.stationHasStairs?.())options.stair='非常階段（通路・支柱・踊り場）';
+  if(stationSide===-1&&api.stationHasCellar?.()){
+   options.cellarPlatform='外庭の地下室：足場';options.cellarSeal='外庭の地下室：主入口';
+  }
   if(!Object.hasOwn(options,stationKind))stationKind='column';
   for(const [id,label] of Object.entries(options))kind.add(new Option(label,id,false,id===stationKind));
   side.onchange=()=>{stationSide=Number(side.value);pack()};kind.onchange=()=>{stationKind=kind.value;pack()};
   row.append(side,kind);panel.append(node('strong','','駅舎の改装'),node('small','','所有するクリア済み区画の既存構造を補修・増設。瓦礫や家具のある場所は先に片付けてください。石材の補修は金属を消費します。'),row);
   const state=api.stationStatus(stationSide,stationKind);
   if(!state)return;
+  if(stationKind.startsWith('cellar'))panel.append(node('small','','外庭の土は攻撃で掘れます。主入口を塞ぐには、右側の予備口から地上へ出られる状態が必要です。'));
   panel.append(node('small','','欠損 '+state.missing+' / '+state.total+' セル、損傷 '+state.repair+' セル'));
-  const operation=stationKind==='stair'?'非常階段を増設・補修':stationKind.startsWith('brace')?'補強材を設置・修理':'既存部材を補修';
+  const operation={stair:'非常階段を増設・補修',cellarPlatform:'地下に足場を組む',cellarSeal:'主入口を木材で塞ぐ'}[stationKind]||
+   (stationKind.startsWith('brace')?'補強材を設置・修理':'既存部材を補修');
   const button=node('button','',operation+'（木材 '+state.bill.wood+' / 金属 '+state.bill.metal+'）');
   button.disabled=!!state.reason;
   button.onclick=()=>{if(api.renovateStation(stationSide,stationKind))pack()};panel.append(button);
