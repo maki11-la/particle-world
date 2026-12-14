@@ -605,7 +605,52 @@ function marketTrade(s,side,id,expectedPrice){
  from.splice(at,1);to.push(item);s.shards+=buy?-price:price;
  return true;
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket()}}
+// The first freight route reuses the same hidden doorway as the player.
+// One bounded transfer per simulated hour; missed departures are not queued.
+const supplyFrom='hall',supplyTo='archive',supplyPerHour=2000;
+function freshSupply(ticks=0){return {hour:Math.floor(ticks/vegetationPeriod),total:0,last:0}}
+function readSupply(data,ticks){
+ if(data===undefined)return freshSupply(ticks);
+ const limit=Math.floor(ticks/vegetationPeriod);
+ if(!data||![data.hour,data.total,data.last].every(v=>Number.isSafeInteger(v)&&v>=0)||
+    data.hour>limit||data.last>supplyPerHour||data.last>data.total||data.total>data.hour*supplyPerHour)return null;
+ return {hour:data.hour,total:data.total,last:data.last};
+}
+function supplyState(world,run,ended=false){
+ const from=world.ecology.regions.find(r=>r.id===supplyFrom),to=world.ecology.regions.find(r=>r.id===supplyTo);
+ const origin=map.allRooms.find(r=>r.id===supplyFrom),destination=map.allRooms.find(r=>r.id===supplyTo);
+ const unlocked=!!run&&doors(origin,run).some(d=>d.to===supplyTo)&&doors(destination,run).some(d=>d.to===supplyFrom);
+ const secure=origin.enemies.length===0||run?.states.get(supplyFrom)?.cleared===true;
+ const safeArrival=destination.enemies.length===0||run?.states.get(supplyTo)?.cleared===true;
+ const source=foodMilli(from),target=foodMilli(to),reserve=Math.max(4000,regionalDemand(world,supplyFrom));
+ const desired=Math.max(4000,regionalDemand(world,supplyTo)),gap=Math.max(0,desired-target);
+ const open=unlocked&&!ended&&secure&&safeArrival;
+ const capacity=Math.min(supplyPerHour,gap,Math.max(0,source-reserve));
+ const status=!unlocked?'locked':!open?'unsafe':!gap?'supplied':!capacity?'no_stock':capacity<Math.min(gap,supplyPerHour)?'partial':'running';
+ return {from,to,unlocked,open,status,desired,gap,source,target,capacity,total:world.supply.total,last:world.supply.last};
+}
+function supplyReport(world,run,ended=false){
+ const {from,to,...report}=supplyState(world,run,ended);
+ return report;
+}
+function settleSupply(world,run,ended=false){
+ // Production and local rations settle before a shipment can use surplus.
+ settleEcology(world);
+ const hour=Math.floor(world.clock.ticks/vegetationPeriod);
+ if(hour<=world.supply.hour)return 0;
+ // A closed or missed hour is consumed, never paid again after reopening.
+ world.supply.hour=hour;
+ const state=supplyState(world,run,ended),amount=state.open?state.capacity:0;
+ world.supply.last=amount;
+ if(amount){
+  const taken=takeFoodMilli(state.from,amount);
+  const sent=addFoodMilli(state.to,taken);
+  if(sent<taken)addFoodMilli(state.from,taken-sent);
+  world.supply.total=Math.min(Number.MAX_SAFE_INTEGER-sent,world.supply.total)+sent;
+ }
+ return amount;
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -645,7 +690,8 @@ function readWorld(data){
  const ecology=readEcology(data.ecology,clock.ticks);
  if(!ecology)return null;
  const market=readMarket(data.market);if(!market)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market};
+ const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -779,5 +825,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

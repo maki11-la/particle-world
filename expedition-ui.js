@@ -194,6 +194,14 @@ window.createExpeditionUI=function(api){
   for(const e of state.economy){
    panel.append(node('small','',e.name+'：在庫 '+units(e.foodMilli)+' / 予想日産 '+units(e.dailyProduction)+' / 日量需要 '+units(e.dailyDemand)+' / 累計不足 '+units(e.shortage)));
   }
+  const supply=state.supply;
+  if(supply){
+   const labels={locked:'停止：連絡路が未開通',unsafe:'停止：通行の安全を確保できていない',supplied:'待機：配送先に十分な在庫',no_stock:'停止：出荷元の食料が不足',partial:'減便：出荷元の食料が不足',running:'運行中'};
+   const name=supply.unlocked?'旅客ホール → 旧遺失物庫':'連絡路未確立';
+   panel.append(node('strong','','食料配送'),node('small','',name+' ｜ '+labels[supply.status]));
+   if(supply.unlocked)panel.append(node('small','','配送先在庫 '+units(supply.target)+' / 目標 '+units(supply.desired)+' ・ 不足 '+units(supply.gap)));
+   panel.append(node('small','','前回 '+units(supply.last)+' / 累計 '+units(supply.total)+'　開通した安全な通路で1時間ごとに最大2。停止中の便は繰り越しません。'));
+  }
   const farm=state.farms.find(f=>f.room===state.room),row=node('div','buildRow');
   const plus=node('button','','農地を拡張（木材1）'),minus=node('button','','農地を縮小');
   plus.disabled=!state.canFarm||farm.area>=farm.maxArea||s.world.materials.wood<1;
