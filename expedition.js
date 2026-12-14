@@ -754,11 +754,56 @@ const factionDefinitions=[
  {id:'station',name:'駅の共同体',government:'住民の話し合い',leader:'hall.trader',guardBase:24},
  {id:'maintenance',name:'保守班',government:'整備責任者の指揮',leader:'workshop.technician',guardBase:40}
 ];
+const factionIds=new Set(factionDefinitions.map(f=>f.id)),residentIds=new Set(residentDefinitions.map(r=>r.id));
+const stanceNames=new Set(['friendly','neutral','wary']),factionHistoryLimit=32;
+const reactionActors=new Set([...residentDefinitions.map(r=>'resident:'+r.id),...map.allRooms.map(r=>'guard:'+r.id)]);
+function freshReputation(){
+ return {affiliation:null,reputation:Object.fromEntries(factionDefinitions.map(f=>[f.id,0])),talks:{},reactions:{},events:[]};
+}
+function factionEvent(world,kind,actor,faction,stance){
+ const list=world.polity.events;
+ list.push({kind,actor,faction,stance,at:world.clock.ticks});
+ if(list.length>factionHistoryLimit)list.splice(0,list.length-factionHistoryLimit);
+}
+function factionStance(world,faction){
+ if(!factionIds.has(faction))return 'neutral';
+ const {affiliation,reputation,relation}=world.polity;
+ const score=reputation[faction]+(affiliation===faction?30:affiliation&&relation<=-20?-35:0);
+ return score>=20?'friendly':score<=-20?'wary':'neutral';
+}
+function observeFactionReaction(world,actor,faction){
+ const stance=factionStance(world,faction);
+ if(!reactionActors.has(actor))return stance;
+ const current=world.polity.reactions[actor]||'neutral';
+ if(current!==stance){
+  world.polity.reactions[actor]=stance;
+  if(factionIds.has(faction))factionEvent(world,'reaction',actor,faction,stance);
+ }
+ return stance;
+}
+function joinFaction(world,residentId){
+ const polity=world.polity;
+ const faction=factionDefinitions.find(f=>polity.leaders[f.id]===residentId)?.id;
+ if(!faction||faction===polity.affiliation)return false;
+ polity.affiliation=faction;
+ factionEvent(world,'join','player',faction,factionStance(world,faction));
+ return true;
+}
+function greetResident(world,residentId){
+ const resident=residentDefinitions.find(r=>r.id===residentId);
+ if(!resident)return null;
+ const hour=Math.floor(world.clock.ticks/vegetationPeriod),polity=world.polity;
+ if(polity.talks[residentId]!==hour){
+  polity.talks[residentId]=hour;
+  polity.reputation[resident.factionId]=Math.min(100,polity.reputation[resident.factionId]+2);
+ }
+ return observeFactionReaction(world,'resident:'+residentId,resident.factionId);
+}
 function freshPolity(){
  return {owners:{hall:'station',workshop:'maintenance',archive:null},
-  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24};
+  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation()};
 }
-function readPolity(data){
+function readPolity(data,ticks){
  if(data===undefined)return freshPolity();
  if(!data||!data.owners||!data.leaders||!Number.isSafeInteger(data.relation)||Math.abs(data.relation)>100||
     Object.keys(data.owners).length!==map.allRooms.length||Object.keys(data.leaders).length!==factionDefinitions.length)return null;
@@ -773,7 +818,18 @@ function readPolity(data){
   if(!residentDefinitions.some(d=>d.id===id&&d.factionId===f.id))return null;
   leaders[f.id]=id;
  }
- return {owners,leaders,relation:data.relation};
+ const defaults=freshReputation(),affiliation=data.affiliation===undefined?null:data.affiliation;
+ const reputation=data.reputation??defaults.reputation,talks=data.talks??{},reactions=data.reactions??{},events=data.events??[];
+ if(affiliation!==null&&!factionIds.has(affiliation)||
+    !Object.keys(reputation).every(k=>factionIds.has(k))||
+    ![...factionIds].every(k=>Number.isSafeInteger(reputation[k])&&Math.abs(reputation[k])<=100)||
+    !Object.entries(talks).every(([k,v])=>residentIds.has(k)&&Number.isSafeInteger(v)&&v>=0&&v<=Math.floor(ticks/vegetationPeriod))||
+    !Object.entries(reactions).every(([k,v])=>reactionActors.has(k)&&stanceNames.has(v))||
+    !Array.isArray(events)||events.length>factionHistoryLimit||
+    !events.every((e,i)=>e&&factionIds.has(e.faction)&&stanceNames.has(e.stance)&&Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=ticks&&
+      (!i||e.at>=events[i-1].at)&&(e.kind==='join'&&e.actor==='player'||e.kind==='reaction'&&reactionActors.has(e.actor))))return null;
+ return {owners,leaders,relation:data.relation,affiliation,reputation:{...reputation},talks:{...talks},reactions:{...reactions},
+  events:events.map(({kind,actor,faction,stance,at})=>({kind,actor,faction,stance,at}))};
 }
 // One jurisdiction decision for residents and players. An unaffiliated
 // visitor can always retreat to the station hall or enter neutral areas.
@@ -810,7 +866,7 @@ function factionReport(world){
    territories:territories.map(r=>r.name),governance:mean('governance'),
    security:Math.round(guardBase*mean('facility')/100),economy:mean('foodScore')};
  });
- return {factions,territories:byRegion,relation:{between:factionDefinitions.map(f=>f.id),value:relation,
+ return {factions,territories:byRegion,affiliation:world.polity.affiliation,reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
 function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
@@ -855,7 +911,7 @@ function readWorld(data){
  const market=readMarket(data.market);if(!market)return null;
  const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
  const residents=readResidents(data.residents,clock.ticks);if(!residents)return null;
- const polity=readPolity(data.polity);if(!polity)return null;
+ const polity=readPolity(data.polity,clock.ticks);if(!polity)return null;
  return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
@@ -990,5 +1046,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
