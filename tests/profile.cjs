@@ -1,4 +1,7 @@
 const fs=require('node:fs');
+const os=require('node:os');
+const durationMs=5000,warmupMs=2200;
+const scenarios=['idle','impacts','debris','fire','water','adventure'];
 const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 (async()=>{
@@ -10,11 +13,13 @@ const {harness}=require('./harness.cjs');
   return {frames:a.length,p95:a[Math.floor(a.length*.95)],max:a.at(-1),fps:1000/(a.reduce((x,y)=>x+y,0)/a.length),longTasks:window.longs.slice(),costs:JSON.parse(JSON.stringify(window.costs))};
  });
  try {
-  for(const scenario of (process.env.SCENARIOS||'idle,impacts,debris,fire,water,adventure').split(',')) {
+  const selected=(process.env.SCENARIOS||scenarios.join(',')).split(',').map(s=>s.trim());
+  for(const scenario of selected) {
+   assert.ok(scenarios.includes(scenario),'Unknown scenario: '+scenario);
    if(scenario==='adventure'&&process.env.SOURCE_REV)continue;
    await h.page.goto(h.url+'/?scene='+(scenario==='adventure'?'adventure':'building'));
    await run(`window.costs={};for(let name of ['sim','draw','groupStep','rebuild','gameShock','advanceShock','looseStep','thermalStep','collectStackLoads','waterRelax','refreshGameWaterPorts','drawGameWater','supportFracture','collisionFracture','rigidState']){let fn=eval(name);eval(name+' = '+ '(function(...args){let t=performance.now();try{return fn(...args)}finally{let c=window.costs[name]??={sum:0,max:0,n:0};let d=performance.now()-t;c.sum+=d;c.max=Math.max(c.max,d);c.n++}})')}window.intervals=[];window.longs=[];new PerformanceObserver(l=>window.longs.push(...l.getEntries().map(e=>e.duration))).observe({type:'longtask'});let last=0;function sample(t){if(last)window.intervals.push(t-last);last=t;window.sampling=requestAnimationFrame(sample)}window.sampling=requestAnimationFrame(sample);`);
-   await h.page.waitForTimeout(2200);
+   await h.page.waitForTimeout(warmupMs);
    const preparation=await measure();
    await h.page.evaluate(()=>{window.costs={};window.intervals=[];window.longs=[]});
    let fixture={};
@@ -22,8 +27,8 @@ const {harness}=require('./harness.cjs');
    if(scenario==='fire')fixture=await run(`let found=-1;for(let i=0;i<N;i++)if(a[i]===4&&owner[i]>0&&i%W>=cam&&i%W<cam+V&&((i/W)|0)>=officeViewY()&&((i/W)|0)<officeViewY()+60*R&&exposedFuel(i)){found=i;break}if(found<0)throw Error('no visible fuel');igniteAt(found%W,(found/W)|0);({burning:burning.size,cell:found});`);
    if(scenario==='water')fixture=await run(`switchOfficeFloor(1);let pipe=facility.pipes.find(f=>officeLayer(f.x)===facility.layer&&f.x>=cam&&f.x<cam+V&&f.y+f.h>=officeViewY()&&f.y<officeViewY()+60*R);if(!pipe)throw Error('no visible pipe');gameShock(pipe.x+2*R,pipe.y+3*R);({pipe:pipe.name,removed:pipe.components.front.length});`);
    if(scenario==='adventure')await run(`p.x=95;p.dir=1;window.autoAttack=setInterval(()=>{if(battle&&!battle.result){beginCharge();releaseCharge();}},800)`);
-   await h.page.waitForTimeout(5000);
-   const measured=await measure(),state=await run(`({burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
+   await h.page.waitForTimeout(durationMs);
+   const measured=await measure(),state=await run(`({resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
    await h.page.evaluate(()=>{clearInterval(window.shots);clearInterval(window.autoAttack);cancelAnimationFrame(window.sampling)});
    if(scenario==='fire')assert.ok(fixture.burning>0,'fire fixture really ignites');
    if(scenario==='water')assert.ok(state.waterUsed>0,'water fixture really leaks');
@@ -33,7 +38,19 @@ const {harness}=require('./harness.cjs');
    console.log(scenario,JSON.stringify({p95:measured.p95,fps:measured.fps,max:measured.max,longTasks:measured.longTasks.length,state,gate:reports.at(-1).gate}));
   }
   assert.deepEqual(errors,[]);
-  const report={revision:process.env.SOURCE_REV||require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),environment:'Windows desktop headless Chromium 159; 1280x800; no CPU throttle; NOT a phone',durationMs:5000,warmupMs:2200,reports};
+  assert.ok(reports.length,'No applicable scenarios for this revision');
+  const {width,height}=h.page.viewportSize();
+  const runtime={
+   platform:os.platform(),release:os.release(),arch:os.arch(),node:process.version,
+   browser:h.browser.browserType().name(),version:h.browser.version(),headless:true,
+   viewport:{width,height},devicePixelRatio:await h.page.evaluate(()=>devicePixelRatio),
+   realPhone:false
+  };
+  const report={
+   revision:process.env.SOURCE_REV||require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+   environment:`${runtime.platform} ${runtime.arch} headless ${runtime.browser} ${runtime.version}, ${width}x${height}, desktop`,
+   runtime,scenarios:reports.map(r=>r.scenario),durationMs,warmupMs,reports
+  };
   fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync(`test-results/${process.argv[2]||'profile'}.json`,JSON.stringify(report,null,2));
   if(!process.env.SOURCE_REV&&reports.some(r=>!r.gate.pass))process.exitCode=1;
  } finally {await h.close();}
