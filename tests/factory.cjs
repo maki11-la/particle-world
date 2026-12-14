@@ -4,7 +4,7 @@ const M=require('../expedition.js');
 const old=M.fresh(),legacyWidth=M.map.width*3,idx=(x,y)=>x+y*legacyWidth;
 const w=old.world;
 M.advanceClock(w.clock,'hall',42);
-w.clock.regions.pop();w.ecology.regions.pop();delete w.polity.owners.factory;
+for(const r of w.clock.regions.splice(3))delete w.polity.owners[r.id];w.ecology.regions.splice(3);
 w.ecology.regions[0].biomass=7;
 w.terrain={version:1,width:legacyWidth,height:M.terrainHeight,
  fixed:[[idx(12,112),1,0]],loose:[[idx(928,100),4,3]],
@@ -12,9 +12,9 @@ w.terrain={version:1,width:legacyWidth,height:M.terrainHeight,
  damage:[[idx(183,106),2.125]],bonds:[[idx(183,106),idx(183,107),.35]]};
 const parsed=M.readSave(JSON.stringify(old));
 assert.ok(parsed);
-assert.deepEqual(parsed.world.clock.regions.at(-1),{id:'factory',local:0,lastLocal:0,lastObserved:0,waterAt:42,remoteWater:0});
+assert.deepEqual(parsed.world.clock.regions.find(r=>r.id==='factory'),{id:'factory',local:0,lastLocal:0,lastObserved:0,waterAt:42,remoteWater:0});
 assert.equal(parsed.world.ecology.regions[0].biomass,7);
-assert.equal(parsed.world.ecology.regions.at(-1).id,'factory');
+assert.ok(parsed.world.ecology.regions.some(r=>r.id==='factory'));
 assert.equal(parsed.world.polity.owners.factory,null);
 const bad=structuredClone(old);bad.world.terrain.bodies[0].fixture='factory.rack';
 assert.equal(M.readSave(JSON.stringify(bad)),null);

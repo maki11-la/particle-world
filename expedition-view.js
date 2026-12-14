@@ -220,6 +220,23 @@
         rect(x + 2, 82, 1, 7, '#47392f');
       }
     }
+    if (r.theme === 'lab') {
+      for (let x = 82; x <= 208; x += 42) {
+        rect(x, 23, 31, 14, dark);
+        rect(x + 1, 25, 29, 8, wall);
+        rect(x + 4, 29, 23, 2, light);
+      }
+      rect(93, 51, 26, 24, light + '38');
+      rect(94, 54, 24, 14, trim + '80');
+      rect(106, 36, 2, 16, trim);
+    }
+    if (r.theme === 'ruin') {
+      rect(67, 16, 104, 38, '#dfbc8a');
+      rect(170, 19, 34, 31, '#bf9b77');
+      rect(166, 16, 3, 39, trim);
+      for (const [x,y,w,h] of [[70,54,29,4],[92,58,13,4],[121,54,37,6],[163,54,28,2]]) rect(x,y,w,h,trim);
+      for (let x = 69; x < 204; x += 21) rect(x, 67 + (x % 5), 12, 2, wall);
+    }
     for (let d of Expedition.doors(r, adventure)) {
       rect(d.x - 11, 76, 22, 36, dark);
       rect(d.x - 8, 79, 16, 33, trim);
@@ -240,7 +257,7 @@
     g.fillStyle = light;
     g.textAlign = 'left';
     g.fillText(
-      r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
+      r.theme === 'lab' ? '09 / ENVIRONMENT LAB' : r.theme === 'ruin' ? '10 / CIVIC RUINS' : r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.cache ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
       12 - local,
       48,
     );

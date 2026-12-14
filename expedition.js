@@ -41,7 +41,7 @@ const map={
    enemies:[['charger',119,'workshop.west'],['guard',189,'workshop.mid'],['shield',270,'workshop.east']]}
  ]
 };
-// The archive is optional. Only map.rooms count towards extraction.
+// Optional areas do not affect the extraction requirement in map.rooms.
 const archive={
  id:'archive',name:'旧遺失物庫',depth:2,theme:'archive',spawn:60,
  description:'中央の保管箱を調べる。西の扉から旅客ホールに戻れる。',
@@ -54,7 +54,7 @@ const factory={
  id:'factory',name:'旧組立工場',depth:3,theme:'factory',spawn:28,
  description:'搬送路と組立架台の残る工場。入口から保守工房へ戻れる。',
  palette:['#172725','#2a4942','#578174','#edcf75'],
- doors:[{x:28,to:'workshop',arrival:285,label:'保守工房',direction:'工房へ'}],
+ doors:[{x:28,to:'workshop',arrival:285,label:'保守工房',direction:'工房へ'},{x:273,to:'lab',arrival:29,label:'旧環境研究所',direction:'研究所へ'}],
  upperDeck:[
   [[71,68,62,3,6],[72,71,3,41,6],[127,71,3,41,6]],
   [[78,63,11,5,4],[108,64,13,4,4]]
@@ -62,7 +62,31 @@ const factory={
  objects:[{id:'factory.rack',type:'cabinet',x:153,name:'組立部品棚'},{id:'factory.pallet',type:'crate',x:229,name:'未出荷の荷箱'}],
  enemies:[['guard',207,'factory.east']]
 };
-map.allRooms=[...map.rooms,archive,factory];
+const lab={
+ id:'lab',name:'旧環境研究所',depth:4,theme:'lab',spawn:29,
+ description:'観測槽と天井下の計測台が残る。東の扉は廃ビルの地下へ続く。',
+ palette:['#131f34','#2b4568','#65a5c3','#a9eeff'],
+ doors:[{x:29,to:'factory',arrival:273,label:'旧組立工場',direction:'工場へ'},{x:274,to:'ruin',arrival:31,label:'崩落した旧庁舎',direction:'廃ビルへ'}],
+ upperDeck:[
+  [[93,78,28,2,6],[93,80,2,32,6],[119,80,2,32,6],[97,70,20,8,7]],
+  [[145,63,44,2,4],[146,65,2,47,6],[185,65,2,47,6]]
+ ],
+ objects:[{id:'lab.instrument',type:'workbench',x:195,name:'計測機器の作業台'},{id:'lab.samples',type:'cabinet',x:218,name:'試料保管庫'}],
+ enemies:[['gunner',158,'lab.mid']]
+};
+const ruin={
+ id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
+ description:'外壁の抜けた廃ビル。折れた階段と床版の下を抜けて探索できる。',
+ palette:['#302723','#57483d','#a18363','#ffd895'],
+ doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'}],
+ upperDeck:[
+  [[76,99,18,3,2],[84,91,19,3,2],[92,83,19,3,2],[99,76,12,3,2],[102,79,4,33,2]],
+  [[143,72,31,4,2],[148,76,4,36,2],[190,80,22,4,2],[203,84,4,28,2]]
+ ],
+ objects:[{id:'ruin.desk',type:'bench',x:165,name:'窓口の古い机'},{id:'ruin.box',type:'crate',x:248,name:'残された保管箱'}],
+ enemies:[['scout',213,'ruin.east']]
+};
+map.allRooms=[...map.rooms,archive,factory,lab,ruin];
 // World extensions only append to this stable order; older saves may contain a prefix.
 const firstRegionCount=3;
 function validRegionRoster(ids){
@@ -76,7 +100,9 @@ const climates=Object.freeze({
  hall:Object.freeze({name:'通風',temperature:18,humidity:.45,wind:.65,ventilation:.8}),
  workshop:Object.freeze({name:'乾燥・暖気',temperature:26,humidity:.30,wind:-.32,ventilation:.48}),
  archive:Object.freeze({name:'冷涼・多湿',temperature:12,humidity:.80,wind:.08,ventilation:.12}),
- factory:Object.freeze({name:'乾燥・強い排気',temperature:21,humidity:.24,wind:.82,ventilation:.88})
+ factory:Object.freeze({name:'乾燥・強い排気',temperature:21,humidity:.24,wind:.82,ventilation:.88}),
+ lab:Object.freeze({name:'冷房跡・弱い気流',temperature:15,humidity:.67,wind:-.14,ventilation:.31}),
+ ruin:Object.freeze({name:'外気・吹き抜け',temperature:17,humidity:.51,wind:.95,ventilation:.98})
 });
 function regionalClimate(room,ticks=0){
  if(!Object.hasOwn(climates,room))return null;
@@ -297,7 +323,9 @@ const habitats=Object.freeze({
  hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16,prey:4,preyMax:8,predators:1,predatorMax:2,ration:4000}),
  workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
  archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3,ration:5000}),
- factory:Object.freeze({name:'架台下の草',capacity:8,initial:3,x:100,farm:0,farmMax:4,prey:1,preyMax:3,predators:0,predatorMax:1,ration:2500})
+ factory:Object.freeze({name:'架台下の草',capacity:8,initial:3,x:100,farm:0,farmMax:4,prey:1,preyMax:3,predators:0,predatorMax:1,ration:2500}),
+ lab:Object.freeze({name:'槽に残った苔',capacity:14,initial:4,x:131,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2500}),
+ ruin:Object.freeze({name:'床の割れ目の低木',capacity:28,initial:9,x:226,farm:0,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
@@ -592,7 +620,9 @@ const regionalTech=Object.freeze({
  hall:Object.freeze({culture:'旅人への保護',technique:'繊維仕立て',specialty:'armor',discount:'wood',preferred:'armor'}),
  workshop:Object.freeze({culture:'修理と再利用',technique:'設備の精密加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
  archive:Object.freeze({culture:'遺物の保全',technique:'遺物の細工',specialty:'charm',discount:'metal',preferred:'charm'}),
- factory:Object.freeze({culture:'部品の規格化',technique:'架台と金物の加工',specialty:'weapon',discount:'metal',preferred:'weapon'})
+ factory:Object.freeze({culture:'部品の規格化',technique:'架台と金物の加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
+ lab:Object.freeze({culture:'記録の継承',technique:'計器の微細加工',specialty:'charm',discount:'metal',preferred:'charm'}),
+ ruin:Object.freeze({culture:'居住跡の再利用',technique:'防護材の補修',specialty:'armor',discount:'wood',preferred:'armor'})
 });
 function regionalCulture(room){return Object.hasOwn(regionalTech,room)?regionalTech[room]:null;}
 function regionalRecipe(s,base){
@@ -959,7 +989,7 @@ function playerFaction(world){
  return current&&current.status!=='founded'?playerGuild:world.polity.affiliation;
 }
 function freshPolity(){
- return {owners:{hall:'station',workshop:'maintenance',archive:null,factory:null},
+ return {owners:Object.fromEntries(map.allRooms.map(r=>[r.id,r.id==='hall'?'station':r.id==='workshop'?'maintenance':null])),
   leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation(),leadership:freshLeadership(),assembly:freshAssembly()};
 }
 function readPolity(data,ticks){
