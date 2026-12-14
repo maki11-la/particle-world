@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>低い抜け道 | Particle World ローカル試験</title>
+ <link rel="stylesheet" href="/low-route/launch.css">
+ <script src="/low-route/launch.js" defer></script>
+</head>
+<body>
+ <main>
+  <h1>低い抜け道</h1>
+  <p>上を跳ぶか、走りながら低い隙間をくぐるか。拾える装備と通る道が変わります。</p>
+  <form>
+   <label for="mode">試す条件</label>
+   <select id="mode" name="mode">
+    <option value="clear">通常：上下二つの拾得品</option>
+    <option value="fallen">崩落：奥に鋼材が落ちる</option>
+    <option value="restricted">境界：先へ入れない</option>
+   </select>
+   <label for="weapon">装備</label>
+   <select id="weapon" name="weapon">
+    <option value="blade">ガンブレード</option>
+    <option value="boostHammer">ブーストハンマー</option>
+    <option value="flamethrower">火炎放射器</option>
+   </select>
+   <div class="buttons">
+    <button type="submit" id="play">試す</button>
+    <button type="button" id="leave" hidden>試験を終了</button>
+   </div>
+  </form>
+  <p id="help">A/D・矢印で移動。進みながら E で低い隙間へ。Space は直接ジャンプ、F/J は攻撃、G は武器の補助操作。奥が塞がったら、天井のない場所で引き返せます。通常のセーブは使いません。</p>
+  <div id="arena"></div>
+ </main>
+</body>
+</html>
