@@ -6,13 +6,13 @@ window.createExpeditionUI=function(api){
  const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button id="journeyAction">周囲を調べる</button><button id="replay">新しい遠征</button></div><small>移動 A/D・←/→　Space 二段ジャンプ　Shift パリィ（成功で自動反撃／長押しガード）　F 通常攻撃　G 射撃／武器固有能力（火炎放射器はF/G長押し・画面ドラッグ）。光る装備へ近づくと回収。</small>';
  document.getElementById('combatHUD').after(bar);bar.before(document.querySelector('[data-key]').closest('.row'));
  const modal=document.createElement('dialog');modal.id='expeditionDialog';modal.innerHTML='<div class="row"><b id="panelTitle"></b><button id="panelClose" aria-label="編集を閉じる">閉じる</button></div><div id="panelContent"></div>';document.body.append(modal);
- let panel='',lastObjective='',packSlot='weapon',packSelected=null;const iconCache=new Map();
+ let panel='',lastObjective='',packSlot='weapon',packSelected=null,packSort='default',packFilter='all';const iconCache=new Map();
  function renderObjective(){const warning=api.recovery?.()||(api.storageError?.()?'保存できません（このタブ内のみ保持）':'');$('objective').textContent=lastObjective+(warning?' / '+warning:'')}
  const $=id=>document.getElementById(id);
  function persist(){api.persist();refresh()}
  function close(){if(modal.contains(document.activeElement))document.activeElement.blur();modal.close();api.pause(false);panel=''}
  modal.addEventListener('cancel',e=>{e.preventDefault();close()});$('panelClose').onclick=close;
- function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;pack();if(!modal.open)modal.showModal()}
+ function open(kind){if(kind!=='pack')return;panel=kind;api.pause(true);$('panelTitle').textContent='装備';packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';pack();if(!modal.open)modal.showModal()}
  $('packOpen').onclick=()=>open('pack');$('journeyAction').onclick=()=>api.interact();$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
@@ -22,6 +22,21 @@ window.createExpeditionUI=function(api){
  function action(item){return item?.base==='blade'?'斬撃 / 即着射撃':M.weaponVariants.find(w=>w.key===item?.base)?.action||''}
  function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
+ // Sorting and filtering build a separate view array. The owned inventory itself is never sorted or spliced here.
+ const packSorters={
+  default:(a,b)=>Number(b.id===s.equipped[packSlot])-Number(a.id===s.equipped[packSlot])||b.rarity-a.rarity||b.level-a.level||M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja'),
+  rarity:(a,b)=>b.rarity-a.rarity||b.level-a.level||M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja'),
+  level:(a,b)=>b.level-a.level||b.rarity-a.rarity||M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja'),
+  name:(a,b)=>M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja')||b.level-a.level
+ };
+ function packItems(){
+  const owned=s.inventory.filter(i=>M.defs[i.base].slot===packSlot),visible=packFilter==='all'?owned.slice():owned.filter(i=>i.rarity===Number(packFilter));
+  const equipped=owned.find(i=>i.id===s.equipped[packSlot]);
+  if(equipped&&!visible.includes(equipped))visible.push(equipped);
+  visible.sort(packSorters[packSort]||packSorters.default);
+  if(packSlot==='weapon'&&(packFilter==='all'||s.equipped.weapon===null)&&!visible.includes(starter))visible.unshift(starter);
+  return visible;
+ }
 
  let buildSide=1,buildMaterial='wood';
  function buildPanel(panel){
@@ -264,11 +279,20 @@ window.createExpeditionUI=function(api){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top);
   const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs);
-  const current=currentItem(packSlot),items=s.inventory.filter(i=>M.defs[i.base].slot===packSlot).sort((a,b)=>Number(b.id===s.equipped[packSlot])-Number(a.id===s.equipped[packSlot])||b.rarity-a.rarity||b.level-a.level||M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja'));
-  if(packSlot==='weapon')items.unshift(starter);let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
+  const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
   const worn=node('section','gearCurrent');worn.append(weaponIcon(current));let wornText=node('div','gearInfo');wornText.append(node('small','','現在の装備'),node('b','',name(current)),node('span','gearHint',action(current)||Object.entries(values(current)).map(([k,v])=>(labels[k]||k)+' +'+v).join('　')||'なし'));worn.append(wornText);el.append(worn);
   const layout=node('div','gearLayout'),list=node('section','gearList');list.append(node('h3','','所持'+slots[packSlot]));
-  if(!items.length)list.append(node('p','gearEmpty','まだありません。敵を倒して装備を回収しよう。'));
+  const filters=node('div','gearFilters'),sort=node('select'),rarity=node('select');
+  filters.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px';
+  for(const [id,label] of [['default','装備中優先'],['rarity','レアリティ順'],['level','レベル順'],['name','名前順']])sort.add(new Option(label,id,false,id===packSort));
+  for(const [id,label] of [['all','全レアリティ'],['2','エピックのみ'],['1','レアのみ'],['0','通常のみ']])rarity.add(new Option(label,id,false,id===packFilter));
+  sort.setAttribute('aria-label','所持品の並び順');rarity.setAttribute('aria-label','所持品のレアリティ絞り込み');
+  sort.style.cssText=rarity.style.cssText='width:100%;min-height:42px;padding:4px 6px;font-size:13px';
+  sort.onchange=()=>{packSort=sort.value;pack()};rarity.onchange=()=>{packFilter=rarity.value;pack()};
+  filters.append(sort,rarity);
+  if(packFilter!=='all'||packSort!=='default'){const reset=node('button','','並び順と絞り込みを解除');reset.type='button';reset.style.cssText='grid-column:1/-1;min-height:40px;font-size:12px';reset.onclick=()=>{packSort='default';packFilter='all';pack()};filters.append(reset)}
+  list.append(filters,node('small','gearHint',items.length+'件表示 / 所持 '+s.inventory.length+'/'+M.inventoryLimit));
+  if(!items.length)list.append(node('p','gearEmpty',packFilter!=='all'?'条件に合う装備はありません。':'まだありません。敵を倒して装備を回収しよう。'));
   if(packSlot==='weapon'&&items.length===1)list.append(node('p','gearEmpty','新しい武器は敵からドロップします。'));
   const grid=node('div','gearGrid');for(let item of items){let b=node('button','gearCard');b.type='button';let equipped=item.id===s.equipped[packSlot],isSelected=item===selected;b.setAttribute('aria-pressed',String(isSelected));b.setAttribute('aria-label',name(item)+' Lv.'+item.level+(equipped?' 装備中':''));b.style.setProperty('--rarity',M.rarities[item.rarity].color);b.append(weaponIcon(item),node('b','',name(item)),node('small','gearHint',action(item)||slots[packSlot]),node('span','gearMeta',item.starter?'初期装備':rarityNames[item.rarity]+' Lv.'+item.level));if(equipped)b.append(node('span','gearEquipped','装備中'));b.onclick=()=>{packSelected=item.id;pack()};grid.append(b);}list.append(grid);layout.append(list);
   const detail=node('section','gearDetail');detail.append(node('h3','','選択中'));
