@@ -652,8 +652,8 @@ function settleSupply(world,run,ended=false){
 }
 // Residents have stable identities and share the explorer appearance data.
 const residentDefinitions=[
- {id:'hall.trader',name:'ナギ',faction:'駅の共同体',job:'商人',dayAction:'trade',room:'hall',home:'旧改札横の居室',workplace:'取引所',portrait:{...presets[0]}},
- {id:'workshop.technician',name:'イオ',faction:'保守班',job:'整備士',dayAction:'work',room:'workshop',home:'設備棟の居室',workplace:'保守の作業台',portrait:{...presets[2]}}
+ {id:'hall.trader',name:'ナギ',faction:'駅の共同体',factionId:'station',job:'商人',dayAction:'trade',room:'hall',home:'旧改札横の居室',workplace:'取引所',portrait:{...presets[0]}},
+ {id:'workshop.technician',name:'イオ',faction:'保守班',factionId:'maintenance',job:'整備士',dayAction:'work',room:'workshop',home:'設備棟の居室',workplace:'保守の作業台',portrait:{...presets[2]}}
 ];
 const residentActions=['shelter','eat','seek_food','rest','trade','work','evacuate','return'],residentMeal=500;
 const refugeFood=2000,refugePressure=2,refugeStable=3;
@@ -745,7 +745,55 @@ function settleResidents(world,run,ended=false){
  }
  return state.people.length;
 }
-function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents()}}
+// Stable faction and jurisdiction IDs. Rules for entry, changes of owner
+// and leader succession are deliberately separate from this reporting layer.
+const factionDefinitions=[
+ {id:'station',name:'駅の共同体',government:'住民の話し合い',leader:'hall.trader',guardBase:24},
+ {id:'maintenance',name:'保守班',government:'整備責任者の指揮',leader:'workshop.technician',guardBase:40}
+];
+function freshPolity(){
+ return {owners:{hall:'station',workshop:'maintenance',archive:null},
+  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24};
+}
+function readPolity(data){
+ if(data===undefined)return freshPolity();
+ if(!data||!data.owners||!data.leaders||!Number.isSafeInteger(data.relation)||Math.abs(data.relation)>100||
+    Object.keys(data.owners).length!==map.allRooms.length||Object.keys(data.leaders).length!==factionDefinitions.length)return null;
+ const owners={},leaders={};
+ for(const r of map.allRooms){
+  const id=data.owners[r.id];
+  if(id!==null&&!factionDefinitions.some(f=>f.id===id))return null;
+  owners[r.id]=id;
+ }
+ for(const f of factionDefinitions){
+  const id=data.leaders[f.id];
+  if(!residentDefinitions.some(d=>d.id===id&&d.factionId===f.id))return null;
+  leaders[f.id]=id;
+ }
+ return {owners,leaders,relation:data.relation};
+}
+function factionReport(world){
+ const {owners,leaders,relation}=world.polity;
+ const inhabitants=residentReport(world),rates=facilityRates(world.facility);
+ const byRegion=map.allRooms.map(r=>{
+  const facility=Math.round(100*rates.find(v=>v.room===r.id).rate);
+  const food=foodMilli(world.ecology.regions.find(v=>v.id===r.id));
+  const owner=owners[r.id],allies=inhabitants.filter(p=>p.room===r.id&&p.factionId===owner).length;
+  const foodScore=Math.min(100,Math.floor(food/100));
+  const governance=owner?Math.min(100,Math.round(facility*.65+foodScore*.20)+Math.min(15,allies*8)):0;
+  return {room:r.id,name:r.name,owner,facility,food,foodScore,governance};
+ });
+ const factions=factionDefinitions.map(({id,name,government,guardBase})=>{
+  const territories=byRegion.filter(r=>r.owner===id);
+  const mean=field=>territories.length?Math.round(territories.reduce((sum,r)=>sum+r[field],0)/territories.length):0;
+  return {id,name,government,leader:residentDefinitions.find(d=>d.id===leaders[id]).name,
+   territories:territories.map(r=>r.name),governance:mean('governance'),
+   security:Math.round(guardBase*mean('facility')/100),economy:mean('foodScore')};
+ });
+ return {factions,territories:byRegion,relation:{between:factionDefinitions.map(f=>f.id),value:relation,
+  state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
+}
+function freshWorld(){return {version:1,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -787,7 +835,8 @@ function readWorld(data){
  const market=readMarket(data.market);if(!market)return null;
  const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
  const residents=readResidents(data.residents,clock.ticks);if(!residents)return null;
- return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents};
+ const polity=readPolity(data.polity);if(!polity)return null;
+ return {version:1,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,polity};
 }
 function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
@@ -921,5 +970,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
