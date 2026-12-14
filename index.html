@@ -3958,13 +3958,19 @@ function expeditionStep(){
   if(r.cache&&!near)message=adventure.cacheTaken?'回収済み。西の扉から戻る。':
    Math.abs(local-r.cache.x)<14?'「周囲を調べる」で保管箱を開く':r.description;
   if(exitNear)message=r.extractLabel+'：'+(expAllClear()?'「周囲を調べる」で帰還':'旅客ホール・保守工房の警備装置を停止してから帰還');
-  if(!near&&!floor&&!exitNear&&enemies.some(e=>e.hp&&e.kind==='elite'&&e.usePulse&&e.state==='wind'&&Math.abs(e.x-p.x)<70))
-   message='エリート警備機：足元に衝撃波。跳ぶ・範囲外へ離れる・パリィ。';
   if(encounter&&!near&&!floor)message=encounter.name+'：'+(adventure.states.get(r.id).cleared?'「周囲を調べる」で'+encounter.action:'先に警備装置を停止');
  }
  if(tick%15===0){
-  const salvage=!near&&!floor&&!encounter&&!exitNear&&!battle.result&&nearbySalvage();
-  if(salvage)message=salvage.name+'の残骸　「装備・所持品」で建材を回収';
+  if(!near&&!floor&&!exitNear&&!battle.result){
+   // A live attack warning supersedes nearby loot or encounter guidance,
+   // without changing which objects can be interacted with.
+   const pulseWarning=enemies.some(e=>e.hp&&e.kind==='elite'&&e.usePulse&&e.state==='wind'&&Math.abs(e.x-p.x)<70);
+   if(pulseWarning)message='エリート警備機：足元に衝撃波。跳ぶ・範囲外へ離れる・パリィ。';
+   else if(!encounter){
+    const salvage=nearbySalvage();
+    if(salvage)message=salvage.name+'の残骸　「装備・所持品」で建材を回収';
+   }
+  }
   expeditionUI.objective(message);
  }
 }

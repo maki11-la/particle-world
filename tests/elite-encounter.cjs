@@ -25,6 +25,8 @@ assert.deepEqual(M.readSave(JSON.stringify(deadOld)).checkpoint.rooms[0].hp,[0])
  const wind=()=>run("[enemies[0].state,enemies[0].usePulse,enemyAttackBox(enemies[0]).h,ExpeditionCombat.attackTell(enemies[0]).glyph]");
  const timer=()=>run('enemies[0].timer');
  const hp=()=>run('battle.hp');
+ const refreshObjective=()=>run('tick+=(15-tick%15)%15;expeditionStep()');
+ const objective=()=>page.locator('#objective').textContent();
  try{
   await page.addInitScript(save=>{
    window.requestAnimationFrame=()=>0;
@@ -36,12 +38,21 @@ assert.deepEqual(M.readSave(JSON.stringify(deadOld)).checkpoint.rooms[0].hp,[0])
    ['ruin','elite','ruin.east',11,83,false],'old scout checkpoint resumes with its exact HP, slot and battle state');
 
   await prepare();
+  await run("profile.world.runEvent={id:'records',claimed:false}");
+  assert.equal(await run('nearbyExpeditionEncounter()?.id'),'records','stand by the real optional encounter');
+  await refreshObjective();
+  assert.match(await objective(),/瓦礫の調査記録.*先に警備装置を停止/);
   await step(1);
   assert.deepEqual(await wind(),['wind',true,6,'pulse']);
   assert.ok(await timer()>=39,'large windup window before the special');
   const startHP=await hp();
-  await run('tick=15;expeditionStep()');
-  assert.match(await page.locator('#objective').textContent(),/エリート.*衝撃波.*跳ぶ/);
+  await refreshObjective();
+  assert.match(await objective(),/エリート.*衝撃波.*跳ぶ/,'live hazard takes precedence over records guidance');
+  await page.keyboard.press('KeyE');
+  assert.deepEqual(await run('[profile.world.runEvent.claimed,adventure.room]'),[false,'ruin'],
+   'guarded records interaction remains available but cannot be claimed mid-fight');
+  assert.match(await run('battle.notice'),/先に区画の警備装置を停止/);
+  assert.match(await objective(),/エリート.*衝撃波.*跳ぶ/);
   const hue=await run(`(()=>{
    cam=expRoomBase();g.clearRect(0,0,V,H);
    drawEnemies();
@@ -54,6 +65,8 @@ assert.deepEqual(M.readSave(JSON.stringify(deadOld)).checkpoint.rooms[0].hp,[0])
   assert.deepEqual(await wind(),['recover',true,6,'pulse']);
   const afterHit=await hp();
   await step(16);assert.equal(await hp(),afterHit,'no tick-by-tick lingering damage');
+  await refreshObjective();
+  assert.match(await objective(),/瓦礫の調査記録.*先に警備装置を停止/,'records guidance returns during recovery');
 
   await prepare(224,240);
   await step(1);
@@ -129,6 +142,10 @@ assert.deepEqual(M.readSave(JSON.stringify(deadOld)).checkpoint.rooms[0].hp,[0])
   })()`);
   assert.deepEqual(await run('[profile.xp,profile.level,adventure.drops.length]'),[before[0]+1,before[1],before[2]+1]);
   assert.equal(await run('adventure.states.get("ruin").cleared'),true);
+  await place(232);
+  await refreshObjective();
+  assert.match(await objective(),/瓦礫の調査記録.*「周囲を調べる」で調査記録を回収/,
+   'defeating the elite restores the unlocked encounter guidance');
   await page.reload();
   assert.deepEqual(await run('[adventure.room,enemies.length,adventure.drops.length,adventure.rewarded.size,expAllClear(),profile.xp]'),
    ['ruin',0,1,1,false,before[0]+1],'defeated elite never respawns or rewards twice on resume');
