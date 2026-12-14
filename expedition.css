@@ -132,6 +132,8 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .homePanel .storageRow button{flex:none}
 .buildRow{display:flex;flex:1 0 100%;gap:8px;align-items:center;flex-wrap:wrap}
 .buildRow select{flex:1;min-height:40px;background:#12232b;color:#e6f3f5;border:1px solid #53757a;border-radius:6px;padding:4px}
+.rerollPanel{flex:1 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:6px 0;border-top:1px solid #427d79}
+.rerollPanel .buildRow select{min-width:0;flex:1 1 110px}.rerollPanel .buildRow button{flex:1 0 100%}
 .homePanel .buildRow small{flex:1 1 130px}
 
 #expeditionMap{margin:4px 0;padding:2px 8px 5px;border:1px solid #50676e;border-radius:5px;text-align:left}

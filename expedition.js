@@ -1456,6 +1456,32 @@ function upgrade(s,id){
  if(!ownedBase(s.world)||!canPay(s,cost))return false;
  pay(s,cost);s.inventory.find(i=>i.id===id).level++;return true;
 }
+function rerollQuote(s,id,index){
+ const item=s.inventory.find(i=>i.id===id),cost={wood:1,metal:2};
+ const affix=Number.isInteger(index)&&index>=0?item?.affixes?.[index]:null;
+ const reason=!ownedBase(s.world)?'base':!item?'owned':defs[item.base]?.unique?'unique':
+  item.locked||item.favorite?'protected':!(item.rarity>0&&rarities[item.rarity])||!affix||!Object.hasOwn(affixes,affix.key)?'affix':
+  !canPay(s,cost)?'materials':'';
+ return {id,index,item,level:item?.level,affixes:item?.affixes,before:affix?{...affix}:null,cost,reason};
+}
+function rerollAffix(s,quote,rng=Math.random){
+ if(!quote||quote.reason)return null;
+ const current=rerollQuote(s,quote.id,quote.index);
+ if(current.reason||current.item!==quote.item||current.level!==quote.level||current.affixes!==quote.affixes||
+    current.before.key!==quote.before?.key||current.before.value!==quote.before?.value)return null;
+ const {item,before,cost}=current;
+ const used=new Set(item.affixes.map(a=>a.key));
+ const choices=Object.keys(affixes).filter(key=>!used.has(key));
+ if(!choices.length)return null;
+ const draw=rng();
+ if(!Number.isFinite(draw)||draw<0||draw>=1)return null;
+ const key=choices[Math.floor(draw*choices.length)];
+ // Use the loot affix progression, bounded by what the existing save reader can restore.
+ const after={key,value:Math.min(100,affixes[key].step*(1+Math.floor(item.level/3)))};
+ const next=item.affixes.slice();next[quote.index]=after;
+ pay(s,cost);item.affixes=next;
+ return {before,after};
+}
 function restoreItems(s,items){
  const ids=new Set();
  for(const i of Array.isArray(items)?items.slice(0,inventoryLimit):[]){
@@ -1563,5 +1589,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
