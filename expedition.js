@@ -269,13 +269,13 @@ function facilityRates(data){
 // Regional renewable woody biomass. A persistent seed bank permits recovery
 // from zero; mineral resources remain separate and are not renewable here.
 const habitats=Object.freeze({
- hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16}),
- workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8}),
- archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24})
+ hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16,prey:4,preyMax:8,predators:1,predatorMax:2}),
+ workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1}),
+ archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3})
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
- return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0,farmArea:habitats[r.id].farm,irrigation:0,food:0,foodCarry:0}))};
+ return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0,farmArea:habitats[r.id].farm,irrigation:0,food:0,foodCarry:0,prey:habitats[r.id].prey,predators:habitats[r.id].predators}))};
 }
 function readEcology(data,ticks){
  if(data===undefined)return freshEcology(ticks);
@@ -287,7 +287,9 @@ function readEcology(data,ticks){
   if(![[ash,20],[soilDamage,25],[burnLoad,habitats[r.id].capacity],[burned,Number.MAX_SAFE_INTEGER]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
   const farmArea=r.farmArea??habitats[r.id].farm,irrigation=r.irrigation??0,food=r.food??0,foodCarry=r.foodCarry??0;
   if(![[farmArea,habitats[r.id].farmMax],[irrigation,60],[food,foodLimit],[foodCarry,999]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max)||food===foodLimit&&foodCarry)return null;
-  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry});
+  const prey=r.prey??habitats[r.id].prey,predators=r.predators??habitats[r.id].predators;
+  if(![[prey,habitats[r.id].preyMax],[predators,habitats[r.id].predatorMax]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
+  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry,prey,predators});
  }
  return {version:1,at:data.at,regions:map.allRooms.map(r=>regions.find(v=>v.id===r.id))};
 }
@@ -377,6 +379,45 @@ function agricultureReport(world){
   ...farmYield(r,regionalClimate(r.id,world.clock.ticks),Math.round(rates.find(v=>v.room===r.id).rate*100))
  }));
 }
+// One daily food-chain transition. Only animals which found food
+// survive. Grazing uses the same biomass stock as harvest and fire.
+const wildlifeHours=24;
+function wildlifeDay(ecology,r){
+ const h=habitats[r.id],fed=Math.min(r.prey,r.biomass);
+ changeVegetation(ecology,r.id,-fed);
+ const kills=Math.min(r.predators,fed),survivors=fed-kills;
+ const births=Math.min(Math.floor(survivors/2),Math.floor(r.biomass/2),h.preyMax-survivors);
+ r.prey=survivors+births;
+ r.predators=Math.min(h.predatorMax,kills+(kills>0&&survivors>=4*(kills+1)?1:0));
+}
+// For neutral soil, between daily wildlife events vegetation grows at a
+// fixed rate. Detect cycles in the small integer state space instead of
+// replaying arbitrary years. Return gross growth, not net of grazing.
+function growWithWildlife(ecology,r,hour,hours){
+ const rate=vegetationRate(r.id),cap=habitats[r.id].capacity;
+ let grown=0;
+ const grow=n=>{grown+=changeVegetation(ecology,r.id,Math.min(cap,n*rate));};
+ if(!r.prey&&!r.predators){grow(hours);return grown;}
+ const first=wildlifeHours-hour%wildlifeHours;
+ if(hours<first){grow(hours);return grown;}
+ grow(first);wildlifeDay(ecology,r);hours-=first;
+ let days=Math.floor(hours/wildlifeHours),done=0;
+ const seen=new Map();
+ while(done<days){
+  if(!r.prey&&!r.predators){grow((days-done)*wildlifeHours);break;}
+  const key=r.biomass+':'+r.prey+':'+r.predators,prev=seen.get(key);
+  if(prev){
+   const span=done-prev.done,cycles=Math.floor((days-done)/span);
+   if(cycles){grown+=(grown-prev.grown)*cycles;done+=span*cycles;continue;}
+  }else seen.set(key,{done,grown});
+  grow(wildlifeHours);wildlifeDay(ecology,r);done++;
+ }
+ grow(hours%wildlifeHours);return grown;
+}
+function wildlifeReport(world){
+ settleEcology(world);
+ return world.ecology.regions.map(r=>({room:r.id,prey:r.prey,preyMax:habitats[r.id].preyMax,predators:r.predators,predatorMax:habitats[r.id].predatorMax,biomass:r.biomass}));
+}
 function settleEcology(world){
  const ecology=world.ecology,ticks=world.clock.ticks;
  if(ticks<=ecology.at)return 0;
@@ -393,6 +434,7 @@ function settleEcology(world){
   while(left&&(r.ash||r.soilDamage||r.burnLoad||r.irrigation)){
    addFood(r,1,farmYield(r,regionalClimate(r.id,hour*vegetationPeriod),facility).rate);
    grown+=changeVegetation(ecology,r.id,soilGrowth(r));left--;hour++;
+   if(hour%wildlifeHours===0)wildlifeDay(ecology,r);
    r.ash=Math.max(0,r.ash-1);r.soilDamage=Math.max(0,r.soilDamage-1);r.burnLoad=Math.max(0,r.burnLoad-1);
    r.irrigation=Math.max(0,r.irrigation-4);
   }
@@ -401,7 +443,7 @@ function settleEcology(world){
    for(let k=0;k<left%24;k++)if(worldTime((hour+k)*vegetationPeriod).phase==='day')day++;
    addFood(r,day,farmYield(r,regionalClimate(r.id,0),facility).rate);
    addFood(r,left-day,farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate);
-   grown+=changeVegetation(ecology,r.id,Math.min(habitats[r.id].capacity,left*vegetationRate(r.id)));
+   grown+=growWithWildlife(ecology,r,hour,left);
   }
  }
  return grown;
@@ -590,5 +632,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,doors,furniture,rarities,affixes,presets,fresh,roll,itemStats,stats,incomingDamage,equip,salvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

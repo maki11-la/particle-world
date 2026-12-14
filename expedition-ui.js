@@ -163,6 +163,11 @@ window.createExpeditionUI=function(api){
   gather.onclick=()=>{if(api.gatherVegetation())pack()};
   panel.append(gather);
   if(!state.canHarvest)panel.append(node('small','','区画クリア後、建材に空きがあると採取できます。'));
+  panel.append(node('strong','','動物・食物連鎖'),node('small','','ゲーム内1日ごとに植生を食べる小動物と捕食動物の個体数を更新。餌不足で減少し、十分な餌があれば繁殖します。'));
+  for(const w of state.wildlife){
+   const r=state.regions.find(r=>r.room===w.room);
+   panel.append(node('small','',r.name+'：小動物 '+w.prey+'/'+w.preyMax+' / 捕食動物 '+w.predators+'/'+w.predatorMax+' / 餌の植生 '+w.biomass));
+  }
   panel.append(node('strong','','農業・食料在庫'),node('small','','農地面積・水分・気温・肥沃度・施設稼働率から毎時生産。正常な散水口からの給水で水分が増えます。'));
   for(const f of state.farms){
    const r=state.regions.find(r=>r.room===f.room);

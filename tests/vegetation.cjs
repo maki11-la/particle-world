@@ -18,6 +18,7 @@ assert.equal(M.harvestVegetation(a,'archive'),0);
 assert.equal(M.harvestVegetation(a,'unknown'),0);
 assert.equal(M.harvestVegetation(a,'archive',-1),0);
 const c=fresh();step(c,period*2+7);step(c,period*3-7);step(b,period*5);assert.deepEqual(c.ecology,b.ecology);
+for(const r of a.ecology.regions){r.prey=0;r.predators=0;}
 step(a,period*1000000);assert.deepEqual(M.vegetationReport(a).map(r=>r.biomass),[32,12,48]);assert.equal(M.settleEcology(a),0);
 const saved=M.fresh();saved.world=a;assert.deepEqual(M.readSave(JSON.stringify(saved)),saved);
 for(const mutate of [e=>e.at=-1,e=>e.at=a.clock.ticks+1,e=>e.regions[0].biomass=33,e=>e.regions[0].biomass=-1,e=>e.regions[1].id='hall']){

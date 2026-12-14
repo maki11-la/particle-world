@@ -4,6 +4,7 @@ const M=require('../expedition.js');
 const fresh=()=>M.fresh().world,period=M.vegetationPeriod;
 const row=w=>w.ecology.regions[0],advance=(w,n)=>{assert.ok(M.advanceClock(w.clock,'workshop',n*period));M.settleEcology(w);};
 const small=fresh(),large=fresh(),split=fresh();
+for(const w of [large,split])for(const r of w.ecology.regions){r.prey=0;r.predators=0;}
 assert.equal(M.burnVegetation(small,'hall',3),3);
 assert.deepEqual([row(small).biomass,row(small).ash,row(small).soilDamage,M.soilFertility(row(small))],[15,3,0,106]);
 assert.equal(M.vegetationReport(small)[0].regrowth,2);
