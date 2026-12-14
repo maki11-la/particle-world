@@ -189,6 +189,11 @@ window.createExpeditionUI=function(api){
    panel.append(node('small','',r.name+'：食料 '+f.food+' / 生産 '+(f.rate/1000).toFixed(2)+'/時 / 農地 '+f.area+'/'+f.maxArea));
    panel.append(node('small','','水分 '+f.moisture+'% / 温度適性 '+f.temperature+'% / 肥沃度 '+f.fertility+' / 施設 '+f.facility+'%'));
   }
+  panel.append(node('strong','','地域経済・食料需給'),node('small','','食料を拠点がゲーム内1日ごとに消費。累計不足は満たせなかった食料量です。需要は拠点別の暫定値。'));
+  const units=n=>(n/1000).toLocaleString('ja-JP',{maximumFractionDigits:3});
+  for(const e of state.economy){
+   panel.append(node('small','',e.name+'：在庫 '+units(e.foodMilli)+' / 予想日産 '+units(e.dailyProduction)+' / 日量需要 '+units(e.dailyDemand)+' / 累計不足 '+units(e.shortage)));
+  }
   const farm=state.farms.find(f=>f.room===state.room),row=node('div','buildRow');
   const plus=node('button','','農地を拡張（木材1）'),minus=node('button','','農地を縮小');
   plus.disabled=!state.canFarm||farm.area>=farm.maxArea||s.world.materials.wood<1;
