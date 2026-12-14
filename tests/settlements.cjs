@@ -49,7 +49,7 @@ function model(){
   await run("profile.world.ecology.regions.find(r=>r.id==='workshop').food=6");
   await hour();await hour();
   assert.equal(await run("profile.world.residents.people[0].room"),'hall');
-  await run('p.x=73;p.y=96');
+  await run('p.x=73;p.y=96;refreshExpeditionContext()');
   await page.keyboard.press('e');
   assert.equal(await run('adventure.room'),'workshop');
   await run('for(const e of enemies)defeatEnemy(e);expeditionStep()');

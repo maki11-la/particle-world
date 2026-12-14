@@ -35,7 +35,7 @@ assert.ok(M.regionalClimate('ruin',0).wind>M.regionalClimate('lab',0).wind);
   assert.deepEqual(await run(readCells),intact);
   const traverse=async(room,x)=>{
    assert.equal(await run('adventure.room'),room);
-   await run(`p.x=expRoomBase()+${x}-p.w/2;p.y=112-p.h`);
+   await run(`p.x=expRoomBase()+${x}-p.w/2;p.y=112-p.h;refreshExpeditionContext()`);
    await page.keyboard.press('KeyE');
    return run('adventure.room');
   };
