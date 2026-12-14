@@ -89,6 +89,39 @@
     shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'})
   });
   function attackTell(e){return attackTells[e&&e.kind]||attackTells.scout;}
+  // Pressure and breaks are expedition-only, runtime state. The checkpoint
+  // continues to carry the existing HP/spawn identity, not temporary combat timers.
+  const postureLimits=Object.freeze({scout:42,gunner:40,charger:60,guard:56,shield:54});
+  const postureBreakTicks=54,postureGraceTicks=48,postureDecayDelay=84;
+  const postureLimit=e=>postureLimits[e.kind]||postureLimits.scout;
+  const postureBroken=(e,tick)=>e.postureBreakUntil>tick;
+  function applyPosturePressure(e,amount,tick,pellet=false){
+    if(!e.hp||amount<=0||e.postureGraceUntil>tick)return false;
+    if(pellet){
+      if(e.posturePelletTick===tick)return false;
+      e.posturePelletTick=tick;
+    }
+    e.posture=(e.posture||0)+amount;
+    e.postureHitAt=tick;
+    if(e.posture<postureLimit(e))return false;
+    e.posture=0;e.postureBreakUntil=tick+postureBreakTicks;
+    e.postureGraceUntil=e.postureBreakUntil+postureGraceTicks;
+    e.state='broken';e.timer=0;e.stun=0;e.attackFlash=0;
+    return true;
+  }
+  function advancePosture(e,tick){
+    if(postureBroken(e,tick)){
+      e.state='broken';e.timer=0;e.stun=0;e.attackFlash=0;
+      return true;
+    }
+    if(e.state==='broken')e.state='approach';
+    if(e.posture>0&&tick-e.postureHitAt>postureDecayDelay)e.posture=Math.max(0,e.posture-.7);
+    return false;
+  }
+  function postureGauge(e,tick){
+    if(postureBroken(e,tick))return (e.postureBreakUntil-tick)/postureBreakTicks;
+    return (e.posture||0)/postureLimit(e);
+  }
   function updateEnemies(
     enemies,
     p,
@@ -108,7 +141,9 @@
       let dx = p.x + p.w * 0.5 - (e.x + e.w * 0.5),
         dy = p.y + p.h * 0.5 - (e.y + e.h * 0.5),
         walk = 0;
-      if (e.state === 'stun') {
+      if(adventure&&advancePosture(e,tick)){
+        // Cancel attacks and voluntary movement, but preserve ballistic motion.
+      } else if (e.state === 'stun') {
         if (--e.stun <= 0) {
           e.state = 'recover';
           e.timer = 12;
@@ -230,5 +265,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned);
     }
   }
-  root.ExpeditionCombat = { enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);
