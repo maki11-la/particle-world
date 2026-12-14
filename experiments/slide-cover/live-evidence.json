@@ -1,0 +1,138 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "mode": "headless Chromium, ordinary live RAF and keyboard, one run",
+  "before": {
+    "tick": 0,
+    "room": "hall",
+    "x": 175,
+    "y": 96,
+    "grounded": true,
+    "hp": 100,
+    "invincible": 0,
+    "paused": true,
+    "dir": 1,
+    "door": null,
+    "kind": "jump",
+    "slab": {
+      "minX": 188,
+      "minY": 99,
+      "maxX": 191,
+      "maxY": 111,
+      "cells": 52
+    },
+    "actors": [
+      {
+        "id": "practice.screen.west",
+        "x": 121,
+        "y": 97,
+        "hp": 30,
+        "state": "approach",
+        "timer": 0,
+        "eye": true,
+        "ray": true,
+        "slabInRay": false,
+        "imminent": false
+      },
+      {
+        "id": "practice.screen.east",
+        "x": 242,
+        "y": 97,
+        "hp": 30,
+        "state": "approach",
+        "timer": 0,
+        "eye": false,
+        "ray": false,
+        "slabInRay": true,
+        "imminent": false
+      }
+    ],
+    "occupied": false,
+    "shotCooldown": 0,
+    "stored": false
+  },
+  "near": {
+    "tick": 40,
+    "room": "hall",
+    "x": 235,
+    "y": 96,
+    "grounded": true,
+    "hp": 100,
+    "invincible": 0,
+    "paused": false,
+    "dir": 1,
+    "door": "workshop",
+    "kind": "door",
+    "slab": {
+      "minX": 199,
+      "minY": 106,
+      "maxX": 211,
+      "maxY": 111,
+      "cells": 52
+    },
+    "actors": [
+      {
+        "id": "practice.screen.west",
+        "x": 121,
+        "y": 97,
+        "hp": 30,
+        "state": "recover",
+        "timer": 42,
+        "flash": 5,
+        "eye": true,
+        "ray": true,
+        "slabInRay": false,
+        "imminent": false
+      },
+      {
+        "id": "practice.screen.east",
+        "x": 230,
+        "y": 97,
+        "hp": 30,
+        "state": "approach",
+        "timer": 0,
+        "eye": true,
+        "ray": true,
+        "slabInRay": false,
+        "imminent": false
+      }
+    ],
+    "occupied": false,
+    "shotCooldown": 0,
+    "stored": false
+  },
+  "outcome": {
+    "tick": 40,
+    "room": "workshop",
+    "x": 552,
+    "y": 96,
+    "grounded": true,
+    "hp": 100,
+    "invincible": 0,
+    "paused": false,
+    "dir": 1,
+    "door": "hall",
+    "kind": "door",
+    "slab": {
+      "minX": 199,
+      "minY": 106,
+      "maxX": 211,
+      "maxY": 111,
+      "cells": 52
+    },
+    "actors": [],
+    "occupied": false,
+    "shotCooldown": 0,
+    "stored": false
+  },
+  "errors": [],
+  "performance": {
+    "scope": "resuming to door use in this run, excludes screenshots and subsequent idle",
+    "samples": 39,
+    "medianMs": 16.700000000000045,
+    "p95Ms": 33.299999999999955,
+    "maxMs": 33.299999999999955
+  }
+}
