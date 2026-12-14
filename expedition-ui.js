@@ -244,8 +244,26 @@ window.createExpeditionUI=function(api){
   row.append(plus,minus);panel.append(row);
   el.append(panel);
  }
+ function factionPanel(parent,report){
+  if(!report)return;
+  const section=node('details');section.setAttribute('aria-label','地域の勢力');
+  const names=Object.fromEntries(report.factions.map(f=>[f.id,f.name]));
+  const relations={cooperate:'協力',neutral:'中立',hostile:'敵対'};
+  section.append(node('summary','','地域の勢力'),node('small','',report.relation.between.map(id=>names[id]).join(' と ')+'：'+relations[report.relation.state]+'（'+report.relation.value+'）'));
+  for(const f of report.factions){
+   const entry=node('section','homePanel');entry.setAttribute('aria-label',f.name);
+   entry.append(node('strong','',f.name),node('small','','指導者 '+f.leader+' ｜ '+f.government),
+    node('small','','支配地域：'+(f.territories.join('、')||'なし')),
+    node('small','','統治力 '+f.governance+' ／ 警備力 '+f.security+' ／ 食料経済 '+f.economy));
+   section.append(entry);
+  }
+  for(const t of report.territories)if(!t.owner)section.append(node('small','',t.name+'：中立'));
+  section.append(node('small','','数値は地域の稼働率・食料在庫・所属住民を反映した指標です。'));
+  parent.append(section);
+ }
  function facilityPanel(el){
   const report=api.facilityReport();if(!report)return;
+  factionPanel(el,report.polity);
   const panel=node('section','homePanel');
   const clock=report.clock;
   panel.append(node('strong','','世界時計　'+clock.time.label+'　'+(clock.time.phase==='day'?'昼':'夜')));
