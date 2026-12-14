@@ -20,6 +20,11 @@ for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool
 const gearKeys=Object.keys(defs);
 const weaponKeys=gearKeys.filter(k=>defs[k].slot==='weapon');
 const otherKeys=gearKeys.filter(k=>defs[k].slot!=='weapon');
+// Set membership lives on base keys, never on rolled instances or save data.
+const gearSets=[
+ {id:'expedition',name:'遠征隊シリーズ',pieces:['blade','coat'],bonus:{armor:2,health:4}},
+ {id:'furnace',name:'炉心整備シリーズ',pieces:['boostHammer','charm'],bonus:{damage:2}}
+];
 const retiredWeapons=new Set(['maul','lance','axe','dagger','sabre','claymore','rapier','halberd','mace','scythe','pike']);
 const map={
  name:'旧環状線・第七中継所',story:'閉鎖された地下交通施設。表側は旅客ホール、奥側は保守工房。無人の警備装置が残る。',
@@ -1265,7 +1270,32 @@ function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
  return {id:Date.now().toString(36)+'-'+(++sequence).toString(36),base,rarity,level,affixes:mods};
 }
 function itemStats(item){let result={};if(!item)return result;let def=defs[item.base];for(let key of ['damage','armor','health'])if(def[key])result[key]=Math.round(def[key]*rarities[item.rarity].scale+item.level-1);for(let a of item.affixes)result[a.key]=(result[a.key]||0)+a.value;return result}
-function stats(s){let result={damage:0,armor:0,health:0,leech:0,crit:0,fire:0};for(let id of Object.values(s.equipped)){let i=s.inventory.find(i=>i.id===id);for(let [k,v] of Object.entries(itemStats(i)))result[k]+=v}return result}
+function wornGear(s){
+ const items=[];
+ for(const [slot,id] of Object.entries(s.equipped)){
+  if(id==null)continue; // The virtual starter occupies no set slot.
+  const item=s.inventory.find(i=>i.id===id);
+  if(item&&defs[item.base]?.slot===slot)items.push(item);
+ }
+ return items;
+}
+function equippedBase(items,base){return items.some(item=>item.base===base)}
+function gearSetReport(s){
+ const worn=wornGear(s),carried=new Set(s.inventory.map(i=>i.base));
+ return gearSets.map(set=>{
+  const pieces=set.pieces.map(base=>({base,equipped:equippedBase(worn,base),carried:carried.has(base)}));
+  const equipped=pieces.filter(piece=>piece.equipped).length;
+  return {id:set.id,name:set.name,bonus:{...set.bonus},pieces,equipped,active:equipped===pieces.length};
+ });
+}
+function stats(s){
+ const result={damage:0,armor:0,health:0,leech:0,crit:0,fire:0},worn=wornGear(s);
+ for(const item of worn)for(const [key,value] of Object.entries(itemStats(item)))result[key]+=value;
+ for(const set of gearSets)
+  if(set.pieces.every(base=>equippedBase(worn,base)))
+   for(const [key,value] of Object.entries(set.bonus))result[key]+=value;
+ return result;
+}
 // Armor absorbs at most 65% of an ordinary hit. Guard applies afterwards.
 function incomingDamage(power,armor,guarding=false){
  const afterArmor=Math.max(power-armor,power*0.35);
@@ -1434,5 +1464,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,discoverGear,catalogReport,roll,itemStats,stats,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,inventoryLimit,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,affixes,presets,fresh,discoverGear,catalogReport,roll,itemStats,stats,gearSetReport,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
