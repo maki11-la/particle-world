@@ -50,7 +50,12 @@ function model(){
   })()`);
   const hour=()=>run('Expedition.advanceClock(profile.world.clock,adventure.room,Expedition.vegetationPeriod-profile.world.clock.ticks%Expedition.vegetationPeriod);expeditionStep();Expedition.supplyReport(profile.world,adventure)');
   assert.equal((await hour()).status,'locked');
-  assert.equal((await hour()).total,0);
+  const blocked=await hour();
+  assert.equal(blocked.total,0);
+  // The merchant ate one legitimate ration during the closed interval.
+  // Measure shipment conservation from the actual pre-departure stock.
+  assert.equal(await run("profile.world.residents.people.find(r=>r.id==='hall.trader').action"),'eat');
+  assert.equal(blocked.source+blocked.target,8500);
   assert.equal(await run(`(()=>{
    for(let i=0;i<5&&!adventure.archiveOpen;i++){
     p.x=117;p.y=96;p.dir=1;expeditionQuickAttack();endAction('hit');
@@ -64,7 +69,7 @@ function model(){
   const sent=await hour();
   assert.equal(sent.total,2000);
   assert.equal(sent.gap,2000);
-  assert.equal(sent.source+sent.target,9000);
+  assert.equal(sent.source+sent.target,blocked.source+blocked.target);
   await run('persistProfile()');
   await page.reload();
   assert.deepEqual(await run('[adventure.room,adventure.archiveOpen,profile.world.supply.total]'),['archive',true,2000]);
