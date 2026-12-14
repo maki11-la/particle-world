@@ -77,6 +77,11 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .skillBranch li{display:grid;gap:3px;padding:6px 2px;font-size:12px;border-top:1px solid #49636d}
 .skillBranch li+li{border-left:2px solid #829da7;padding-left:5px}.skillBranch button{min-height:42px;padding:4px;font-size:11px}
 .skillBranch .skillLearned{color:#ade7bd;background:#253f3c}
+#dropComparison{margin:6px 0;padding:6px 8px;border:1px solid #587981;border-radius:6px;background:#172f39;color:#e4eff0}
+#dropComparison[hidden]{display:none}.dropCompareHead{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;font-size:12px}
+.dropCompareHead button{flex:0 0 auto;min-height:40px;padding:4px 8px;font-size:11px}
+.dropCompareValues{display:flex;flex-wrap:wrap;gap:2px 8px;margin:4px 0;padding:0;list-style:none;font-size:12px}
+.dropCompareNote{display:block;color:#adcad2;font-size:11px;overflow-wrap:anywhere}
 .gearSets{margin:8px 0;padding:0 10px;border:1px solid #49636d;border-radius:8px}
 .gearSets summary{cursor:pointer;padding:10px 0;min-height:22px;font-weight:700}
 .gearSets p{margin:0 0 6px}.gearSet{display:grid;gap:4px;margin:6px 0;padding:6px 8px;border:1px solid #49636d;border-radius:6px;font-size:12px}

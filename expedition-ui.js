@@ -54,7 +54,7 @@ function mountGameFullscreen(){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save;
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=146';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=147';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -70,6 +70,44 @@ window.createExpeditionUI=function(api){
  resultPanel.querySelector('summary').addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  bar.querySelector('.buttons').before(resultPanel);
  bar.querySelector('.buttons').after(mapPanel);
+ const dropPanel=document.createElement('aside');
+ dropPanel.id='dropComparison';dropPanel.hidden=true;dropPanel.setAttribute('aria-label','ドロップ装備の比較');
+ bar.after(dropPanel);
+ let comparisonId=null,comparisonKey='',dismissedDrop=null;
+ function previewDrop(data){
+  if(!data||data.id===dismissedDrop){dropPanel.hidden=true;return}
+  const key=JSON.stringify(data);
+  if(key===comparisonKey){dropPanel.hidden=false;return}
+  comparisonId=data.id;comparisonKey=key;
+  const {base,rarity,level,comparison,ground,full,autoEquipped}=data;
+  const top=node('div','dropCompareHead'),closeButton=node('button','','閉じる');
+  closeButton.type='button';closeButton.setAttribute('aria-label','装備比較を閉じる');
+  closeButton.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
+  closeButton.onclick=()=>{dismissedDrop=comparisonId;dropPanel.hidden=true};
+  const prefix=ground?'近くのドロップ':'回収した装備';
+  const title=node('b','',prefix+'：'+M.defs[base].name+' Lv.'+level+'（'+rarityNames[rarity]+'）');
+  top.append(title,closeButton);
+  const current=comparison.current;
+  const reference=current?M.defs[current.base].name+' Lv.'+current.level:
+   comparison.slot==='weapon'?'初期ガンブレード（装備補正なし）':'未装備';
+  const context=node('span','dropCompareNote',slots[comparison.slot]+'：'+reference+
+   (autoEquipped?'（回収直前。新しい装備を自動装備済み）':' と比較'));
+  const list=node('ul','dropCompareValues');
+  for(const {key:stat,from,to,delta} of comparison.rows){
+   const sign=delta===0?'±0':delta>0?'+'+delta:String(delta);
+   const unit=stat==='crit'?'%':'';
+   list.append(node('li',delta>0?'gearPlus':delta<0?'gearMinus':'',labels[stat]+' '+from+unit+'→'+to+unit+'（'+sign+unit+'）'));
+  }
+  if(!comparison.rows.length)list.append(node('li','','表示する数値補正なし'));
+  const notice=full?(rarity>0?'所持品満杯：地面に保持':'所持品満杯：回収時に自動分解'):'';
+  dropPanel.replaceChildren(top,context,list);
+  if(notice)dropPanel.append(node('span','gearMarks',notice));
+  dropPanel.append(node('span','dropCompareNote','装備単体の補正差（武器の特性・固有効果・セット・スキルは含まない）'));
+  dropPanel.hidden=false;
+ }
+ function clearDropComparison(){
+  comparisonId=dismissedDrop=null;comparisonKey='';dropPanel.replaceChildren();dropPanel.hidden=true;
+ }
  function result(data){
   resultPanel.hidden=!data;resultPanel.open=!!data;
   if(!data){$('resultGear').replaceChildren();return}
@@ -917,7 +955,7 @@ window.createExpeditionUI=function(api){
   draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
- function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active){result(null);if(modal.open)close()}refresh()}
+ function mode(active){bar.hidden=!active;document.body.classList.toggle('expedition',active);if(!active){result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode,refresh,result,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
+ return {mode,refresh,result,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,paused:()=>modal.open};
 };
