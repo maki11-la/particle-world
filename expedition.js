@@ -162,7 +162,7 @@ const trial={
  upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
 };
 // Stable appended slots preserve v1 region coordinates and IDs.
-const frontierSeed=0x54d19a27;
+const frontierSeed=0x54d19a27,frontierGenerationCurrent=2;
 const frontierTypes=[
  ['荒野の入口','grassland',['#293e4a','#769496','#536d52','#d7d2a1']],
  ['根の森','forest',['#192f34','#5c8067','#354e3d','#b3c78e']],
@@ -223,6 +223,18 @@ function generateFrontier(seed,index){
   rects.push([x+10,heights[x+10]+1,5+pick(4),3,6]);
  }
  return {heights,rects,cave,biome};
+}
+// Generation 2 adds this small, seeded section in the ninth frontier only.
+// The old generator and original layout remain the source for v1 worlds.
+function generateTerraceAddon(seed){
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw RangeError('frontier seed');
+ let v=(seed^0xc26bc25d)>>>0;
+ const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
+ const shaft={x:245+pick(3),width:12,roofY:82,lip:1};
+ const chamber={x0:236+pick(3),x1:265+pick(2),ceiling:89+pick(3),floor:110+pick(3)};
+ const seam={x:chamber.x0+1+pick(3),y:chamber.floor,w:4+pick(2),h:2};
+ const timber={x:chamber.x1-3,y:chamber.ceiling,w:2,h:chamber.floor-chamber.ceiling};
+ return {shaft,chamber,seam,timber};
 }
 // One optional encounter per expedition. Definitions, not saved data,
 // control positions and rewards. The saved flag prevents re-claiming.
@@ -1432,9 +1444,15 @@ function readWorld(data){
  if(routeVariant!==0&&routeVariant!==1)return null;
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
+ const generation=data.frontierGeneration;
+ if(generation!==undefined&&generation!==1&&generation!==frontierGenerationCurrent)return null;
+ // A v2 world cannot be restored from an old raster, which had no v2
+ // features. Keep every historic combination valid when the field is absent.
+ if(generation===frontierGenerationCurrent&&(data.frontierSeed==null||
+     terrain&&(terrain.width!==terrainWidth||terrain.height!==terrainHeight)))return null;
  const seed=data.frontierSeed??frontierSeed;
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)return null;
- return {version:1,frontierSeed:seed,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
+ return {version:1,frontierSeed:seed,...(generation===undefined?{}:{frontierGeneration:generation}),routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
 }
 const skillPointLevels=[3,5,7];
 const skillBranches=[
@@ -1771,5 +1789,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,generateFrontier,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
