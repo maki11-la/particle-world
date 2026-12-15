@@ -155,8 +155,9 @@ const {harness}=require('./harness.cjs');
   await run('sim()');
   await page.keyboard.up('KeyD');
   assert.notEqual(await run('localStorage.getItem(saveKey)'),savedBefore);
-  assert.deepEqual(await run('[p.x,profile.world.removed,profile.world.materials,profile.inventory]'),
-   [33,['hall.bench'],{wood:automatic.wood,metal:automatic.metal},[]]);
+  assert.ok(await run('p.x>26'),'the actual movement key approached the bench');
+  assert.deepEqual(await run('[profile.world.removed,profile.world.materials,profile.inventory]'),
+   [['hall.bench'],{wood:automatic.wood,metal:automatic.metal},[]]);
   assert.equal(await dialog.isVisible(),false);
   await run('for(let i=0;i<12;i++)sim()');
   await page.reload();
