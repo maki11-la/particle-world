@@ -320,6 +320,47 @@
     }
     g.restore();
   }
+  const lampColors={
+    ceiling:['rgba(255,221,153,.30)','rgba(255,216,148,.17)','rgba(255,216,148,.025)'],
+    utility:['rgba(255,238,174,.29)','rgba(255,222,146,.13)','rgba(255,222,146,0)'],
+    flame:['rgba(252,167,87,.26)','rgba(246,130,68,.13)','rgba(246,130,68,0)'],
+  };
+  const lightRays=new Map(),lightCache=new WeakMap();
+  function rays(kind){
+    if(lightRays.has(kind))return lightRays.get(kind);
+    const cone=kind==='ceiling',count=cone?21:24,angle=cone?.43:Math.PI;
+    const out=Array.from({length:count},(_,i)=>{
+      const a=Math.PI/2-angle+2*angle*i/(cone?count-1:count);
+      return [Math.cos(a),Math.sin(a)];
+    });
+    lightRays.set(kind,out);return out;
+  }
+  function drawOccludedLights(g,key,lights,cam,stamp,occluded,reduced=false){
+    let prior=lightCache.get(key);
+    if(!prior||prior.stamp!==stamp){prior={stamp,items:new Map()};lightCache.set(key,prior);}
+    const next=new Map();
+    g.save();g.globalAlpha=reduced?.65:1;
+    for(const {x,y,kind,radius,lo,hi} of lights){
+      const id=[kind,x,y,radius,lo,hi].join(':');
+      let ends=prior.items.get(id);
+      if(!ends)ends=rays(kind).map(([dx,dy])=>{
+        let length=radius;
+        for(let d=1;d<=radius;d++){
+          const xx=Math.floor(x+dx*d),yy=Math.floor(y+dy*d);
+          if(xx<lo||xx>=hi||occluded(xx,yy)){length=d;break;}
+        }
+        return [x+dx*length,y+dy*length];
+      });
+      next.set(id,ends);
+      const sx=x-cam,c=lampColors[kind],gradient=g.createRadialGradient(sx,y,0,sx,y,radius);
+      gradient.addColorStop(0,c[0]);gradient.addColorStop(.53,c[1]);gradient.addColorStop(1,c[2]);
+      g.fillStyle=gradient;g.beginPath();
+      if(kind==='ceiling'){g.moveTo(sx,y);for(const [xx,yy] of ends)g.lineTo(xx-cam,yy);}
+      else {g.moveTo(ends[0][0]-cam,ends[0][1]);for(const [xx,yy] of ends.slice(1))g.lineTo(xx-cam,yy);}
+      g.closePath();g.fill();
+    }
+    prior.items=next;g.restore();
+  }
   const pristineWall=new Map();
   function drawExpeditionBackdrop(g, r, local, V, wallTiles = pristineWall, adventure, reducedMotion = false, cache = null, viewTop = 0) {
     if(r.frontier!==undefined){
@@ -369,6 +410,8 @@
       rect(x - 3, 20, 3, 88, trim);
       rect(x + 8, 10, 30, 2, light);
       rect(x + 8, 12, 30, 2, wall);
+      // Hall and workshop use live occlusion rather than a painted cone.
+      if(r.id==='hall'||r.id==='workshop'){rect(x + 10, 10, 26, 1, '#fff3ce');continue;}
       // Light pools stay fixed to the ceiling fixtures as the camera tracks.
       let cx = x + 23 - local;
       if (cx < -52 || cx > V + 52) continue;
@@ -627,5 +670,5 @@
     g.fillStyle='#e5faf1';g.fillText(name,x,foot-19);
     g.restore();
   }
-  root.ExpeditionView = { drawExpedition, drawExpeditionBackdrop, drawRepresentative, wallMaterial, fracture, drawChips };
+  root.ExpeditionView = { drawOccludedLights, drawExpedition, drawExpeditionBackdrop, drawRepresentative, wallMaterial, fracture, drawChips };
 })(window);

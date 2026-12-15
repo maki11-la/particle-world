@@ -23,6 +23,12 @@ try{
  assert.equal(await run("utilityStatus(1,'outlet').connected"),true);
  assert.equal(await run("utilityStatus(-1,'lamp').connected"),true);
  assert.equal(await run("operateUtility(1,'outlet')"),true);
+ const liveLampCount=()=>run(`(()=>{
+  const impl=ExpeditionView.drawOccludedLights;let count=0;
+  ExpeditionView.drawOccludedLights=(...args)=>{count=args[2].filter(l=>l.kind==='utility').length;return impl(...args)};
+  try{draw();return count}finally{ExpeditionView.drawOccludedLights=impl}
+ })()`);
+ assert.equal(await liveLampCount(),1,'connected equipment is an actual dynamic light');
  const water=await run("(()=>{let start=utilityStatus(1,'tank').water;for(let i=0;i<32;i++){tick++;Expedition.advanceClock(profile.world.clock,adventure.room);stepHomeUtilities()}return {start,end:utilityStatus(1,'tank').water,drops:adventure.waterDrops.length,positions:adventure.waterDrops.map(p=>[p.x,p.y])}})()");
  assert.ok(water.drops>0&&water.end<water.start);
  assert.ok(water.positions.every(p=>p.every(Number.isFinite)));
@@ -32,6 +38,7 @@ try{
  assert.equal(await run("adventure.utilitySection"),true);
  await run("window.breakDevice=(side,kind)=>{let q=utilityPart(side,kind),b=intactBody(q),i=b.cells[0];put(i%W,Math.floor(i/W),0);rebuild();checkConstruction();};breakDevice(-1,'cable');breakDevice(1,'pipe');");
  assert.equal(await run("utilityStatus(-1,'lamp').connected"),false);
+ assert.equal(await liveLampCount(),0,'broken cable turns the projected light off');
  assert.equal(await run("utilityStatus(1,'outlet').connected"),false);
  const leak=await run("(()=>{let before=utilityStatus(1,'tank').water;for(let i=0;i<12;i++){tick++;Expedition.advanceClock(profile.world.clock,adventure.room);stepHomeUtilities()}return before-utilityStatus(1,'tank').water})()");
  assert.ok(leak>0,'damaged pipe releases water');
