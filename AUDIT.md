@@ -2,7 +2,7 @@
 
 対象は [main の f10f5f5](https://github.com/maki11-la/particle-world/tree/f10f5f512019b6686cdac9887676ae272eea0007)。[現行要件](IMPLEMENTATION_REQUIREMENTS.md) と [改善台帳](BACKLOG.md) を照合し、完了した作業も含めて再評価した。ここでの設計・着手順は提案。台帳の完了記録、要件の原文、ゲーム本体は変更していない。
 
-[観察結果](#観察結果) ・ [再設計案](#再設計案) ・ [実装順序](#実装順序) ・ [検証範囲](#検証範囲) ・ [要件別判定](#要件別判定) ・ [作業別方針](#作業別方針)
+[観察結果](#観察結果) ・ [15件の再確認](#15件の再確認) ・ [熟練度への移行](#熟練度への移行) ・ [再設計案](#再設計案) ・ [実装順序](#実装順序) ・ [検証範囲](#検証範囲) ・ [要件別判定](#要件別判定) ・ [作業別方針](#作業別方針)
 
 ## 結論
 
@@ -44,12 +44,12 @@
 
 ### 追加方針と進行中の変更
 
-[PR #101](https://github.com/maki11-la/particle-world/pull/101) のMAP-024〜026と [PR #102](https://github.com/maki11-la/particle-world/pull/102) の設計追記は集計外。後者の4通りはすべて採用する前提。各地で常に全選択肢が出るとは仮定しない。
+[PR #101](https://github.com/maki11-la/particle-world/pull/101) のMAP-024〜026と [PR #102](https://github.com/maki11-la/particle-world/pull/102) の設計追記は集計外。[生死の設計方針](https://github.com/maki11-la/particle-world/blob/60821c16f0a3570885758fd8414183e4e7ce28d0/IMPLEMENTATION_REQUIREMENTS.md#L20) は4通りを世界全体で採用する。[追加指定](https://github.com/maki11-la/particle-world/blob/4f0409f66b03bb09049bcf4c9e1d3c8ead625141/IMPLEMENTATION_REQUIREMENTS.md#L64) では死亡時の詳細は未決。各地の選択肢・代償・境界判定を保留し、今の復帰処理を維持する。
 
 | 追加目標 | main での判定 | 別途確認した範囲と残り |
 |---|---|---|
 | MAP-024　実面積の拡張 | 部分実装 | 共有座標と横断あり。#101 で右へ2,480セル増えた。上下・負座標・全幅に依存しない保存が残る。 |
-| MAP-025　地形生成 | 部分実装 | main は試験線の生成。#101 は種から8区画を生成。生成順を替えた境界の整合と複数の種での実踏破は未保証。 |
+| MAP-025　地形生成 | 部分実装 | main は試験線の生成。#101 は種から8区画を生成。[自然環境→文明→歴史→現地の建物や廃墟](https://github.com/maki11-la/particle-world/blob/4f0409f66b03bb09049bcf4c9e1d3c8ead625141/IMPLEMENTATION_REQUIREMENTS.md#L18) の因果生成は未実装。隣接境界と複数の種での実踏破も要検証。 |
 | MAP-026　近傍読込と退避 | 未実装 | #101 も全域を確保。変更を保存して再起動できても、遠隔地をメモリから外し再訪できる証拠にはならない。 |
 | 同じ世界で無限に暮らす | 部分実装 | 地形・一部資産・地域状態は残る。探索可能範囲、所有主体、歴史の保存には固定上限がある。 |
 | 地域ごとの復活・死亡 | 未実装 | 通行などの法域あり。致死判定と地域の法則は未接続。 |
@@ -115,6 +115,69 @@ for (const n of [1, 6]) {
 
 </details>
 
+## 15件の再確認
+
+main（f10f5f5）と [#101 の 7cfad48](https://github.com/maki11-la/particle-world/tree/7cfad48cca9da09e83a63a4d15bee9d3647fd7a7) を隔離して比較した。後続の4f0409fは要件文書のみの変更。以下の既存試験は両版とも16本すべて通過。#101 は追加で `frontier-world` も通過した。試験のリンクは[作業別方針](#作業別方針)にある。右列は現行の試験が通っても判断できない範囲。
+
+| 作業 | 既存試験で確認したこと | 次の確認点 |
+|---|---|---|
+| MAP-007 | `survey` で階別の踏破、未発見地の非表示、中断復元、新しい遠征での初期化。 | 人物交代後に既知の土地をどこまで共有するか。 |
+| MAP-009 | `run-events` で連続抽選の重複回避、二重取得防止、保存失敗時の取消。 | 帰還で再抽選してよい挑戦と、現地で継続する出来事を分ける。 |
+| MAP-017 | `continuous-archive-roof` と `continuous-underpass` で屋根・床下の往復、通行制限を確認。 | 高さ132の外や計算範囲を入れ替えた直後にも、移動が途切れないか。 |
+| SAVE-001 | `save` でHP・戦利品の再開、書き出し、復旧、敗北。 | 決着と中断で残るデータが違う。下の比較を参照。 |
+| SAVE-002 | `wall-save` で壁の損傷を区画別に保存し、再読込後の次の一撃で開通。 | 敗北で消えるひびを、地形と同じく残す対象にするか。 |
+| SAVE-003 | `model` で旧データ移行、敵の並び替え、不正参照の拒否。 | 世界内に二人目の操作人物を格納する経路がない。 |
+| SIM-004 | `remote-regions` で遠方の水量、再訪、重複処理の防止。 | 住民の時間差は両版で再現。アプリを閉じている間の進行は別途決定。 |
+| TRADE-003 | `logistics` で通行不能時の停止、再開、在庫不足時の部分配送。 | [経路](expedition.js#L854)はホール発・旧遺失物庫着。生成地には路線が増えない。 |
+| LIFE-001 | `residents` で商人と整備士の就労、食事、避難、帰還。 | 役職差はある。同じ役職と条件で性格だけが違うと行動が変わるかは未確認。 |
+| CIV-002 | `jurisdiction` で人物・住民の通行、取引、仕事と退路。 | 負傷後に地域を移った場合の生死には適用されない。 |
+| CIV-003 | `reputation` で所属・会話が敵の反応と履歴に反映。 | 個人の評判と、所属先が変わっても残る組織の評判の区別。 |
+| CIV-005 | `organization` で自治会の結成、独立、対立、講和、解散。 | 現行の[一つの自治会](expedition.js#L1176)で代表者が交代しても構成員・領地が残るか。 |
+| HOME-005 | `outposts` で拠点別倉庫、建物、所有制限、防衛を確認。 | 旗を立てられる条件と床を置ける条件に差がある。 |
+| PHY-010 | `terrain-save` で穴、移動した家具、破損・結合、旧形式を復元。 | 全域を展開せず、隣接する一部だけを退避・復元できるか。 |
+| RPG-001 | `legendary-gear` で固有品の再取得抑止、装備効果、保存復元。 | [判定](expedition.js#L1424)は現在の図鑑・荷物・各拠点・市場を参照。別人の荷物にある場合は扱えない。 |
+
+### 通常の再読込と敗北後の差
+
+試験用ブラウザーで描画ループを止め、ホールで踏破列を増やし、背面壁 (35,42) に1回損傷を与え、地面 (91,113) を空にした。固有品を取得し、main は工房、#101 は最遠の `frontier7` に移って旗と木の床を設置。保存・再読込後にホールで敵から致死ダメージを受けて再読込した。部屋の移動、建材の用意、損傷、設置は内部関数を使用。UI操作全体の試験とは区別する。
+
+| 両版の結果 | 通常の再読込後 | 敗北後の再読込 |
+|---|---|---|
+| アジト・床・地面の穴 | 維持 | 維持 |
+| 固有品 | 保持 | 保持。もう一度取得しようとすると `already` |
+| ホールの背面壁 | ひびあり、残り耐久1 | 損傷記録なし |
+| ホールの踏破記録 | 2列分（ビット値17） | 開始地点の1列分（値1） |
+| 操作位置 | 保存した拠点の地域 | ホール |
+
+**生成地での建築。** #101 の種1423022631で追加8区画の各横位置を調べた。人物の左端を0〜303に置き、足元112から障害物を避けて上げた位置で `homeOptions().place` を確認。旗を仮置きし、左右の `buildOptions` のどちらかで木の床を置けるか判定した。旗を置ける1,180候補のうち床も置けるのは648候補。これは単一シード、整地前、各横位置で一つの高さに限る。全世界の建築可能率ではない。
+
+最遠部の (38,78) は旗を置けても、右は平らな足場不足、左は障害物等の制約で床を置けなかった。(0,96) では `placeHome` と `changePart` に成功し、上記の再開後も床が残った。まず旗の設置前に床の設置可否と理由を表示すれば、地形を変えずに失敗を減らせる。支柱を先に作れるようにするか、整地を必要とするかは未決。
+
+## 熟練度への移行
+
+[成長と個体差の追加指定](https://github.com/maki11-la/particle-world/blob/4f0409f66b03bb09049bcf4c9e1d3c8ead625141/IMPLEMENTATION_REQUIREMENTS.md#L64)で熟練度を基本とする方向が示された。現状は[撃破報酬](index.html#L3881)5回ごとに人物レベルが1上がる。これを変更すると次の4点に影響する。
+
+| 接続先 | 今の動作 | 移行時の注意 |
+|---|---|---|
+| [敵の生成](index.html#L3576) | 人物Lvが1上がるごとに生成時の敵HP倍率が0.04増え、最大1.8倍。 | 建築や製作を練習しただけで敵まで強くなる連動を避ける。 |
+| [入手品](index.html#L3889)・[製作品](expedition.js#L1532) | 同じ抽選条件で人物Lv1・3・5・7・21を比較。抽選装備と製作品はともに同じLvで生成された。 | 品物自体の性能と使う人物の熟練を分ける。 |
+| [スキル](expedition.js#L1366)・[保存検査](expedition.js#L1629) | 人物Lv3・5・7で各1点。Lv7で3技能を取得した保存を、Lvだけ1に下げると読込拒否。Lv欄の削除も拒否。 | 既存の習得履歴を先に移行する。過去の行動頻度は保存されていないため、一律に各分野の熟練度に換算しない。 |
+| [装備強化](expedition.js#L1542)・[常時効果](expedition.js#L1474) | 強化は資材で個体Lvを上げる。装備・セット・技能の補正は同じ経路で加算。 | 既存の個体ID、希少度、特性、固有効果は再利用し、熟練補正と同じ効果を二重加算しない。 |
+
+**最小の比較案**　現行の人物Lvは旧保存の読込用に維持し、まず一つの行動で、成功時にだけ本人の熟練が増える場合を試す。人物レベルを残す役割、熟練の単位・効果・上限は未決。種族の共通特性と個体の能力、希少性の分布も未確定で、現行の外見設定だけから決めない。
+
+## 未決の判断と影響範囲
+
+1. **建築**　斜面で先に支柱を作れるか、整地を求めるか。旗・床・支持の設置順に影響する。
+2. **成長**　熟練度導入後も人物Lvに何を担わせるか。技能習得、敵HP、入手品、製作品、旧保存の移行に影響する。
+3. **不在時間**　ゲームを閉じている間も時刻を進めるか。進める場合は期間上限と、拠点や住民に起こり得る変化を決める。
+4. **記録**　地図・図鑑・年表のどれがプレイヤー共通で、どれが本人の知識か。世界に残る事実と画面で見える範囲を区別する。
+5. **操作人物**　本人の生存中に仲間や他の自作人物を操作できるか。交代後のAIと所持品の扱いに影響する。
+6. **地域の境界**　負傷地と致死地点が違うときの優先順と例外。危険を事前に知らせる内容に影響する。
+7. **権利**　既に相続された物や家を蘇生時にどう扱うか。所有・利用・代表権と固有品の所在に影響する。
+
+上記は未確定。既存の保存を復元できること、同じ物を二重に生成しないこと、設置できない理由を表示することは、回答前でも独立に検証できる。
+
 ## 再設計案
 
 ### 1　保存する場所と物理計算の範囲
@@ -164,7 +227,7 @@ for (const n of [1, 6]) {
 - **所有と履歴**　BLD-10 と SYS-11 は現行P1。別人で戻る遊びには、誰が建てたか、いつ誰に移ったかを判別できる最小部分をP0相当に上げる。登記制度や全年代の閲覧画面は後回しにできる。
 - **生成と再現性**　ENG-11 は現行P1。生成済みの場所を同じ位置に戻せることはMAP-025の前提なので、種・版・座標の再現性だけ先に扱う。WLD-01の成功だけでは地図の広さを評価できない。
 - **自由建築と地域差**　BLD-01の「任意の場所」と地域の建築規制が衝突し得る。物理的に設置可能か、法的に許されるか、違反した場合に何が起こるかを分けて試す。設置禁止と違法建築のどちらを採るかは地域ごとの未決事項。
-- **設定と生成**　[手書き原案](IMPLEMENTATION_REQUIREMENTS.md#L22)にある創造の条件は未決。自動生成地、NPCの建造物、人物の作品の由来を追えるようにしておき、由来から実在性や消滅条件を決めつけない。
+- **設定と生成**　[追加回答](https://github.com/maki11-la/particle-world/blob/4f0409f66b03bb09049bcf4c9e1d3c8ead625141/IMPLEMENTATION_REQUIREMENTS.md#L60)で人間の創造に特別な条件は不要と確定。何が創造に当たり、異なる解釈がどう競合するかは未決。自動生成地、NPCの建造物、人物の作品の由来を追えるようにしておき、由来から実在性や消滅条件を決めつけない。
 - **重複**　ACT-01・13・14の入力試験、BLD-14とWLD-11の建築処理、SYS-04〜07と各分野の決済はそれぞれ共有できる。機能の存在、別システムへの波及、再読込後の持続は別々に合否を記録する。
 
 ## 実装順序
@@ -184,12 +247,12 @@ for (const n of [1, 6]) {
 
 ## 検証範囲
 
-**main の機能試験は選択した83本中82本通過。** 全スイートは未実行。Linux x64、Node.js 24.22.3、Playwrightから環境の Chromium 156.0.8078.79 をヘッドレスで起動した。外観の品質、スマホ実機、長期間の運用、公開環境での再現は評価外。
+**main の機能試験は重複を除いた87本中86本通過。** 全スイートは未実行。Linux x64、Node.js 24.22.3、Playwrightから環境の Chromium 156.0.8078.79 をヘッドレスで起動した。外観の品質、スマホ実機、長期間の運用、公開環境での再現は評価外。
 
 [guard-restore](tests/guard-restore.cjs#L53) は保存を仕込むURLが404となり、検証前に `ERR_HTTP_RESPONSE_CODE_FAILURE` で停止。作業場所の外に複製し、読込先のパスを調整、準備用の2箇所を同一オリジンで200を返す `/README.md` に変更すると同じ検証内容が通った。元の試験は未通過のまま。試験用サーバーに空のHTMLを返す経路を用意し、元の環境でも再確認する。
 
 <details>
-<summary>main で実行した83本（各行の名前を node tests/名前.cjs で実行）</summary>
+<summary>main で実行した87本（各行の名前を node tests/名前.cjs で実行）</summary>
 
 ```text
 affix-reroll
@@ -202,7 +265,9 @@ combat-posture
 construction
 context-input
 context-preview
+continuous-archive-roof
 continuous-combat-flow
+continuous-underpass
 crafting
 debris
 ecology-replay
@@ -256,6 +321,7 @@ residents
 rotated
 ruin-cellar
 ruin-stairs
+run-events
 salvage
 save
 settlements
@@ -266,6 +332,7 @@ steam
 storage
 succession
 succession-field-audit
+survey
 terrain-save
 terrain-traverse
 trial-course
@@ -279,7 +346,7 @@ world-layout
 
 </details>
 
-**#101 は別に6本通過。** [8addfdd](https://github.com/maki11-la/particle-world/tree/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6) を隔離して `frontier-world`、`world-layout`、`terrain-save`、`continuous-underpass`、`continuous-archive-roof`、`map018-single-journey` を実行。[追加試験](https://github.com/maki11-la/particle-world/blob/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6/tests/frontier-world.cjs) は旧7地域相当のデータから試験線を出発し、右の8区画をキー入力で横断。最遠部で直接 `put` したセルと種、現在地が再読込後も一致した。実際の攻撃と施工はここでは未検証。[生成器](https://github.com/maki11-la/particle-world/blob/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6/expedition.js#L185) は8区画限定で、[初期化](https://github.com/maki11-la/particle-world/blob/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6/index.html#L3822) 時に全区画を生成する。格子は4,650×132の613,800セル。mainの約2.14倍で、同じ率の処理時間増を意味しない。
+**#101 の初回確認は6本通過。** [8addfdd](https://github.com/maki11-la/particle-world/tree/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6) を隔離して `frontier-world`、`world-layout`、`terrain-save`、`continuous-underpass`、`continuous-archive-roof`、`map018-single-journey` を実行。[追加試験](https://github.com/maki11-la/particle-world/blob/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6/tests/frontier-world.cjs) は旧7地域相当のデータから試験線を出発し、右の8区画をキー入力で横断。最遠部で直接 `put` したセルと種、現在地が再読込後も一致した。この試験では攻撃・施工は対象外。床の施工は[追加検証](#通常の再読込と敗北後の差)で確認した。[生成器](https://github.com/maki11-la/particle-world/blob/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6/expedition.js#L185) は8区画限定で、[初期化](https://github.com/maki11-la/particle-world/blob/8addfddc056f59bc10e8b5c37a3837d0d0e0c3d6/index.html#L3822) 時に全区画を生成する。格子は4,650×132の613,800セル。mainの約2.14倍で、同じ率の処理時間増を意味しない。
 
 ### 性能
 
@@ -525,9 +592,9 @@ IDは元の完了条件と記録へリンクする。関連資料の「通過」
 | [MAP-004](BACKLOG.md#L227) | 旧庁舎の階切替 | 済 | 統合 | 通常の階移動はMAP-015へ。旧セーブの着地確認を残す。 | [参照・floors](tests/floors.cjs) |
 | [MAP-005](BACKLOG.md#L228) | 荷物用昇降機 | 済 | 拡張 | 呼出・中止を残し、停止位置を世界座標と照合。 | [参照・lift](tests/lift.cjs) |
 | [MAP-006](BACKLOG.md#L229) | 地図と退路 | 済 | 拡張 | 発見した入口と法域を使い、未生成域は経路探索から外す。 | [参照・minimap](tests/minimap.cjs) |
-| [MAP-007](BACKLOG.md#L230) | 踏破範囲 | 済 | 再設計 | 区画ごとの固定列を面と局所領域の記録に移す。全探索ビットを人物間で共有するかは未決。 | [参照・survey](tests/survey.cjs) |
+| [MAP-007](BACKLOG.md#L230) | 踏破範囲 | 済 | 再設計 | 区画ごとの固定列を面と局所領域の記録に移す。全探索ビットを人物間で共有するかは未決。 | [通過・survey](tests/survey.cjs) |
 | [MAP-008](BACKLOG.md#L231) | 隠し通路と箱 | 済 | 統合 | 通路はPHY-004、開封はFIELD-001へ。取得済みの判定元を一つにする。 | [通過・archive](tests/archive.cjs) |
-| [MAP-009](BACKLOG.md#L232) | 周回イベント | 済 | 再設計 | 遠征ごとの抽選を、世界上の出来事と任意の挑戦の報酬に分ける。 | [参照・run-events](tests/run-events.cjs) |
+| [MAP-009](BACKLOG.md#L232) | 周回イベント | 済 | 再設計 | 遠征ごとの抽選を、世界上の出来事と任意の挑戦の報酬に分ける。 | [通過・run-events](tests/run-events.cjs) |
 | [MAP-010](BACKLOG.md#L233) | 経路事故 | 済 | 拡張 | 停止・復旧判定を保存された地域の変化に結び、再入場だけでは再抽選しない。 | [参照・service-routes](tests/service-routes.cjs) |
 | [MAP-011](BACKLOG.md#L234) | 出口 | 済 | 拡張 | 既存の帰還経路は残す。帰還で旅を区切っても世界を初期化しない。 | [参照・extraction-routes](tests/extraction-routes.cjs) |
 | [MAP-012](BACKLOG.md#L128) | 旗と帰還 | 済 | 拡張 | 安全な代替着地は再利用。復活先・アジト・帰還先が同一とは仮定しない。 | [通過・home](tests/home.cjs) |
@@ -535,11 +602,11 @@ IDは元の完了条件と記録へリンクする。関連資料の「通過」
 | [MAP-014](BACKLOG.md#L66) | 最初の地続き | 済 | 統合 | 通常経路をMAP-018に一本化し、旧境界を回帰ケースにする。 | [参照・main-seam-travel](tests/main-seam-travel.cjs) |
 | [MAP-015](BACKLOG.md#L67) | 物理階段 | 済 | 拡張 | 旧庁舎の実段差と頭上判定を生成した階段にも適用。 | [通過・ruin-stairs](tests/ruin-stairs.cjs) |
 | [MAP-016](BACKLOG.md#L77) | 地下室 | 済 | 拡張 | 掘削と帰路を再利用。固定地下室から下方向の領域をまたぐ検証へ。 | [通過・ruin-cellar](tests/ruin-cellar.cjs) |
-| [MAP-017](BACKLOG.md#L30) | 空間の定義 | 済 | 再設計 | 座標変換は残す。LEGACY_ANCHORSへの物理配置の依存を移行時に限定。 | [参照・continuous-archive-roof](tests/continuous-archive-roof.cjs)、[参照・continuous-underpass](tests/continuous-underpass.cjs) |
+| [MAP-017](BACKLOG.md#L30) | 空間の定義 | 済 | 再設計 | 座標変換は残す。LEGACY_ANCHORSへの物理配置の依存を移行時に限定。 | [通過・continuous-archive-roof](tests/continuous-archive-roof.cjs)、[通過・continuous-underpass](tests/continuous-underpass.cjs) |
 | [MAP-018](BACKLOG.md#L34) | 通常6地域 | 済 | 拡張 | 5境界往復を基準に、未知域を1か所だけ足して比較。 | [通過・map018-single-journey](tests/map018-single-journey.cjs)、[通過・map023-east-touch](tests/map023-east-touch.cjs)、[参照・minimap-seam-hints](tests/minimap-seam-hints.cjs) |
 | [MAP-019](BACKLOG.md#L31) | 境界の戦闘 | 済 | 維持 | 位置・戦利品の帰属・再訪時の一意性を維持。 | [参照・continuous-plane-runtime](tests/continuous-plane-runtime.cjs)、[通過・continuous-combat-flow](tests/continuous-combat-flow.cjs) |
 | [MAP-020](BACKLOG.md#L32) | 復元中の履歴 | 済 | 維持 | 復元と訪問を区別。404依存の試験準備は修正候補。 | [要確認・guard-restore](tests/guard-restore.cjs) |
-| [MAP-021](BACKLOG.md#L33) | 遺失物庫の屋根 | 済 | 維持 | 未発見・通行不可を越境で迂回させない。 | [参照・continuous-archive-roof](tests/continuous-archive-roof.cjs) |
+| [MAP-021](BACKLOG.md#L33) | 遺失物庫の屋根 | 済 | 維持 | 未発見・通行不可を越境で迂回させない。 | [通過・continuous-archive-roof](tests/continuous-archive-roof.cjs) |
 | [MAP-022](BACKLOG.md#L35) | 工場の屋根 | 済 | 維持 | 境界越しの行動と報酬を発生した地域に一度だけ帰属。 | [参照・continuous-factory-roof](tests/continuous-factory-roof.cjs)、[参照・map018-roof-combat](tests/map018-roof-combat.cjs) |
 | [MAP-023](BACKLOG.md#L36) | 東側の横断 | 済 | 維持 | 通常経路と例外入口の区別、保存済み地形を維持。 | [参照・continuous-lab-ruin](tests/continuous-lab-ruin.cjs)、[通過・map018-lab-ruin-combat](tests/map018-lab-ruin-combat.cjs) |
 
