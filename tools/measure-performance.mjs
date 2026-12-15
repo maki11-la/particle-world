@@ -188,7 +188,9 @@ function runScenarios() {
       }
       let fingerprint = 2166136261;
       const mix = value => { fingerprint = Math.imul(fingerprint ^ value, 16777619); };
-      for (let i = 0; i < N; i++) { mix(a[i]); mix(owner[i]); mix(Math.round(cellDamage(i) * 1e6)); }
+      const materialAt = typeof cellMaterial === 'function' ? cellMaterial : i => a[i];
+      const ownerAt = typeof cellOwner === 'function' ? cellOwner : i => owner[i];
+      for (let i = 0; i < N; i++) { mix(materialAt(i)); mix(ownerAt(i)); mix(Math.round(cellDamage(i) * 1e6)); }
       for (const [key, value] of bondScars) { mix(key); mix(key / 2 ** 32); mix(Math.round(value * 1e6)); }
       for (const drop of facility.waterDrops) { mix(Math.round(drop.x * 1e6)); mix(Math.round(drop.y * 1e6)); }
       if (kind === 'impact') {
@@ -238,7 +240,8 @@ function runScenarios() {
   put(10, 10, 2);
   dirty = true;
   gameShock((360 + 42) * R, 108 * R, true);
-  check(owner[detached] > 0 && !dirty, 'An impact also rebuilds pending terrain edits');
+  const detachedOwner = typeof cellOwner === 'function' ? cellOwner(detached) : owner[detached];
+  check(detachedOwner > 0 && !dirty, 'An impact also rebuilds pending terrain edits');
   combatInit();
   check(battle.wave === 1 && enemies.length > 0, 'Combat demo starts with enemies');
   sim();
