@@ -249,12 +249,84 @@
     }
     g.restore();
   }
+  // Draw-only assets. Each strip wraps seamlessly, needs no scene-sized
+  // buffers and follows a different fraction of the same camera position.
+  const frontierSpan=1240, frontierH=112;
+  const frontierMotion=[[.16,.20],[.38,.48],[.67,.74]];
+  const frontierSkies=[
+    [42,61,73],[48,70,70],[70,64,68],[57,67,83],[46,73,82],
+    [62,61,71],[83,68,59],[55,65,89],[49,57,71],
+  ];
+  let frontierArt;
+  function getFrontierArt(){
+    if(frontierArt)return frontierArt;
+    frontierArt=frontierMotion.map(()=>{
+      const c=document.createElement('canvas');c.width=frontierSpan;c.height=frontierH;
+      return c;
+    });
+    const tau=Math.PI*2, bend=(x,n,phase)=>Math.sin(x/frontierSpan*tau*n+phase);
+    const silhouette=(g,color,top)=>{
+      g.fillStyle=color;g.beginPath();g.moveTo(0,frontierH);
+      for(let x=0;x<=frontierSpan;x+=4)g.lineTo(x,Math.round(top(x)));
+      g.lineTo(frontierSpan,frontierH);g.fill();
+    };
+    const distant=frontierArt[0].getContext('2d');
+    silhouette(distant,'#7b929a',x=>59-13*Math.abs(bend(x,4,.4))-6*bend(x,7,0));
+    silhouette(distant,'#6b858d',x=>67-17*Math.abs(bend(x,3,1.9))-5*bend(x,5,2));
+    const woods=frontierArt[1].getContext('2d');
+    silhouette(woods,'#536f70',x=>77+bend(x,5,.4)*6+bend(x,9,1)*3);
+    for(let x=-20;x<frontierSpan+20;x+=5){
+      const y=Math.round(76+bend(x,5,.4)*6+bend(x,9,1)*3);
+      const h=4+(Math.floor((x+20)/5)%4)*2;
+      woods.fillStyle='#536b67';
+      woods.fillRect(x+1,y-h,1,h+2);
+      woods.fillRect(x,y-h+3,3,h);
+    }
+    const works=frontierArt[2].getContext('2d');
+    // The old elevated line is visibly distant: missing spans, low arch
+    // openings and dismantled catenary frames never touch the physics grid.
+    for(let n=-1;n<=10;n++){
+      const x=38+n*124, y=68+(n%2+2)%2*5;
+      const quad=(dx,dy,w,h,color)=>{works.fillStyle=color;works.fillRect(x+dx,y+dy,w,h);};
+      quad(-2,0,8,25,'#4f625b');quad(1,4,2,21,'#66766b');
+      quad(12,0,49,5,'#52665f');quad(13,0,44,1,'#77867a');
+      quad(16,5,5,20,'#52645e');quad(49,5,6,20,'#52645e');
+      quad(19,5,32,3,'#52645e');quad(22,8,6,2,'#52645e');
+      quad(44,8,6,2,'#52645e');quad(58,5,5,17,'#495d58');
+      quad(30,-13,2,13,'#607972');quad(30,-13,16,2,'#607972');quad(44,-11,2,4,'#607972');
+    }
+    return frontierArt;
+  }
+  function frontierSky(x){
+    const t=Math.max(0,Math.min(frontierSkies.length-1,x/Expedition.map.width-.5));
+    const a=frontierSkies[Math.floor(t)],b=frontierSkies[Math.ceil(t)],f=t%1;
+    return a.map((v,i)=>Math.round(v+(b[i]-v)*f));
+  }
+  function drawFrontierDepth(g,x,top,V,reduced){
+    g.save();g.beginPath();g.rect(0,0,V,frontierH);g.clip();
+    const sky=g.createLinearGradient(0,0,0,frontierH);
+    const shade=frontierSky(x+V/2);
+    sky.addColorStop(0,'rgb('+shade.join(',')+')');
+    sky.addColorStop(.53,'rgb('+shade.map((v,i)=>v+[67,72,70][i]).join(',')+')');
+    sky.addColorStop(1,'#859591');
+    g.fillStyle=sky;g.fillRect(0,0,V,frontierH);
+    for(let i=0;i<frontierMotion.length;i++){
+      const [horizontal,vertical]=frontierMotion[i];
+      const scroll=Math.round(x*(reduced?1:horizontal));
+      const sx=((scroll%frontierSpan)+frontierSpan)%frontierSpan;
+      const sy=reduced?0:Math.round(Math.min(Math.max(0,top),32)*(1-vertical));
+      const strip=getFrontierArt()[i];
+      for(let dx=-sx;dx<V;dx+=frontierSpan)g.drawImage(strip,dx,sy);
+    }
+    g.restore();
+  }
   const pristineWall=new Map();
-  function drawExpeditionBackdrop(g, r, local, V, wallTiles = pristineWall, adventure, reducedMotion = false, cache = null) {
-    // The new ridge spans two storage slots; don't paint a vertical
-    // backdrop seam through the same continuous cross-section.
-    const sharedRidge=adventure?.branchingFrontier&&r.frontier!==undefined&&r.frontier<2;
-    let [dark, wall, trim, light] = sharedRidge?Expedition.frontierRooms[0].palette:r.palette;
+  function drawExpeditionBackdrop(g, r, local, V, wallTiles = pristineWall, adventure, reducedMotion = false, cache = null, viewTop = 0) {
+    if(r.frontier!==undefined){
+      drawFrontierDepth(g,local+r.frontier*Expedition.map.width,viewTop,V,reducedMotion);
+      return;
+    }
+    let [dark, wall, trim, light] = r.palette;
     g.save();
     let grad = g.createLinearGradient(0, 0, 0, 112);
     grad.addColorStop(0, dark);
@@ -262,19 +334,6 @@
     grad.addColorStop(1, dark);
     g.fillStyle = grad;
     g.fillRect(0, 0, V, 112);
-    if(r.frontier!==undefined){
-      // Distant silhouettes only; all foreground terrain comes from the solver.
-      for(let layer=0;layer<3;layer++){
-        g.fillStyle=[trim+'66',trim+'aa',trim][layer];g.beginPath();g.moveTo(0,112);
-        for(let x=0;x<=V+8;x+=8){
-          const wx=x+(local+(sharedRidge?r.frontier*Expedition.map.width:0))*(.15+layer*.12);
-          const y=66+layer*12+Math.sin(wx*.025+(sharedRidge?0:r.frontier))*8+Math.cos(wx*.051+layer)*5;
-          g.lineTo(x,y);
-        }
-        g.lineTo(V,112);g.closePath();g.fill();
-      }
-      g.restore();return;
-    }
     // Far architectural surfaces, decorative only. Physical furniture is built from map.objects.
     function rect(x, y, w, h, c) {
       g.fillStyle = c;

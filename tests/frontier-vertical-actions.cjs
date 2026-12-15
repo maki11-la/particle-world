@@ -69,12 +69,14 @@ const {harness}=require('./harness.cjs');
   const lowView=await viewport();
   assert.ok(lowView.top>0&&lowView.px>=0&&lowView.px<lowView.w&&lowView.py>=0&&lowView.foot<lowView.h,
    'the actual rendered camera contains the whole underground player: '+JSON.stringify(lowView));
+  if(process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-below.png'});
   await reach('KeyD',local('frontier8',237));
   const upper=await tick(24);
   assert.ok(upper.room==='frontier8'&&upper.grounded&&upper.foot<=84,JSON.stringify(upper));
   const highView=await viewport();
   assert.ok(highView.top===0&&highView.h===lowView.h&&highView.w===lowView.w&&highView.foot<highView.h,
    'the camera goes back up without resizing the game: '+JSON.stringify(highView));
+  if(process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-above.png'});
   await page.locator('#packOpen').click();
   assert.ok(await button('ここに設置').isEnabled(),'the upper terrace accepts an ordinary flag');
   await button('ここに設置').click();
