@@ -67,6 +67,34 @@ function damageBacking(){
 }
 const kicks=new Map(),resistance=[0,2,9,0,2,1,17,3];
 const mass=[0,1.6,4.5,.7,.9,1.6,7.8,1.1],colors=[[0,0,0],[121,87,57],[105,115,120],[222,185,113],[157,106,60],[100,142,72],[177,197,212],[64,151,125]];
+// Expedition-only material patterns, sampled in original cell coordinates.
+// Two small cached tiles; no extra simulation cells or world-size buffers.
+const materialSurfaceTiles=(()=>{
+ const tiles=new Map();
+ for(const m of [2,6]){
+  const tile=new Int8Array(32*24);
+  for(let y=0;y<24;y++)for(let x=0;x<32;x++){
+   let noise=((x*17+y*29+x*y*11)&7)-3, shade;
+   if(m===2){
+    const row=y%6, col=(x+(Math.floor(y/6)&1)*8)%16;
+    shade=row===5||col===15?-22:row===0||col===0?13:noise*2;
+    if(row===4&&col>2&&col<14&&((x*7+y*13)&15)===0)shade-=12;
+   }else{
+    const row=y%12,col=x%16;
+    shade=row===11||col===15?-28:row===0||col===0?14:row===10||col===14?-10:noise;
+    if((row===2||row===9)&&(col===2||col===13))shade=-24;
+    else if((row===1||row===8)&&(col===2||col===13))shade=24;
+   }
+   tile[x+y*32]=shade;
+  }
+  tiles.set(m,tile);
+ }
+ return tiles;
+})();
+function materialSurfaceShade(m,x,y){
+ const tile=materialSurfaceTiles.get(m);
+ return tile?tile[(x&31)+(((y%24)+24)%24)*32]:0;
+}
 let pix=g.createImageData(V,H),buf=pix.data,gridCanvas=null,gridCtx=null;const keys={};
 const expeditionViewHeight=132;
 function setResolution(res,office=false,worldWidth=620,worldHeight=132,sparseDamage=false){let baseW=office?640:worldWidth,baseV=office?132:264,baseH=office?232:worldHeight,resize=R!==res||W!==baseW*res||V!==baseV*res||H!==baseH*res;if(resize){let ratio=R*R/(res*res);for(let i=1;i<mass.length;i++)mass[i]*=ratio;R=res;W=baseW*R;H=baseH*R;V=baseV*R;N=W*H;mark=new Int32Array(N);q=new Int32Array(N);ground=new Int16Array(W);pix=g.createImageData(V,H);buf=pix.data;}
@@ -8112,13 +8140,13 @@ function sim(){tick++;if(adventure?.room){
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha){
  for(let b of bodies){let s=b.rigid,{x,y,angle}=rigidVisualPose(s,tick+Math.max(0,alpha*2-tick%2));
-  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let key=c.m+':'+(c.artProp??-1)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
-   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let key=start.m+':'+(start.artProp??-1);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
+  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let shade=adventure&&(c.m===2||c.m===6)?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
+   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure&&(start.m===2||start.m===6)?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade;if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
     for(let k=1;k<row.length;k++){let c=row[k];if(c.x===end.x+1)end=c;else{list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);start=end=c}}list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);
    }s.renderRuns=runs;
   }
   g.save();g.translate(x-cam+.5,y+.5);g.rotate(angle);g.scale(s.scale||1,s.scale||1);
-  for(let [key,runs] of s.renderRuns){let [m,pid]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):colors[m];g.fillStyle='rgb('+col.join(',')+')';g.beginPath();for(let [rx,ry,w] of runs)g.rect(rx,ry,w,1);g.fill()}
+  for(let [key,runs] of s.renderRuns){let [m,pid,shade]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):colors[m];g.fillStyle='rgb('+col.map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';g.beginPath();for(let [rx,ry,w] of runs)g.rect(rx,ry,w,1);g.fill()}
   if(scene==='building'){g.fillStyle='#637d8b';for(let c of s.ref)if(c.m===4&&buildingTint.has(c.artX+c.artY*W))g.fillRect(c.rx-.5,c.ry-.5,1,1)}if(facility?.matte){if(!s.pipePropIds)s.pipePropIds=new Set(s.ref.filter(c=>facility.props[c.artProp]?.variant==='pipe').map(c=>c.artProp));if(s.pipePropIds.size)for(let c of s.ref){let f=facility.props[c.artProp];if(f?.variant!=='pipe')continue;let kind=pipeCellKind(f,c.artX+c.artY*W);g.fillStyle=pipePalette[kind]||pipePalette.tube;g.fillRect(c.rx-.5,c.ry-.5,1,1)}}if(facility?.matte){let pipes=facility.pipes||facility.props.filter(p=>p.variant==='pipe');for(let f of pipes){if(s.pipePropIds&&!s.pipePropIds.has(facility.props.indexOf(f)))continue;g.fillStyle='#b4c7ce';for(let e of pipeRuptures(f,s)){let c=e.c;g.fillRect(c.rx-.5+Math.max(0,e.dx)*.55,c.ry-.5+Math.max(0,e.dy)*.55,e.dx?.45:1,e.dy?.45:1)}}}if(facility?.art)drawFragmentArt(s);
   if(heat.size){for(let c of s.current){let t=heat.get(c.x+c.y*W)||0;if(t<=.12)continue;let ref=s.ref[c.bid];g.fillStyle='rgb('+hotRGB(t).join(',')+')';g.globalAlpha=Math.min(1,(t-.12)*1.7);g.fillRect(ref.rx-.5,ref.ry-.5,1,1)}g.globalAlpha=1}
   if(s.links.size&&!facility?.matte&&scene!=='building'){g.strokeStyle='#26343a';g.lineWidth=.55;g.beginPath();let n=s.ref.length;
@@ -8162,7 +8190,7 @@ function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facili
  if(facility.officeFloors&&facility.layer===1&&!v&&!materialHere){let inner=i-180*R,m=cellMaterial(inner);if(m){let f=facility.props[facility.partIds[inner]],c=f?.variant==='pipe'?pipeRGB[pipeCellKind(f,inner)]||pipeRGB.tube:matteColor(m,facility.partIds[inner]);col=c.map(v=>Math.round(v*.67))}}
  }else if(facility?.reconstructed){let z=wx-facility.layer*facility.roomWidth,ri=z+facility.roomWidth+y*W,rv=!facility.layer&&!v&&y<112*R&&z>=0&&z<facility.roomWidth?cellMaterial(ri):0;if(v){col=reconCellColor(i,v);s=0}else if(rv){col=reconCellColor(ri,rv).map(q=>Math.round(q*.62));s=0}else{col=[16+Math.floor(y/(8*R)),21+Math.floor(y/(8*R)),25+Math.floor(y/(7*R))];s=0}}else if(scene==='building'){if(!v){col=[48,59,68];s=0}else if(ownerHere===0){col=y>=126?[83,90,95]:[109,115,119];s=0}else{s=v===4?((wx+y*3)&3)-1:0}}else if(!v){col=underground?[41,37,40]:((underpass&&y>=underpass.surface&&y<underpass.bed&&wx>=underpass.west&&wx<underpass.east)||
  (court&&y>court.cellar.surface&&y<court.cellar.bed&&wx>=courtBase+court.cellar.inside[0]&&wx<=courtBase+court.cellar.inside[1]))?
- [37,31,28]:facility?facility.backdrop[(Math.floor(wx/R)%124)+Math.floor(y/R)*124]:(y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15]);s=0}else if(battle&&v&&y>=112&&ownerHere===0&&!(wx>=expeditionDepthStart&&v===1)){col=y<114?[119,129,136]:y<118?[87,98,107]:[66,76,84];s*=.28;}else if(facility&&y>=112*R&&ownerHere===0){col=y<113*R?[109,123,129]:y<116*R?[67,81,89]:[47,58,66];s*=.40}else if(facility&&v===2&&y<112*R){col=[100,122,136];s*=.6}else if(ownerHere===-1){s+=kicks.has(i)?35:20;}else{let id=ownerHere;let edge=(wx>0&&cellMaterial(i-1)&&cellOwner(i-1)!==id)||(wx<W-1&&cellMaterial(i+1)&&cellOwner(i+1)!==id)||(y>0&&cellMaterial(i-W)&&cellOwner(i-W)!==id)||(y<H-1&&cellMaterial(i+W)&&cellOwner(i+W)!==id);if(edge)s-=35;}let t=v&&heat.size?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=photo&&((!v&&y<112*R)||(v&&y>=112*R&&ownerHere===0))?0:255;let quad=elasticState.quads.size?elasticState.quads.get(i):null;if(quad&&v){quad.col=[buf[k],buf[k+1],buf[k+2]];let bg=[39,45,51];if(facility.officeFloors&&facility.layer===1){let inner=i-180*R,m=cellMaterial(inner);if(m)bg=matteColor(m,facility.partIds[inner]).map(v=>Math.round(v*.67))}buf[k]=bg[0];buf[k+1]=bg[1];buf[k+2]=bg[2]}}}// Shift only the rendered crown pixels, not the underlying collision grid.
+ [37,31,28]:facility?facility.backdrop[(Math.floor(wx/R)%124)+Math.floor(y/R)*124]:(y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15]);s=0}else if(battle&&v&&y>=112&&ownerHere===0&&!(wx>=expeditionDepthStart&&v===1)){col=y<114?[119,129,136]:y<118?[87,98,107]:[66,76,84];s*=.28;}else if(facility&&y>=112*R&&ownerHere===0){col=y<113*R?[109,123,129]:y<116*R?[67,81,89]:[47,58,66];s*=.40}else if(facility&&v===2&&y<112*R){col=[100,122,136];s*=.6}else if(ownerHere===-1){s+=kicks.has(i)?35:20;}else{let id=ownerHere;let edge=(wx>0&&cellMaterial(i-1)&&cellOwner(i-1)!==id)||(wx<W-1&&cellMaterial(i+1)&&cellOwner(i+1)!==id)||(y>0&&cellMaterial(i-W)&&cellOwner(i-W)!==id)||(y<H-1&&cellMaterial(i+W)&&cellOwner(i+W)!==id);if(edge)s-=35;}if(adventure&&ownerHere>=0&&(v===2||v===6))s+=materialSurfaceShade(v,wx,y);let t=v&&heat.size?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=photo&&((!v&&y<112*R)||(v&&y>=112*R&&ownerHere===0))?0:255;let quad=elasticState.quads.size?elasticState.quads.get(i):null;if(quad&&v){quad.col=[buf[k],buf[k+1],buf[k+2]];let bg=[39,45,51];if(facility.officeFloors&&facility.layer===1){let inner=i-180*R,m=cellMaterial(inner);if(m)bg=matteColor(m,facility.partIds[inner]).map(v=>Math.round(v*.67))}buf[k]=bg[0];buf[k+1]=bg[1];buf[k+2]=bg[2]}}}// Shift only the rendered crown pixels, not the underlying collision grid.
  for(let t of trees){
   if(t.x<cam-16||t.x>cam+V+16||!t.shift)continue;
   for(let v of t.cells){
