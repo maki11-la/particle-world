@@ -12,7 +12,16 @@ const {harness}=require('./harness.cjs');
  const r='frontier8',viewDepth=132;
 
  async function sample(n){
-  const stamps=await run(`Array.from({length:${n}},()=>{sim();return window.verticalQAState()})`);
+  const stamps=await run(`(()=>{
+   // This fixture advances gameplay by explicit ticks. Make the solver's
+   // time budget deterministic too, so parallel browser load cannot change
+   // which debris moves first. Native frame timings are measured separately.
+   const nativeNow=performance.now;
+   let now=0;
+   performance.now=()=>now+=.1;
+   try{return Array.from({length:${n}},()=>{sim();return window.verticalQAState()});}
+   finally{performance.now=nativeNow;}
+  })()`);
   assert.ok(stamps.every(p=>!p.intersects),JSON.stringify(stamps.filter(p=>p.intersects).slice(0,4)));
   assert.ok(stamps.every(p=>!p.result),JSON.stringify(stamps.at(-1)));
   return stamps;

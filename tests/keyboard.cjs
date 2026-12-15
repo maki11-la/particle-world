@@ -21,6 +21,21 @@ const {harness}=require('./harness.cjs');
   await h.page.keyboard.press('c');assert.equal(await run('facility.layer'),1,'C switches depth layer');
   await h.page.keyboard.press('q');assert.equal(await run('strikeAngle'),0,'Q cycles attack angle');
   await h.page.keyboard.press('r');assert.equal(await run('facility.floor'),0,'R resets demo');
+  assert.deepEqual(await run(`(()=>{
+   const top=officeViewY();
+   for(let y=top;y<top+60*R;y++)for(let x=cam;x<cam+V;x++){
+    const i=x+y*W;
+    if(!openFlameCell(i))continue;
+    const alpha=4*(x-cam+(y-top)*V)+3,previous=flameAir.get(i);
+    flameAir.set(i,1);drawOfficeFlames();
+    const drawn=officeFlamePixels.data[alpha]>0;
+    flameAir.delete(i);drawOfficeFlames();
+    const cleared=officeFlamePixels.data[alpha]===0;
+    if(previous!==undefined)flameAir.set(i,previous);
+    return [drawn,cleared];
+   }
+   return [false,false];
+  })()`),[true,true],'fire overlay draws and clears the previous pixel in the office demo');
   await run('gameShockFX.push({x:p.x+8,y:p.y,t:12,life:12})');
   assert.equal(await run('gameShockFX.length'),1,'impact ring state is initialized');
   await h.page.getByRole('button',{name:'戦闘',exact:true}).click();
