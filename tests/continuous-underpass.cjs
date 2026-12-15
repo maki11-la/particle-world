@@ -4,7 +4,14 @@ const Expedition=require('../expedition.js');
 
 const primary='particle-world-expedition-v1';
 const view={width:390,height:844};
-const frozen=page=>page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
+const frozen=page=>page.addInitScript(()=>{
+ window.requestAnimationFrame=()=>0;Math.random=()=>.4;
+ // The test manually advances simulation ticks. Keep boot terrain and the
+ // per-tick group-work budget fixed, independently of machine scheduling.
+ crypto.getRandomValues=value=>(value.fill(123456789),value);
+ let clockReads=0;
+ Object.defineProperty(performance,'now',{configurable:true,value:()=>++clockReads*.1});
+});
 function controls(page){
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  const press=code=>page.keyboard.press(code);

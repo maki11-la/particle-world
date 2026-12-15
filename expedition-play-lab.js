@@ -7,6 +7,7 @@ const presets=[
  ['fire','燃焼・煙・空気','木を燃やし、煙の流れ、消火、水を重ねて蒸気を試す'],
  ['sprinkler','散水・放電・蒸気','保守工房。熱を加えると本物の散水設備が反応する'],
  ['utilities','配管・電源・増築','設置済みの配管、照明、発電機と建築を壊す／直す'],
+ ['burst-chain','バーストアーム：追撃','攻撃が当たったら、同じボタンをもう一度。移動して同じ敵を追撃する'],
  ['parry','パリィ・体勢・反撃','眼前の敵とパリィタイミングを確認する'],
  ['defense','警備装置・大型の敵','研究所の防衛設備。工場へ切り替えると大型の敵'],
  ['ridge','坑道と尾根・地続き移動','歩くと坑道。二段ジャンプで同じ入口から尾根へ'],
@@ -45,7 +46,7 @@ function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,wea
  const start=button('実験を開く',()=>{
   stopped=false;pause(false);stop.textContent='一時停止';
   kind.select.value='play';updateTool();
-  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value='blade';windControl.select.value='';setup.open=false;
+  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value==='burst-chain'?'powerFist':'blade';windControl.select.value='';setup.open=false;
  });
  load.select.addEventListener('change',()=>{instructions.textContent=presets.find(p=>p[0]===load.select.value)[2];});
  room.select.addEventListener('change',()=>{notice(visit(room.select.value));});
