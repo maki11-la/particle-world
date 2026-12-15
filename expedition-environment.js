@@ -39,11 +39,27 @@
     const age = duration - run.spray, r = zone.radius;
     const live = run.spray === -1 || age < fall + pulse;
     g.save();
-    g.fillStyle = '#293b45';
-    g.fillRect(x - 3, 18, 6, 37);
-    g.fillStyle = '#70bcd3';
-    g.fillRect(x - 1, 18, 1, 37);
-    g.fillRect(x - 6, 54, 12, 3);
+    // This is the actual spray-zone anchor, not another interactable.
+    // Turquoise is the live reservoir level; the amber status is useful
+    // even when the existing floor-range indicators are obscured by props.
+    const active = run.spray > 0;
+    const level = run.spray < 0 ? 8 : Math.ceil(run.spray * 8 / duration);
+    const box = (dx,y,w,h,color) => {g.fillStyle=color;g.fillRect(x+dx,y,w,h);};
+    box(-45, 15, 91, 5, '#202d36');
+    box(-45, 15, 91, 2, '#788b91');
+    for (const dx of [-37,-18,17,36]) {
+      box(dx,13,3,8,'#39464e');
+      box(dx,13,1,8,'#a5a99f');
+    }
+    box(-3, 18, 6, 36, '#293b45');
+    box(-2, 19, 2, 34, '#70a7b5');
+    box(-10, 33, 21, 16, '#27333b');
+    box(-8, 34, 17, 13, '#59696b');
+    box(-7, 36, 6, 10, '#1a292f');
+    if (level) box(-6, 46-level, 4, level, '#80c4c7');
+    box(1, 38, 5, 5, active ? '#ffe181' : live ? '#92c6ae' : '#6c5653');
+    box(-7, 52, 14, 5, '#6a868f');
+    box(-5, 56, 10, 1, active ? '#b3e8f4' : '#576b72');
     g.fillStyle = live ? '#ffe382' : '#7b8b91';
     for (let dx = -r; dx < r; dx += 6) g.fillRect(x + dx, 110, 3, 2);
     g.font = 'bold 7px sans-serif';

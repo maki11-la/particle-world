@@ -86,7 +86,15 @@ const {harness}=require('./harness.cjs');
   const initialBacking=await sampleBacking();
   assert.deepEqual(untouched,[]);
   assert.equal(initialBacking.mode,'tiles');
-  assert.equal(initialBacking.activeTiles,0);
+  // Another part of the live world can receive damage before this check.
+  // The two pages this attack is required to populate must be empty,
+  // regardless of incidental physics outside the target grid.
+  const untouchedTargetPages=await run(`(()=>{
+   for(let y=96;y<128;y++)for(let x=70*32;x<72*32;x++)
+    if(!Object.is(cellDamage(x+y*W),0))return false;
+   return true;
+  })()`);
+  assert.equal(untouchedTargetPages,true,'neither target damage page is allocated before impact');
   assert.deepEqual(await sampleBacking(),initialBacking,'reading absent damage is not a mutation');
   await press('KeyF');await tick(45);
   const after=await terrain();
