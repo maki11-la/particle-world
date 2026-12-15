@@ -6,7 +6,7 @@ const w=old.world;
 M.advanceClock(w.clock,'hall',42);
 for(const r of w.clock.regions.splice(3))delete w.polity.owners[r.id];w.ecology.regions.splice(3);
 w.ecology.regions[0].biomass=7;
-w.terrain={version:1,width:legacyWidth,height:M.terrainHeight,
+w.terrain={version:1,width:legacyWidth,height:132,
  fixed:[[idx(12,112),1,0]],loose:[[idx(928,100),4,3]],
  bodies:[{fixture:'hall.case',size:2,runs:[[idx(183,106),1,4],[idx(183,107),1,4]],feet:[idx(183,107)]}],
  damage:[[idx(183,106),2.125]],bonds:[[idx(183,106),idx(183,107),.35]]};

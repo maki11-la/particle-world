@@ -4,8 +4,8 @@ const M=require('../expedition.js');
 const fresh=()=>M.fresh().world,P=M.vegetationPeriod;
 const step=(w,h)=>{assert.ok(M.advanceClock(w.clock,'workshop',h*P));return M.settleEcology(w);};
 const stocks=w=>M.wildlifeReport(w).map(r=>[r.biomass,r.prey,r.predators]);
-// All eight new regions start with two grazers and no predators.
-const frontier=(biomass,prey)=>Array.from({length:8},()=>[biomass,prey,0]);
+// All nine frontier regions start with two grazers and no predators.
+const frontier=(biomass,prey)=>Array.from({length:9},()=>[biomass,prey,0]);
 const initial=fresh();assert.deepEqual(stocks(initial),[[18,4,1],[5,2,0],[24,6,2],[3,1,0],[4,0,0],[9,2,0],[1,0,0],...frontier(12,2)]);
 step(initial,23);assert.deepEqual(stocks(initial),[[32,4,1],[12,2,0],[48,6,2],[8,1,0],[14,0,0],[28,2,0],[6,0,0],...frontier(24,2)]);
 step(initial,1);assert.deepEqual(stocks(initial),[[28,4,1],[10,3,0],[42,6,2],[7,1,0],[14,0,0],[26,3,0],[6,0,0],...frontier(22,3)]);

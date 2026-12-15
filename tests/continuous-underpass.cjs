@@ -48,7 +48,7 @@ async function digAndCross(page,url){
  await c.install();
  assert.deepEqual([(await c.pos()).x,(await c.pos()).y], [25,96],'start at the unmodified real entrance');
  const initial=await c.saved();
- assert.deepEqual([initial.world.terrain.version,initial.world.terrain.width,initial.world.terrain.height],[1,require('../expedition.js').terrainWidth,132],
+ assert.deepEqual([initial.world.terrain.version,initial.world.terrain.width,initial.world.terrain.height],[1,require('../expedition.js').terrainWidth,require('../expedition.js').terrainHeight],
   'first boot durably saves the new fixed terrain without a new save format');
  assert.deepEqual(await c.run(`[
   Array.from({length:11},(_,i)=>get(286+i,112)),

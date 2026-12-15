@@ -97,7 +97,7 @@ assert.ok(M.readSave(JSON.stringify(legacy)));
   await run("put(410,112,0);persistProfile()");
   const oldTerrain=await save(),owned=[home,[part],[stored],Array(10).fill(4),0];
   assert.deepEqual(await own(),owned);
-  assert.deepEqual([oldTerrain.world.terrain.version,oldTerrain.world.terrain.width,oldTerrain.world.terrain.height],[1,M.terrainWidth,132]);
+  assert.deepEqual([oldTerrain.world.terrain.version,oldTerrain.world.terrain.width,oldTerrain.world.terrain.height],[1,M.terrainWidth,M.terrainHeight]);
   assert.equal(oldTerrain.checkpoint.archiveOpen,false);
   await page.reload();await run(hook);
   assert.deepEqual(await own(),owned);

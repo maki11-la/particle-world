@@ -48,7 +48,7 @@ async function gameplay(page,url){
  await freeze(page);await page.setViewportSize({width:390,height:844});await page.goto(url+'/?scene=adventure');
  await x.run(`expEnter('ruin');for(const e of enemies)e.hp=0;adventure.states.get('ruin').cleared=true;adventure.phase='explore';adventure.drops=[];
   refreshExpeditionContext();profile.world.materials.wood=20`);
- assert.deepEqual(await x.run('[W,H,p.w,p.h]'),[require('../expedition.js').terrainWidth,132,7,16]);
+ assert.deepEqual(await x.run('[W,H,p.w,p.h]'),[require('../expedition.js').terrainWidth,require('../expedition.js').terrainHeight,7,16]);
  assert.deepEqual(await x.pos(),[28,96,112,true,false]);
  assert.equal(await x.run('stationStatus(-1,"cellarPlatform")'),null,'ownership remains required');
  await x.open();await x.home().click();await x.close();

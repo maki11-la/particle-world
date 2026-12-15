@@ -66,7 +66,7 @@ assert.ok(E.readSave(JSON.stringify(seed)), 'fixture must be readable');
        if(jumps>35)break;
       }
     }
-    assert.deepEqual(visits,['trial',...E.frontierRooms.map(r=>r.id)],JSON.stringify({width,s,visits,jumps}));
+    assert.deepEqual(visits,['trial',...E.frontierRooms.slice(0,8).map(r=>r.id)],JSON.stringify({width,s,visits,jumps}));
     assert.equal(s.room,'frontier7');
     assert.deepEqual(await run('[controlSources.size,contextSources.size,!!keys.left,!!keys.right,!!keys.jump,!!keys.hit]'),[0,0,false,false,false,false]);
     await page.reload();
