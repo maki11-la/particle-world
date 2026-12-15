@@ -162,7 +162,7 @@ const trial={
  upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
 };
 // Stable appended slots preserve v1 region coordinates and IDs.
-const frontierSeed=0x54d19a27,frontierGenerationCurrent=2;
+const frontierSeed=0x54d19a27,frontierGenerationCurrent=3;
 const frontierTypes=[
  ['荒野の入口','grassland',['#293e4a','#769496','#536d52','#d7d2a1']],
  ['根の森','forest',['#192f34','#5c8067','#354e3d','#b3c78e']],
@@ -224,6 +224,36 @@ function generateFrontier(seed,index){
  }
  return {heights,rects,cave,biome};
 }
+// Generation 3: one terrain envelope spans two former storage regions.
+// A walkable high route and a lower route share two open mouths. Storage
+// boundaries are not generation boundaries. Older seeds keep v1/v2 geometry.
+function generateBranchingFrontier(seed){
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw RangeError("frontier seed");
+ const width=620,heights=Array(width).fill(112),lower=Array(width).fill(0);
+ let v=(seed^0x29c4b8d1)>>>0;
+ const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
+ const west=84+pick(12),east=510+pick(12),mouthWidth=32;
+ const nodes=[[0,112],[24,112],[west,91],[west+mouthWidth,87],[west+68,72+pick(7)],
+  [230,73+pick(8)],[310,73+pick(8)],[400,73+pick(8)],[east-35,83],
+  [east,87],[east+mouthWidth,91],[590,112],[619,112]];
+ let k=0;
+ for(let x=0;x<width;x++){
+  while(k<nodes.length-2&&x>nodes[k+1][0])k++;
+  const [a,y]=nodes[k],[b,z]=nodes[k+1];
+  heights[x]=Math.round(y+(z-y)*(x-a)/(b-a));
+  if(x>=west&&x<east+mouthWidth){
+   const entry=x<west+mouthWidth,exit=x>=east;
+   // The mouths are open from above, with inclined floors. The tunnel
+   // is wide enough for the existing 7 x 16 actor and crosses x=310.
+   const floor=entry?92+Math.min(20,x-west):exit?112-Math.max(0,x-east-(mouthWidth-21)):112;
+   lower[x]=floor;
+  }
+ }
+ // Rear rock supports represent the thickness of the cliff beyond this slice.
+ const anchors=[west+mouthWidth+16,230,310,400,east-16].map(x=>({x,y:91}));
+ return {width,heights,lower,west,east,mouthWidth,ceiling:94,anchors};
+}
+
 // Generation 2 adds this small, seeded section in the ninth frontier only.
 // The old generator and original layout remain the source for v1 worlds.
 function generateTerraceAddon(seed){
@@ -1590,10 +1620,10 @@ function readWorld(data){
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
  const generation=data.frontierGeneration;
- if(generation!==undefined&&generation!==1&&generation!==frontierGenerationCurrent)return null;
- // A v2 world cannot be restored from an old raster, which had no v2
+ if(generation!==undefined&&generation!==1&&generation!==2&&generation!==frontierGenerationCurrent)return null;
+ // A v2/v3 world cannot be restored from an old raster, which had no v2/v3
  // features. Keep every historic combination valid when the field is absent.
- if(generation===frontierGenerationCurrent&&(data.frontierSeed==null||
+ if(generation>=2&&(data.frontierSeed==null||
      terrain&&(terrain.width!==terrainWidth||terrain.height!==terrainHeight)))return null;
  const seed=data.frontierSeed??frontierSeed;
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)return null;
@@ -1934,5 +1964,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

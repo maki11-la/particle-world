@@ -63,22 +63,22 @@ function historical(width,height,legacySeed=601){
    const t=await open({seed});
    try{
     const a=await t.snapshot();
-    assert.equal(a.seed,seed);assert.equal(a.generation,2);assert.equal(a.draws,1);
+    assert.equal(a.seed,seed);assert.equal(a.generation,3);assert.equal(a.draws,1);
     const plan=M.generateTerraceAddon(seed);
     await t.proveCold(plan);
     assert.equal(a.cells[plan.chamber.ceiling-82][plan.shaft.x+4-230],0,'the physical shaft opens into the seeded chamber');
     assert.equal(a.cells[0][3],1,'original high terrace kept');
     const saved=await t.persist();
-    assert.equal(saved.world.frontierGeneration,2);assert.equal(saved.world.frontierSeed,seed);
+    assert.equal(saved.world.frontierGeneration,3);assert.equal(saved.world.frontierSeed,seed);
     // A new profile also records the existing station underpass as a
-    // terrain delta. An imported v2 profile can legitimately have no raster.
+    // terrain delta. An imported versioned profile can legitimately have no raster.
     if(rendered.length===0){
      const seedOnly=structuredClone(saved);seedOnly.world.terrain=null;
      const q=await open({seed:second,previous:seedOnly});
      try{
       const regenerated=await q.snapshot();
-      assert.equal(regenerated.seed,seed);assert.equal(regenerated.generation,2);assert.equal(regenerated.draws,0);
-      assert.deepEqual(regenerated.cells,a.cells,'saved v2 seed regenerates the same terrain without a raster');
+      assert.equal(regenerated.seed,seed);assert.equal(regenerated.generation,3);assert.equal(regenerated.draws,0);
+      assert.deepEqual(regenerated.cells,a.cells,'saved versioned seed regenerates the same terrain without a raster');
       await q.proveCold(plan);
       assert.deepEqual(q.errors,[]);
      }finally{await q.page.close()}
@@ -129,6 +129,6 @@ function historical(width,height,legacySeed=601){
     assert.deepEqual(t.errors,[]);
    }finally{await t.page.close()}
   }
-  console.log('PASS MAP-025 actual save/reload: independent same/different seed, pristine/edited v2, narrow/horizontal/vertical v1 and legacy backup');
+  console.log('PASS MAP-025 actual save/reload: independent same/different seed, pristine/edited v3, narrow/horizontal/vertical v1 and legacy backup');
  }finally{await h.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});
