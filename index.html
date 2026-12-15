@@ -1,6 +1,8 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.81</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.82</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
+body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:hidden}
 #parryHUD:not([hidden]){display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));align-items:end;gap:8px;margin:4px 0 0;font-size:.8rem;line-height:1.2}
 #parryHUD .parryTrack{display:block;height:5px;margin-top:2px;overflow:hidden;background:#40525b;border-radius:3px}
 #parryHUD .parryFill{display:block;width:100%;height:100%;transform-origin:left center;transform:scaleX(0)}
@@ -15,11 +17,11 @@ body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cine
  }
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v1.31.81</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v1.31.82</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-physics.js?v=c21fc04564fc493e"></script><script src="expedition-environment.js?v=1e23a9dabea9e050"></script><script src="expedition-view.js?v=60c7833f47dbc2ab"></script><script src="expedition-combat.js?v=081d202eb343ab88"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="expedition.js?v=6b15fb58c875d5c4"></script><script src="world-layout.js?v=ce5d20b984521649"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=4617376bae3e6ef1"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-physics.js?v=c21fc04564fc493e"></script><script src="expedition-environment.js?v=1e23a9dabea9e050"></script><script src="expedition-view.js?v=60c7833f47dbc2ab"></script><script src="expedition-combat.js?v=081d202eb343ab88"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="expedition.js?v=6b15fb58c875d5c4"></script><script src="world-layout.js?v=ce5d20b984521649"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=4f43c662f2669e09"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 let R=1,W=620,H=132,V=264,N=W*H;
@@ -1811,7 +1813,40 @@ function adventureIdlePose(v){
  if(v.kind==='sword')return {...pose,angle:-.70,hx:-.3,hy:-.3,lean:.4,stance:1.2};
  return pose;
 }
-function displayedPose(){let s=activeSwing,v=effectiveTool();if(adventure&&!s){let pose=null,dir=p.dir;if(counterActive()){let age=tick-adventure.counterFX.start;dir=adventure.counterFX.dir;pose=mixPose({angle:-1.1,reach:0,hx:-2,hy:-3,lean:-1.2,crouch:.8,stance:2},{angle:.12,reach:2.8,hx:3.8,hy:-1.8,lean:2.8,crouch:.6,stance:3},Math.min(1,age/2));if(age>6)pose=mixPose(pose,readyPose(v),smooth01((age-6)/8));}else if(adventure.parryUntil>tick||keys.dash){pose={angle:-1.12,reach:1,hx:1.9,hy:-3,lean:-1.6,crouch:1.8,stance:2};}else if(v?.special==='flame'){pose=flamePose();}else if(adventure.fireUntil>tick){dir=adventure.fireDir;pose=gunbladeShotPose();}else if(adventure.aiming&&isFirearm(v))pose=gunbladePose(gunbladeAim());else if(adventure.grab||adventure.tether)pose={...gunbladePose(0),hx:1,hy:-1.5};if(pose)return {s:{dir},pose,o:grip(),dir,v};}if(!s&&scene==='building'&&v?.kind==='hammer'&&grounded()){let q=buildingHeldPose();return {s:{dir:q.dir},pose:q.pose,o:q.origin,dir:q.dir,v}}return s?{s,pose:s.pose,o:s.origin,dir:s.dir,v:s.v}:{s:{dir:p.dir},pose:chargeTicks>=0&&chargePreview?chargePreview:adventure?adventureIdlePose(v):readyPose(v),o:grip(),dir:p.dir,v}}
+// Each counter leaves the same guard. The pose and the actual launch are
+// chosen together at contact, never from a later aim or movement input.
+const parryGuard={angle:-1.12,reach:1,hx:1.9,hy:-3,lean:-1.6,crouch:1.8,stance:2};
+function parryReturn(v){
+ // vx is signed in facing space; vy and the poses use screen coordinates.
+ const pose=(angle,reach,hx,hy,lean,crouch,stance)=>({angle,reach,hx,hy,lean,crouch,stance});
+ switch(v?.special){
+  case 'boost': // Drop the attacker onto the actual floor, if there is one.
+   return {vx:2.4,vy:2.8,drive:weaponMotion(v,0).drive,end:pose(.31,0,2.1,-.4,2.3,2.8,3)};
+  case 'gravity':
+   return {vx:.85,vy:-3.9,drive:pose(-.24,2,2,-1,2,2.2,2),end:pose(-1.48,1,1,-4,-1.8,0,2.7)};
+  case 'harpoon': // A close attacker still stops against the player's body.
+   return {vx:-3.6,vy:-1.05,drive:pose(0,3,2,-1,2.4,.6,2),end:pose(-.16,-3,-2,-2,-2.4,2,3)};
+  case 'shotgun':
+   return {vx:6.8,vy:-.48,drive:gunbladePose(0),end:gunbladePose(-.24,1)};
+  case 'chain': {
+   const {drive,end}=weaponMotion(v,0,1);
+   return {vx:2.8,vy:-2.65,drive,end};
+  }
+  case 'fist':
+   return {vx:4.8,vy:-.85,drive:pose(-.04,4,2,-1,2.8,.8,3),end:pose(.18,-1,.4,0,.8,2.2,2)};
+  case 'flame':
+   return {vx:3.6,vy:-1.8,drive:pose(-.48,.4,1.6,-3,1.1,.4,1.8),end:pose(.08,1,2,-1.9,-1,1.8,2.4)};
+  default: // Keep the starter gunblade's original launch.
+   return {vx:6.2,vy:-1.6,drive:pose(.12,2.8,3.8,-1.8,2.8,.6,3),end:pose(-.58,1,2.4,-2.3,1.6,.4,2)};
+ }
+}
+function parryReturnPose(q,v){
+ const {drive,end}=q.motion,age=tick-q.start;
+ if(age<2)return mixPose(parryGuard,drive,age/2);
+ if(age<6)return mixPose(drive,end,smooth01((age-2)/4));
+ return mixPose(end,adventureIdlePose(v),smooth01((age-6)/(q.until-q.start-6)));
+}
+function displayedPose(){let s=activeSwing,v=effectiveTool();if(adventure&&!s){let pose=null,dir=p.dir;if(counterActive()){dir=adventure.counterFX.dir;pose=parryReturnPose(adventure.counterFX,v);}else if(adventure.parryUntil>tick||keys.dash){pose=parryGuard;}else if(v?.special==='flame'){pose=flamePose();}else if(adventure.fireUntil>tick){dir=adventure.fireDir;pose=gunbladeShotPose();}else if(adventure.aiming&&isFirearm(v))pose=gunbladePose(gunbladeAim());else if(adventure.grab||adventure.tether)pose={...gunbladePose(0),hx:1,hy:-1.5};if(pose)return {s:{dir},pose,o:grip(dir),dir,v};}if(!s&&scene==='building'&&v?.kind==='hammer'&&grounded()){let q=buildingHeldPose();return {s:{dir:q.dir},pose:q.pose,o:q.origin,dir:q.dir,v}}return s?{s,pose:s.pose,o:s.origin,dir:s.dir,v:s.v}:{s:{dir:p.dir},pose:chargeTicks>=0&&chargePreview?chargePreview:adventure?adventureIdlePose(v):readyPose(v),o:grip(),dir:p.dir,v}}
 let traveled=0,landing=0;
 function characterJoints(){
  let q=displayedPose(),{pose,o,dir,v,s}=q,lean=pose.lean||0,crouch=pose.crouch||0,stance=pose.stance||0;
@@ -4483,8 +4518,21 @@ function workshopReady(){
 }
 function craftGear(base,regional=false){return workshopReady()&&Expedition.craft(profile,base,regional);}
 function upgradeGear(id){
- if(!workshopReady()||!Expedition.upgrade(profile,id))return false;
- applyEquipment();return true;
+ if(!workshopReady())return false;
+ settleCheckpointWorld();
+ const world=profile.world,item=profile.inventory.find(i=>i.id===id);
+ if(!item||!workshopReady())return false;
+ // Stage the existing recipe. Do not charge materials or apply live equipment
+ // effects until storage accepts the upgraded item and its checkpoint together.
+ const upgraded={...item},next={...profile,inventory:profile.inventory.map(i=>i===item?upgraded:i),
+  world:{...world,materials:{...world.materials}}};
+ if(!Expedition.upgrade(next,id))return false;
+ recordCheckpoint(next);
+ if(!commitProfileSnapshot(next)){expeditionUI?.refresh();return false}
+ item.level=upgraded.level;Object.assign(world.materials,next.world.materials);
+ world.terrain=next.world.terrain;
+ if(next.checkpoint)profile.checkpoint=next.checkpoint;else delete profile.checkpoint;
+ applyEquipment();expeditionUI?.refresh();return true;
 }
 // Physical crafting uses a placed, owned workbench, never a scenery fixture
 // or the home flag. Preview reads the live grid without settling construction.
@@ -4585,7 +4633,7 @@ function applyFieldCraftService(target,id,token){
  if(!token||id!==fieldCraftOptionId(token))return {ok:false,status:'stale',message:fieldCraftErrors.stale};
  return commitFieldCraft(target,token,true);
 }
-function nearbySalvage(enterRange=15,retainedId=null){
+function nearbySalvage(enterRange=15,retainedId=null,contact=false){
  if(!adventure||battle.result)return null;
  let best=null,bestDistance=225;
  const x=p.x+p.w/2,y=p.y+p.h/2;
@@ -4597,17 +4645,20 @@ function nearbySalvage(enterRange=15,retainedId=null){
   // the original fixture cells). Damage, ordinary rubble and yields don't
   // affect the cost of the prompt. A solid target endpoint is expected.
   for(const i of b.cells){
-   const dx=i%W-x,dy=Math.floor(i/W)-y,d=dx*dx+dy*dy;
+   const cx=i%W,cy=Math.floor(i/W),dx=cx-x,dy=cy-y,d=dx*dx+dy*dy;
+   // Contact uses the actual fragment, not its old position or the wider
+   // interact radius. Count a shared edge but not diagonal near misses.
+   if(contact&&Math.max(0,p.x-cx,cx-(p.x+p.w-1))+Math.max(0,p.y-cy,cy-(p.y+p.h-1))>1)continue;
    if(d>=limit||d>bestDistance||(d===bestDistance&&f.id>=best?.id)||
-    Math.abs(dx)>5&&dx*p.dir<=0||owner[i]!==b.id||!(a[i]===4||a[i]===6)||
+    (!contact&&Math.abs(dx)>5&&dx*p.dir<=0)||owner[i]!==b.id||!(a[i]===4||a[i]===6)||
     !lineClear(x,y,x+dx,y+dy))continue;
    best=f;bestDistance=d;
   }
  }
  return best;
 }
-function furnitureSalvagePlan(enterRange=15,retainedId=null){
- const target=nearbySalvage(enterRange,retainedId),world=profile.world;
+function furnitureSalvagePlan(enterRange=15,retainedId=null,contact=false){
+ const target=nearbySalvage(enterRange,retainedId,contact),world=profile.world;
  if(!target||world.removed.includes(target.id))return null;
  const parts=groups.filter(b=>b.fixture?.id===target.id);
  let rawWood=0,rawMetal=0;
@@ -4627,8 +4678,21 @@ function salvageOffer(){
  return plan?{id:plan.target.id,name:plan.target.name,wood:plan.wood,metal:plan.metal,available:plan.available}:null;
 }
 function recoverFurniture(id,context=false){
- const plan=context?furnitureSalvagePlan(13,id):furnitureSalvagePlan(),world=profile.world;
- if(!plan||plan.target.id!==id)return false;
+ const plan=context?furnitureSalvagePlan(13,id):furnitureSalvagePlan();
+ return !!plan&&plan.target.id===id&&commitFurnitureSalvage(plan);
+}
+function collectFurnitureOnContact(){
+ if(battle.result||gamePaused||expeditionUI.paused())return;
+ const plan=furnitureSalvagePlan(15,null,true);
+ if(!plan)return;
+ const wait=adventure.salvageRetry,stock=profile.world.materials;
+ if(wait?.id===plan.target.id&&wait.until>tick&&wait.wood===stock.wood&&wait.metal===stock.metal)return;
+ // Retry without repeated writes or notices every frame on a full store
+ // or failed save. Manual recovery remains available immediately.
+ if(!commitFurnitureSalvage(plan))adventure.salvageRetry={...stock,id:plan.target.id,until:tick+60};
+}
+function commitFurnitureSalvage(plan){
+ const world=profile.world,id=plan.target.id;
  if(!plan.available){battleNotice('建材の空きが足りません。残骸はそのままです。');return false;}
  const {target,parts,wood,metal}=plan;
  const ledgerCopy=()=>({...world.facility,events:world.facility.events.slice()});
@@ -5278,6 +5342,7 @@ function expeditionStep(){
  if(adventure.room==='lab')stepLabDefense(expRoom());
  for(let d of [...adventure.drops]){d.vy=Math.min(2,d.vy+.12);if(!solidAt(Math.round(d.x),Math.round(d.y+d.vy+1)))d.y=Math.min(110,d.y+d.vy);else d.vy=0;let dx=p.x+p.w/2-d.x,dy=p.y+p.h/2-d.y,dist=Math.hypot(dx,dy);if(dist<5)collectDrop(d);else if(Math.abs(dx)<15&&Math.abs(dy)<22&&lineClear(d.x,d.y,p.x+p.w/2,p.y+p.h/2)){if(!strongFeel)collectDrop(d);else{let speed=Math.min(4,dist*.27);d.x+=dx/dist*speed;d.y+=dy/dist*speed;d.vy=0}}}
  collectCacheAtFeet(expRoom());
+ collectFurnitureOnContact();
  if(!battle.result&&adventure.phase==='fight'&&!enemies.some(e=>e.hp>0)){
   const state=adventure.states.get(adventure.room);
   adventure.phase='explore';state.cleared=true;
@@ -5547,12 +5612,30 @@ function canExpeditionParry(){
  return !!adventure&&!battle.result&&!playerStun&&!activeSwing&&!dash&&!(adventure.fireUntil>tick)&&
   !counterActive()&&!flameActive()&&!(tick<(adventure.parryReady||0));
 }
+// Presentation only: no timer or map preference is written into the world/save.
+const combatHUD=document.getElementById('combatHUD');
+let hudBattle=null,hudRoom,hudHP,hudUntil=0;
+function updateHudVisibility(phase){
+ // Show the new area, health changes and combat. Keep the readout briefly
+ // after the last cue so a threshold crossing cannot make it flicker.
+ if(hudBattle!==battle||hudRoom!==adventure.room||hudHP!==battle.hp){
+  hudBattle=battle;hudRoom=adventure.room;hudHP=battle.hp;hudUntil=tick+150;
+ }
+ if(phase!=='ready'||battle.hp<=battle.max*.25||damageLabels.length||
+    enemies.some(e=>e.hp>0&&(e.state==='wind'||e.state==='charge'||
+     Math.abs(e.x-p.x)<=Math.max(40,e.range||e.bossReach||0)+e.w&&Math.abs(e.y-p.y)<=32))){
+  hudUntil=Math.max(hudUntil,tick+60);
+ }
+ const quiet=tick>=hudUntil&&!battle.noticeT;
+ if(combatHUD.classList.contains('hudQuiet')!==quiet)combatHUD.classList.toggle('hudQuiet',quiet);
+}
 function updateParryHUD(){
  const visible=!!adventure;
  if(parryHUD.hidden===visible)parryHUD.hidden=!visible;
  if(!visible)return;
  const windowLeft=Math.max(0,adventure.parryUntil-tick),rechargeLeft=Math.max(0,(adventure.parryReady||0)-tick);
  const phase=battle.result?'ended':windowLeft?'open':rechargeLeft?'cooldown':canExpeditionParry()?'ready':'busy';
+ updateHudVisibility(phase);
  if(parryHUD.dataset.phase!==phase){
   parryHUD.dataset.phase=phase;
   parryPhase.textContent=parryPhaseText[phase];
@@ -5576,12 +5659,19 @@ function counterActive(){return !!(adventure?.counterFX&&adventure.counterFX.unt
 function automaticParryCounter(e){
  let x=e.x+e.w/2,y=e.y+e.h*.48,dir=p.dir;
  adventure.parryUntil=0;adventure.parryRecoveryTicks=parryCounterRechargeTicks;adventure.parryReady=tick+adventure.parryRecoveryTicks;playerInv=16;
- adventure.counterFX={x,y,dir,start:tick,until:tick+14};
- e.state='stun';e.stun=32;e.timer=0;e.vx=dir*6.2;e.vy=-1.6;e.remX=e.remY=0;
+ const v=effectiveTool(),motion=parryReturn(v);
+ adventure.counterFX={x,y,dir,start:tick,until:adventure.parryReady,motion};
+ // Pressure displaces loose matter, without igniting it or spawning another hit.
+ if(v?.special==='flame')flamePressure(grip(),motion.drive.angle,dir);
+ e.state='stun';e.stun=32;e.timer=0;e.vx=dir*motion.vx;e.vy=motion.vy;e.remX=e.remY=0;
  const restored=Math.min(battle.max-battle.hp,Expedition.uniqueParryHeal(profile));
  if(restored>0)battle.hp+=restored;
  actorImpactDamage(e,Math.max(12,Math.round(12+e.power*.8+Expedition.stats(profile).damage*.65)),{},true);
- if(e.hp){e.flash=12;armActorImpact(e,36);}
+ if(e.hp){
+  e.flash=12;armActorImpact(e,36);
+  // Same optional follow-up as a normal Burst Arm hit; no auto-movement.
+  if(v?.special==='fist')markBurstFollow(e,true);
+ }
  feelNotice('PARRY COUNTER','#d0faff',42);expeditionBurst(x,y,'#eaffff',32);expeditionBurst(x,y,'#f4cc79',18);
  swingSound(6,6);shake=Math.max(shake,4.2);if(strongFeel)hitPause=Math.max(hitPause,3);
  document.getElementById('toolResult').textContent='パリィ成功：自動反撃'+(restored>0?' / HP +'+restored:'');updateBattleHUD();
@@ -6075,7 +6165,7 @@ document.getElementById('targetMaterial').onchange=e=>{targetMaterial=+e.target.
 document.getElementById('waveToggle').onclick=e=>{showWave=!showWave;waveEffects=[];staticCompression.clear();compressionTargets.clear();e.target.textContent='局所変形 '+(showWave?'ON':'OFF')};
 // Fixed assembly: free parts are manipulable pixel clusters, held parts use grip-local coordinates.
 // Only connected parts are included in tool mass, inertia and collision geometry.
-function grip(){return {x:p.dir>0?p.x+p.w:p.x-R,y:p.y+8*R}}
+function grip(dir=p.dir){return {x:dir>0?p.x+p.w:p.x-R,y:p.y+8*R}}
 function rectCells(w,h){let cells=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)cells.push({x:x-Math.floor(w/2),y:y-Math.floor(h/2)});return cells}
 function addPart(m,x,y,w,h){let part={id:++nextPart,m,x,y,cells:rectCells(w,h),wear:0};freeParts.push(part);return part}
 function worldCells(part,held=false){let o=grip();return part.cells.map(c=>({x:held?o.x+p.dir*(part.x+c.x):part.x+c.x,y:held?o.y+part.y+c.y:part.y+c.y,m:part.m,part,c}))}

@@ -142,6 +142,43 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run('primaryWrites'),1,'the legacy menu uses the same single write');
   assert.deepEqual(await run('profile.world.materials'),{wood:current.materials.wood+lower.wood,metal:current.materials.metal+lower.metal});
   assert.deepEqual(await run('profile.world.removed'),['hall.bench','hall.upper-case','hall.case']);
-  console.log('PASS furniture removal: legacy menu, real field key, nearest visible fixture, capacity and stale action, atomic retry, revisit and reload');
+  // A fresh expedition: ordinary movement alone must reach a genuine
+  // damaged fragment, not just the wider manual prompt radius.
+  await run(`Object.assign(profile,Expedition.fresh());delete profile.checkpoint;expeditionInit();enemies=[];
+   p.x=26;p.y=96;p.dir=1;gameShock(40,107,true);refreshExpeditionContext()`);
+  assert.match(await prompt.textContent(),/待合ベンチの建材を回収/);
+  const automatic=await run('salvageOffer()');
+  const savedBefore=await run('localStorage.getItem(saveKey)');
+  await page.keyboard.down('KeyD');
+  await run('for(let i=0;i<3;i++)sim()');
+  assert.deepEqual(await run('profile.world.removed'),[],'not in contact yet');
+  await run('sim()');
+  await page.keyboard.up('KeyD');
+  assert.notEqual(await run('localStorage.getItem(saveKey)'),savedBefore);
+  assert.ok(await run('p.x>26'),'the actual movement key approached the bench');
+  assert.deepEqual(await run('[profile.world.removed,profile.world.materials,profile.inventory]'),
+   [['hall.bench'],{wood:automatic.wood,metal:automatic.metal},[]]);
+  assert.equal(await dialog.isVisible(),false);
+  await run('for(let i=0;i<12;i++)sim()');
+  await page.reload();
+  assert.deepEqual(await run('[profile.world.removed,profile.world.materials]'),
+   [['hall.bench'],{wood:automatic.wood,metal:automatic.metal}]);
+  // Stationary, facing away: no collect while paused or full. A failing
+  // save keeps the fragments, throttles retries, and then commits once.
+  await run(`Object.assign(profile,Expedition.fresh());delete profile.checkpoint;expeditionInit();enemies=[];
+   p.x=33;p.y=96;p.dir=-1;expeditionStep()`);
+  assert.deepEqual(await run('profile.world.removed'),[],'no intact furniture removed');
+  await run(`gameShock(40,107,true);gamePaused=true;expeditionStep()`);
+  assert.deepEqual(await run('profile.world.removed'),[],'paused');
+  await run('gamePaused=false;profile.world.materials.metal=999999;expeditionStep()');
+  assert.deepEqual(await run('[profile.world.removed,profile.world.materials]'),[[],{wood:0,metal:999999}]);
+  await run(`profile.world.materials.metal=0;window.savedWrite=writeSave;window.attempts=0;
+   writeSave=()=>{attempts++;throw Error('quota')};for(let i=0;i<20;i++){tick++;expeditionStep()}`);
+  assert.deepEqual(await run("[attempts,profile.world.removed,profile.world.materials,groups.some(b=>b.fixture?.id==='hall.bench')]"),
+   [1,[],{wood:0,metal:0},true]);
+  await run('writeSave=savedWrite;tick+=60;expeditionStep();expeditionStep()');
+  assert.deepEqual(await run('[profile.world.removed,profile.world.materials]'),
+   [['hall.bench'],{wood:automatic.wood,metal:automatic.metal}]);
+  console.log('PASS furniture removal: contact without an action, capacity and save retry, legacy menu, real field key, nearest visible fixture, capacity and stale action, atomic retry, revisit and reload');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
