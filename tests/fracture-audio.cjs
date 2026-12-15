@@ -21,6 +21,7 @@ const {harness}=require('./harness.cjs');
     }
     createBufferSource(){return this.node('noise')}
     createBiquadFilter(){return this.node('filter',{frequency:param(),Q:{}})}
+    createStereoPanner(){return this.node('pan',{pan:param()})}
     createGain(){return this.node('gain',{gain:param()})}
     createOscillator(){return this.node('tone',{frequency:param()})}
     finishAll(){for(const n of this.nodes)if(!n.finished&&n.kind==='noise'&&n.started!==undefined){
@@ -72,6 +73,17 @@ const {harness}=require('./harness.cjs');
   assert.equal(heavy.tones.length,1);
   assert.ok(heavy.tones[0][0]>heavy.tones[0][1],'large destruction adds a decaying bass tone');
 
+  assert.ok(await run('noiseNodes().at(-1).out.out.out.pan.events[0][0]>0'),'break to the right of player');
+  const timbres=await run(`
+   [2,4,6,7].map(m=>{
+    audio.currentTime+=.1;
+    fractureSound(50,m,95,80);
+    return lastCue();
+   });
+  `);
+  assert.equal(new Set(timbres.map(t=>t.hz)).size,4,'different materials at equal break count and range');
+  assert.equal(new Set(timbres.map(t=>t.peak)).size,1,'material changes tone, not event strength');
+
   const wave=await run(`
    audio.finishAll();audio.currentTime=2;woodFixture();
    const initial=noiseNodes().length;
@@ -97,6 +109,40 @@ const {harness}=require('./harness.cjs');
   await page.getByRole('button',{name:'効果音 ON',exact:true}).click();
   assert.equal(await run('audio.currentTime+=1;let n=noiseNodes().length;woodImpact(10);noiseNodes().length-n'),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS FX-009: real break counts drive filtering, decay and bass; wave aggregation, mute, unlock and shared voice cleanup');
+  // Compare actual stereo samples. Offline contexts queue nodes before rendering,
+  // so expose a running clock to the game's live-context guard only.
+  const samples=await run(`
+   (async()=>{
+    soundOn=true;
+    const render=async(earX,wallOwner=null,mono=false)=>{
+     woodFixture();p.x=earX-p.w/2;p.y=80-p.h*.3;
+     if(wallOwner!==null)for(let x=72;x<79;x++)for(let y=64;y<=96;y++)put(x,y,2,wallOwner);
+     audio=new OfflineAudioContext(2,12000,48000);
+     Object.defineProperty(audio,'state',{value:'running'});
+     if(mono)audio.createStereoPanner=undefined;
+     noiseBuffer=audio.createBuffer(1,12000,audio.sampleRate);
+     const data=noiseBuffer.getChannelData(0);
+     let seed=1;
+     for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1}
+     lastFractureAt=-1;
+     const {chips}=impact(95,80,10,1,{ux:1,uy:0});
+     const rendered=await audio.startRendering();
+     const rms=channel=>Math.sqrt(rendered.getChannelData(channel).reduce((s,v)=>s+v*v,0)/rendered.length);
+     const left=rms(0),right=rms(1);
+     return {left,right,level:Math.hypot(left,right),chips};
+    };
+    return [await render(55),await render(135),await render(5),await render(55,0),await render(55,1),await render(55,-1),await render(55,null,true)];
+   })()
+  `);
+  const [right,left,far,screened,body,loose,mono]=samples;
+  assert.ok(right.chips>0&&samples.every(s=>s.chips===right.chips),'same real fracture');
+  assert.ok(right.right>right.left*1.4&&left.left>left.right*1.4,'both noise and bass follow source direction');
+  assert.ok(far.level<right.level*.85&&screened.level<right.level*.8,'distance and solid obstruction attenuate sound');
+  assert.deepEqual(screened,body,'static terrain and connected bodies screen the same ray');
+  assert.deepEqual(right,loose,'loose debris leaves the signal unchanged');
+  assert.ok(mono.left>0&&mono.left===mono.right,'fallback without stereo panner stays audible');
+  assert.deepEqual(errors,[]);
+  console.log('Fracture RMS [L,R]',samples.map(s=>[s.left,s.right]));
+  console.log('PASS FX-009: real break counts, materials, stereo position and obstruction; wave aggregation, mute, unlock and shared voice cleanup');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
