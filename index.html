@@ -2715,8 +2715,13 @@ function captureTerrain(removedIds=profile.world.removed,projected=false){
  // A speculative checkpoint must not write even other bodies' live scars.
  const scars=projected?new Map(bondScars):bondScars;
  for(const b of groups)if(b.rigid&&!excluded.has(b.id)&&!removed.has(b.fixture?.id))writeGridScars(b.rigid,scars);
+ const groundRow=112*W;
  for(let i=0;i<N;i++){
-  const id=owner[i],m=a[i],baseline=i>=112*W?2:0,skip=skipped(i);
+  const m=a[i],aboveGround=i<groundRow;
+  // Empty cells above the original floor cannot encode anything. Empty
+  // cells below it are excavations and must still be included in the delta.
+  if(!m&&aboveGround)continue;
+  const id=owner[i],baseline=aboveGround?0:2,skip=m?skipped(i):false;
   const anchor=!skip&&id===0?m:0;
   if(anchor!==baseline)appendTerrainRun(fixed,i,anchor);
   if(!m||skip)continue;
