@@ -251,7 +251,10 @@
   }
   const pristineWall=new Map();
   function drawExpeditionBackdrop(g, r, local, V, wallTiles = pristineWall, adventure, reducedMotion = false, cache = null) {
-    let [dark, wall, trim, light] = r.palette;
+    // The new ridge spans two storage slots; don't paint a vertical
+    // backdrop seam through the same continuous cross-section.
+    const sharedRidge=adventure?.branchingFrontier&&r.frontier!==undefined&&r.frontier<2;
+    let [dark, wall, trim, light] = sharedRidge?Expedition.frontierRooms[0].palette:r.palette;
     g.save();
     let grad = g.createLinearGradient(0, 0, 0, 112);
     grad.addColorStop(0, dark);
@@ -264,8 +267,8 @@
       for(let layer=0;layer<3;layer++){
         g.fillStyle=[trim+'66',trim+'aa',trim][layer];g.beginPath();g.moveTo(0,112);
         for(let x=0;x<=V+8;x+=8){
-          const wx=x+local*(.15+layer*.12);
-          const y=66+layer*12+Math.sin(wx*.025+r.frontier)*8+Math.cos(wx*.051+layer)*5;
+          const wx=x+(local+(sharedRidge?r.frontier*Expedition.map.width:0))*(.15+layer*.12);
+          const y=66+layer*12+Math.sin(wx*.025+(sharedRidge?0:r.frontier))*8+Math.cos(wx*.051+layer)*5;
           g.lineTo(x,y);
         }
         g.lineTo(V,112);g.closePath();g.fill();
