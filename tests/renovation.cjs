@@ -8,12 +8,12 @@ try{
  await run("for(const e of enemies)defeatEnemy(e);expeditionStep();p.x=92;p.y=96;if(!placeHome())throw Error('home')");
  assert.ok(await run("stationAccess()"));
  assert.equal(await run("renovateStation(-1,'column')"),false,'intact structure cannot be charged twice');
- await run("put(8,95,0);put(25,77,0);rebuild();damage[9+95*W]=.4;bondScars.set(gridKey(9+95*W,9+96*W),.35)");
+ await run("put(8,95,0);put(25,77,0);rebuild();setCellDamage(9+95*W,.4);bondScars.set(gridKey(9+95*W,9+96*W),.35)");
  const column=await run("stationStatus(-1,'column')");
  assert.deepEqual([column.missing,column.repair,column.bill,column.reason],[1,1,{wood:0,metal:1},'']);
  await page.locator('#packOpen').click();
  await page.getByRole('button',{name:'既存部材を補修（木材 0 / 金属 1）',exact:true}).click();
- assert.deepEqual(await run("[a[8+95*W],damage[9+95*W],gridBond(9+95*W,9+96*W),profile.world.materials.metal]"),[2,0,0,19]);
+ assert.deepEqual(await run("[a[8+95*W],cellDamage(9+95*W),gridBond(9+95*W,9+96*W),profile.world.materials.metal]"),[2,0,0,19]);
  await page.getByLabel('改装する部材',{exact:true}).selectOption('beam');
  await page.getByRole('button',{name:'既存部材を補修（木材 1 / 金属 0）',exact:true}).click();
  assert.deepEqual(await run("[a[25+77*W],profile.world.materials.wood]"),[4,19]);

@@ -115,7 +115,9 @@ const {harness}=require('./harness.cjs');
   // The checkpoint lands near the room entrance; revisit the low shelf by input.
   await reach('KeyD',local('frontier8',91));
   const revisited=await tick(24);
-  assert.ok(revisited.grounded&&revisited.y>=132,JSON.stringify(revisited));
+  // A single settled fragment can raise the excavated shelf by one cell.
+  // The pristine descent above still requires the entire actor below y=132.
+  assert.ok(revisited.grounded&&revisited.y>=131&&revisited.foot>=147,JSON.stringify(revisited));
   const revisitCells=await terrain();
   assert.ok(holes.some(i=>!revisitCells[i]),'shelf remains altered after physically returning');
   await reach('KeyA',p=>p.room==='frontier7');

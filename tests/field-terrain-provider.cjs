@@ -20,12 +20,12 @@ const {harness}=require('./harness.cjs');
    p.x=92;p.y=96;profile.world.materials={wood:20,metal:20};
    if(!placeHome())throw Error('home');
    const i=8+95*W,j=9+95*W,k=9+96*W;
-   put(8,95,0);rebuild();damage[j]=.4;bondScars.set(gridKey(j,k),.35);
+   put(8,95,0);rebuild();setCellDamage(j,.4);bondScars.set(gridKey(j,k),.35);
    heat.set(j,.19);put(38,99,4);heat.set(38+99*W,.25);
    const a=profile.world.materials;
    if(a.metal!==20||!persistProfile())throw Error('baseline');
    window.snapshotTerrainProvider=()=>JSON.stringify({
-    cells:[i,j,k,38+99*W,101+111*W].map(n=>[get(n%W,Math.floor(n/W)),owner[n],damage[n],heat.get(n)]),
+    cells:[i,j,k,38+99*W,101+111*W].map(n=>[get(n%W,Math.floor(n/W)),owner[n],cellDamage(n),heat.get(n)]),
     bond:gridBond(j,k),supported:groups.find(b=>b.id===owner[j])?.foundation,
     stamp:stackStamp,parts:profile.world.parts,materials:profile.world.materials,
     ledger:profile.world.facility,hints:[...adventure.facilityHints]
@@ -50,9 +50,9 @@ const {harness}=require('./harness.cjs');
    assert.equal(await durable(),beforeDisk);
    await run(reject[1]);
   }
-  await run('damage[9+95*W]=.7');
+  await run('setCellDamage(9+95*W,.7)');
   assert.equal((await confirm(station,repair)).ok,false,'changed exact fatigue invalidates the old estimate even at the same price');
-  await run('damage[9+95*W]=.4');
+  await run('setCellDamage(9+95*W,.4)');
   const fault=()=>run(`window.terrainSetItem=Storage.prototype.setItem;window.terrainPrimary=0;window.terrainFail=true;
    Storage.prototype.setItem=function(key,value){
     if(key===saveKey){window.terrainAtWrite=snapshotTerrainProvider();window.terrainPrimary++;
@@ -70,7 +70,7 @@ const {harness}=require('./harness.cjs');
   assert.equal((await confirm(station,repair)).ok,true);
   assert.equal(await run('terrainPrimary'),2);
   assert.equal(await run('terrainAtWrite'),current,'the physical weld had not started when the successful save was submitted');
-  assert.deepEqual(await run(`[a[8+95*W],damage[9+95*W],gridBond(9+95*W,9+96*W),heat.get(9+95*W),
+  assert.deepEqual(await run(`[a[8+95*W],cellDamage(9+95*W),gridBond(9+95*W,9+96*W),heat.get(9+95*W),
    heat.get(38+99*W),profile.world.materials.metal,groups.find(b=>b.id===owner[9+95*W]).foundation.length>0]`),
    [2,0,0,.19,.25,19,true]);
   assert.equal((await confirm(station,repair)).ok,false,'same quote cannot charge twice');
@@ -108,7 +108,7 @@ const {harness}=require('./harness.cjs');
    if(new URLSearchParams(location.search).has('exactTerrain'))localStorage.setItem('particle-world-expedition-v1',raw);
   },successful);
   await page.goto(h.url+'/?scene=adventure&exactTerrain=1');
-  assert.deepEqual(await run(`[a[8+95*W],damage[9+95*W],gridBond(9+95*W,9+96*W),profile.world.materials,
+  assert.deepEqual(await run(`[a[8+95*W],cellDamage(9+95*W),gridBond(9+95*W,9+96*W),profile.world.materials,
    profile.world.parts.length,a[101+111*W],a[101+108*W],groups.some(b=>b.foundation?.includes(8+111*W)&&b.cells.includes(8+95*W))]`),
    [2,0,0,{wood:19,metal:17},2,4,6,true]);
   assert.deepEqual(await run("profile.world.facility.events.filter(e=>['renovation','construction'].includes(e.cause)).map(e=>e.kind)"),['repair','install','install']);

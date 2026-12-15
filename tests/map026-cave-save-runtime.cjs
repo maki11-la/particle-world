@@ -26,14 +26,14 @@ const {x0}=M.frontierCaveChunk;
    put(${x},${y},4,id);
    const body={id,cells:Int32Array.of(i),materials:Uint8Array.of(4),foundation:[],rest:12,vx:0,vy:0,omega:0};
    groups.push(body);window.originalCaveDebris=body;
-   damage[i]=.75123;
+   setCellDamage(i,.75123);
   })()`);
   assert.equal(await run(`get(${x},${y})`),4);
   await run("expEnter('frontier6')");
   assert.deepEqual(await run(`[adventure.terraceChunk.resident,adventure.terraceChunk.archive.bodies.length,owner[${i}],groups.includes(window.originalCaveDebris)]`),
    [false,1,0,false]);
   await run("expEnter('frontier7')");
-  assert.deepEqual(await run(`[adventure.terraceChunk.resident,get(${x},${y}),damage[${i}],groups.find(b=>b.id===owner[${i}])===window.originalCaveDebris]`),[true,4,Math.fround(.75123),true],
+  assert.deepEqual(await run(`[adventure.terraceChunk.resident,get(${x},${y}),cellDamage(${i}),groups.find(b=>b.id===owner[${i}])===window.originalCaveDebris]`),[true,4,Math.fround(.75123),true],
    'same in-memory object and exact cells are restored upon reentry');
 
   await run("expEnter('frontier6')");
@@ -52,7 +52,7 @@ const {x0}=M.frontierCaveChunk;
   await page.reload();
   assert.equal(await run('adventure.terraceChunk.resident'),false);
   await run("expEnter('frontier7')");
-  assert.deepEqual(await run(`[get(${x},${y}),damage[${i}],!!groups.find(b=>b.id===owner[${i}]&&b.cells[0]===${i})]`),[4,Math.fround(.751),true]);
+  assert.deepEqual(await run(`[get(${x},${y}),cellDamage(${i}),!!groups.find(b=>b.id===owner[${i}]&&b.cells[0]===${i})]`),[4,Math.fround(.751),true]);
 
   await run(`(()=>{
    const id=groups.reduce((max,b)=>Math.max(max,b.id),0)+1;

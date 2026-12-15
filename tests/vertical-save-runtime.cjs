@@ -51,7 +51,7 @@ function historical(width){
      const live=await run(`(()=>{
       const base=Expedition.allBases(profile.world).find(b=>b.home.room==='workshop'),part=intactBody(base.parts[0]);
       return {W,H,floor:Array.from(part.cells,i=>a[i]),scars:[gridBond(${oldWidth-3}+130*W,${oldWidth-2}+130*W),gridBond(5+130*W,5+131*W)],
-       damage:damage[${oldWidth-3}+130*W],old:[get(410,112),get(${oldWidth-1},130),get(0,131),get(160,103)],recovery:recoveryMessage};
+       damage:cellDamage(${oldWidth-3}+130*W),old:[get(410,112),get(${oldWidth-1},130),get(0,131),get(160,103)],recovery:recoveryMessage};
      })()`);
      assert.deepEqual([live.W,live.H],[4960,164]);
      assert.deepEqual(live.floor,Array(10).fill(4));

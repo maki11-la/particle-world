@@ -137,7 +137,7 @@ async function legal(page,url){
   return !!legacy&&importProfile(legacy);
  })()`),true);
  const owns=()=>c.run(`[profile.world.home,profile.world.parts,profile.world.storage,
-  Array.from(intactBody(profile.world.parts[0]).cells,i=>a[i]),a[${oldHole}],damage[${oldFatigue}],a[${oldRoofHole}]]`);
+  Array.from(intactBody(profile.world.parts[0]).cells,i=>a[i]),a[${oldHole}],cellDamage(${oldFatigue}),a[${oldRoofHole}]]`);
  const privateSnapshot=[home,[part],storage,Array(10).fill(4),0,.375,0];
  assert.deepEqual(await owns(),privateSnapshot);
  const stock=await geometry(c);

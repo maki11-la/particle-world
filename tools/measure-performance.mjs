@@ -188,7 +188,7 @@ function runScenarios() {
       }
       let fingerprint = 2166136261;
       const mix = value => { fingerprint = Math.imul(fingerprint ^ value, 16777619); };
-      for (let i = 0; i < N; i++) { mix(a[i]); mix(owner[i]); mix(Math.round(damage[i] * 1e6)); }
+      for (let i = 0; i < N; i++) { mix(a[i]); mix(owner[i]); mix(Math.round(cellDamage(i) * 1e6)); }
       for (const [key, value] of bondScars) { mix(key); mix(key / 2 ** 32); mix(Math.round(value * 1e6)); }
       for (const drop of facility.waterDrops) { mix(Math.round(drop.x * 1e6)); mix(Math.round(drop.y * 1e6)); }
       if (kind === 'impact') {

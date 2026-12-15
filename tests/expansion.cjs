@@ -26,7 +26,7 @@ assert.ok(M.regionalClimate('ruin',0).wind>M.regionalClimate('lab',0).wind);
   const readCells=`(()=>{
    const cell=(r,x,y)=>expRoomBase(Expedition.map.allRooms.find(v=>v.id===r))+x+y*W;
    const anchor=cell('factory',180,103);
-   return [a[cell('factory',155,112)],a[cell('factory',156,109)],damage[anchor],gridBond(anchor,anchor+W),
+   return [a[cell('factory',155,112)],a[cell('factory',156,109)],cellDamage(anchor),gridBond(anchor,anchor+W),
     groups.some(b=>b.fixture?.id==='factory.rack'&&b.cells.includes(anchor)),
     a[cell('lab',100,74)],a[cell('ruin',78,100)],
     groups.some(b=>b.fixture?.id==='lab.samples'),groups.some(b=>b.fixture?.id==='ruin.box')];
