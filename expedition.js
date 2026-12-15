@@ -485,6 +485,151 @@ function readTerrain(data,bases,removed){
  }
  return data;
 }
+// Finite v2 terrace pilot. Cold records are in-memory only: the ordinary v1
+// save remains authoritative, with no version bump or second persisted copy.
+const frontierCaveChunk=Object.freeze({key:'frontier8:235:80',x0:map.width*15+235,x1:map.width*15+273,y0:80,y1:119});
+const {x0:caveX0,x1:caveX1,y0:caveY0,y1:caveY1}=frontierCaveChunk;
+const caveW=caveX1-caveX0,caveSize=caveW*(caveY1-caveY0),terrainDatumY=112;
+const caveContains=i=>i>=caveY0*terrainWidth&&i<caveY1*terrainWidth&&i%terrainWidth>=caveX0&&i%terrainWidth<caveX1;
+const caveLocal=i=>(Math.floor(i/terrainWidth)-caveY0)*caveW+i%terrainWidth-caveX0;
+const caveWorld=i=>(Math.floor(i/caveW)+caveY0)*terrainWidth+i%caveW+caveX0;
+function emptyFrontierCaveArchive(){
+ return {version:1,key:frontierCaveChunk.key,fixed:[],loose:[],bodies:[],damage:[],bonds:[]};
+}
+function encodeFrontierCaveCells(materials){
+ if(!(materials instanceof Uint8Array)||materials.length!==caveSize)return null;
+ const archive=emptyFrontierCaveArchive();
+ for(let i=0;i<caveSize;){
+  const row=Math.floor(i/caveW),end=(row+1)*caveW,base=row+caveY0>=terrainDatumY?2:0,m=materials[i];
+  if(m>7)return null;
+  let j=i+1;
+  while(j<end&&materials[j]===m)j++;
+  if(m!==base)archive.fixed.push([i,j-i,m]);
+  i=j;
+ }
+ return archive;
+}
+// Call once per eviction or archive save, not per cell or per tick. Work
+// in run lengths and copy only the cells crossing the pilot rectangle.
+function archiveSingleton(body){
+ return !!body&&Object.keys(body).every(k=>k==='runs'||k==='feet')&&
+  Array.isArray(body.feet)&&!body.feet.length&&Array.isArray(body.runs)&&body.runs.length===1&&
+  Array.isArray(body.runs[0])&&body.runs[0].length===3&&body.runs[0][1]===1;
+}
+function splitFrontierCaveTerrain(terrain){
+ if(!terrain||terrain.version!==1||terrain.width!==terrainWidth||terrain.height!==terrainHeight||
+    !['fixed','loose','bodies','damage','bonds'].every(k=>Array.isArray(terrain[k])))return null;
+ const archive=emptyFrontierCaveArchive(),outside={...terrain,fixed:[],loose:[],bodies:[],damage:[],bonds:[]};
+ // Keep anchored and crossing rigid bodies resident. Only one-cell
+ // free debris can be represented without a topology transition.
+ const overlap=(start,end,visit)=>{
+  const y=Math.max(caveY0,Math.floor(start/terrainWidth)),last=Math.min(caveY1-1,Math.floor((end-1)/terrainWidth));
+  for(let row=y;row<=last;row++){
+   const a=Math.max(start,row*terrainWidth+caveX0),b=Math.min(end,row*terrainWidth+caveX1);
+   if(a<b&&visit(a,b)===false)return false;
+  }
+  return true;
+ };
+ for(const body of terrain.bodies){
+  if(!Array.isArray(body?.runs))return null;
+  if(!body.runs.some(([i,n])=>!overlap(i,i+n,()=>false))){outside.bodies.push(body);continue;}
+  if(!archiveSingleton(body))return null;
+  const [[i,,m]]=body.runs;
+  archive.bodies.push({runs:[[caveLocal(i),1,m]],feet:[]});
+ }
+ archive.bodies.sort((a,b)=>a.runs[0][0]-b.runs[0][0]);
+ for(const k of ['fixed','loose']){
+  for(const [i,n,m] of terrain[k]){
+   let p=i;
+   overlap(i,i+n,(a,b)=>{
+    if(p<a)outside[k].push([p,a-p,m]);
+    archive[k].push([caveLocal(a),b-a,m]);p=b;
+   });
+   if(p<i+n)outside[k].push([p,i+n-p,m]);
+  }
+ }
+ for(const [i,d] of terrain.damage)
+  if(caveContains(i))archive.damage.push([caveLocal(i),d]);else outside.damage.push([i,d]);
+ for(const [i,j,d] of terrain.bonds){
+  const a=caveContains(i),b=caveContains(j);
+  if(a!==b)return null;
+  if(a)archive.bonds.push([caveLocal(i),caveLocal(j),d]);else outside.bonds.push([i,j,d]);
+ }
+ // Historical readers accept a few noncanonical combinations, such as
+ // loose material on an implicit datum. Keep those saves resident instead
+ // of producing an archive that could not be written back.
+ return validFrontierCaveArchive(archive)?{outside,archive}:null;
+}
+function validFrontierCaveArchive(archive){
+ if(!archive||archive.version!==1||archive.key!==frontierCaveChunk.key)return false;
+ const a=Uint8Array.from({length:caveSize},(_,i)=>Math.floor(i/caveW)+caveY0>=terrainDatumY?2:0);
+ for(const kind of ['fixed','loose']){
+  const runs=archive[kind],min=kind==='fixed'?0:1;
+  if(!Array.isArray(runs)||runs.length>caveSize)return false;
+  let end=0;
+  for(const entry of runs){
+   if(!Array.isArray(entry)||entry.length!==3||!entry.every(Number.isSafeInteger))return false;
+   const [i,n,m]=entry;
+   if(i<end||i<0||n<1||i+n>caveSize||i%caveW+n>caveW||m<min||m>7)return false;
+   // The implicit datum is a fallback, not an explicit fixed override.
+   // Loose cells can be captured over it when the runtime supplies zero
+   // fixed-RLE under them (as standard captureTerrain does).
+   if(kind==='loose')for(let j=i;j<i+n;j++)if(a[j])return false;
+   a.fill(m,i,i+n);end=i+n;
+  }
+ }
+ if(!Array.isArray(archive.bodies)||archive.bodies.length>caveSize)return false;
+ let lastBody=-1;
+ for(const b of archive.bodies){
+  if(!archiveSingleton(b))return false;
+  const [[i,,m]]=b.runs;
+  if(!Number.isSafeInteger(i)||i<0||i>=caveSize||i<=lastBody||a[i]||!Number.isSafeInteger(m)||m<1||m>7)return false;
+  a[i]=m;lastBody=i;
+ }
+ const exists=i=>Number.isInteger(i)&&i>=0&&i<caveSize&&!!a[i];
+ const amount=v=>Number.isFinite(v)&&v>0&&v<=10000;
+ if(!Array.isArray(archive.damage)||archive.damage.length>caveSize||
+    !Array.isArray(archive.bonds)||archive.bonds.length>2*caveSize)return false;
+ let previous=-1;
+ for(const entry of archive.damage){
+  if(!Array.isArray(entry)||entry.length!==2||!exists(entry[0])||entry[0]<=previous||!amount(entry[1]))return false;
+  previous=entry[0];
+ }
+ previous=-1;
+ for(const entry of archive.bonds){
+  if(!Array.isArray(entry)||entry.length!==3)return false;
+  const [i,j,d]=entry,k=i*caveSize+j;
+  if(!exists(i)||!exists(j)||k<=previous||!(j-i===caveW||j-i===1&&j%caveW!==0)||!amount(d))return false;
+  previous=k;
+ }
+ return true;
+}
+function mergeFrontierCaveTerrain(live,archive){
+ if(!validFrontierCaveArchive(archive))return null;
+ // Live cells may contain sealed-placeholder values while cold. Remove
+ // only those runs. A new cross-boundary body or scar fails the merge.
+ const split=splitFrontierCaveTerrain(live);
+ if(!split||split.archive.bodies.length)return null;
+ const {outside}=split;
+ const sorted=(a,b)=>a[0]-b[0];
+ for(const k of ['fixed','loose']){
+  const runs=[...outside[k],...archive[k].map(([i,n,m])=>[caveWorld(i),n,m])].sort(sorted),joined=[];
+  for(const [i,n,m] of runs){
+   const last=joined.at(-1);
+   if(last&&last[0]+last[1]===i&&last[2]===m)last[1]+=n;
+   else joined.push([i,n,m]);
+  }
+  outside[k]=joined;
+ }
+ if(archive.bodies.length){
+  outside.bodies.push(...archive.bodies.map(({runs:[[i,n,m]]})=>({runs:[[caveWorld(i),n,m]],feet:[]})));
+  outside.bodies.sort((a,b)=>a.runs[0][0]-b.runs[0][0]);
+ }
+ outside.damage.push(...archive.damage.map(([i,d])=>[caveWorld(i),d]));outside.damage.sort(sorted);
+ outside.bonds.push(...archive.bonds.map(([i,j,d])=>[caveWorld(i),caveWorld(j),d]));
+ outside.bonds.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ return outside;
+}
 // One simulation step is one world tick. Calendar conversion is independent
 // of the frame rate and the combat tick, which resets on each expedition.
 const worldTicksPerMinute=60,worldStartMinute=480,worldTickLimit=Number.MAX_SAFE_INTEGER-worldStartMinute*worldTicksPerMinute;
@@ -1789,5 +1934,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
