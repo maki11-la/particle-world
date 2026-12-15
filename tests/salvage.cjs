@@ -144,9 +144,7 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(await run('profile.world.removed'),['hall.bench','hall.upper-case','hall.case']);
   // A fresh expedition: ordinary movement alone must reach a genuine
   // damaged fragment, not just the wider manual prompt radius.
-  await run('localStorage.removeItem(saveKey);localStorage.removeItem(backupKey)');
-  await page.reload();
-  await run(`enemies=[];
+  await run(`Object.assign(profile,Expedition.fresh());delete profile.checkpoint;expeditionInit();enemies=[];
    p.x=26;p.y=96;p.dir=1;gameShock(40,107,true);refreshExpeditionContext()`);
   assert.match(await prompt.textContent(),/待合ベンチの建材を回収/);
   const automatic=await run('salvageOffer()');
@@ -166,9 +164,7 @@ const {harness}=require('./harness.cjs');
    [['hall.bench'],{wood:automatic.wood,metal:automatic.metal}]);
   // Stationary, facing away: no collect while paused or full. A failing
   // save keeps the fragments, throttles retries, and then commits once.
-  await run('localStorage.removeItem(saveKey);localStorage.removeItem(backupKey)');
-  await page.reload();
-  await run(`enemies=[];
+  await run(`Object.assign(profile,Expedition.fresh());delete profile.checkpoint;expeditionInit();enemies=[];
    p.x=33;p.y=96;p.dir=-1;expeditionStep()`);
   assert.deepEqual(await run('profile.world.removed'),[],'no intact furniture removed');
   await run(`gameShock(40,107,true);gamePaused=true;expeditionStep()`);
