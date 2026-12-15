@@ -72,6 +72,8 @@ const saveMessage=/保存できません（このタブ内のみ保持）/;
      await dialog.waitFor({state:'hidden'});
     }
 
+    // Keep the damaged target visible despite contact collection.
+    await run('profile.world.materials.metal=999999');
     await reset(57,-1);
     await focus(pack);
     assert.ok(await page.evaluate(()=>scrollY>0),'test the usual game page scroll, not just a docked control');

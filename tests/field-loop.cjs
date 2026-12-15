@@ -106,7 +106,8 @@ const Expedition=require('../expedition.js');
   await page.setViewportSize({width:390,height:844});
   // Only the starting save is seeded: a legal flag and a keepsake from
   // a prior run. No stock, structure, or combat progress is seeded.
-  const initial=Expedition.fresh(),site={room:'hall',x:265,y:96};
+  // The west bay stays clear; the east bay crosses a reserved spawn.
+  const initial=Expedition.fresh(),site={room:'hall',x:106,y:96};
   const stored={id:'qa-003-vault',base:'charm',rarity:0,level:1,affixes:[]};
   initial.world.home=site;initial.world.storage=[stored];
   const raw=JSON.stringify(initial);
@@ -131,7 +132,8 @@ const Expedition=require('../expedition.js');
   assert.equal((await position()).kills,0);
   await fight('hall',2);await collectGear(2);
   assert.equal(await panel.isVisible(),false);
-  assert.deepEqual(await stock(),{wood:0,metal:0});
+  const recovered=await stock(),removed=(await save()).world.removed;
+  assert.deepEqual(recovered,{wood:6,metal:2});assert.deepEqual(removed,['hall.upper-case','hall.case']);
 
   // Approach the original bench from the right, face left, and hit it
   // only after clearing combat. A second action during the swing is inert.
@@ -140,49 +142,28 @@ const Expedition=require('../expedition.js');
   assert.deepEqual(intact,[[56,56]]);
   await walkTo(65,s=>s.room==='hall'&&s.x<=65&&s.dir===-1);
   await key('KeyF');await key('KeyE');
-  assert.deepEqual(await stock(),{wood:0,metal:0});
+  assert.deepEqual(await stock(),recovered);
   assert.equal(await panel.isVisible(),false);
-  let offered=false;
   for(let i=0;i<18;i++){
    await step(9);
    const s=await position();
-   if(s.fixture==='hall.bench'){offered=true;break;}
+   if(await run("profile.world.removed.includes('hall.bench')"))break;
    if(!s.busy&&!s.phase){
     if(s.px>70){await move('KeyA');await step(2);await move('');}
     await key('KeyF');
    }
   }
-  assert.ok(offered,'a normal melee attack must create a reachable damaged bench: '+JSON.stringify(await position()));
-  assert.ok((await bench()).some(([n,original])=>n<original));
-  assert.match(await prompt.textContent(),/待合ベンチの建材を回収/);
-  const recovered={wood:0,metal:0},removed=[];
-  async function recover(id,heldTest=false){
-   const bundle=await run('salvageOffer()');
-   assert.equal(bundle?.id,id);assert.ok(bundle.available&&bundle.wood+bundle.metal>0);
-   if(heldTest){
-    await page.keyboard.down('KeyE');await page.keyboard.down('KeyE');await page.keyboard.up('KeyE');
-   }else await key('KeyE');
-   await step(4);
-   recovered.wood+=bundle.wood;recovered.metal+=bundle.metal;removed.push(id);
-   assert.deepEqual(await stock(),recovered,'one explicit field action credits its entire visible yield exactly once');
-   assert.deepEqual((await save()).world.removed,removed);
-   assert.equal(await panel.isVisible(),false);
-  }
-  await recover('hall.bench',true);
-  assert.ok(recovered.metal>0);
+  recovered.wood+=2;recovered.metal+=4;removed.push('hall.bench');
+  assert.deepEqual(await stock(),recovered,'the broken bench credits its entire yield on contact without a second action');
+  assert.deepEqual((await save()).world.removed,removed);
   assert.deepEqual(await bench(),[]);
 
-  // Combat debris can move. If a crate's wreckage rolled right up to the
-  // flag, clear the explicitly offered wreckage before asking for the build.
-  // Try the adjacent legal stances rather than write a player's coordinates.
+  // Both crates were picked up during the fight. No recovery action
+  // should stand between the player and the existing construction menu.
   let flag=null;
   for(const goal of [site.x+3.5,site.x+5.5,site.x+1.5,site.x+3.5]){
    const valid=s=>s.kind==='fieldService'&&Math.abs(s.x-site.x)<=3;
-   let s=await walkTo(goal,s=>valid(s)||Math.abs(s.px-goal)<=1.5);
-   while(s.kind==='furniture'&&Math.abs(s.x-site.x)<=3){
-    assert.ok(!removed.includes(s.fixture),'cleared debris must not reappear');
-    await recover(s.fixture);s=await position();
-   }
+   const s=await walkTo(goal,s=>valid(s)||Math.abs(s.px-goal)<=1.5);
    if(valid(s)){flag=s;break;}
   }
   assert.ok(flag&&flag.room==='hall','reachable flag after clearing actual nearby debris: '+JSON.stringify(await position()));
@@ -271,7 +252,11 @@ const Expedition=require('../expedition.js');
   assert.equal(returned.checkpoint,undefined);
   assert.equal(returned.runs,1);
   assert.equal(returned.inventory.length,5);
-  assert.deepEqual(returned.world.materials,spent);
+  // Additional furniture is now collected by contact in the workshop.
+  const total={wood:spent.wood+9,metal:spent.metal+8};
+  assert.deepEqual(await stock(),total);
+  assert.deepEqual(returned.world.materials,total);
+  removed.push('workshop.tools','workshop.cabinet','workshop.bench');
   assert.deepEqual(returned.world.removed,removed);
   assert.deepEqual(returned.world.storage,[stored]);
   assert.deepEqual(returned.world.home,site);
@@ -289,7 +274,7 @@ const Expedition=require('../expedition.js');
   assert.equal(restarted.runs,1);
   assert.deepEqual(restarted.world.storage,[stored]);
   assert.deepEqual(restarted.world.home,site);
-  assert.deepEqual(restarted.world.materials,spent);
+  assert.deepEqual(restarted.world.materials,total);
   assert.deepEqual(restarted.world.parts,[placeType]);
   assert.deepEqual(restarted.world.removed,removed);
   assert.deepEqual(restarted.inventory,returned.inventory,'equipment also survives the same save/restart');

@@ -604,8 +604,14 @@ window.createExpeditionUI=function(api){
   upgradeSelect.onchange=()=>{upgradeId=upgradeSelect.value;pack()};
   const cost=M.upgradeCost(s,upgradeId),up=node('button','','強化 +1'+(cost?'（'+costText(cost)+'）':''));
   up.disabled=!cost||!M.canPay(s,cost);upgradeSelect.disabled=!items.length;
-  up.onclick=()=>{if(api.upgradeGear(upgradeId)){persist();pack()}};
-  const upgradeRow=node('div','buildRow');upgradeRow.append(upgradeSelect,up);panel.append(upgradeRow,rerollPanel());
+  const upgradeStatus=node('small');upgradeStatus.setAttribute('role','status');upgradeStatus.hidden=true;
+  up.onclick=()=>{
+   if(!modal.open||!up.isConnected)return;
+   if(api.upgradeGear(upgradeSelect.value)){pack();return}
+   upgradeStatus.hidden=false;
+   upgradeStatus.textContent=api.storageError()?'保存できなかったため、装備と建材は変更していません。':'作業台・装備・建材を確認してください。';
+  };
+  const upgradeRow=node('div','buildRow');upgradeRow.append(upgradeSelect,up);panel.append(upgradeRow,upgradeStatus,rerollPanel());
  }
  function rerollPanel(){
   const panel=node('section','rerollPanel'),status=node('small','');
