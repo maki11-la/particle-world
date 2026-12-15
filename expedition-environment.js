@@ -66,16 +66,25 @@
     g.textAlign = 'center';
     g.fillText(run.spray < 0 ? '散水' : run.spray ? '散水中' : '停止', x, 72);
     if (run.spray > 0) {
-      g.fillStyle = '#91e2ff';
+      // Falls widen from the nozzle; each streak lies on the same
+      // time/space trajectory as the existing spray cycle.
+      g.strokeStyle='#87d3e6';g.lineWidth=.60;g.globalAlpha=.80;g.beginPath();
       for (let k = 0; k < 36; k++) {
         const t = (age + k * 7) % fall;
         if (t > age) continue;
         const dx = ((k * 19) % 37 - 18) * r / 18;
-        g.fillRect(x + dx * (t + 1) / fall, 57 + t * 4.5, 0.7, 2.2);
+        const x1=x+dx*(t+1)/fall,y=57+t*4.5;
+        g.moveTo(x1,y);g.lineTo(x1+dx/fall*.42,y+1.7+t*.16);
       }
+      g.stroke();
       if (age >= fall) {
-        g.globalAlpha = 0.6;
-        g.fillRect(x - r, 109, 2 * r, 3);
+        g.globalAlpha=.63;g.fillStyle='#529da8';g.fillRect(x-r,109,2*r,3);
+        g.globalAlpha=.72;g.strokeStyle='#c1ece3';g.lineWidth=.55;g.beginPath();
+        for(let k=0;k<11;k++){
+         const off=-r+(k*11+age*2)%(2*r),foamY=110-(k+age)%3*.46;
+         g.moveTo(x+off,foamY);g.lineTo(x+off+1.3,foamY-.18);
+        }
+        g.stroke();
         if (live) {
           g.globalAlpha = 1;
           g.strokeStyle = '#fff2ad';
