@@ -52,11 +52,11 @@ function mountGameFullscreen(){
 }
 
 // Keep onboarding in document flow, separate from live combat and save data.
-function mountFirstExpeditionGuide(parent,profile){
+function mountFirstExpeditionGuide(parent,profile,storage){
  const key='particle-world-expedition-guide-v1';
  let preference=null;
  try{
-  const value=localStorage.getItem(key);
+  const value=storage().getItem(key);
   if(value==='open'||value==='closed')preference=value;
  }catch{} // Remain usable when browser storage is unavailable.
  const guide=document.createElement('details');
@@ -72,7 +72,7 @@ function mountFirstExpeditionGuide(parent,profile){
  const sync=()=>{guide.open=preference?preference==='open':profile.runs===0};
  const choose=open=>{
   preference=open?'open':'closed';sync();
-  try{localStorage.setItem(key,preference)}catch{}
+  try{storage().setItem(key,preference)}catch{}
  };
  for(const control of [summary,close])control.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  summary.addEventListener('click',e=>{e.preventDefault();choose(!guide.open)});
@@ -87,7 +87,7 @@ function mountFirstExpeditionGuide(parent,profile){
 
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
- const M=Expedition,s=api.save;
+ const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
  const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=91abab6cfb05570a';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
@@ -142,7 +142,7 @@ window.createExpeditionUI=function(api){
  const defaultTouchLayout={order:'standard',move:'standard',attack:'standard',context:'standard'};
  let touchLayout={...defaultTouchLayout};
  try{
-  const saved=JSON.parse(localStorage.getItem(touchLayoutKey));
+  const saved=JSON.parse(storage().getItem(touchLayoutKey));
   if(touchOrders.has(saved?.order))touchLayout.order=saved.order;
   for(const group of touchGroups.keys())if(saved?.[group]==='large')touchLayout[group]='large';
  }catch{} // Malformed or unavailable browser storage must not disable gameplay.
@@ -171,7 +171,7 @@ window.createExpeditionUI=function(api){
  // Keep live guidance and results below the menu buttons: a wrapped
  // notice must not move a button away from a finger already pressing it.
  bar.querySelector('.buttons').after(bar.querySelector('#objective'),resultPanel,mapPanel);
- const firstGuide=mountFirstExpeditionGuide(bar,s);
+ const firstGuide=mountFirstExpeditionGuide(bar,s,storage);
  const dropPanel=document.createElement('aside');
  dropPanel.id='dropComparison';dropPanel.hidden=true;dropPanel.setAttribute('aria-label','ドロップ装備の比較');
  bar.after(dropPanel);
@@ -395,7 +395,7 @@ window.createExpeditionUI=function(api){
    for(const [key,select] of controls)select.value=next[key];
    try{
     if(reset)localStorage.removeItem(touchLayoutKey);
-    else localStorage.setItem(touchLayoutKey,JSON.stringify(next));
+    else storage().setItem(touchLayoutKey,JSON.stringify(next));
     status.textContent=reset?'配置とサイズを標準に戻しました。':'配置とサイズを保存しました。';
    }catch{status.textContent='保存できません。このタブ内でのみ有効です。';}
   }
@@ -1219,6 +1219,7 @@ window.createExpeditionUI=function(api){
    el.append(node('p','gearHint','回収予定：木材 '+salvage.wood+' ／ 金属 '+salvage.metal+(salvage.available?'':'（建材の空きが足りません）')),collect,outcome);
   }
   homePanel(el);
+  if(api.demoLab)return;
   const controls=node('details','saveControls');
   controls.append(node('summary','','中断セーブ・バックアップ'));
   controls.append(node('p','','次回は区画の入口から再開します。HP・敵の残りHP・未回収品・背景の壁の損傷を保存します。アジトと収納、元の位置に残った完全な増築部材、撤去済みの家具と建材は次の遠征にも引き継ぎます。地形・破片・未回収の家具・現在地は初期化されます。'));

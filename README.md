@@ -1,5 +1,7 @@
 # Particle World v1.29
 
+本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
+
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
 A dependency-free Canvas 2D destruction/action loot slice. Explore the transit hall and service workshop, defeat constructs, collect equipment and replay. Separate combat and launcher-only office destruction demos remain in the navigation. Office destruction retains **2x detail by default**. Arcade response tuning increases rocket travel speed (5→8 cells per tick at 1x), reduces cooldown (42→30 ticks), shows a bounded immediate shock front, and prioritizes moving fragments for 36 ticks after a blast (4.5ms soft maintenance budget vs. 3ms normally). Fracture and debris still use the existing material/bond solver; these changes do **not** eliminate the known long-frame failures under extreme loads.
