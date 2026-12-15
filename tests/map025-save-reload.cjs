@@ -42,11 +42,21 @@ function historical(width,height,legacySeed=601){
     return save;
    };
    const snapshot=()=>run(`(()=>{
-    const cells=Array.from({length:31},(_,j)=>Array.from({length:40},(_,i)=>get(${ninth}+230+i,82+j)));
+    const logical=captureTerrain();
+    const cells=Array.from({length:31},(_,j)=>Array.from({length:40},(_,i)=>{
+     const y=82+j,index=${ninth}+230+i+y*W;
+     return logical.loose.find(([i,n])=>index>=i&&index<i+n)?.[2]
+      ??logical.fixed.find(([i,n])=>index>=i&&index<i+n)?.[2]??(y>=112?2:0);
+    }));
     return {seed:profile.world.frontierSeed,generation:profile.world.frontierGeneration??1,
      draws:window.seedDraws,cells,old:get(410,112),loose:get(160,103),shards:profile.shards};
    })()`);
-   return {page,run,persist,snapshot,errors};
+   const proveCold=async plan=>{
+    const x=`${ninth}+${plan.shaft.x+4}`,y=plan.chamber.ceiling+1;
+    const resident=await run(`[adventure.terraceChunk.resident,get(${x},${y})]`);
+    assert.deepEqual(resident,[false,2],'the far cave cells are not resident in the solver');
+   };
+   return {page,run,persist,snapshot,proveCold,errors};
   }
   const rendered=[];
   for(const seed of [first,second,first]){
@@ -55,6 +65,7 @@ function historical(width,height,legacySeed=601){
     const a=await t.snapshot();
     assert.equal(a.seed,seed);assert.equal(a.generation,2);assert.equal(a.draws,1);
     const plan=M.generateTerraceAddon(seed);
+    await t.proveCold(plan);
     assert.equal(a.cells[plan.chamber.ceiling-82][plan.shaft.x+4-230],0,'the physical shaft opens into the seeded chamber');
     assert.equal(a.cells[0][3],1,'original high terrace kept');
     const saved=await t.persist();
@@ -68,18 +79,28 @@ function historical(width,height,legacySeed=601){
       const regenerated=await q.snapshot();
       assert.equal(regenerated.seed,seed);assert.equal(regenerated.generation,2);assert.equal(regenerated.draws,0);
       assert.deepEqual(regenerated.cells,a.cells,'saved v2 seed regenerates the same terrain without a raster');
+      await q.proveCold(plan);
       assert.deepEqual(q.errors,[]);
      }finally{await q.page.close()}
     }
     await t.page.reload();
     const b=await t.snapshot();
     assert.deepEqual(b,{...a,draws:0},'same saved seed/version rebuilds the exact same cells despite new browser startup');
+    await t.proveCold(plan);
     const cutX=plan.seam.x,cutY=plan.seam.y;
+    await t.run("expEnter('frontier7')");
+    assert.equal(await t.run('adventure.terraceChunk.resident'),true);
     const oldMat=await t.run(`get(${ninth}+ ${cutX}, ${cutY})`);
     assert.equal(oldMat,6,'mineral has real material');
     await t.run(`put(${ninth}+ ${cutX}, ${cutY},0)`);
-    assert.ok((await t.persist()).world.terrain);
+    await t.run("expEnter('frontier6')");
+    await t.proveCold(plan);
+    const archived=await t.persist();
+    assert.ok(archived.world.terrain);
+    assert.equal(archived.world.frontierChunks,undefined,'only the canonical terrain snapshot is persisted');
     await t.page.reload();
+    await t.proveCold(plan);
+    await t.run("expEnter('frontier7')");
     assert.equal(await t.run(`get(${ninth}+ ${cutX}, ${cutY})`),0,'saved edited cell must not regenerate from the seed');
     assert.equal((await t.snapshot()).draws,0);
     assert.deepEqual(t.errors,[]);
@@ -96,6 +117,7 @@ function historical(width,height,legacySeed=601){
     const a=await t.snapshot();
     assert.equal(a.seed,previous.world.frontierSeed);
     assert.equal(a.generation,1);assert.equal(a.draws,0);assert.equal(a.shards,69);
+    assert.equal(await t.run('!!adventure.terraceChunk'),false);
     if(!fromBackup){assert.equal(a.old,0);assert.equal(a.loose,3);}
     assert.equal(a.cells[17][19],2,'saved v1 worlds without a new-generation entrance retain solid high terrain');
     const saved=await t.persist();
