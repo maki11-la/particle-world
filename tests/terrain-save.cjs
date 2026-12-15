@@ -9,7 +9,7 @@ try{
   if(localStorage.getItem(key)===null)localStorage.setItem(key,raw);
  },JSON.stringify(M.fresh()));
  await page.goto(h.url+'/?scene=adventure');
- const result=await run("(()=>{gamePaused=true;const pristine=profile.world.terrain===null;let b=groups.find(b=>b.fixture?.id==='hall.case');const old=Array.from(b.cells);const oldId=b.id,mat=Array.from(b.materials);for(const i of old)put(i%W,Math.floor(i/W),0);for(let j=0;j<old.length;j++){let i=old[j];put(i%W+16,Math.floor(i/W),mat[j],oldId)}rebuild();let cut=8+90*W;put(8,90,0);put(12,112,0);put(160,103,3,-1);rebuild();damage[9+90*W]=2.125;bondScars.set(gridKey(9+90*W,9+91*W),.35);const t=performance.now();persistProfile();const ms=performance.now()-t;return {pristine,cut,old,ms,bytes:JSON.stringify(profile.world.terrain).length,terrain:profile.world.terrain}})()");
+ const result=await run("(()=>{gamePaused=true;const pristine=profile.world.terrain===null;let b=groups.find(b=>b.fixture?.id==='hall.case');const old=Array.from(b.cells);const oldId=b.id,mat=Array.from(b.materials);for(const i of old)put(i%W,Math.floor(i/W),0);for(let j=0;j<old.length;j++){let i=old[j];put(i%W+16,Math.floor(i/W),mat[j],oldId)}rebuild();let cut=8+90*W;put(8,90,0);put(12,112,0);put(160,103,3,-1);rebuild();setCellDamage(9+90*W,2.125);bondScars.set(gridKey(9+90*W,9+91*W),.35);const t=performance.now();persistProfile();const ms=performance.now()-t;return {pristine,cut,old,ms,bytes:JSON.stringify(profile.world.terrain).length,terrain:profile.world.terrain}})()");
  assert.equal(result.pristine,true);assert.ok(result.bytes>0&&result.bytes<300000);
  const snap=result.terrain;
  assert.ok(snap.bodies.some(b=>b.fixture==='hall.case'));
@@ -18,7 +18,7 @@ try{
  await run("expEnter('workshop');expEnter('hall')");
  assert.equal(await run("JSON.stringify(captureTerrain())"),initial,'room revisit retains physical state');
  await page.reload();
- const after=await run("gamePaused=true;[a[8+90*W],a[12+112*W],a.reduce((n,m)=>n+(m===3),0),damage[9+90*W],gridBond(9+90*W,9+91*W),JSON.stringify(profile.world.terrain)]");
+ const after=await run("gamePaused=true;[a[8+90*W],a[12+112*W],a.reduce((n,m)=>n+(m===3),0),cellDamage(9+90*W),gridBond(9+90*W,9+91*W),JSON.stringify(profile.world.terrain)]");
  assert.deepEqual(after.slice(0,5),[0,0,1,2.125,.35]);
  assert.deepEqual(JSON.parse(after[5]),snap);
  const moved=await run("groups.filter(b=>b.fixture?.id==='hall.case').flatMap(b=>Array.from(b.cells)).sort((a,b)=>a-b)");

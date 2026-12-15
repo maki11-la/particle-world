@@ -27,7 +27,7 @@ assert.equal(M.readSave(JSON.stringify(bad)),null);
   const state=`(()=>{
    const i=(x,y)=>x+y*W;
    return [W,a[i(12,112)],a[i(928,100)],a[i(929,100)],a[i(0,101)],a[i(1,101)],a[i(930,100)],
-    owner[i(183,106)]>0,damage[i(183,106)],gridBond(i(183,106),i(183,107)),
+    owner[i(183,106)]>0,cellDamage(i(183,106)),gridBond(i(183,106),i(183,107)),
     groups.find(b=>b.fixture?.id==='hall.case')?.foundation,
     groups.some(b=>b.fixture?.id==='factory.rack'),a[i(930+72,80)]]
   })()`;

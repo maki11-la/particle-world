@@ -163,7 +163,7 @@ async function legacySave(page,url){
  const owned=await ownership();
  assert.deepEqual(owned,[home,[part],[keepsake],{wood:2,metal:3},Array(10).fill(4)]);
  const limits=()=>c.run(`[adventure.stationUnderpass,get(286,112),get(310,114),get(310,130),get(310,131),get(290,125),
-  damage[300+122*W],battle.hp]`);
+  cellDamage(300+122*W),battle.hp]`);
  assert.deepEqual(await limits(),[false,2,2,2,2,2,0,79]);
 
  // Fabricate only a legacy save fixture, not an excavation in the live

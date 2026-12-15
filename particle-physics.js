@@ -253,5 +253,51 @@
     }
     return out.length > 1 ? out : null;
   }
-  root.ParticlePhysics = { impactInput, rasterPose, rigidBondGraph, fragmentState, connectedFragments };
+  // Expedition fatigue is normally sparse. Keep the fixed world indices
+  // used by the solver and saves, but allocate only occupied 32×32 tiles.
+  function createDamageTiles(width, height) {
+    const size=width*height, blocksAcross=Math.ceil(width/32);
+    const counts=new Uint16Array(blocksAcross*Math.ceil(height/32)), blocks=new Array(counts.length);
+    let activeTiles=0, activeCells=0;
+    const zero=v=>v===0&&!Object.is(v,-0);
+    const valid=i=>Number.isInteger(i)&&i>=0&&i<size;
+    function get(i) {
+      if(!valid(i))return undefined;
+      if(!activeTiles)return 0;
+      const y=Math.floor(i/width),x=i-y*width;
+      const block=blocks[(x>>5)+(y>>5)*blocksAcross];
+      return block?block[(x&31)+(y&31)*32]:0;
+    }
+    function set(i,value) {
+      if(!valid(i))return;
+      const v=Math.fround(value);
+      if(!activeTiles&&zero(v))return;
+      const y=Math.floor(i/width),x=i-y*width,index=(x>>5)+(y>>5)*blocksAcross;
+      const cell=(x&31)+(y&31)*32;
+      let block=blocks[index];
+      if(!block){
+        if(zero(v))return;
+        block=blocks[index]=new Float32Array(1024);activeTiles++;
+      }
+      const wasEmpty=zero(block[cell]),isEmpty=zero(v);
+      if(wasEmpty!==isEmpty){
+        const delta=isEmpty?-1:1;
+        activeCells+=delta;counts[index]+=delta;
+      }
+      if(!counts[index]){blocks[index]=undefined;activeTiles--;return;}
+      block[cell]=v;
+    }
+    function clear(start=0,end=size) {
+      if(!activeTiles)return;
+      if(start===0&&end===size){blocks.fill(undefined);counts.fill(0);activeTiles=activeCells=0;return;}
+      for(let i=start;i<end;i++)set(i,0);
+    }
+    function backing() {
+      const tileBytes=activeTiles*4096;
+      return {mode:'tiles',activeTiles,activeCells,tileBytes,indexBytes:counts.byteLength,
+        bytes:tileBytes+counts.byteLength,denseEquivalentBytes:size*4};
+    }
+    return {get,set,clear,backing};
+  }
+  root.ParticlePhysics = { impactInput, rasterPose, rigidBondGraph, fragmentState, connectedFragments, createDamageTiles };
 })(window);

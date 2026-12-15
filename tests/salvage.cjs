@@ -52,7 +52,7 @@ const {harness}=require('./harness.cjs');
    stock:profile.world.materials,removed:profile.world.removed,ledger:profile.world.facility,
    hints:[...adventure.facilityHints],
    crates:groups.filter(b=>['hall.case','hall.upper-case'].includes(b.fixture?.id)).map(b=>
-    [b.id,b.fixture.id,Array.from(b.cells,i=>[i,owner[i],a[i],heat.get(i),damage[i]])]),
+    [b.id,b.fixture.id,Array.from(b.cells,i=>[i,owner[i],a[i],heat.get(i),cellDamage(i)])]),
    bond:bondScars.get(window.salvageBond)})`);
   for(const id of ['hall.case','hall.upper-case']){
    assert.equal(await run(`groups.some(b=>b.fixture?.id==='${id}'&&b.cells.length<b.fixture.originalSize&&
@@ -67,7 +67,7 @@ const {harness}=require('./harness.cjs');
    const i=b.cells.find(i=>i%W<W-1&&owner[i+1]===b.id);
    if(i===undefined)throw Error('Need two adjacent genuine fixture cells');
    window.salvageCells=[i,i+1];window.salvageBond=gridKey(i,i+1);
-   heat.set(i,.27);damage[i]=.3125;bondScars.set(salvageBond,.375);
+   heat.set(i,.27);setCellDamage(i,.3125);bondScars.set(salvageBond,.375);
   })()`);
   await run('profile.world.materials.metal=999999');
   const beforeBlocked=await state();
@@ -108,7 +108,7 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(await run('profile.world.materials'),{wood:supplies.wood+upper.wood,metal:supplies.metal+upper.metal});
   assert.deepEqual(await run('profile.world.removed'),['hall.bench','hall.upper-case']);
   assert.equal(await run(`JSON.stringify([groups.some(b=>b.fixture?.id==='hall.upper-case'),
-   groups.some(b=>b.fixture?.id==='hall.case'),salvageCells.every(i=>!a[i]&&!owner[i]&&!heat.has(i)&&!damage[i]),bondScars.has(salvageBond)])`),
+   groups.some(b=>b.fixture?.id==='hall.case'),salvageCells.every(i=>!a[i]&&!owner[i]&&!heat.has(i)&&!cellDamage(i)),bondScars.has(salvageBond)])`),
    '[false,true,true,false]');
   const current=await run('Expedition.readSave(localStorage.getItem(saveKey)).world');
   const ledgerEvents=current.facility.events.filter(event=>event.cause==='salvage'&&event.id==='hall:fixture:hall.upper-case');

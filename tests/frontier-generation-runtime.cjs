@@ -131,7 +131,7 @@ async function scenario(seed){
   assert.equal((await state()).dir,-1,'aim at the left-side iron seam');
   for(let j=0;j<4;j++)await press('KeyX');
   await press('KeyG');await tick(40);
-  const oreContact=await run('bulletMarks.slice(-1).map(({x,y})=>[x-expRoomBase(),y,get(x,y),damage[x+y*W]])[0]');
+  const oreContact=await run('bulletMarks.slice(-1).map(({x,y})=>[x-expRoomBase(),y,get(x,y),cellDamage(x+y*W)])[0]');
   assert.ok(oreContact[0]>=seam.x&&oreContact[0]<seam.x+seam.w&&oreContact[1]===seam.y&&oreContact[2]===6&&oreContact[3]>0,JSON.stringify({seed,cave,oreContact}));
   const upper=await escape();
   await page.reload();await sync();

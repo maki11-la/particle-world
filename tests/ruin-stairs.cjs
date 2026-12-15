@@ -198,7 +198,7 @@ async function legacy(page,url){
   if(!changePart(1,'floor','wood',false))throw Error('legacy player-built floor');
   put(b+252,112,0);rebuild();persistProfile();
   window.legacyIntact=JSON.stringify(profile);
-  put(b+149,111,0);rebuild();damage[b+151+108*W]=.32;persistProfile();
+  put(b+149,111,0);rebuild();setCellDamage(b+151+108*W,.32);persistProfile();
   window.legacyCut=JSON.stringify(profile);
  })()`);
  const seed=async(name,raw)=>{
@@ -220,7 +220,7 @@ async function legacy(page,url){
  const summary=()=>x.run(`(()=>{
   const b=expRoomBase(),upper=groups.find(g=>g.id===owner[b+155+72*W]);
   return [a[b+67+106*W],a[b+124+76*W],a[b+149+111*W],a[b+252+112*W],
-   upper?.foundation?.length,!!intactBody(profile.world.parts[0]),profile.world.materials,Math.round(damage[b+151+108*W]*100)];
+   upper?.foundation?.length,!!intactBody(profile.world.parts[0]),profile.world.materials,Math.round(cellDamage(b+151+108*W)*100)];
  })()`);
  assert.deepEqual(await summary(),[0,0,2,0,4,true,{wood:13,metal:17},0]);
  assert.match(await x.run('stationStatus(-1,"stair").reason'),/瓦礫・家具/,'old construction is never overwritten by the new repair blueprint');

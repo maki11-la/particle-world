@@ -116,11 +116,11 @@ async function scenario(page,url,mobile=false){
  assert.notEqual(await save(),beforeFloor);
  await dismiss();
 
- await run(`put(8,95,0);rebuild();damage[9+95*W]=.4;
+ await run(`put(8,95,0);rebuild();setCellDamage(9+95*W,.4);
   bondScars.set(gridKey(9+95*W,9+96*W),.35);persistProfile();stand(18,-1)`);
  await open(/^西側の駅舎を補修する$/,'現地の建築・補修');
  await buildSelect.selectOption('repair:column');
- const physical=()=>run('JSON.stringify([a[8+95*W],damage[9+95*W],gridBond(9+95*W,9+96*W),profile.world.materials])');
+ const physical=()=>run('JSON.stringify([a[8+95*W],cellDamage(9+95*W),gridBond(9+95*W,9+96*W),profile.world.materials])');
  const beforeRepair=await save(),broken=await physical();
  await run(`window.setItemBefore=Storage.prototype.setItem;window.fieldWrites=0;window.fieldFault=true;
   Storage.prototype.setItem=function(key,value){

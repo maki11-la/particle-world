@@ -134,7 +134,7 @@ async function scenario(seed){
   assert.equal((await state()).dir,-1,'aim at the left-side iron seam');
   for(let j=0;j<4;j++)await press('KeyX');
   await press('KeyG');await tick(40);
-  const oreContact=await run('bulletMarks.slice(-1).map(({x,y})=>[x-expRoomBase(),y,get(x,y),damage[x+y*W]])[0]');
+  const oreContact=await run('bulletMarks.slice(-1).map(({x,y})=>[x-expRoomBase(),y,get(x,y),cellDamage(x+y*W)])[0]');
   assert.ok(oreContact[0]>=seam.x&&oreContact[0]<seam.x+seam.w&&oreContact[1]===seam.y&&oreContact[2]===6&&oreContact[3]>0,JSON.stringify({seed,cave,oreContact}));
   const upper=await escape();
   const resident=()=>run('({resident:adventure.terraceChunk?.resident,loads:adventure.terraceChunk?.loads,evictions:adventure.terraceChunk?.evictions,pinned:adventure.terraceChunk?.pinned})');
@@ -143,6 +143,8 @@ async function scenario(seed){
     for(let y=q.y0;y<q.y1;y++)for(let i=y*W+q.x0;i<y*W+q.x1;i++)if(owner[i]>0)live++;
     return {live,cold:q.archive?.bodies?.length??0};
   })()`);
+  const backing=()=>run('damageBacking()');
+  const hotBacking=await backing();
   const activeDebris=await debris();
   assert.ok(activeDebris.live>0,'ordinary break left solid fragments');
   const current=await resident();
@@ -150,7 +152,7 @@ async function scenario(seed){
   assert.ok(current.loads>=1);
   const cavitySample=()=>terrain(chamber.x0+1,chamber.x0+5,chamber.ceiling+2,chamber.ceiling+4);
   const oreMaterial=()=>terrain(seam.x,seam.x+seam.w-1,seam.y,seam.y+seam.h-1);
-  const oreDamage=()=>run(`damage[expRoomBase(Expedition.frontierRooms[8])+${oreContact[0]}+${oreContact[1]}*W]`);
+  const oreDamage=()=>run(`cellDamage(expRoomBase(Expedition.frontierRooms[8])+${oreContact[0]}+${oreContact[1]}*W)`);
   const impactedOre=await oreDamage();
   assert.equal(impactedOre,oreContact[3]);
   const openCavity=await cavitySample();
@@ -168,6 +170,8 @@ async function scenario(seed){
   assert.notDeepEqual(await cavitySample(),openCavity,'inactive working raster has no materialized mine air');
   assert.notDeepEqual(await oreMaterial(),exposedOre,'inactive working raster has no materialized ore');
   assert.equal(await oreDamage(),0,'inactive working raster has no live ore damage');
+  const coldBacking=await backing();
+  assert.ok(coldBacking.activeTiles<hotBacking.activeTiles&&coldBacking.bytes<hotBacking.bytes,JSON.stringify({coldBacking,hotBacking}));
   const sleeping=await debris();
   assert.equal(sleeping.live,0,'inactive working raster has no live rigid fragments');
   assert.ok(sleeping.cold>0,'rigid fragments are archived rather than discarded');
@@ -193,6 +197,7 @@ async function scenario(seed){
   assert.equal((await state()).room,'frontier6');
   const reloadedFar=await resident();
   assert.equal(reloadedFar.resident,false);
+  const savedColdBacking=await backing();
   const savedSleeping=await debris();
   assert.ok(savedSleeping.live===0&&savedSleeping.cold>0,'new page reads rigid debris into a cold archive');
   assert.notDeepEqual(await cavitySample(),openCavity);
@@ -213,7 +218,7 @@ async function scenario(seed){
   assert.deepEqual(errs,[]);
   console.log('PASS stream loaded, distant raw eviction, far reload, physical return and dig/build persistence', {
     seed,spawn:'frontier7',analyzed:roomId,parked,got:current,evicted,rehydrated,reloadedFar,reentered:await resident(),
-    debris:[activeDebris,sleeping,savedSleeping],oreContact,enteredAt:cave.foot,returnedAt:upper.foot,built:builtBefore.home
+    debris:[activeDebris,sleeping,savedSleeping],pages:[hotBacking,coldBacking,savedColdBacking,await backing()],oreContact,enteredAt:cave.foot,returnedAt:upper.foot,built:builtBefore.home
   });
  }finally{await h.close()}
 }
