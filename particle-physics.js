@@ -297,7 +297,105 @@
       return {mode:'tiles',activeTiles,activeCells,tileBytes,indexBytes:counts.byteLength,
         bytes:tileBytes+counts.byteLength,denseEquivalentBytes:size*4};
     }
-    return {get,set,clear,backing};
+    // Conservative: touching a boundary tile disables the shortcut even
+    // when the actual damaged cell is just outside the rectangle.
+    function mayContainDamage(x1,y0) {
+      if(!activeTiles)return false;
+      const end=Math.ceil(x1/32);
+      for(let row=y0>>5;row*blocksAcross<counts.length;row++)
+        for(let x=0;x<end;x++)if(counts[row*blocksAcross+x])return true;
+      return false;
+    }
+    return {get,set,clear,backing,mayContainDamage};
   }
-  root.ParticlePhysics = { impactInput, rasterPose, rigidBondGraph, fragmentState, connectedFragments, createDamageTiles };
+  // The original surface is kept in its native, row-major typed arrays.
+  // Only the new depth band is split: the legacy underlay is normally
+  // homogeneous, while the playable eastern slope has edited cells.
+  function createDepthBanks(width,height,top,east) {
+    const rows=height-top,base=top*width,limit=width*height;
+    if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||!Number.isSafeInteger(top)||
+       !Number.isSafeInteger(east)||east<=0||east>=width||top<1||rows<1)throw RangeError('Invalid depth banks');
+    function create(x0,x1){
+      const stride=x1-x0,n=rows*stride;
+      return {x0,x1,stride,n,material:new Uint8Array(n),owner:new Int32Array(n),runs:null,loads:0,evictions:0};
+    }
+    const west=create(0,east),mine=create(east,width);
+    let dirty=false;
+    function mount(b){
+      const runs=b.runs;if(!runs)return;
+      const material=new Uint8Array(b.n),owner=new Int32Array(b.n);
+      for(let k=0,start=0;k<runs.end.length;k++){
+        const end=runs.end[k];
+        material.fill(runs.material[k],start,end);owner.fill(runs.owner[k],start,end);start=end;
+      }
+      b.runs=null;b.material=material;b.owner=owner;b.loads++;
+    }
+    function retire(b){
+      if(b.runs)return;
+      const {n,material,owner}=b;
+      let count=1;
+      for(let i=1;i<n;i++)if(material[i]!==material[i-1]||owner[i]!==owner[i-1])count++;
+      if(count*9>=n*5)return;
+      const runs={end:new Uint32Array(count),material:new Uint8Array(count),owner:new Int32Array(count)};
+      for(let j=0,i=1;i<=n;i++){
+        if(i<n&&material[i]===material[i-1]&&owner[i]===owner[i-1])continue;
+        runs.end[j]=i;runs.material[j]=material[i-1];runs.owner[j]=owner[i-1];j++;
+      }
+      b.runs=runs;b.material=b.owner=null;b.evictions++;
+    }
+    function find(runs,index){
+      let lo=0,hi=runs.end.length-1;
+      while(lo<hi){const mid=(lo+hi)>>>1;if(index<runs.end[mid])hi=mid;else lo=mid+1;}
+      return lo;
+    }
+    function read(i,field){
+      if((i|0)!==i||i<base||i>=limit)return;
+      const y=(i/width)|0,x=i-y*width,b=x<east?west:mine;
+      if(b.runs?.end.length===1)return b.runs[field][0];
+      const j=(y-top)*b.stride+x-b.x0;
+      return b.runs?b.runs[field][find(b.runs,j)]:b[field][j];
+    }
+    function write(i,value,field){
+      if((i|0)!==i||i<base||i>=limit)return;
+      const y=(i/width)|0,x=i-y*width,b=x<east?west:mine,j=(y-top)*b.stride+x-b.x0;
+      if(b.runs){
+        if(b.runs[field][find(b.runs,j)]===value)return;
+        mount(b);dirty=true;
+      }
+      b[field][j]=value;
+    }
+    // A rebuild freezes old body numbers but may write new ones during the
+    // flood. Parked runs are immutable and can be shared without a copy.
+    function snapshotOwners(){
+      const left=west.runs||{owner:west.owner.slice()},right=mine.runs||{owner:mine.owner.slice()};
+      return i=>{
+        const y=(i/width)|0,x=i-y*width,onLeft=x<east;
+        const b=onLeft?left:right,j=(y-top)*(onLeft?east:width-east)+x-(onLeft?0:east);
+        return b.owner[b.end?find(b,j):j];
+      };
+    }
+    function includesOwner(value){
+      return (west.owner||west.runs.owner).includes(value)||(mine.owner||mine.runs.owner).includes(value);
+    }
+    function update(near){
+      dirty=false;
+      retire(west);
+      if(near)mount(mine);else retire(mine);
+    }
+    function backing(){
+      let materialBytes=base,ownerBytes=base*4,indexBytes=0,snapshotOwnerBytes=ownerBytes;
+      const banks=[west,mine].map(b=>{
+        const data=b.runs||b,m=data.material.byteLength,o=data.owner.byteLength,d=data.end?.byteLength||0;
+        materialBytes+=m;ownerBytes+=o;indexBytes+=d;if(!b.runs)snapshotOwnerBytes+=o;
+        return {x0:b.x0,x1:b.x1,y0:top,y1:height,resident:!b.runs,bytes:m+o+d,loads:b.loads,evictions:b.evictions};
+      });
+      return {mode:'banks',surfaceBytes:base*5,bytes:materialBytes+ownerBytes+indexBytes,
+        materialBytes,ownerBytes,indexBytes,snapshotOwnerBytes,denseEquivalentBytes:limit*5,banks};
+    }
+    function solidWest(){
+      return west.runs?.end.length===1&&west.runs.owner[0]===0&&west.runs.material[0]===2;
+    }
+    return {read,write,includesOwner,snapshotOwners,update,backing,solidWest,needsRetirement:()=>dirty};
+  }
+  root.ParticlePhysics = { createDepthBanks, impactInput, rasterPose, rigidBondGraph, fragmentState, connectedFragments, createDamageTiles };
 })(window);
