@@ -152,7 +152,7 @@ function generateTrialCourse(seed){
 }
 const trial={
  id:'trial',name:'増設試験線',depth:6,theme:'trial',spawn:trialEntry,
- description:'障害物を越えた先に非常口と、手前の区画へ続く戻り口がある。',
+ description:'障害物を越えた先に非常口と戻り口がある。さらに右へ進むと広い開拓地へ続く。',
  // The clear gap beyond the last obstacle leaves room for both the
  // emergency exit and the salvage encounter at x=253.
  extract:233,extractRadius:6,extractLabel:'試験線の非常口',
@@ -161,7 +161,66 @@ const trial={
   {x:trialReturn,to:'ruin',arrival:273,label:'試験線の戻り口',direction:'旧庁舎へ帰る'}],
  upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
 };
-map.allRooms=[...map.rooms,archive,factory,lab,ruin,trial];
+// Stable appended slots preserve v1 region coordinates and IDs.
+const frontierSeed=0x54d19a27;
+const frontierTypes=[
+ ['荒野の入口','grassland',['#293e4a','#769496','#536d52','#d7d2a1']],
+ ['根の森','forest',['#192f34','#5c8067','#354e3d','#b3c78e']],
+ ['錆の集落','settlement',['#493e41','#ad8970','#715953','#eac291']],
+ ['断層地帯','cliffs',['#3b4658','#99a8a9','#637078','#e0d4ad']],
+ ['水の低地','wetland',['#223e47','#759d9c','#416e6c','#bee4cd']],
+ ['旧採掘区','mine',['#36353e','#82746e','#55505b','#deb28c']],
+ ['砂礫の平原','desert',['#56443d','#c6a77b','#8a6d54','#f4dca6']],
+ ['風の台地','plateau',['#303c50','#8493b1','#566779','#cedde7']]
+];
+const frontierRooms=frontierTypes.map(([name,biome,palette],i)=>({
+ id:'frontier'+i,name,depth:7+i,theme:'frontier',biome,frontier:i,palette,spawn:28,
+ description:'地続きの未開拓地。地形・資源・廃構造物はワールドシードから生成される。',
+ doors:[],objects:[],enemies:[],
+ ...(i===frontierTypes.length-1?{extract:280,extractLabel:'風の台地の帰還地点'}:{})
+}));
+map.allRooms=[...map.rooms,archive,factory,lab,ruin,trial,...frontierRooms];
+// Pure, order-independent generation. Segments are internal storage, not rooms
+// that require doors. The flat margins and gradual slopes permit walking.
+function generateFrontier(seed,index){
+ if(!Number.isInteger(index)||index<0||index>=frontierRooms.length)throw RangeError('frontier index');
+ let v=(seed^Math.imul(index+1,0x9e3779b9))>>>0;
+ const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
+ const biome=frontierRooms[index].biome,heights=Array(310).fill(112),rects=[];
+ const amp=[7,10,4,19,4,10,12,16][index],peaks=Array.from({length:6},()=>pick(amp+1));
+ for(let x=24;x<286;x++){
+  const t=(x-24)/262*5,k=Math.min(4,Math.floor(t)),f=t-k;
+  const margin=Math.min(1,(x-24)/20,(286-x)/20);
+  heights[x]=112-Math.round((peaks[k]*(1-f)+peaks[k+1]*f)*margin);
+ }
+ // Open shafts and an actual subterranean tunnel (only on suitable terrain).
+ const cave=index===1||index===3||index===5||index===7;
+ if(cave){
+  for(let x=152;x<=250;x++)heights[x]=112;
+  // Keep the transitions climbable; the cavity is below the surface.
+  for(let x=132;x<152;x++)heights[x]=Math.round(heights[132]+(112-heights[132])*(x-132)/20);
+  for(let x=251;x<271;x++)heights[x]=Math.round(112+(heights[271]-112)*(x-251)/20);
+ }
+ // Deterministic natural pillars, wooden trees, mine supports and abandoned
+ // buildings are real cells, not background art. Leave an open route beneath.
+ for(let n=0;n<4;n++){
+  const x=38+n*61+pick(12),y=heights[x];
+  if(cave&&x>=138&&x<260)continue;
+  if(biome==='forest'||biome==='grassland'||biome==='wetland'){
+   const h=12+pick(15);
+   rects.push([x,y-h,3,h,4],[x-6,y-h-5,15,7,5]);
+  }else if(biome==='settlement'||biome==='mine'){
+   const w=23+pick(11),h=15+pick(11),floor=Math.min(...heights.slice(x,x+w));
+   rects.push([x,floor-h,3,y-floor+h,6],[x+w-3,floor-h,3,heights[x+w-1]-floor+h,6],
+    [x,floor-h,w,3,biome==='mine'?4:2]);
+  }else{
+   const h=4+pick(7);rects.push([x,y-h,5+pick(7),h+2,2]);
+  }
+  // Exposed mineral seams can be struck with the existing weapons.
+  rects.push([x+10,heights[x+10]+1,5+pick(4),3,6]);
+ }
+ return {heights,rects,cave,biome};
+}
 // One optional encounter per expedition. Definitions, not saved data,
 // control positions and rewards. The saved flag prevents re-claiming.
 const runEvents=Object.freeze({
@@ -211,7 +270,8 @@ const climates=Object.freeze({
  factory:Object.freeze({name:'乾燥・強い排気',temperature:21,humidity:.24,wind:.82,ventilation:.88}),
  lab:Object.freeze({name:'冷房跡・弱い気流',temperature:15,humidity:.67,wind:-.14,ventilation:.31}),
  ruin:Object.freeze({name:'外気・吹き抜け',temperature:17,humidity:.51,wind:.95,ventilation:.98}),
- trial:Object.freeze({name:'静穏・弱い換気',temperature:20,humidity:.33,wind:.11,ventilation:.37})
+ trial:Object.freeze({name:'静穏・弱い換気',temperature:20,humidity:.33,wind:.11,ventilation:.37}),
+ ...Object.fromEntries(frontierRooms.map((r,i)=>[r.id,Object.freeze({name:r.name,temperature:[18,16,20,12,15,17,28,11][i],humidity:[.5,.75,.4,.3,.9,.4,.15,.45][i],wind:.7,ventilation:1})]))
 });
 function regionalClimate(room,ticks=0){
  if(!Object.hasOwn(climates,room))return null;
@@ -500,7 +560,8 @@ const habitats=Object.freeze({
  factory:Object.freeze({name:'架台下の草',capacity:8,initial:3,x:100,farm:0,farmMax:4,prey:1,preyMax:3,predators:0,predatorMax:1,ration:2500}),
  lab:Object.freeze({name:'槽に残った苔',capacity:14,initial:4,x:131,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2500}),
  ruin:Object.freeze({name:'床の割れ目の低木',capacity:28,initial:9,x:226,farm:0,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
- trial:Object.freeze({name:'縁の草',capacity:6,initial:1,x:259,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2000})
+ trial:Object.freeze({name:'縁の草',capacity:6,initial:1,x:259,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2000}),
+ ...Object.fromEntries(frontierRooms.map((r,i)=>[r.id,Object.freeze({name:r.name+'の植生',capacity:24,initial:12,x:126,farm:0,farmMax:12,prey:2,preyMax:6,predators:0,predatorMax:2,ration:3000})]))
 });
 const vegetationPeriod=60*worldTicksPerMinute;
 function freshEcology(at=0){
@@ -798,7 +859,8 @@ const regionalTech=Object.freeze({
  factory:Object.freeze({culture:'部品の規格化',technique:'架台と金物の加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
  lab:Object.freeze({culture:'記録の継承',technique:'計器の微細加工',specialty:'charm',discount:'metal',preferred:'charm'}),
  ruin:Object.freeze({culture:'居住跡の再利用',technique:'防護材の補修',specialty:'armor',discount:'wood',preferred:'armor'}),
- trial:Object.freeze({culture:'試験の積み重ね',technique:'交換用の部材加工',specialty:'weapon',discount:'metal',preferred:'weapon'})
+ trial:Object.freeze({culture:'試験の積み重ね',technique:'交換用の部材加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
+ ...Object.fromEntries(frontierRooms.map(r=>[r.id,Object.freeze({culture:'開拓地',technique:'現地資源加工',specialty:'weapon',discount:'metal',preferred:'weapon'})]))
 });
 function regionalCulture(room){return Object.hasOwn(regionalTech,room)?regionalTech[room]:null;}
 function regionalRecipe(s,base){
@@ -1313,7 +1375,7 @@ function factionReport(world){
   succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
-function freshWorld(){return {version:1,routeVariant:0,serviceRoute:nextServiceRoute(),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
+function freshWorld(){return {version:1,frontierSeed,routeVariant:0,serviceRoute:nextServiceRoute(),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -1361,7 +1423,9 @@ function readWorld(data){
  if(routeVariant!==0&&routeVariant!==1)return null;
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
- return {version:1,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
+ const seed=data.frontierSeed??frontierSeed;
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)return null;
+ return {version:1,frontierSeed:seed,routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
 }
 const skillPointLevels=[3,5,7];
 const skillBranches=[
@@ -1698,5 +1762,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,generateFrontier,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

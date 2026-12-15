@@ -108,7 +108,7 @@ assert.deepEqual(copy.toWorld('west',0,0),xy('surface',-20,-16));
 assert.throws(()=>{copy.regions[0].bounds[0].x0=4},TypeError);
 assert.throws(()=>{copy.planes[0].id='corrupt'},TypeError);
 
-assert.deepEqual(LEGACY_REGION_IDS,M.map.allRooms.map(r=>r.id));
+assert.deepEqual(LEGACY_REGION_IDS,M.map.allRooms.slice(0,LEGACY_REGION_IDS.length).map(r=>r.id));
 assert.deepEqual(LEGACY_ANCHORS.map(a=>a.packedX),[0,310,620,930,1240,1550,1860]);
 assert.deepEqual(LEGACY_GRID,{roomWidth:M.map.width,height:M.terrainHeight,groundY:112,minRooms:3});
 for(const slots of [3,4,5,6,7]){

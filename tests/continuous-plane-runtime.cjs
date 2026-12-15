@@ -67,7 +67,7 @@ function fixture(weapon=null,visited=true){
   assert.equal(afterCross.checkpoint.room,'workshop');
   assert.deepEqual(afterCross.checkpoint.rooms.map(r=>[r.id,r.hp,r.spawnIds]),
    initial.checkpoint.rooms.map(r=>[r.id,r.hp,r.spawnIds]));
-  assert.equal(afterCross.world.terrain?.width??2170,2170,'v1 raster positions did not move');
+  assert.equal(afterCross.world.terrain?.width??M.terrainWidth,M.terrainWidth,'v1 raster expands without moving old XY positions');
   await start();
   assert.equal(await room(),'workshop','normal reload uses the established room checkpoint');
 

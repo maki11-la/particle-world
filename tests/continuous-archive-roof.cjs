@@ -97,7 +97,7 @@ assert.ok(M.readSave(JSON.stringify(legacy)));
   await run("put(410,112,0);persistProfile()");
   const oldTerrain=await save(),owned=[home,[part],[stored],Array(10).fill(4),0];
   assert.deepEqual(await own(),owned);
-  assert.deepEqual([oldTerrain.world.terrain.version,oldTerrain.world.terrain.width,oldTerrain.world.terrain.height],[1,2170,132]);
+  assert.deepEqual([oldTerrain.world.terrain.version,oldTerrain.world.terrain.width,oldTerrain.world.terrain.height],[1,M.terrainWidth,132]);
   assert.equal(oldTerrain.checkpoint.archiveOpen,false);
   await page.reload();await run(hook);
   assert.deepEqual(await own(),owned);
@@ -192,8 +192,8 @@ assert.ok(M.readSave(JSON.stringify(legacy)));
  assert.deepEqual([factoryDoor.room,factoryDoor.x,factoryDoor.y],['factory',955,96],
   'the original Workshop door keeps its exact Factory arrival, even once the roofs share a plane');
  assert.deepEqual(await run("expeditionPlane().regions.map(r=>r.id)"),['hall','workshop','archive','factory','lab','ruin']);
- assert.deepEqual(await run("expeditionPlane('trial').regions.map(r=>r.id)"),['trial'],
-  'the special trial course is not converted by the ordinary station roof connections');
+ assert.deepEqual(await run("expeditionPlane('trial').regions.map(r=>r.id)"),['trial',...M.frontierRooms.map(r=>r.id)],
+  'the trial and newly generated frontier remain a separate plane from the original station');
   assert.deepEqual(await own(),owned);
   assert.deepEqual(errors,[]);
   console.log('PASS third-region roof: actual two-stage context climb from 1F, concealed then legal roof jumps both ways, falling attack, no early rewards, preserved v1 terrain, safe legacy portals');
