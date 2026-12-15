@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.97</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.98</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -17,7 +17,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
  }
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v1.31.97</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v1.31.98</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -106,6 +106,60 @@ const materialSurfaceTiles=(()=>{
 function materialSurfaceShade(m,x,y){
  const tile=materialSurfaceTiles[m];
  return tile?tile[(x&31)+(((y%24)+24)%24)*32]:0;
+}
+// Render-only cross sections. No new grid cells, solver fields, or save keys.
+const fractureFaces=new WeakMap(),fractureParentGrid=new WeakMap(),fractureFacePaths=new WeakMap();
+const fractureDirs=[[-1,0],[1,0],[0,-1],[0,1]];
+const fractureStyles={
+ 2:{core:'#adb8bf',edge:'#65747e',fixed:[145,155,161]},
+ 4:{core:'#d5a572',edge:'#704530',fixed:[187,126,77]},
+ 6:{core:'#4c626e',edge:'#d0e4eb',fixed:[148,172,183]},
+};
+function registerFractureFaces(parent,child,oldCells){
+ let positions=fractureParentGrid.get(parent);
+ if(!positions){positions=new Map(parent.ref.map(c=>[c.x+c.y*W,c.bid]));fractureParentGrid.set(parent,positions);}
+ const retained=new Set(oldCells.map(c=>c.bid)),old=fractureFaces.get(parent),faces=new Map();
+ for(let bid=0;bid<oldCells.length;bid++){
+  const c=parent.ref[oldCells[bid].bid];
+  if(!fractureStyles[c.m])continue;
+  let bits=old?.get(c.bid)||0;
+  for(let d=0;d<4;d++){
+   const [dx,dy]=fractureDirs[d],x=c.x+dx,y=c.y+dy;
+   if(x<0||x>=W||y<0)continue;
+   const neighbor=positions.get(x+y*W);
+   if(neighbor!==undefined&&!retained.has(neighbor))bits|=1<<d;
+  }
+  if(bits)faces.set(bid,bits);
+  if(faces.size>=256)break;
+ }
+ if(faces.size)fractureFaces.set(child,faces);
+}
+function drawFractureFaces(s){
+ const faces=fractureFaces.get(s);
+ if(!faces)return;
+ let paths=fractureFacePaths.get(s);
+ if(!paths){
+  paths=new Map();
+  for(const [bid,bits] of faces){
+   const c=s.ref[bid],style=fractureStyles[c.m];
+   if(!paths.has(c.m))paths.set(c.m,[new Path2D(),new Path2D()]);
+   const [core,edge]=paths.get(c.m),atX=c.rx-.5,atY=c.ry-.5;
+   for(let d=0;d<4;d++)if(bits&(1<<d)){
+    const across=d<2,m=c.m,thin=m===6?.62:m===4?.78:.71;
+    const shift=d%2?1-thin:0;
+    const x=atX+(across?shift:0),y=atY+(across?0:shift);
+    core.rect(x,y,across?thin:1,across?1:thin);
+    // Grain runs across the end of the cut; mineral nicks are irregular,
+    // and steel has a finer bright lip rather than a full pale splinter.
+    const n=(c.artX*13+c.artY*7+d)&3;
+    const off=m===6?0:m===4?.1+n*.08:n*.21;
+    const amount=m===6?1:m===4?.66:.36;
+    edge.rect(x+(across?(d%2?thin-.20:0):off),y+(across?off:(d%2?thin-.20:0)),across?.20:amount,across?amount:.20);
+   }
+  }
+  fractureFacePaths.set(s,paths);
+ }
+ for(const [m,[core,edge]] of paths){g.fillStyle=fractureStyles[m].core;g.fill(core);g.fillStyle=fractureStyles[m].edge;g.fill(edge);}
 }
 let pix=g.createImageData(V,H),buf=pix.data,gridCanvas=null,gridCtx=null;const keys={};
 const expeditionViewHeight=132;
@@ -7159,7 +7213,9 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
 const fractureSpeed=[Infinity,1.8,1.55,Infinity,2.25,1.45,5.6,9];
 function rigidBondGraph(s){return ParticlePhysics.rigidBondGraph(s,W)}
 function fragmentState(parent,oldCells,vx,vy,omega){
- return ParticlePhysics.fragmentState(parent,oldCells,vx,vy,omega,mass,facility?.officeFloors);
+ const child=ParticlePhysics.fragmentState(parent,oldCells,vx,vy,omega,mass,facility?.officeFloors);
+ if(adventure)registerFractureFaces(parent,child,oldCells);
+ return child;
 }
 function connectedFragments(s,graph){return ParticlePhysics.connectedFragments(s,graph,mass)}
 function loadGridScars(s,known){
@@ -8236,6 +8292,7 @@ function drawContinuousBodies(bodies,alpha){
   }
   g.save();g.translate(x-cam+.5,y+.5);g.rotate(angle);g.scale(s.scale||1,s.scale||1);
   for(let [key,runs] of s.renderRuns){let [m,pid,shade]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):colors[m];g.fillStyle='rgb('+col.map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';g.beginPath();for(let [rx,ry,w] of runs)g.rect(rx,ry,w,1);g.fill()}
+  if(adventure)drawFractureFaces(s);
   if(scene==='building'){g.fillStyle='#637d8b';for(let c of s.ref)if(c.m===4&&buildingTint.has(c.artX+c.artY*W))g.fillRect(c.rx-.5,c.ry-.5,1,1)}if(facility?.matte){if(!s.pipePropIds)s.pipePropIds=new Set(s.ref.filter(c=>facility.props[c.artProp]?.variant==='pipe').map(c=>c.artProp));if(s.pipePropIds.size)for(let c of s.ref){let f=facility.props[c.artProp];if(f?.variant!=='pipe')continue;let kind=pipeCellKind(f,c.artX+c.artY*W);g.fillStyle=pipePalette[kind]||pipePalette.tube;g.fillRect(c.rx-.5,c.ry-.5,1,1)}}if(facility?.matte){let pipes=facility.pipes||facility.props.filter(p=>p.variant==='pipe');for(let f of pipes){if(s.pipePropIds&&!s.pipePropIds.has(facility.props.indexOf(f)))continue;g.fillStyle='#b4c7ce';for(let e of pipeRuptures(f,s)){let c=e.c;g.fillRect(c.rx-.5+Math.max(0,e.dx)*.55,c.ry-.5+Math.max(0,e.dy)*.55,e.dx?.45:1,e.dy?.45:1)}}}if(facility?.art)drawFragmentArt(s);
   if(heat.size){for(let c of s.current){let t=heat.get(c.x+c.y*W)||0;if(t<=.12)continue;let ref=s.ref[c.bid];g.fillStyle='rgb('+hotRGB(t).join(',')+')';g.globalAlpha=Math.min(1,(t-.12)*1.7);g.fillRect(ref.rx-.5,ref.ry-.5,1,1)}g.globalAlpha=1}
   if(s.links.size&&!facility?.matte&&scene!=='building'){g.strokeStyle='#26343a';g.lineWidth=.55;g.beginPath();let n=s.ref.length;
@@ -8279,7 +8336,10 @@ function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facili
  if(facility.officeFloors&&facility.layer===1&&!v&&!materialHere){let inner=i-180*R,m=cellMaterial(inner);if(m){let f=facility.props[facility.partIds[inner]],c=f?.variant==='pipe'?pipeRGB[pipeCellKind(f,inner)]||pipeRGB.tube:matteColor(m,facility.partIds[inner]);col=c.map(v=>Math.round(v*.67))}}
  }else if(facility?.reconstructed){let z=wx-facility.layer*facility.roomWidth,ri=z+facility.roomWidth+y*W,rv=!facility.layer&&!v&&y<112*R&&z>=0&&z<facility.roomWidth?cellMaterial(ri):0;if(v){col=reconCellColor(i,v);s=0}else if(rv){col=reconCellColor(ri,rv).map(q=>Math.round(q*.62));s=0}else{col=[16+Math.floor(y/(8*R)),21+Math.floor(y/(8*R)),25+Math.floor(y/(7*R))];s=0}}else if(scene==='building'){if(!v){col=[48,59,68];s=0}else if(ownerHere===0){col=y>=126?[83,90,95]:[109,115,119];s=0}else{s=v===4?((wx+y*3)&3)-1:0}}else if(!v){col=underground?[41,37,40]:((underpass&&y>=underpass.surface&&y<underpass.bed&&wx>=underpass.west&&wx<underpass.east)||
  (court&&y>court.cellar.surface&&y<court.cellar.bed&&wx>=courtBase+court.cellar.inside[0]&&wx<=courtBase+court.cellar.inside[1]))?
- [37,31,28]:facility?facility.backdrop[(Math.floor(wx/R)%124)+Math.floor(y/R)*124]:(y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15]);s=0}else if(battle&&v&&y>=112&&ownerHere===0&&!(wx>=expeditionDepthStart&&v===1)){col=y<114?[119,129,136]:y<118?[87,98,107]:[66,76,84];s*=.28;}else if(facility&&y>=112*R&&ownerHere===0){col=y<113*R?[109,123,129]:y<116*R?[67,81,89]:[47,58,66];s*=.40}else if(facility&&v===2&&y<112*R){col=[100,122,136];s*=.6}else if(ownerHere===-1){s+=kicks.has(i)?35:20;}else{let id=ownerHere;let edge=(wx>0&&cellMaterial(i-1)&&cellOwner(i-1)!==id)||(wx<W-1&&cellMaterial(i+1)&&cellOwner(i+1)!==id)||(y>0&&cellMaterial(i-W)&&cellOwner(i-W)!==id)||(y<H-1&&cellMaterial(i+W)&&cellOwner(i+W)!==id);if(edge)s-=35;}if(adventure&&ownerHere>=0&&materialSurfaceTiles[v])s+=materialSurfaceShade(v,wx,y);let t=v&&heat.size?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=photo&&((!v&&y<112*R)||(v&&y>=112*R&&ownerHere===0))?0:255;let quad=elasticState.quads.size?elasticState.quads.get(i):null;if(quad&&v){quad.col=[buf[k],buf[k+1],buf[k+2]];let bg=[39,45,51];if(facility.officeFloors&&facility.layer===1){let inner=i-180*R,m=cellMaterial(inner);if(m)bg=matteColor(m,facility.partIds[inner]).map(v=>Math.round(v*.67))}buf[k]=bg[0];buf[k+1]=bg[1];buf[k+2]=bg[2]}}}// Shift only the rendered crown pixels, not the underlying collision grid.
+ [37,31,28]:facility?facility.backdrop[(Math.floor(wx/R)%124)+Math.floor(y/R)*124]:(y>mountain?[122,154,151]:[169-y*.2,202-y*.18,213-y*.15]);s=0}else if(battle&&v&&y>=112&&ownerHere===0&&!(wx>=expeditionDepthStart&&v===1)){col=y<114?[119,129,136]:y<118?[87,98,107]:[66,76,84];s*=.28;}else if(facility&&y>=112*R&&ownerHere===0){col=y<113*R?[109,123,129]:y<116*R?[67,81,89]:[47,58,66];s*=.40}else if(facility&&v===2&&y<112*R){col=[100,122,136];s*=.6}else if(ownerHere===-1){s+=kicks.has(i)?35:20;}else{let id=ownerHere;let edge=(wx>0&&cellMaterial(i-1)&&cellOwner(i-1)!==id)||(wx<W-1&&cellMaterial(i+1)&&cellOwner(i+1)!==id)||(y>0&&cellMaterial(i-W)&&cellOwner(i-W)!==id)||(y<H-1&&cellMaterial(i+W)&&cellOwner(i+W)!==id);if(edge)s-=35;}if(adventure&&ownerHere>=0&&materialSurfaceTiles[v])s+=materialSurfaceShade(v,wx,y);if(adventure&&ownerHere===0&&fractureStyles[v]&&cellDamage(i)>.26&&
+ (wx>0&&!cellMaterial(i-1)||wx<W-1&&!cellMaterial(i+1)||y>0&&!cellMaterial(i-W)||y<H-1&&!cellMaterial(i+W))){
+  col=fractureStyles[v].fixed;s+=((wx*3+y*7)&7)-3;
+ }let t=v&&heat.size?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=photo&&((!v&&y<112*R)||(v&&y>=112*R&&ownerHere===0))?0:255;let quad=elasticState.quads.size?elasticState.quads.get(i):null;if(quad&&v){quad.col=[buf[k],buf[k+1],buf[k+2]];let bg=[39,45,51];if(facility.officeFloors&&facility.layer===1){let inner=i-180*R,m=cellMaterial(inner);if(m)bg=matteColor(m,facility.partIds[inner]).map(v=>Math.round(v*.67))}buf[k]=bg[0];buf[k+1]=bg[1];buf[k+2]=bg[2]}}}// Shift only the rendered crown pixels, not the underlying collision grid.
  for(let t of trees){
   if(t.x<cam-16||t.x>cam+V+16||!t.shift)continue;
   for(let v of t.cells){
