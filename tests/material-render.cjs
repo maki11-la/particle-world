@@ -5,7 +5,7 @@ const {harness}=require('./harness.cjs');
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
-  await page.setViewportSize({width:1280,height:800});
+  await page.setViewportSize({width:390,height:844});
   await page.goto(h.url+'/?scene=adventure');
   const result=await page.evaluate(()=>window.__test.run(`(()=>{
    gamePaused=true;
@@ -19,7 +19,7 @@ const {harness}=require('./harness.cjs');
    if(baseline)return {baseline,median:samples[3],unchanged};
    // Exercise the fixed-grid pixel buffer as well as the continuous rigid draw.
    const fixed=[];
-   for(const m of [2,6]){
+   for(const m of [1,2,4,6]){
     const x=cam+25+m*3,y=30,i=x+y*W;
     setCellMaterial(i,m);setCellOwner(i,0);
     draw(1);
@@ -30,7 +30,7 @@ const {harness}=require('./harness.cjs');
     fixed.push({m,shade,withTexture,flat});
    }
    let results=[];
-   for(const m of [2,6]){
+   for(const m of [1,2,4,6]){
     const shades=new Set(Array.from({length:768},(_,i)=>materialSurfaceShade(m,i%32,Math.floor(i/32))));
     const s=rigidState(Array.from({length:48},(_,i)=>({x:cam+30+i%8,y:30+Math.floor(i/8),m})));
     const render=()=>{
