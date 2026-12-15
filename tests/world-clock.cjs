@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 const M=require('../expedition.js');
 const clock=M.fresh().world.clock;
-const frontierIds=Array.from({length:8},(_,i)=>'frontier'+i);
+const frontierIds=Array.from({length:9},(_,i)=>'frontier'+i);
 const remote=ticks=>frontierIds.map(()=>[0,ticks,0]);
 assert.equal(M.worldTime(0).label,'Day 1 08:00');
 assert.equal(M.worldTime(600*60).phase,'night');

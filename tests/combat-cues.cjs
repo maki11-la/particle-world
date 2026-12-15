@@ -59,7 +59,7 @@ function near(a,b,tolerance=10){return a.slice(0,3).every((v,i)=>Math.abs(v-b[i]
    const kind=${JSON.stringify(kind)},k=enemyKinds[kind],state=${JSON.stringify(state)};
    const e={id:901,kind,...k,max:k.hp,hp:k.hp,hpTrail:k.hp,x:160,y:80,dir:1,attackDir:1,state,timer:${timer},wind:k.wind,stun:0,flash:0,attackFlash:0,death:0,remX:0,remY:0,vx:0,vy:0};
    enemies=[e];cam=0;
-   g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#101820';g.fillRect(0,0,V,H);g.restore();
+   g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#101820';g.fillRect(0,0,c.width,c.height);g.restore();
    drawEnemies();
    const z=enemyAttackBox(e),tell=ExpeditionCombat.attackTell(e),cs=enemyCueScale(),px=Math.round(e.x-cam);
    const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -73,7 +73,7 @@ function near(a,b,tolerance=10){return a.slice(0,3).every((v,i)=>Math.abs(v-b[i]
    let minX=999,maxX=-1,minY=999,maxY=-1;
    for(let i=0;i<dd.length;i+=4){if(!match(dd.slice(i,i+3),body,2))continue;const p=(i/4)|0,x=px-12+p%(e.w+24),y=e.y-6+((p/(e.w+24))|0);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
    const s=Math.max(10,Math.round(10*cs));let bx=Math.round(px+e.w+3),by=Math.round(e.y+Math.max(0,e.h*.42-s*.5));
-   if(bx+s>V-2)bx=Math.round(px-3-s);if(bx<2)bx=2;by=Math.max(2,Math.min(H-s-2,by));
+   if(bx+s>V-2)bx=Math.round(px-3-s);if(bx<2)bx=2;by=Math.max(2,Math.min(c.height-s-2,by));
    const md=g.getImageData(bx-1,by-1,s+2,s+2).data;let markCount=0;for(let i=0;i<md.length;i+=4)if(match(md.slice(i,i+3),hex(tell.mark),4))markCount++;
    return {bar,edge,markCount,cs,bh,bw,barY,s,bx,by,state:e.state,timer:e.timer,body:{minX,maxX,minY,maxY},box:z,tell:{edge:tell.edge,bar:tell.bar,mark:tell.mark,glyph:tell.glyph}};
   })()`;
@@ -107,14 +107,15 @@ function near(a,b,tolerance=10){return a.slice(0,3).every((v,i)=>Math.abs(v-b[i]
   const small=await run(`(()=>{
    gamePaused=true;const kind='shield',k=enemyKinds[kind],e={id:902,kind,...k,max:k.hp,hp:k.hp,hpTrail:k.hp,x:160,y:80,dir:1,attackDir:1,state:'wind',timer:Math.floor(k.wind/2),wind:k.wind,stun:0,flash:0,attackFlash:0,death:0,remX:0,remY:0,vx:0,vy:0};
    enemies=[e];cam=0;
-   g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#101820';g.fillRect(0,0,V,H);g.restore();
+   g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#101820';g.fillRect(0,0,c.width,c.height);g.restore();
    drawEnemies();
    const tell=ExpeditionCombat.attackTell(e),cs=enemyCueScale(),r=c.getBoundingClientRect(),px=Math.round(e.x-cam);
    const bh=Math.max(3,Math.round(3*cs)),bw=Math.max(e.w,10),barY=e.y-13-bh,s=Math.max(10,Math.round(10*cs));
-   let bx=Math.round(px+e.w+3),by=Math.round(e.y+Math.max(0,e.h*.42-s*.5));if(bx+s>V-2)bx=Math.round(px-3-s);if(bx<2)bx=2;by=Math.max(2,Math.min(H-s-2,by));
-   window.__cueProbe={V,H,bar:{x:px+2,y:barY+Math.min(bh-1,2),hex:tell.bar},mark:{x:bx+.3*s,y:by+.19*s,hex:tell.mark}};
-   return {cs,displayWidth:r.width,displayHeight:r.height,naturalWidth:c.width,naturalHeight:c.height,markCss:s/V*r.width,barCss:bh/H*r.height};
+   let bx=Math.round(px+e.w+3),by=Math.round(e.y+Math.max(0,e.h*.42-s*.5));if(bx+s>V-2)bx=Math.round(px-3-s);if(bx<2)bx=2;by=Math.max(2,Math.min(c.height-s-2,by));
+   window.__cueProbe={V:c.width,H:c.height,bar:{x:px+2,y:barY+Math.min(bh-1,2),hex:tell.bar},mark:{x:bx+.3*s,y:by+.19*s,hex:tell.mark}};
+   return {cs,displayWidth:r.width,displayHeight:r.height,naturalWidth:c.width,naturalHeight:c.height,markCss:s/V*r.width,barCss:bh/c.height*r.height};
   })()`);
+  assert.deepEqual([small.naturalWidth,small.naturalHeight],[264,132],'physical grid expansion must not shrink the viewport contents');
   assert.ok(small.cs>1.2,'small screen enlarges cue garnish (scale '+small.cs.toFixed(2)+')');
   assert.ok(small.displayWidth<=390,'canvas fits the 390px viewport');
   assert.ok(small.markCss>=6,'role mark is at least 6 CSS px wide on a 390px screen ('+small.markCss.toFixed(2)+')');

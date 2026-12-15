@@ -171,13 +171,14 @@ const frontierTypes=[
  ['水の低地','wetland',['#223e47','#759d9c','#416e6c','#bee4cd']],
  ['旧採掘区','mine',['#36353e','#82746e','#55505b','#deb28c']],
  ['砂礫の平原','desert',['#56443d','#c6a77b','#8a6d54','#f4dca6']],
- ['風の台地','plateau',['#303c50','#8493b1','#566779','#cedde7']]
+ ['風の台地','plateau',['#303c50','#8493b1','#566779','#cedde7']],
+ ['段丘の採掘跡','terrace',['#263039','#636575','#6b5b51','#e1c395']]
 ];
 const frontierRooms=frontierTypes.map(([name,biome,palette],i)=>({
  id:'frontier'+i,name,depth:7+i,theme:'frontier',biome,frontier:i,palette,spawn:28,
- description:'地続きの未開拓地。地形・資源・廃構造物はワールドシードから生成される。',
+ description:i===8?'地下の採掘跡と高台を、地続きの坂で往復できる。':'地続きの未開拓地。地形・資源・廃構造物はワールドシードから生成される。',
  doors:[],objects:[],enemies:[],
- ...(i===frontierTypes.length-1?{extract:280,extractLabel:'風の台地の帰還地点'}:{})
+ ...(i>=7?{extract:i===8?303:280,extractLabel:name+'の帰還地点'}:{})
 }));
 map.allRooms=[...map.rooms,archive,factory,lab,ruin,trial,...frontierRooms];
 // Pure, order-independent generation. Segments are internal storage, not rooms
@@ -187,6 +188,8 @@ function generateFrontier(seed,index){
  let v=(seed^Math.imul(index+1,0x9e3779b9))>>>0;
  const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
  const biome=frontierRooms[index].biome,heights=Array(310).fill(112),rects=[];
+ // The vertical proof area uses authored collision terraces in the runtime.
+ if(biome==='terrace')return {heights,rects,cave:false,biome};
  const amp=[7,10,4,19,4,10,12,16][index],peaks=Array.from({length:6},()=>pick(amp+1));
  for(let x=24;x<286;x++){
   const t=(x-24)/262*5,k=Math.min(4,Math.floor(t)),f=t-k;
@@ -271,7 +274,7 @@ const climates=Object.freeze({
  lab:Object.freeze({name:'冷房跡・弱い気流',temperature:15,humidity:.67,wind:-.14,ventilation:.31}),
  ruin:Object.freeze({name:'外気・吹き抜け',temperature:17,humidity:.51,wind:.95,ventilation:.98}),
  trial:Object.freeze({name:'静穏・弱い換気',temperature:20,humidity:.33,wind:.11,ventilation:.37}),
- ...Object.fromEntries(frontierRooms.map((r,i)=>[r.id,Object.freeze({name:r.name,temperature:[18,16,20,12,15,17,28,11][i],humidity:[.5,.75,.4,.3,.9,.4,.15,.45][i],wind:.7,ventilation:1})]))
+ ...Object.fromEntries(frontierRooms.map((r,i)=>[r.id,Object.freeze({name:r.name,temperature:[18,16,20,12,15,17,28,11,13][i],humidity:[.5,.75,.4,.3,.9,.4,.15,.45,.48][i],wind:.7,ventilation:1})]))
 });
 function regionalClimate(room,ticks=0){
  if(!Object.hasOwn(climates,room))return null;
@@ -417,11 +420,17 @@ function readParts(home,parts=[]){
 const playerOwner='player',owners=new Set([playerOwner,'security']);
 function allBases(world){return [world,...(world.outposts||[])].filter(b=>b.home);}
 function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
-const terrainWidth=map.width*map.allRooms.length,terrainHeight=132,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
+const legacyTerrainWidth=map.width*15,legacyTerrainHeight=132;
+const terrainWidth=map.width*map.allRooms.length,terrainHeight=164,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
 function readTerrain(data,bases,removed){
  if(data==null)return null;
- if(!data||data.version!==1||!Number.isInteger(data.width)||data.width<firstRegionCount*map.width||data.width>terrainWidth||data.width%map.width!==0||data.height!==terrainHeight)return false;
- const width=data.width,terrainSize=width*terrainHeight;
+ if(!data||data.version!==1||!Number.isInteger(data.width))return false;
+ const {width,height}=data;
+ // The old formats used 132-row rasters whose widths grew in full region
+ // steps. The vertical format is written only at its complete new size.
+ const legacy=height===legacyTerrainHeight&&width>=firstRegionCount*map.width&&width<=legacyTerrainWidth&&width%map.width===0;
+ if(!legacy&&(width!==terrainWidth||height!==terrainHeight))return false;
+ const terrainSize=width*height;
  const savedRooms=new Set(map.allRooms.slice(0,width/map.width).map(r=>r.id));
  const occupied=new Uint8Array(terrainSize),fixed=new Uint8Array(terrainSize);
  // RLE: [linear cell index, count, material]. Each occupied cell belongs

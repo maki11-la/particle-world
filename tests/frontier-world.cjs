@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),E=require('../expedition.js');
 const {harness}=require('./harness.cjs');
-assert.equal(E.terrainWidth,4650);
-assert.equal(E.map.allRooms.length,15);
+assert.equal(E.terrainWidth,4960);
+assert.equal(E.map.allRooms.length,16);
 for(let i=0;i<8;i++){
  const a=E.generateFrontier(123,i),b=E.generateFrontier(456,i);
  assert.deepEqual(a,E.generateFrontier(123,i));
@@ -20,7 +20,7 @@ try{
  await page.addInitScript(old=>{window.requestAnimationFrame=()=>0;if(!localStorage.getItem('particle-world-expedition-v1'))localStorage.setItem('particle-world-expedition-v1',JSON.stringify(old))},old);
  await page.goto(h.url+'/?scene=adventure');
  const state=()=>run('({room:adventure.room,x:p.x,y:p.y,foot:p.y+p.h,on:grounded(),w:W,h:H,blocked})');
- let cur=await state();assert.equal(cur.w,4650);assert.equal(cur.room,'trial');
+ let cur=await state();assert.equal(cur.w,E.terrainWidth);assert.equal(cur.room,'trial');
  const tick=async n=>{await run('(()=>{for(let i=0;i<'+n+';i++)sim()})()');return state()};
  const key=async(k,n)=>{await page.keyboard.down(k);try{return await tick(n)}finally{await page.keyboard.up(k)}};
  // Approach from a real legacy trial entrance with ordinary movement.

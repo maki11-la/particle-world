@@ -5,7 +5,7 @@ const fresh=()=>M.fresh().world,step=(w,n)=>{assert.ok(M.advanceClock(w.clock,'w
 const a=fresh(),b=fresh(),period=M.vegetationPeriod;
 const base=M.vegetationReport(a);
 // The forest and wetland regenerate twice as fast as the other frontier regions.
-const frontierRates=[1,2,1,1,2,1,1,1];
+const frontierRates=[1,2,1,1,2,1,1,1,1];
 const afterTwoPeriods=[17,7,28,5,8,11,3,...frontierRates.map(rate=>12+2*rate)];
 assert.deepEqual(base.map(r=>[r.biomass,r.capacity,r.regrowth]),[[18,32,1],[5,12,1],[24,48,2],[3,8,1],[4,14,2],[9,28,1],[1,6,1],...frontierRates.map(rate=>[12,24,rate])]);
 assert.equal(M.harvestVegetation(a,'hall'),3);assert.equal(a.materials.wood,3);

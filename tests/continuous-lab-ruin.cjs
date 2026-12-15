@@ -233,7 +233,7 @@ async function ruin(page,url,variant){
  if(variant){
   await surface(g,1496,112);await surface(g,1511,112);
   await g.door('trial',1888);
-  assert.deepEqual(await g.rooms(),['trial',...Array.from({length:8},(_,i)=>'frontier'+i)]);
+  assert.deepEqual(await g.rooms(),['trial',...Array.from({length:9},(_,i)=>'frontier'+i)]);
   await g.door('lab',1511);
  }else{
   // The existing roof is not a hidden floor. A real starter shot chips a

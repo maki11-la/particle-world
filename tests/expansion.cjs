@@ -6,7 +6,7 @@ const factoryX=3*M.map.width;
 M.advanceClock(w.clock,'factory',125);
 for(const r of w.clock.regions.splice(4))delete w.polity.owners[r.id];
 w.ecology.regions.splice(4);
-w.terrain={version:1,width,height:M.terrainHeight,fixed:[[index(factoryX+155,112),1,0]],
+w.terrain={version:1,width,height:132,fixed:[[index(factoryX+155,112),1,0]],
  loose:[[index(factoryX+156,109),1,1]],
  bodies:[{fixture:'factory.rack',size:2,runs:[[index(factoryX+180,103),1,6],[index(factoryX+180,104),1,6]],feet:[]}],
  damage:[[index(factoryX+180,103),.75]],bonds:[[index(factoryX+180,103),index(factoryX+180,104),.125]]};
