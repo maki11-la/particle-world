@@ -32,6 +32,25 @@ try{
  const water=await run("(()=>{let start=utilityStatus(1,'tank').water;for(let i=0;i<32;i++){tick++;Expedition.advanceClock(profile.world.clock,adventure.room);stepHomeUtilities()}return {start,end:utilityStatus(1,'tank').water,drops:adventure.waterDrops.length,positions:adventure.waterDrops.map(p=>[p.x,p.y])}})()");
  assert.ok(water.drops>0&&water.end<water.start);
  assert.ok(water.positions.every(p=>p.every(Number.isFinite)));
+ const flowPaint=await run(`(()=>{
+  const target=document.createElement('canvas');target.width=V;target.height=H;const ctx=target.getContext('2d');
+  const snapshot=()=>JSON.stringify(adventure.waterDrops),state=snapshot();
+  renderGameWater(ctx,adventure);
+  const actual=ctx.getImageData(0,0,V,H).data;
+  ctx.clearRect(0,0,V,H);
+  renderGameWater(ctx,{...adventure,waterDrops:adventure.waterDrops.map(d=>({...d,vx:0,vy:0}))});
+  const still=ctx.getImageData(0,0,V,H).data;
+  let wet=0,wakes=0,solidWakes=0;
+  for(let i=0;i<V*H;i++){
+   if(!actual[i*4+3])continue;
+   wet++;
+   if(actual[i*4]!==still[i*4]||actual[i*4+3]!==still[i*4+3]){wakes++;if(solidAt(i%V+cam,Math.floor(i/V)))solidWakes++;}
+  }
+  return {wet,wakes,solidWakes,unchanged:snapshot()===state};
+ })()`);
+ assert.ok(flowPaint.wet>4&&flowPaint.wakes>0&&flowPaint.unchanged,JSON.stringify(flowPaint));
+ assert.equal(flowPaint.solidWakes,0,JSON.stringify(flowPaint));
+
  assert.equal(await run("(()=>{let x=160,y=112,i=x+y*W;if(!solidAt(x,y))throw Error('cooling fixture');heat.set(i,1);let probe={x:x+.5,y:y-.15,vx:0,vy:1};waterMove(probe,0,1);return heat.get(i)<=.08})()"),true,'water cools solid terrain on contact');
 
  await run("toggleUtilitySection();draw();");
