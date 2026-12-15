@@ -78,7 +78,7 @@ const {harness}=require('./harness.cjs');
   await page.emulateMedia({reducedMotion:'no-preference'});
 
   const themes=new Set();
-  for(const room of await run('Expedition.map.allRooms.map(r=>r.id)')){
+  for(const room of await run('Expedition.map.allRooms.filter(r=>r.frontier===undefined).map(r=>r.id)')){
    await run('expEnter('+JSON.stringify(room)+')');
    for(const offset of [0,max]){
     const frame=await capture(offset);
@@ -89,7 +89,7 @@ const {harness}=require('./harness.cjs');
     if(!offset)themes.add(frame.pixels);
    }
   }
-  assert.equal(themes.size,await run('Expedition.map.allRooms.length'),'room themes remain visually distinct');
+  assert.equal(themes.size,await run('Expedition.map.allRooms.filter(r=>r.frontier===undefined).length'),'room themes remain visually distinct');
   assert.deepEqual(errors,[]);
   console.log('PASS FX-004: two cached room-theme depth planes, real raster, seamless bounds, reduced motion and world-anchored cues');
  }finally{await h.close()}

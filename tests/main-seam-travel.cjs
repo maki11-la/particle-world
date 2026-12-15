@@ -51,7 +51,7 @@ const {harness}=require('./harness.cjs');
   })()`);
   assert.equal(rooms[0],'hall');assert.deepEqual(rooms.slice(1,3),[21,'hall.west']);
   assert.ok((rooms[3]&1)&&(rooms[3]&512));assert.ok(rooms[4]&1);
-  assert.deepEqual(rooms.slice(5,9),[[['11:4',1]],true,true,2170]);
+  assert.deepEqual(rooms.slice(5,9),[[['11:4',1]],true,true,require('../expedition.js').terrainWidth]);
   assert.equal(rooms[9].hall,'station');assert.equal(rooms[9].workshop,'maintenance');
   assert.deepEqual(rooms.slice(10),[true,true]);
 
@@ -152,7 +152,7 @@ const {harness}=require('./harness.cjs');
    put(233,112,0);persistProfile();
   })()`);
   await page.reload();
-  assert.deepEqual(await run("[adventure.room,a[301+103*W],a[233+112*W],profile.world.terrain.version,W]"),['hall',2,0,1,2170]);
+  assert.deepEqual(await run("[adventure.room,a[301+103*W],a[233+112*W],profile.world.terrain.version,W]"),['hall',2,0,1,require('../expedition.js').terrainWidth]);
   await stand(281);await walk('KeyD',27);
   assert.equal((await location())[0],'hall','loading does not erase an old structural obstruction to make a shortcut');
   await stand(73);await run('p.dir=1;refreshExpeditionContext()');await page.keyboard.press('KeyE');

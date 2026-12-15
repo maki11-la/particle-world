@@ -259,6 +259,19 @@
     grad.addColorStop(1, dark);
     g.fillStyle = grad;
     g.fillRect(0, 0, V, 112);
+    if(r.frontier!==undefined){
+      // Distant silhouettes only; all foreground terrain comes from the solver.
+      for(let layer=0;layer<3;layer++){
+        g.fillStyle=[trim+'66',trim+'aa',trim][layer];g.beginPath();g.moveTo(0,112);
+        for(let x=0;x<=V+8;x+=8){
+          const wx=x+local*(.15+layer*.12);
+          const y=66+layer*12+Math.sin(wx*.025+r.frontier)*8+Math.cos(wx*.051+layer)*5;
+          g.lineTo(x,y);
+        }
+        g.lineTo(V,112);g.closePath();g.fill();
+      }
+      g.restore();return;
+    }
     // Far architectural surfaces, decorative only. Physical furniture is built from map.objects.
     function rect(x, y, w, h, c) {
       g.fillStyle = c;
