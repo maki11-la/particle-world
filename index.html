@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.91</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.31.92</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -17,7 +17,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
  }
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v1.31.91</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v1.31.92</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false">破壊テスト</button><button id="combatDemo" aria-pressed="false">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -30,7 +30,7 @@ let terrainBanks=null;
 function cellMaterial(i){return i<a.length?a[i]:terrainBanks?.read(i,'material')}
 function cellOwner(i){return i<owner.length?owner[i]:terrainBanks?.read(i,'owner')}
 function setCellMaterial(i,v){if(i<a.length){wakeFrontierPilotWrite(i);a[i]=v;}else terrainBanks?.write(i,v,'material')}
-function setCellOwner(i,v){if(i<owner.length){wakeFrontierPilotWrite(i);owner[i]=v;}else terrainBanks?.write(i,v,'owner')}
+function setCellOwner(i,v){if(i<owner.length){if(v!==0||owner[i]!==0)wakeFrontierPilotWrite(i);owner[i]=v;}else terrainBanks?.write(i,v,'owner')}
 function ownerSnapshot(){
  const snapshot=owner.slice(),depth=terrainBanks?.snapshotOwners();
  return i=>i<snapshot.length?snapshot[i]:depth?.(i);
@@ -60,7 +60,7 @@ function refreshTerrainBanks(){
 const bondScars=new Map(),spallMotion=new Map(),dust=[],crushProgress=new Map(),heat=new Map(),molten=new Map(),burning=new Map(),flameAir=new Map(),airDeficit=new Map(),embers=[],blastFX=[],smokeFX=[],steamFX=[],sparkFX=[],heatColumns=new Map();
 let denseDamage=new Float32Array(N),damageTiles=null;
 function cellDamage(i){return damageTiles?damageTiles.get(i):denseDamage[i]}
-function setCellDamage(i,value){if(value)wakeFrontierPilotWrite(i);if(damageTiles)damageTiles.set(i,value);else denseDamage[i]=value;}
+function setCellDamage(i,value){if(value||adventure?.frontierPilot?.archive?.sessionDamage.length)wakeFrontierPilotWrite(i);if(damageTiles)damageTiles.set(i,value);else denseDamage[i]=value;}
 function clearCellDamage(start=0,end=N){if(damageTiles)damageTiles.clear(start,end);else denseDamage.fill(0,start,end);}
 function damageBacking(){
  return damageTiles?damageTiles.backing():{mode:'dense',activeTiles:0,activeCells:null,tileBytes:0,indexBytes:0,bytes:denseDamage.byteLength,denseEquivalentBytes:denseDamage.byteLength};
@@ -335,7 +335,7 @@ let p,cam=0,tool=0,groups=[],serial=0,dirty=false,cool=0,dash=0,slash=null,tick=
 function terrainColumnEnd(x){return adventure?.room&&x<expeditionDepthStart?expeditionViewHeight:H}
 function inside(x,y){return x>=0&&x<W&&y>=0&&y<terrainColumnEnd(x)}
 const topologyOwners=new Set();
-function put(x,y,m,id=0){if(m&&id<0)hasLooseHint=true;if(inside(x,y)){let i=x+y*W;if(cellMaterial(i)!==m||cellOwner(i)!==id){stackStamp++;if(cellMaterial(i))topologyOwners.add(cellOwner(i));if(m)topologyOwners.add(id);}crushProgress.delete(i);heat.delete(i);burning.delete(i);if(bondScars.size)clearBondCell(i);setCellMaterial(i,m);setCellOwner(i,m?id:0);setCellDamage(i,0);kicks.delete(i)}}
+function put(x,y,m,id=0){if(m&&id<0)hasLooseHint=true;if(inside(x,y)){let i=x+y*W;wakeFrontierPilotWrite(i,false);if(cellMaterial(i)!==m||cellOwner(i)!==id){stackStamp++;if(cellMaterial(i))topologyOwners.add(cellOwner(i));if(m)topologyOwners.add(id);}crushProgress.delete(i);heat.delete(i);burning.delete(i);if(bondScars.size)clearBondCell(i);setCellMaterial(i,m);setCellOwner(i,m?id:0);setCellDamage(i,0);kicks.delete(i)}}
 function get(x,y){if(x<0||x>=W||y>=terrainColumnEnd(x))return 2;if(y<0)return 0;return cellMaterial(x+y*W)}
 function body(x,y,px=p.x,py=p.y){return x>=px&&x<px+p.w&&y>=py&&y<py+p.h}
 function syncPrimaryDemo(id){renderKeyboardGuide(id==='adventure');document.getElementById('gamepadGuide').hidden=id!=='adventure'&&id!=='combat';syncFlameAim();let angle=document.getElementById('strikeAngle');angle.hidden=id==='adventure'||id==='combat';if(angle.hidden){strikeAngle='auto';angle.value='auto';}let picker=document.getElementById('heldTool');let starter=picker.querySelector('option[value="4"]');if(starter)starter.textContent=id==='adventure'?'ガンブレード':'大剣';picker.hidden=id==='building'||id==='adventure';for(let o of picker.options||[])if(+o.value<6)o.hidden=id==='building';let cl=document.body?.classList;if(cl){for(let name of ['primary-demo','demo-building','demo-combat','demo-matte','demo-adventure','demo-character'])cl.remove(name);if(id){cl.add('primary-demo');cl.add('demo-'+id)}}for(let [key,button] of [['building','buildingDemo'],['combat','combatDemo'],['matte','matteDemo'],['adventure','adventureDemo'],['character','characterDemo']]){let el=document.getElementById(button);el?.setAttribute?.('aria-pressed',String(key===id));} }
@@ -363,6 +363,13 @@ function rebuildCandidates(ids){
 // order as rigidBondGraph. Links are mirrored to bondScars before traversal.
 let rebuildEdges=new Uint8Array(0);
 function rebuild(changedIds=null){
+ // A full regroup numbers bodies in raster order. A scoped regroup may
+ // also explicitly target a parked ID. Restore every archived singleton
+ // before either operation rather than filtering out its empty live slot.
+ const pilot=adventure?.frontierPilot,parked=pilot?.archive?.singletons;
+ if(!pilot?.resident&&parked?.length&&(!changedIds||parked.some(b=>changedIds.has(b.id)))){
+  warmFrontierPilot(pilot);pilot.pinned='regroup';pilot.retryAt=tick+180;
+ }
  let restored=[],sourceOwners=changedIds?cellOwner:ownerSnapshot();
  stackCache=null;hasLooseHint=hasLooseOwner();
  if(rebuildEdges.length!==N)rebuildEdges=new Uint8Array(N);
@@ -2833,11 +2840,22 @@ function captureTerrain(removedIds=profile.world.removed,projected=false){
  const terrain={version:1,width:W,height:H,fixed,loose,bodies,damage:fatigue,bonds};
  const pilot=adventure?.frontierPilot;
  if(pilot&&!pilot.resident&&keepFixed){
-  const merged=[];
+  const archive=pilot.archive,runs=archive?.runs??pilot.runs,merged=[];
+  if(archive){
+   for(const [i,value] of archive.sessionDamage){
+    const d=Math.round(Math.min(10000,value)*1000)/1000;if(d>0)fatigue.push([i,d]);
+   }
+   for(const [i,j,value] of archive.sessionBonds){
+    const d=Math.round(Math.min(10000,value)*1000)/1000;if(d>0)bonds.push([i,j,d]);
+   }
+   fatigue.sort((u,v)=>u[0]-v[0]);bonds.sort((u,v)=>u[0]-v[0]||u[1]-v[1]);
+   for(const b of archive.singletons)bodies.push({runs:[[b.cells[0],1,b.materials[0]]],feet:[]});
+   bodies.sort((u,v)=>u.runs[0][0]-v.runs[0][0]);
+  }
   let live=0,cold=0;
-  while(live<fixed.length||cold<pilot.runs.length){
-   const a=fixed[live],b=pilot.runs[cold],last=merged.at(-1);
-   const run=!b||a&&a[0]<b[0]?fixed[live++]:pilot.runs[cold++];
+  while(live<fixed.length||cold<runs.length){
+   const a=fixed[live],b=runs[cold],last=merged.at(-1);
+   const run=!b||a&&a[0]<b[0]?fixed[live++]:runs[cold++];
    if(last&&last[0]+last[1]===run[0]&&last[2]===run[2])last[1]+=run[1];
    else merged.push(run.slice());
   }
@@ -3313,7 +3331,7 @@ function applyEquipment(startingRun=false){
  battle.max=100+stats.health;battle.hp=startingRun?battle.max:Math.min(battle.max,battle.hp);cancelPlayerAttack();gameRockets=gameRockets.filter(q=>!['harpoon','burst'].includes(q.spec?.impact));adventure.grab=adventure.tether=adventure.thrown=null;adventure.chainUntil=0;syncExpeditionLauncher();syncFlameAim();showMaterial();chargeUI();updateBattleHUD();
 }
 function pushWeaponBody(b,vx,vy){b.vx=vx;b.vy=vy;b.rest=0;if(b.rigid){b.rigid.vx=vx;b.rigid.vy=vy;b.rigid.rest=0;}}
-function weaponBody(id){return groups.find(b=>b.id===id&&!b.foundation?.length);}
+function weaponBody(id){return groups.find(b=>b.id===id&&!b.frontierDormant&&!b.foundation?.length);}
 function bodyCenter(b){return b.rigid?{x:b.rigid.x,y:b.rigid.y}:{x:b.cells[0]%W,y:(b.cells[0]/W)|0};}
 function grabTarget(range){let o=grip(),best=null,dist=range;for(let b of groups){if(b.foundation?.length||!b.cells.length||b.cells.length>220)continue;let q=bodyCenter(b),d=Math.hypot(q.x-o.x,q.y-o.y);if(d<dist&&(q.x-o.x)*p.dir>=-1){let hit=traceProjectile(o.x,o.y,q.x,q.y);if(!hit||!hit.blocked&&!hit.e&&cellOwner(hit.x+hit.y*W)===b.id){best={bodyId:b.id};dist=d;}}}
  for(let e of enemies){let x=e.x+e.w/2,y=e.y+e.h/2,d=Math.hypot(x-o.x,y-o.y);if(e.hp>0&&d<dist&&(x-o.x)*p.dir>=0&&lineClear(o.x,o.y,x,y)){best={enemy:e};dist=d;}}return best;}
@@ -4207,40 +4225,122 @@ function prepareFrontierPilot(base,plan){
 function warmFrontierPilot(p=adventure?.frontierPilot){
  if(!p||p.resident)return;
  p.resident=true;p.loads++;
- for(const [i,n,m] of p.runs)a.fill(m,i,i+n);
+ const archive=p.archive;
+ for(const [i,n,m] of archive?.runs??p.runs)a.fill(m,i,i+n);
+ if(archive){
+  for(const b of archive.singletons){
+   const i=b.cells[0];a[i]=b.materials[0];owner[i]=b.id;
+   b.frontierDormant=false;
+  }
+  for(const [i,d] of archive.sessionDamage)setCellDamage(i,d);
+  for(const [i,j,d] of archive.sessionBonds)bondScars.set(gridKey(i,j),d);
+  p.archive=null;
+ }
+ stackStamp++;stackCache=null;
 }
-function wakeFrontierPilotWrite(i){
+function wakeFrontierPilotWrite(i,includeFoundation=true){
  const p=adventure?.frontierPilot;
- if(!p||p.resident||i<p.y0*W||i>=expeditionViewHeight*W||!adventure.room)return;
+ if(!p||p.resident||i<p.y0*W||i>=(includeFoundation?expeditionViewHeight:p.y1)*W||!adventure.room)return;
  const x=i%W;
- if(x>=p.x0&&x<p.x1){warmFrontierPilot(p);p.pinned=true;}
+ if(x>=p.x0&&x<p.x1){warmFrontierPilot(p);p.pinned='remote-write';p.retryAt=tick+180;}
 }
 function warmFrontierPilotNear(x,tx,margin){
  const p=adventure?.frontierPilot;
- if(p&&!p.resident&&Math.min(x,tx)<p.x1+margin&&Math.max(x,tx)>=p.x0-margin)warmFrontierPilot(p);
+ if(p&&!p.resident&&Math.min(x,tx)<p.x1+margin&&Math.max(x,tx)>=p.x0-margin){
+  warmFrontierPilot(p);
+  if(!frontierPilotNearRoom(adventure.room)){p.pinned='remote-read';p.retryAt=tick+180;}
+ }
 }
 function frontierPilotNearRoom(r){return r==='frontier5'||r===frontierPilotRoom||r==='frontier7'}
 function refreshFrontierPilot(){
  const p=adventure?.frontierPilot,r=adventure?.room;
  if(!p||!r)return;
  if(frontierPilotNearRoom(r)){warmFrontierPilot(p);return;}
- if(!p.resident||p.pinned)return;
- // Be conservative: cold state only for pristine terrain. Edited terrain
- // (including scars, constructions and transients) keeps the live arena.
- const touches=i=>i>=p.y0*W&&i<expeditionViewHeight*W&&i%W>=p.x0&&i%W<p.x1;
- if(Expedition.allBases(profile.world).some(b=>b.home.room===frontierPilotRoom)||
-    [heat,burning,molten,crushProgress,kicks,flameAir,airDeficit].some(map=>Array.from(map.keys()).some(touches))||
-    Array.from(bondScars.keys()).some(k=>touches(k%N)||touches(Math.floor(k/N)))){p.pinned=true;return;}
- for(const [start,n,m] of p.floorRuns)for(let i=start;i<start+n;i++)if(a[i]!==m||owner[i]||cellDamage(i)){p.pinned=true;return;}
- let run=0;
- for(let y=p.y0;y<p.y1;y++)for(let x=p.x0;x<p.x1;x++){
-  const i=x+y*W;
-  while(run<p.runs.length&&p.runs[run][0]+p.runs[run][1]<=i)run++;
-  const m=run<p.runs.length&&p.runs[run][0]<=i?p.runs[run][2]:0;
-  if(a[i]!==m||owner[i]||cellDamage(i)){p.pinned=true;return;}
+ if(!p.resident)return;
+ p.retryAt=tick+180;
+ const touches=i=>i>=p.y0*W&&i<p.y1*W&&i%W>=p.x0&&i%W<p.x1;
+ // Keep a one-cell collar around the dormant volume for live bodies, bonds,
+ // thermal effects, and the support plane below it.
+ const collar=i=>i>=(p.y0-1)*W&&i<(expeditionViewHeight+1)*W&&i%W>=p.x0-1&&i%W<p.x1+1;
+ if(dirty){p.pinned='topology';return;}
+ if(Expedition.allBases(profile.world).some(b=>b.home.room===frontierPilotRoom)){p.pinned='construction';return;}
+ const singletonById=new Map();
+ for(const b of groups){
+  if(!b.cells.some(collar)&&!b.foundation?.some(collar))continue;
+  const i=b.cells[0],r=b.rigid;
+  // A retained group entry reserves its exact ID and round-robin slot. Its
+  // original state object is immutable while parked, rather than rebuilt.
+  if(b.cells.length!==1||!touches(i)||owner[i]!==b.id||a[i]!==b.materials[0]||b.fixture||b.construction||
+     b.foundation?.length||!r||r.current.length!==1||r.current[0].x+r.current[0].y*W!==i||
+     r.rest<6||Math.abs(r.vx)>.015||Math.abs(r.vy)>.05||Math.abs(r.omega)>.0005||r.links.size||
+     !touches(i+W)||!a[i+W]||owner[i+W]!==0||touches(i-W)&&a[i-W]&&owner[i-W]>0||
+     adventure.grab?.bodyId===b.id||adventure.tether?.bodyId===b.id||adventure.thrown?.bodyId===b.id){
+   p.pinned='rigid';return;
+  }
+  singletonById.set(b.id,b);
  }
- for(const [i,n] of p.runs)a.fill(0,i,i+n);
- p.resident=false;p.evictions++;
+ for(const field of [heat,burning,molten,crushProgress,kicks,flameAir,airDeficit,spallMotion]){
+  for(const i of field.keys())if(collar(i)){p.pinned='transient';return;}
+ }
+ const nearby=q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x+48>=p.x0&&q.x-48<p.x1&&q.y+48>=p.y0&&q.y-48<expeditionViewHeight;
+ if([...gameRockets,...pendingRocketContacts,...(facility?.waterDrops||[]),...(adventure.waterDrops||[]),...(adventure.flamePackets||[]),...embers].some(nearby)){
+  p.pinned='transient';return;
+ }
+ for(const [start,n,m] of p.floorRuns)for(let i=start;i<start+n;i++)if(a[i]!==m||owner[i]||cellDamage(i)){
+  p.pinned='foundation';return;
+ }
+ const sessionBonds=[];
+ for(const [key,d] of bondScars){
+  const i=Math.floor(key/N),j=key%N,insideI=touches(i),insideJ=touches(j);
+  if(!insideI&&!insideJ){if(collar(i)||collar(j)){p.pinned='boundary-bond';return;}continue;}
+  if(!insideI||!insideJ||!a[i]||!a[j]||owner[i]||owner[j]||!(j-i===W||j-i===1&&j%W!==0)||!Number.isFinite(d)){
+   p.pinned='boundary-bond';return;
+  }
+  sessionBonds.push([i,j,d]);
+ }
+ const runs=[],singletons=[],sessionDamage=[],width=p.x1-p.x0,capacity=width*(p.y1-p.y0);
+ const seen=new Uint8Array(capacity),queue=new Int32Array(capacity);
+ let count=0,tail=0;
+ for(let y=p.y0;y<p.y1;y++)for(let x=p.x0;x<p.x1;x++){
+  const i=x+y*W,m=a[i],d=cellDamage(i);
+  const id=owner[i],b=singletonById.get(id);
+  if(id&&(!b||b.cells[0]!==i)||!Number.isFinite(d)||!m&&d){p.pinned='unowned-cell';return;}
+  if(!m)continue;
+  if(!Object.is(d,0))sessionDamage.push([i,d]);
+  if(b){singletons.push(b);continue;}
+  // An outside fixed cell can be supported by a plain (unscarred) edge.
+  // The retained, verified foundation is the only permissible attachment
+  // across a parked boundary; material above or alongside must stay live.
+  if(x===p.x0&&a[i-1]||x===p.x1-1&&a[i+1]||y===p.y0&&a[i-W]){
+   p.pinned='boundary-support';return;
+  }
+  appendTerrainRun(runs,i,m);count++;
+  if(y===p.y1-1&&gridBond(i,i+W)<1){seen[x-p.x0+(y-p.y0)*width]=1;queue[tail++]=i;}
+ }
+ function enqueue(from,to,local){
+  if(!seen[local]&&a[to]&&owner[to]===0&&gridBond(from,to)<1){seen[local]=1;queue[tail++]=to;}
+ }
+ // Every parked solid must still be anchored without relying on anything
+ // across the cold boundary, including a fragile unseen interior bond.
+ for(let head=0;head<tail;head++){
+  const i=queue[head],x=i%W,y=(i/W)|0,k=x-p.x0+(y-p.y0)*width;
+  if(x>p.x0)enqueue(i,i-1,k-1);
+  if(x+1<p.x1)enqueue(i,i+1,k+1);
+  if(y>p.y0)enqueue(i,i-W,k-width);
+  if(y+1<p.y1)enqueue(i,i+W,k+width);
+ }
+ if(tail!==count){p.pinned='unsupported';return;}
+ for(const [i,n] of runs)a.fill(0,i,i+n);
+ for(const b of singletons){
+  b.frontierDormant=true;const i=b.cells[0];a[i]=0;owner[i]=0;
+ }
+ for(const [i] of sessionDamage)setCellDamage(i,0);
+ for(const [i,j] of sessionBonds)bondScars.delete(gridKey(i,j));
+ const unchanged=!singletons.length&&!sessionDamage.length&&!sessionBonds.length&&p.runs.length===runs.length&&
+  runs.every(([i,n,m],k)=>p.runs[k][0]===i&&p.runs[k][1]===n&&p.runs[k][2]===m);
+ p.archive=unchanged?null:{runs,sessionDamage,sessionBonds,singletons,materializedCells:count};
+ p.resident=false;p.pinned=false;p.evictions++;
+ stackStamp++;stackCache=null;
 }
 function generateFrontierTerrain(){
  for(const room of Expedition.frontierRooms){
@@ -6990,7 +7090,7 @@ function collectStackLoads(){
   let weight=0,cy=0;for(let c of cells){let w=mass[c.m];weight+=w;cy+=c.y*w;at?.set(c.x+c.y*W,key)}
   bodies.push({key,cells,feet:new Set(foundation),weight,cy:cy/weight});
  }
- for(let b of groups)if(officeBodyEnabled(b)&&(facility?.unified||b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30))){
+ for(let b of groups)if(!b.frontierDormant&&officeBodyEnabled(b)&&(facility?.unified||b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30))){
   if(at){add(b.id,Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j]})),b.foundation||[]);continue}
   // The occupancy grid already indexes every rigid cell outside assembly mode.
   let weight=0,cy=0;
@@ -7527,6 +7627,7 @@ function groupStep(stackLoads=new Map()){
  let transferred=adventure?new Set():null,roomBounds=adventure?.room?expeditionMaterialBounds():null;
  if(scene==='building'&&effectiveTool()?.kind==='hammer'&&activeSwing){let sw=activeSwing||{v:effectiveTool(),dir:p.dir,pixels:effectiveTool().pixels},q=activeSwing?{pose:sw.pose,origin:sw.origin}:buildingHeldPose();hammerCells=new Set(hammerFootprint(sw,q.pose,q.origin,.40).keys())}
  for(let b of ordered){
+  if(b.frontierDormant){next.push(b);continue;}
   if(b.foundation?.length&&!hotBodies.has(b.id)&&tick%8!==0){next.push(b);continue}
   if(!b.cells.length||!officeBodyEnabled(b)||((!facility?.unified||b.foundation?.length&&!facility?.officeFloors)&&!b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30))){next.push(b);continue}
   if(maintenanceUsed&&performance.now()-maintenanceStart>maintenanceBudget){next.push(b);continue}maintenanceUsed=true;if(preferMoving)movingPhysicsCursor=indexById.get(b.id)+1;else physicsCursor=indexById.get(b.id)+1;
@@ -8000,6 +8101,8 @@ c.onpointercancel=c.onlostpointercapture=e=>{if(adventure&&adventure.flamePointe
 function sim(){tick++;if(adventure?.room){
  Expedition.advanceClock(profile.world.clock,adventure.room);
  if(tick%180===0&&terrainBanks?.needsRetirement())refreshTerrainBanks();
+ const pilot=adventure.frontierPilot;
+ if(pilot?.resident&&pilot.pinned&&pilot.pinned!=='construction'&&tick>=pilot.retryAt&&!frontierPilotNearRoom(adventure.room))refreshFrontierPilot();
  const chunk=adventure.terraceChunk;
  if(chunk?.resident&&adventure.room!==expeditionDepthRoom&&adventure.room!=='frontier7'&&tick>=chunk.retryAt)refreshTerraceChunk();
  }let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit)adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
@@ -8049,7 +8152,7 @@ function drawOfficeGrid(smoothIds,elasticState){
   packed[k]=(255<<24)|(Math.min(255,Math.max(0,blue))<<16)|(Math.min(255,Math.max(0,green))<<8)|Math.min(255,Math.max(0,red));
  }
 }
-function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return b.cells.some(i=>i%W>=cam-12&&i%W<=cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
+function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return b.cells.some(i=>i%W>=cam-12&&i%W<=cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
  courtBase=court?expRoomBase(court):0,underpass=adventure?.stationUnderpass&&expeditionPlane().lo===0&&
  cam<stationUnderpass.east&&cam+V>stationUnderpass.west?stationUnderpass:null;if(facility?.officeFloors)drawOfficeGrid(smoothIds,elasticState);else for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033),caveTerrain=!!adventure?.terraceAddon&&wx>=expeditionDepthStart;for(let y=top;y<bottom;y++){let i=wx+y*W,k=(x+y*V)*4;
  const materialHere=i<a.length?a[i]:cellMaterial(i),ownerHere=i<owner.length?owner[i]:cellOwner(i);

@@ -10,7 +10,8 @@ const plan=M.generateFrontier(seed,6),ore=plan.rects.find(r=>r[4]===6);
 const cutX=base+ore[0],cutY=ore[1],cutI=cutX+cutY*W;
 const scarI=cutI+1,scarJ=cutI+2,site={room:target,x:196,y:87},oldSite={room:'workshop',x:126,y:96};
 const sha=t=>createHash('sha256').update(JSON.stringify(t)).digest('hex');
-const runtimeState='(()=>{const p=adventure.frontierPilot;return p?{resident:p.resident,loads:p.loads,evictions:p.evictions,pinned:p.pinned??null}:null})()';
+const oldPilot=process.env.PW_UPPER_PRISTINE_ONLY==='1';
+const runtimeState='(()=>{const p=adventure.frontierPilot;return p?{resident:p.resident,loads:p.loads,evictions:p.evictions,pinned:p.pinned??null,archived:!!p.archive}:null})()';
 const prior=M.fresh();prior.world.frontierGeneration=2;prior.world.frontierSeed=seed;
 prior.inventory=[{id:'saved-pilot-kit',base:'boostHammer',level:1,rarity:0,affixes:[]}];
 prior.equipped.weapon='saved-pilot-kit';prior.shards=17;
@@ -44,6 +45,12 @@ Object.assign(prior.world,{home:oldSite,parts:[{side:1,kind:'floor',material:'wo
     oldFloorCount:intactBody(previous.parts[0]).cells.length};
   })()`);
   const expectedFloor=Array.from({length:10},(_,j)=>[base+site.x+9+j,102,4]);
+  function checkCutParked(p){
+   if(!p)return;
+   assert.equal(p.resident,oldPilot,
+    oldPilot?'legacy implementations keep supported edits live':'supported fixed edits are genuinely retired');
+   if(oldPilot)assert.ok(p.pinned);else assert.ok(p.archived);
+  }
   const checkCut=async()=>assert.deepEqual(await run(`[get(${cutX},${cutY}),cellDamage(${scarI}),gridBond(${scarI},${scarJ})]`),[0,.625,.375]);
   const check=async()=>{
    assert.deepEqual(await state(),{material:0,damage:Math.fround(.625),scar:.375,home:site,
@@ -55,7 +62,8 @@ Object.assign(prior.world,{home:oldSite,parts:[{side:1,kind:'floor',material:'wo
    assert.equal(await run('adventure.room'),'frontier3');
    assert.deepEqual(await snap(),expected.world.terrain);
    const early=await run(runtimeState);
-   if(early){assert.equal(early.resident,true);assert.ok(early.pinned);}
+   if(expected.world.home.room===target){if(early)assert.equal(early.resident,true);}
+   else checkCutParked(early);
    await run("expEnter('frontier5');expEnter('frontier6')");
    await checkCut();
    if(expected.world.home.room===target)await check();
@@ -95,14 +103,14 @@ Object.assign(prior.world,{home:oldSite,parts:[{side:1,kind:'floor',material:'wo
   const cutOnly=await snap();
   await run("expEnter('frontier3')");
   const cutState=await run(runtimeState);
-  if(cutState){assert.equal(cutState.resident,true);assert.ok(cutState.pinned,'excavation alone prevents pristine eviction');}
+  checkCutParked(cutState);
   const beforeBuild=await read();
   assert.deepEqual(beforeBuild.s.world.terrain,cutOnly);
   if(cutOnlyFile)await fs.writeFile(cutOnlyFile,beforeBuild.raw);
   await page.reload();
   assert.deepEqual(await snap(),cutOnly);
   const reloadedCut=await run(runtimeState);
-  if(reloadedCut){assert.equal(reloadedCut.resident,true);assert.ok(reloadedCut.pinned);}
+  checkCutParked(reloadedCut);
   await run("expEnter('frontier5');expEnter('frontier6')");
   await checkCut();
   const built=await run(`(()=>{
