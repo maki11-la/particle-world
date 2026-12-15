@@ -404,18 +404,59 @@
     g.font = 'bold 8px monospace';
     g.fillStyle = light;
     g.textAlign = 'left';
-    g.fillText(
+    if(r.id!=='workshop')g.fillText(
       r.theme === 'trial' ? '11 / TEST TRACK' : r.theme === 'lab' ? '09 / ENVIRONMENT LAB' : r.theme === 'ruin' ? '10 / CIVIC RUINS' : r.theme === 'factory' ? '08 / ASSEMBLY PLANT' : r.theme === 'archive' ? '07 / LOST PROPERTY' : r.theme === 'station' ? '07 / TRANSIT HALL' : '07 / SERVICE WORKSHOP',
       12 - local,
       48,
     );
     if (r.theme === 'station') {
+      // Passenger-side building section: deep metal ceiling ribs, a
+      // suspended departures board, and a tiled wall datum beneath the glazing.
+      rect(0, 3, 310, 5, '#23343d');
+      rect(0, 7, 310, 2, '#7b8580');
+      rect(0, 16, 310, 2, '#8e7054');
+      for (let x=9;x<310;x+=54) {
+        rect(x, 7, 3, 17, '#748285');
+        rect(x+3, 15, 4, 5, '#263943');
+        rect(x+6, 61, 37, 3, '#6b8388');
+        rect(x+3, 65, 43, 2, '#182c35');
+      }
+      rect(42, 18, 2, 3, '#61757b');
+      rect(91, 18, 2, 3, '#61757b');
+      rect(36, 20, 63, 20, '#7b6242');
+      rect(38, 22, 59, 16, '#18242b');
+      rect(38, 29, 59, 1, '#654e33');
+      g.fillStyle='#e4bf76';g.font='bold 7px monospace';
+      g.fillText('07  →   EAST', 41-local, 28);
+      g.fillStyle='#b6c3b7';g.font='6px monospace';
+      g.fillText('08:14  08:26', 41-local, 36);
       rect(25, 77, 37, 2, trim);
       rect(155, 76, 36, 2, trim);
       rect(133, 20, 46, 11, dark);
       g.fillStyle = '#d5c28b';
       g.font = '6px monospace';
       g.fillText('LINE 07  →', 137 - local, 27);
+    } else if (r.id === 'workshop') {
+      // Behind the playable props: a broad sheet-metal service spine,
+      // rather than a second row of passenger-window silhouettes.
+      rect(0, 6, 310, 7, '#292c35');
+      rect(0, 7, 310, 2, '#807775');
+      for(const [x,w] of [[0,58],[96,45],[169,56],[265,45]])rect(x,70,w,2,'#745d4d');
+      // Angled return plenums at each end flank an open middle bay.
+      // Keep the existing distant depth visible only in that middle bay.
+      for (const x of [17,71,179,233,287]) {
+        rect(x-2, 33, 36, 26, '#242932');
+        rect(x, 34, 32, 23, '#454953');
+        rect(x, 34, 32, 2, '#858183');
+        rect(x+30, 35, 2, 22, '#2f3038');
+        for (let y=39;y<55;y+=4) {
+          rect(x+4,y,24,2,'#252b33');
+          rect(x+4,y+2,24,1,'#575560');
+        }
+      }
+      rect(102, 21, 49, 9, '#232a30');
+      g.fillStyle='#c9b28c';g.font='6px monospace';
+      g.fillText('WATER / 07', 106-local, 28);
     } else if (r.theme === 'archive') {
       for (let x = 14; x < 300; x += 54) {
         for (let y = 33; y < 82; y += 15) {
