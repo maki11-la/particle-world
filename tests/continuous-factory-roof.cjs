@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 const M=require('../expedition.js');
 
-const archive='旧遺失物庫',factory='旧組立工場',width=2170;
+const archive='旧遺失物庫',factory='旧組立工場',width=M.terrainWidth;
 const home={room:'archive',x:250,y:96},part={side:1,kind:'floor',material:'wood'};
 const storage=[{id:'factory-roof-before',base:'charm',rarity:0,level:1,affixes:[]}];
 const oldHole=1086+112*width,oldFatigue=1087+112*width,oldRoofHole=969+76*width;
