@@ -1,0 +1,177 @@
+'use strict';
+const A=require('node:assert/strict'),{harness}=require('./harness.cjs'),M=require('../expedition.js');
+const old=Boolean(process.env.SOURCE_REV);
+function seed(){
+ const p=M.fresh(),id='chain-sword-test';
+ p.inventory=[{id,base:'chainBlade',rarity:0,level:1,affixes:[]}];
+ p.equipped.weapon=id;
+ p.checkpoint={room:'hall',hp:100,rooms:[{id:'hall',hp:[32,0],wall:[],drops:[]}]};
+ A.ok(M.readSave(JSON.stringify(p)));return p;
+}
+(async()=>{
+ const h=await harness();
+ try{
+  const chosen=process.env.PW_ONLY?.split(',')??(old?['g','hold','close']:['g','left','hold','cover','floor','close']);
+  for(const mode of chosen){
+   const manual=['g','left'].includes(mode);
+   const page=await h.browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.addInitScript(manual=>{
+    if(manual){requestAnimationFrame=()=>1;let clock=0;performance.now=()=>clock+=.05;}
+    Math.random=()=>.4;window.touches=[];
+    for(const type of ['pointerdown','pointerup'])addEventListener(type,e=>{
+     if(e.target.closest?.('#hitButton'))touches.push({type,touch:e.pointerType,real:e.isTrusted,tick:window.readSword?.().tick});
+    },true);
+   },manual);
+   const go=source=>page.evaluate(source=>__test.run(source),source);
+   if(manual&&!old){
+    await page.goto(h.url+'/seed-ordinary');
+    await page.evaluate(p=>localStorage.setItem('particle-world-expedition-v1',JSON.stringify(p)),seed());
+    await page.goto(h.url+'/?scene=adventure');
+    A.equal(await go('playLab'),false);
+    const left=mode==='left';
+    await go(`(()=>{
+     for(let x=51;x<177;x++){for(let y=40;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();
+     p.x=${left?151:76};p.y=96;p.dir=${left?-1:1};vy=xrem=yrem=recoil=0;
+     const e=enemies.find(e=>e.hp>0);e.x=${left?106:111};e.y=96;e.hp=105;e.max=105;e.state='recover';e.timer=240;
+     snapExpeditionView();refreshExpeditionContext();
+    })()`);
+   }else{
+    await page.goto(h.url+'/?scene=play-lab');
+    await page.getByText('実験・区画・武器を選ぶ',{exact:true}).tap();
+    if(!old){
+     await page.locator('#playLabPreset').selectOption(mode==='cover'?'chain-sword-cover':'chain-sword');
+     await page.getByRole('button',{name:'実験を開く'}).tap();
+     A.equal(await page.locator('#playLabWeapon').inputValue(),'chainBlade');
+    }else{
+     await page.locator('#playLabWeapon').selectOption('chainBlade');
+     await go(`(()=>{
+       for(let x=55;x<164;x++){for(let y=40;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();
+       p.x=76;p.y=96;p.dir=1;labEnemy('guard',106,102);labEnemy('guard',128,102);
+       for(const e of enemies){e.state='recover';e.timer=240;}
+       snapExpeditionView();refreshExpeditionContext();
+     })()`);
+    }
+   }
+   if(mode==='floor')await go(`(()=>{
+    // Real lower footing beside a stock-height foundation, no post-press scene writes.
+    for(let x=63;x<101;x++){for(let y=112;y<120;y++)put(x,y,0);for(let y=120;y<H;y++)put(x,y,2,0);}
+    for(let x=101;x<155;x++)for(let y=112;y<H;y++)put(x,y,2,0);
+    rebuild();p.y=104;vy=xrem=yrem=recoil=0;snapExpeditionView();refreshExpeditionContext();
+   })()`);
+   await go(`(()=>{
+    window.swordTrace={frames:[],hits:[],surfaces:[],swings:[],final:null};
+    const hit=hitEnemy,apply=applySweptContact,original=sim,normal=swing;
+    const sample=(s,c)=>{
+     const f=c.frame;
+     const gaps=f.parts.slice(1).map((p,i)=>Math.hypot(p.start.x-f.parts[i].end.x,p.start.y-f.parts[i].end.y));
+     let visibleMax=-Infinity,throughFloor=false;
+     for(const [i,part] of f.parts.entries())for(const pixel of c.sections[i].pixels){
+      const q=posePoint(s,pixel,part.pose,part.start),x=Math.round(q.x),y=Math.round(q.y);
+      visibleMax=Math.max(visibleMax,x);throughFloor||=x>=101&&y>=112;
+     }
+     return {phase:f.phase,t:f.t,hand:[f.hand.x,f.hand.y],spread:f.spread,angles:f.parts.map(p=>p.pose.angle),
+      starts:f.parts.map(p=>[p.start.x,p.start.y]),ends:f.parts.map(p=>[p.end.x,p.end.y]),gaps,visibleMax,throughFloor,blocked:c.block??null};
+    };
+    hitEnemy=(s,e,q)=>{
+     const hp=e.hp,r=hit(s,e,q);
+     if(r)swordTrace.hits.push({tick,id:e.spawnId,hp:e.hp,before:hp,phase:s.chainSword?.phase??'close',
+      segment:s.segmentIndex??null,actor:[e.x,e.y],hit:[q.x,q.y],player:[p.x,p.y]});
+     return r;
+    };
+    applySweptContact=(s,q,fl)=>{
+     const state=q.map(x=>[x.i,cellMaterial(x.i),cellDamage(x.i)]);
+     apply(s,q,fl);
+     if(s.chainSword)swordTrace.surfaces.push({tick,phase:s.chainSword.phase,color:state[0]?.[1],
+      changed:state.some(([i,m,d])=>cellMaterial(i)!==m||Math.abs(cellDamage(i)-d)>1e-9)});
+    };
+    if(false&&typeof chainSwordSubsteps==='function'){
+     const update=chainSwordSubsteps;
+     chainSwordSubsteps=(s,phase,t0,t1,idle)=>{
+      const out=update(s,phase,t0,t1,idle);
+      swordTrace.substeps.push({phase,t0,t1,count:out?.length??0});return out;
+     };
+    }
+    swing=(...args)=>{const old=activeSwing,res=normal(...args);if(activeSwing&&activeSwing!==old)swordTrace.swings.push(tick);return res;};
+    window.readSword=()=>{
+     const q=displayedPose(),s=activeSwing,cs=s?.chainSword;
+     return {tick,x:p.x,y:p.y,ground:grounded(),weapon:effectiveTool()?.special,hp:battle.hp,
+      projectiles:gameRockets.length,tether:!!adventure.tether,
+      alive:enemies.filter(x=>x.hp>0).map(e=>[e.spawnId,e.x,e.y,e.hp]),shape:cs?sample(s,cs):null};
+    };
+    sim=()=>{const start=activeSwing;original();
+     if(start?.chainSword&&!activeSwing)swordTrace.final=sample(start,start.chainSword);
+     swordTrace.frames.push(readSword());if(swordTrace.frames.length>240)swordTrace.frames.shift();
+    };
+   })()`);
+   const ready=await go('readSword()');
+   if(!old)A.ok(await go("typeof ChainSwordMotion?.sample==='function'"),'authored body motion asset loaded');
+   A.ok(ready.alive.length&&ready.ground&&ready.weapon==='chain');
+   if(manual){
+    await page.keyboard.press('KeyG');
+    await go('for(let i=0;i<85;i++)sim()');
+   }else{
+    const b=page.locator('#hitButton');await b.scrollIntoViewIfNeeded();
+    const p=await b.boundingBox();
+    A.ok(p.x>=0&&p.y>=0&&p.x+p.width<=390&&p.y+p.height<=844);
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x+p.width/2,y:p.y+p.height/2,id:1}]});
+    if(mode!=='close')await page.waitForFunction(()=>swordTrace.frames.some(f=>f.shape)||
+      (swordTrace.frames.at(-1)?.tick??0)-(touches[0]?.tick??Infinity)>26,undefined,{timeout:7000});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const now=await go('readSword().tick');
+    await page.waitForFunction(end=>swordTrace.frames.at(-1)?.tick>=end,now+66,{timeout:7000});
+   }
+   const r={mode,ready,trace:await go('swordTrace'),touches:await page.evaluate(()=>touches),errors,
+    idle:await go(`(()=>{const q=displayedPose(),h=posePoint(q.s,{lx:0,ly:0},q.pose,q.o);return {angle:q.pose.angle,hand:[h.x,h.y],x:p.x,y:p.y};})()`)};
+   console.log(JSON.stringify(r));
+   const {frames,hits,final,swings,surfaces}=r.trace;
+   A.deepEqual(errors,[]);
+   if(!manual)A.ok(r.touches.length===2&&r.touches.every(t=>t.real&&t.touch==='touch'));
+   A.ok(frames.every(f=>!f.tether&&!f.projectiles),'not an anchor or projectile');
+   if(old)continue;
+   if(mode==='close'){A.ok(!frames.some(f=>f.shape)&&hits.some(h=>h.phase==='close'));A.equal(swings.length,1);continue;}
+   A.equal(swings.length,0,'no repeating ordinary swipes');
+   const shape=frames.filter(f=>f.shape);
+   A.ok(shape.length&&shape[0].shape.angles.length===5);
+   if(mode==='hold'||manual)A.ok(shape.length<=39,'open swing settles without extending the movement lock materially');
+   A.ok(shape[0].shape.gaps.every(v=>v<1e-6),'the native first frame is straight and closed');
+   if(mode!=='cover'&&mode!=='floor')
+    A.ok(shape.some(f=>f.shape.gaps.every(v=>v>3)&&Math.max(...f.shape.angles)-Math.min(...f.shape.angles)>.3),'full five-piece deployment along a visibly curved chain');
+   for(const {shape:q} of shape){
+    A.ok(q.gaps.every(g=>g>=0&&g<=5.4+1e-5),'links never exceed the existing deployment cap');
+    for(const [i,len] of [3,4,3,4,3].entries())
+     A.ok(Math.abs(Math.hypot(q.starts[i][0]-q.ends[i][0],q.starts[i][1]-q.ends[i][1])-len)<1e-6,'steel does not stretch or compress');
+   }
+
+   A.ok(final&&final.gaps.every(v=>v<1e-6)&&final.angles.every(v=>Math.abs(v-final.angles[0])<1e-6),'fully reassembled same straight geometry');
+   A.ok(Math.abs(final.angles[0]-r.idle.angle)<1e-6&&Math.hypot(final.hand[0]-r.idle.hand[0],final.hand[1]-r.idle.hand[1])<1e-6,'physical final grip and tangent coincide with the ordinary held straight sword');
+   A.ok(frames.every(f=>f.x===ready.x),'no root shove or anchor pull');
+   A.equal(new Set(hits.map(h=>h.id)).size,hits.length,'one owned real hit per target, not one per segment');
+   if(mode==='cover'){
+    A.ok(shape.some(f=>f.shape.gaps.filter(g=>g>1).length>=2));
+    A.ok(shape.some(f=>f.shape.blocked?.i!==undefined));
+    A.ok(shape.every(f=>f.shape.visibleMax<=107),'no cutting segment leaks through the steel face');
+    A.equal(hits.length,0);
+    A.ok(surfaces.some(s=>s.color===6&&s.changed),'native collision on the steel face');
+   }else if(mode==='floor'){
+    A.ok(shape.some(f=>f.shape.blocked?.y===112),'real foundation face at the high side stops the blade');
+    A.ok(shape.every(f=>!f.shape.throughFloor),'no cutting pixels through the raised foundation');
+    A.ok(surfaces.some(s=>s.color===2),'real terrain contact received by the material solver');
+   }else{
+
+    A.ok(hits.length,'a physically swept blade makes a real hit');
+    if(mode==='hold'){
+     A.ok(hits.some(h=>h.segment>0&&h.segment<4),'a middle link makes a real hit');
+     A.equal(hits.length,2,'two actual targets in one curving pass');
+     A.ok(hits.some(h=>h.segment===4),'the real distant target receives a final-section cut');
+     const joint=f=>f.shape.angles.slice(1).map((a,i)=>a-f.shape.angles[i]);
+     A.ok(shape.some(f=>Math.max(...joint(f))-Math.min(...joint(f))>.18),'distinct hinged motion');
+
+    }
+    if(mode==='left')A.ok(hits.every(h=>h.hit[0]<ready.x));
+   }
+   await page.close();
+  }
+ }finally{await h.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

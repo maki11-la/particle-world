@@ -13,7 +13,7 @@ const defs={
 const weaponVariants=[
  {"key":"boostHammer","name":"ブーストハンマー","tool":16,"family":"hammer","special":"boost","power":10,"cooldown":25,"duration":13,"weight":95,"damage":6,"actorPower":25,"tint":"#f0b76b","action":"推進打撃","scaleX":1,"scaleY":1},
  {"key":"shotgun","name":"ショットガン","tool":17,"family":"hammer","special":"shotgun","power":4,"cooldown":18,"duration":8,"weight":32,"damage":3,"actorPower":12,"tint":"#b9ccd7","action":"散弾射撃","scaleX":1,"scaleY":1},
- {"key":"chainBlade","name":"チェーンブレード","tool":18,"family":"sword","special":"chain","power":7,"cooldown":16,"duration":8,"weight":55,"damage":4,"actorPower":16,"tint":"#e9bc72","action":"連続切断","scaleX":1,"scaleY":1},
+ {"key":"chainBlade","name":"チェーンブレード","tool":18,"family":"sword","special":"chain","power":7,"cooldown":16,"duration":8,"weight":55,"damage":4,"actorPower":16,"tint":"#e9bc72","action":"節剣を広げる","scaleX":1,"scaleY":1},
  {"key":"gravityGun","name":"グラビティガン","tool":19,"family":"hammer","special":"gravity","power":3,"cooldown":16,"duration":8,"weight":34,"damage":2,"actorPower":10,"tint":"#67e9e2","action":"吸引 / 射出","scaleX":1,"scaleY":1},
  {"key":"harpoon","name":"インパクトアンカー","tool":20,"family":"hammer","special":"harpoon","power":8,"cooldown":19,"duration":12,"weight":64,"damage":4,"actorPower":21,"tint":"#a4ceda","action":"アンカー射出","scaleX":1,"scaleY":1},
  {"key":"powerFist","name":"バーストアーム","tool":21,"family":"hammer","special":"fist","power":7,"cooldown":14,"duration":8,"weight":50,"damage":4,"actorPower":19,"tint":"#e2a269","action":"衝撃波射出","scaleX":1,"scaleY":1},
