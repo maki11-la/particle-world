@@ -83,3 +83,13 @@ test('serial test registration is idempotent and rejects command injection',()=>
  assert.equal(pkg.scripts.test,'node tests/model.cjs && node tests/economy.cjs && node --test tests/worker-policy.test.mjs');
  assert.throws(()=>registerTests(pkg,['tests/x.cjs;echo']),/Invalid/);
 });
+
+import { integrationTests, FULL_GATE } from '../tools/integration-tests.mjs';
+test('integration selects known motion/weapon checks, unions mixed scopes and defaults to full',()=>{
+ const chain=integrationTests(['chain-sword-motion.js','tools/weapon-motion-rig/ChainWhip.blend']);
+ assert.deepEqual(chain,[['node','tools/weapon-motion-rig/check-chain-sword.cjs'],['node','tests/chain-sword-physics.cjs'],['node','tests/chain-sword.cjs']]);
+ assert.ok(integrationTests(['chain-sword-motion.js','parkour-vault-motion.js']).some(x=>x.includes('tests/mantle-motion.cjs')));
+ for(const paths of [[],['index.html'],['particle-physics.js'],['package.json'],['chain-sword-motion.js','unknown.js']])assert.deepEqual(integrationTests(paths),FULL_GATE);
+ assert.deepEqual(integrationTests(['chain-sword-motion.js'],true),FULL_GATE);
+ assert.deepEqual(integrationTests(['AGENTS.md','tools/integration-tests.mjs']),[['node','--test','tests/worker-coordination.test.mjs']]);
+});

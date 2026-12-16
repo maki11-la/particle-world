@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { validatePlan, verifyScope, completeBacklog, registerTests } from './worker-policy.mjs';
+import { integrationTests } from './integration-tests.mjs';
 import { tmpdir, homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -161,9 +162,12 @@ function integrate(number,sha,recordFile,cwd) {
     // a compatible Playwright install; npm ci otherwise uses the lockfile.
     try { run(process.execPath,['-e','require.resolve("playwright")'],work); }
     catch { run(process.platform==='win32'?'cmd.exe':'npm',process.platform==='win32'?['/d','/c','npm ci']:['ci'],work,{live:true}); }
-    for(const script of ['test','test:keys','test:playthrough']){
-      const args=script==='test'?['test']:['run',script];
-      run(process.platform==='win32'?'cmd.exe':'npm',process.platform==='win32'?['/d','/c','npm '+args.join(' ')]:args,work,{live:true});
+    const changed=git(['diff','--no-renames','--name-only',base,merged],work).split(/\r?\n/).filter(Boolean);
+    const gate=integrationTests(changed,process.env.PW_FULL_GATE==='1');
+    console.log('Integration gate: '+JSON.stringify(gate));
+    for(const [command,...args] of gate){
+      if(command==='node')run(process.execPath,args,work,{live:true});
+      else run(process.platform==='win32'?'cmd.exe':'npm',process.platform==='win32'?['/d','/c','npm '+args.join(' ')]:args,work,{live:true});
     }
     if(git(['rev-parse','HEAD'],work)!==merged || git(['status','--porcelain','--untracked-files=no'],work))
       throw Error('Tests changed tracked code or HEAD; not publishing.');
