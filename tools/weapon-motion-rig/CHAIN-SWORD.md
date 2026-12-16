@@ -1,16 +1,18 @@
-# 一本の直剣が五節に開く
-通常時は一つの刃に見える。構えで手を頭の後ろへ引き、五つの金属部がつながったまま開く。前にしなった刃を広く振り、手の中で一本に戻す。武器を手から飛ばさず、離れた先端だけで斬る武器にもしない。
+# チェーンブレードの通常攻撃
+通常は細い直剣。攻撃ボタン・F・Jを一度押すと、手を腰の高さへ引き、斜め後ろに倒してから前へ振る。金属の五節は手元から離れず、前へしなり、手の中で直剣に戻る。長押しや攻撃中の連打で追加の攻撃を予約しない。Gでも同じ振りを出せる。
 
-参考は [任天堂公式のベレト／ベレス紹介](https://www.nintendo.com/jp/topics/article/2543a449-372c-11ea-b641-063b7ac45a6d) の実プレイ画像。通常時の連続した刃、分節時に金属の節と接続が両方見える弧、身体の近くに残る根元を観察した。[YouTubeの公式紹介](https://www.youtube.com/watch?v=xAssd5p6LZM) も確認先。フォーム、形、軌道はParticle World用に作り、画像・映像やモーションを転用していない。
+[任天堂公式のベレト／べレス紹介](https://www.nintendo.com/jp/topics/article/2543a449-372c-11ea-b641-063b7ac45a6d)に掲載された『スマブラSP』の百裂攻撃の実画面では、武器が手に残り、その低い位置を起点に開いた節が幅広く弧を描く。ここから「体の近くで引く」「前で弧が広がる」を参考にした。[公式紹介映像](https://www.youtube.com/watch?v=xAssd5p6LZM)は照合先。フレームや素材は転用せず、このゲームの横視点に合わせて独自に作った。
 
-通常攻撃版の身体モーションは [ベレトの下強・ゲーム動作記録](https://www.ssbwiki.com/File:BylethDTiltSSBU.gif) をコマ送りで観察。記録の9コマ目で胸が開き、14コマ目には前膝に重心を乗せ、19〜23コマ目で低い姿勢を残し、34コマ目で体を起こす。観察映像の接触表示は刃の形そのものとは区別した。Particle Worldでは短いタメ、前足を踏ん張った体重移動、逆腕の引き、低い残心という順番だけを反映し、姿勢や素材は独自制作。手元の軌道と地形への判定は従来の物理斬りを維持する。
+今回は腕や胴体だけでなく、実際の手元と柄の角度を変更した。Blender上の編集可能な `CTRL - Held hilt / physics input` を身体の腕と連動させる。身体は描画用、`ChainSwordMotion.driver(phase,t)` の握りと角度はゲームの物理入力。剛体五節の長さ・接続・慣性・地形との接触は既存のシミュレーションで計算し、刃の形は書き出さない。刃の位置に描画と当たり判定の両方が従う。
 
-Blenderの `blade_0_base` から `blade_4_tip` は編集でき、金属部とその接続はそれぞれのコントロールについていく。ゲーム用 `ChainSwordMotion.sample(phase,t)` は身体と手首だけを動かし、`shape` はこのBlenderデータの正規化した隙間、根元角、節あたりの曲がりの見本を読む。実ゲーム中の節の位置・地形制限・ダメージはシミュレーションが決める。区間は `wind/uncoil/sweep/reseat`、時間は0〜1。
-
+## 共通素体から再現
 ```sh
-python3 tools/weapon-motion-rig/chain_sword.py authoring.json 3850ff6919177d2ade0da4eed96a07808a249a11
-blender -b -t 2 --python tools/weapon-motion-rig/build.py -- authoring.json chain-sword.blend frames
-blender -b chain-sword.blend -t 2 --python tools/weapon-motion-rig/export.py -- export.json --verify-roundtrip
-node tools/weapon-motion-rig/emit-chain-sword.cjs export.json chain-sword-motion.js
+blender -b tools/weapon-motion-rig/templates/StickFigure.blend -t 2 \
+  --python-exit-code 1 --python tools/weapon-motion-rig/chain_swing.py -- \
+  /tmp/ChainSword_StickFigure.blend chain-sword-motion.js
 node tools/weapon-motion-rig/check-chain-sword.cjs
+node tests/chain-sword-physics.cjs
+node tests/chain-sword.cjs
 ```
+
+原本は上書きしない。ゲームが読むのは生成したJSだけ。フェーズは `wind/uncoil/sweep/reseat`、各区間の進捗は0〜1。過去の `chain_sword.py` と `emit-chain-sword.cjs` は旧モーションの再現用。
