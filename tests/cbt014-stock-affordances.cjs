@@ -46,6 +46,8 @@ function seed(weapon,enemy=false){
     const watchY=[108,109,110,111].map(y=>a[tx(48)+y*W]);
     return {tick,x:p.x,y:p.y,dir:p.dir,ground:grounded(),recoil:Number(recoil.toFixed(3)),
      swing:!!activeSwing,boost:!!activeSwing?.boost,
+     sword:activeSwing?.chainSword?{phase:activeSwing.chainSword.phase,spread:activeSwing.chainSword.frame.spread,
+      parts:activeSwing.chainSword.frame.parts.length}:null,
      target:t?{x:t.x,y:t.y,fixed:t.fixed,bodyId:t.bodyId,enemy:t.enemy?.spawnId??null}:null,
      held:held?(held.bodyId||held.enemy?.spawnId):null,thrown:adventure.thrown?.bodyId??null,
      body:b?{id:b.id,x:bodyCenter(b).x,y:bodyCenter(b).y,vx:b.rigid?.vx??b.vx,vy:b.rigid?.vy??b.vy}:null,
@@ -136,11 +138,12 @@ function seed(weapon,enemy=false){
 
   await set('chainBlade');await press('KeyF');await step(50);
   const solo=await js('trace.swing');
-  await set('chainBlade');await press('KeyG');await step(55);
+  await set('chainBlade');await press('KeyG');const hinged=await step(55);
   const repeat=await js('trace.swing');
-  A.equal(solo.length,1);A.ok(repeat.length>=2&&repeat.every(s=>s.charge===1.15));
+  A.equal(solo.length,1);A.equal(repeat.length,0,'G is a single linked sword motion, not ordinary repeated swings');
   A.equal(solo[0].profile,fire.blade.melee.profile);
-  out.chain={F:solo.map(x=>x.tick),G:repeat.map(x=>x.tick),sharedBladeContact:solo[0].profile};
+  A.ok(hinged.some(x=>x.sword?.parts===5&&x.sword.spread>.65)&&!hinged.at(-1).sword);
+  out.chain={F:solo.map(x=>x.tick),G:[...new Set(hinged.flatMap(x=>x.sword?.phase??[]))],sharedBladeContact:solo[0].profile};
 
   const flame={};
   for(const source of ['KeyF','KeyG']){

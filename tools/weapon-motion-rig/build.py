@@ -131,7 +131,14 @@ def build(data):
     for a,b in PAIRS:
         link(handles[a],handles[b],meshes,.037 if a in ('pelvis','chest') else .026,
             clr['rear'] if 'rear' in a or 'rear' in b else clr['body'])
-    link(handles['tool_pivot'],handles['tool_tip'],guides,.031,clr['tool'],'Tool axis — captured, locked',-.035)
+    segmented='blade_0_base' in handles
+    if segmented:
+        for i in range(5):
+            base,tip=[handles[f'blade_{i}_{point}'] for point in ('base','tip')]
+            link(base,tip,meshes,.045,clr['tool'],f'Rigid metal segment {i+1}',-.054)
+            if i:link(handles[f'blade_{i-1}_tip'],base,guides,.014,(.57,.68,.73,1),f'Connected joint {i}',-.034)
+    else:
+        link(handles['tool_pivot'],handles['tool_tip'],guides,.031,clr['tool'],'Tool axis — captured, locked',-.035)
 
     # Actual target box and discrete-frame contact-footprint bounds are
     # separate debug geometry, and never confused with editable hand poses.
@@ -157,8 +164,8 @@ def build(data):
     for i in range(-10,55,5):
         block('Floor unit '+str(i),stage,(i*SCALE,.048,-.068),(.014,.024,.080),clr['muted'])
     authored='Original in-game fictional Burst Arm' in data.get('provenance','')
-    label(stage,'Title','PARTICLE WORLD / BURST ARM POSE DESIGN' if authored else 'PARTICLE WORLD / MOTION WORKBENCH',x0,z1-.24,.152,(.84,.94,.93,1))
-    label(stage,'Axis legend','ORIGINAL BODY KEYS   /   AXIS IS A PREVIEW GUIDE ONLY' if authored else 'BODY   /   GAME TOOL AXIS   /   ACTIVE CONTACT BOUNDS',x0,z1-.44,.092,clr['body'])
+    label(stage,'Title','PARTICLE WORLD / CHAIN SWORD DESIGN' if segmented else 'PARTICLE WORLD / BURST ARM POSE DESIGN' if authored else 'PARTICLE WORLD / MOTION WORKBENCH',x0,z1-.24,.152,(.84,.94,.93,1))
+    label(stage,'Axis legend','EDITABLE X/Z BODY AND FIVE LINKED METAL SECTIONS' if segmented else 'ORIGINAL BODY KEYS   /   AXIS IS A PREVIEW GUIDE ONLY' if authored else 'BODY   /   GAME TOOL AXIS   /   ACTIVE CONTACT BOUNDS',x0,z1-.44,.092,clr['body'])
     label(stage,'Game snapshot',('EDITABLE POSE STUDY   ' if authored else 'LIVE BASELINE    ')+data['source'][:10]+'   |   '+('GAME CONTROLLER OWNS TRAVEL' if authored else '60 GAME TICKS/S'),x0,z0+.14,.110,(.57,.71,.75,1))
     for label_,f in data['markers'].items():scene.timeline_markers.new(label_.upper(),frame=f)
     text=bpy.data.texts.new(SOURCE_NAME);text.write(json.dumps(data,ensure_ascii=False,indent=2))
