@@ -136,14 +136,15 @@ function seed(weapon,enemy=false){
   A.ok(chased.x>beforePunch.x+8,JSON.stringify({beforePunch,chased}));
   out.armFollow={knockX:clipped.enemy.vx,markedTarget:clipped.follow.target,followDx:chased.x-beforePunch.x};
 
-  await set('chainBlade');await press('KeyF');await step(50);
-  const solo=await js('trace.swing');
-  await set('chainBlade');await press('KeyG');const hinged=await step(55);
-  const repeat=await js('trace.swing');
-  A.equal(solo.length,1);A.equal(repeat.length,0,'G is a single linked sword motion, not ordinary repeated swings');
-  A.equal(solo[0].profile,fire.blade.melee.profile);
-  A.ok(hinged.some(x=>x.sword?.parts===5&&x.sword.spread>.65)&&!hinged.at(-1).sword);
-  out.chain={F:solo.map(x=>x.tick),G:[...new Set(hinged.flatMap(x=>x.sword?.phase??[]))],sharedBladeContact:solo[0].profile};
+  const chain={};
+  for(const key of ['KeyF','KeyG']){
+   await set('chainBlade');await press(key);const hinged=await step(55);
+   A.equal((await js('trace.swing')).length,0,key+' routes directly to the linked sword, not ordinary straight swings');
+   A.ok(hinged.some(x=>x.sword?.parts===5&&x.sword.spread>.65)&&!hinged.at(-1).sword);
+   chain[key]=[...new Set(hinged.flatMap(x=>x.sword?.phase??[]))];
+  }
+  A.deepEqual(chain.KeyF,chain.KeyG,'G is a compatible alias of the ordinary linked strike');
+  out.chain=chain;
 
   const flame={};
   for(const source of ['KeyF','KeyG']){
