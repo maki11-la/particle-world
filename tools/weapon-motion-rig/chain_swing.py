@@ -13,18 +13,26 @@ from mantle import JOINTS, S
 # This is only the wrist pivot and hilt heading, not poses of the blade links.
 DRIVER={
  1:(3.2,7.7,-.70),
+ 15:(-1.2,8.65,-1.65),
  25:(-3.65,9.85,-2.14),
+ 37:(-2.7,7.75,-1.95),
  49:(2.0,8.0,-1.16),
- 63:(5.7,8.25,-.37),
+ 56:(4.3,7.85,-.84),
+ 63:(6.7,8.45,-.10),
  73:(8.15,9.3,.13),
+ 82:(6.65,10.0,.20),
+ 90:(4.0,8.8,-.25),
  97:(3.2,7.7,-.70),
 }
 BODY={
  1:((0,0),{}),
- 25:((-.95,.10),{'Hips':-8,'Spine':-15,'Head':15,'Clavicle.FR':-14,'Upper Arm.RR':-25,'Forearm.RR':16,'Thigh.FR':7,'Shin.FR':-9,'Thigh.RR':-7,'Shin.RR':8}),
- 49:((.15,.0),{'Hips':3,'Spine':13,'Head':-14,'Clavicle.FR':8,'Upper Arm.RR':42,'Forearm.RR':-28,'Thigh.FR':-8,'Shin.FR':12,'Thigh.RR':4,'Shin.RR':-8}),
- 63:((1.25,.0),{'Hips':8,'Spine':22,'Head':-22,'Clavicle.FR':8,'Clavicle.RR':17,'Upper Arm.RR':48,'Forearm.RR':-40,'Thigh.FR':-15,'Shin.FR':19,'Thigh.RR':-6,'Shin.RR':2}),
- 73:((2.0,.0),{'Hips':12,'Spine':24,'Head':-27,'Clavicle.FR':8,'Clavicle.RR':21,'Upper Arm.RR':49,'Forearm.RR':-36,'Thigh.FR':-17,'Shin.FR':24,'Thigh.RR':-8,'Shin.RR':4}),
+ 15:((-.65,-.40),{'Hips':-9,'Spine':-10,'Head':11,'Upper Arm.RR':-22,'Forearm.RR':19,'Thigh.FR':17,'Shin.FR':-22,'Thigh.RR':-10,'Shin.RR':17}),
+ 25:((-1.2,-.65),{'Hips':-8,'Spine':-15,'Head':15,'Clavicle.FR':-14,'Upper Arm.RR':-25,'Forearm.RR':16,'Thigh.FR':7,'Shin.FR':-9,'Thigh.RR':-7,'Shin.RR':8}),
+ 37:((-.55,-.5),{'Hips':-4,'Spine':-5,'Head':7,'Clavicle.FR':-7,'Upper Arm.RR':-12,'Forearm.RR':20,'Thigh.FR':14,'Shin.FR':-17,'Thigh.RR':-9,'Shin.RR':14}),
+ 49:((.15,-.25),{'Hips':3,'Spine':13,'Head':-14,'Clavicle.FR':8,'Upper Arm.RR':42,'Forearm.RR':-28,'Thigh.FR':-8,'Shin.FR':12,'Thigh.RR':4,'Shin.RR':-8}),
+ 56:((.8,-.25),{'Hips':8,'Spine':18,'Head':-20,'Clavicle.FR':7,'Clavicle.RR':10,'Upper Arm.RR':48,'Forearm.RR':-35,'Thigh.FR':-12,'Shin.FR':20,'Thigh.RR':-8,'Shin.RR':10}),
+ 63:((1.45,-.30),{'Hips':8,'Spine':22,'Head':-22,'Clavicle.FR':8,'Clavicle.RR':17,'Upper Arm.RR':48,'Forearm.RR':-40,'Thigh.FR':-15,'Shin.FR':19,'Thigh.RR':-6,'Shin.RR':2}),
+ 73:((2.0,-.40),{'Hips':12,'Spine':24,'Head':-27,'Clavicle.FR':8,'Clavicle.RR':21,'Upper Arm.RR':49,'Forearm.RR':-36,'Thigh.FR':-17,'Shin.FR':24,'Thigh.RR':-8,'Shin.RR':4}),
  84:((1.30,.0),{'Hips':8,'Spine':15,'Head':-14,'Clavicle.FR':5,'Upper Arm.RR':25,'Forearm.RR':-18,'Thigh.FR':-9,'Shin.FR':13,'Thigh.RR':-4}),
  97:((0,0),{}),
 }
@@ -36,13 +44,16 @@ def action(owner):
 
 
 def smooth_keys(owner):
-    for channel in action(owner).fcurves:
+    act=action(owner)
+    if hasattr(act,'fcurves'):
+        channels=act.fcurves
+    else:
+        channels=[fc for layer in act.layers for strip in layer.strips
+                  for fc in strip.channelbag(owner.animation_data.action_slot).fcurves]
+    for channel in channels:
         for key in channel.keyframe_points:
             key.interpolation='BEZIER'
-            span_l, span_r = key.handle_left.x, key.handle_right.x
-            key.handle_left_type=key.handle_right_type='FREE'
-            key.handle_left=(span_l,key.co.y)
-            key.handle_right=(span_r,key.co.y)
+            key.handle_left_type=key.handle_right_type='AUTO_CLAMPED'
 
 
 def run(blend,out):
@@ -52,7 +63,7 @@ def run(blend,out):
     scene=bpy.context.scene
     rig=scene.objects['PW ACTION RIG']
     assert len(rig.pose.bones)==18 and rig.animation_data is None
-    scene.name='Chain Sword - Grip across the body'
+    scene.name='Chain Whip - Load, accelerate, follow through'
     scene.frame_end=97
     scene['template']=f'{source.name} sha256 {checksum}'
     scene['motion']='Original hilt and body only. No rigid-link trajectory keys are exported.'
@@ -63,7 +74,8 @@ def run(blend,out):
             bone.keyframe_insert('rotation_euler',index=2,frame=f,group=bone.name)
         root.location=root.bone.matrix_local.to_3x3().inverted()@Vector((offset[0]*S,0,offset[1]*S))
         root.keyframe_insert('location',frame=f,group='ROOT')
-    action(rig).name='Chain Sword - draw, lead, sweep, close'
+    action(rig).name='Chain Sword - load, whip, follow through'
+    smooth_keys(rig)
 
     hilt=bpy.data.objects.new('CTRL - Held hilt / physics input',None)
     hilt.empty_display_type='ARROWS'
