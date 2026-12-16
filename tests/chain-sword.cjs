@@ -11,9 +11,9 @@ function seed(){
 (async()=>{
  const h=await harness();
  try{
-  const chosen=process.env.PW_ONLY?.split(',')??(old?['g','hold','close']:['g','left','hold','cover','floor','close']);
+  const chosen=process.env.PW_ONLY?.split(',')??(old?['g','hold','tap']:['f','left','g','tap','hold','rapid','cover','floor']);
   for(const mode of chosen){
-   const manual=['g','left'].includes(mode);
+   const manual=['f','g','left'].includes(mode);
    const page=await h.browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(manual=>{
@@ -60,7 +60,7 @@ function seed(){
     rebuild();p.y=104;vy=xrem=yrem=recoil=0;snapExpeditionView();refreshExpeditionContext();
    })()`);
    await go(`(()=>{
-    window.swordTrace={frames:[],hits:[],surfaces:[],swings:[],final:null};
+    window.swordTrace={frames:[],hits:[],surfaces:[],swings:[],starts:[],final:null};
     const hit=hitEnemy,apply=applySweptContact,original=sim,normal=swing;
     const sample=(s,c)=>{
      const f=c.frame;
@@ -85,11 +85,12 @@ function seed(){
      if(s.chainSword)swordTrace.surfaces.push({tick,phase:s.chainSword.phase,color:state[0]?.[1],
       changed:state.some(([i,m,d])=>cellMaterial(i)!==m||Math.abs(cellDamage(i)-d)>1e-9)});
     };
-    if(false&&typeof chainSwordSubsteps==='function'){
-     const update=chainSwordSubsteps;
-     chainSwordSubsteps=(s,phase,t0,t1,idle)=>{
-      const out=update(s,phase,t0,t1,idle);
-      swordTrace.substeps.push({phase,t0,t1,count:out?.length??0});return out;
+    if(typeof startChainSword==='function'){
+     const start=startChainSword;
+     startChainSword=(...args)=>{
+      const ok=start(...args);
+      if(ok)swordTrace.starts.push(tick);
+      return ok;
      };
     }
     swing=(...args)=>{const old=activeSwing,res=normal(...args);if(activeSwing&&activeSwing!==old)swordTrace.swings.push(tick);return res;};
@@ -108,36 +109,54 @@ function seed(){
    if(!old)A.ok(await go("typeof ChainSwordMotion?.sample==='function'"),'authored body motion asset loaded');
    A.ok(ready.alive.length&&ready.ground&&ready.weapon==='chain');
    if(manual){
-    await page.keyboard.press('KeyG');
+    const key=mode==='g'?'KeyG':'KeyF';
+    await page.keyboard.down(key);
+    if(!old)A.ok(await go('readSword().shape'),'real keyboard attack has already begun before keyup or any simulation tick');
+    await page.keyboard.up(key);
     await go('for(let i=0;i<85;i++)sim()');
    }else{
     const b=page.locator('#hitButton');await b.scrollIntoViewIfNeeded();
     const p=await b.boundingBox();
     A.ok(p.x>=0&&p.y>=0&&p.x+p.width<=390&&p.y+p.height<=844);
-    const cdp=await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x+p.width/2,y:p.y+p.height/2,id:1}]});
-    if(mode!=='close')await page.waitForFunction(()=>swordTrace.frames.some(f=>f.shape)||
-      (swordTrace.frames.at(-1)?.tick??0)-(touches[0]?.tick??Infinity)>26,undefined,{timeout:7000});
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const point={x:p.x+p.width/2,y:p.y+p.height/2};
+    if(mode==='hold'){
+     const cdp=await page.context().newCDPSession(page);
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1}]});
+     if(!old)A.ok(await go('readSword().shape'),'physical sword swing starts while the first finger is still down');
+     // Keep holding beyond the complete swing: no repeat is allowed at rest.
+     await page.waitForFunction(()=>swordTrace.frames.at(-1)?.tick>=touches[0]?.tick+46,undefined,{timeout:9000});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }else{
+     const tap=()=>page.touchscreen.tap(point.x,point.y);
+     await tap();
+     if(mode==='rapid'){await tap();await tap();}
+    }
     const now=await go('readSword().tick');
-    await page.waitForFunction(end=>swordTrace.frames.at(-1)?.tick>=end,now+66,{timeout:7000});
+    await page.waitForFunction(end=>swordTrace.frames.at(-1)?.tick>=end,now+54,{timeout:9000});
    }
    const r={mode,ready,trace:await go('swordTrace'),touches:await page.evaluate(()=>touches),errors,
     idle:await go(`(()=>{const q=displayedPose(),h=posePoint(q.s,{lx:0,ly:0},q.pose,q.o);return {angle:q.pose.angle,hand:[h.x,h.y],x:p.x,y:p.y};})()`)};
    console.log(JSON.stringify(r));
-   const {frames,hits,final,swings,surfaces}=r.trace;
+   const {frames,hits,final,swings,surfaces,starts}=r.trace;
    A.deepEqual(errors,[]);
-   if(!manual)A.ok(r.touches.length===2&&r.touches.every(t=>t.real&&t.touch==='touch'));
+   if(!manual){
+    A.equal(r.touches.length,mode==='rapid'?6:2);
+    A.ok(r.touches.every(t=>t.real&&t.touch==='touch'),'all attack inputs come from actual trusted touch');
+    if(!old&&mode!=='hold')A.ok(r.touches[1].tick-r.touches[0].tick<15,'a quick tap, shorter than the old charge threshold');
+    if(!old&&mode==='rapid')A.ok(r.touches[4].tick-r.touches[0].tick<22,'extra real taps arrive before the first swing is done');
+   }
    A.ok(frames.every(f=>!f.tether&&!f.projectiles),'not an anchor or projectile');
    if(old)continue;
-   if(mode==='close'){A.ok(!frames.some(f=>f.shape)&&hits.some(h=>h.phase==='close'));A.equal(swings.length,1);continue;}
-   A.equal(swings.length,0,'no repeating ordinary swipes');
+   A.equal(swings.length,0,'no ordinary straight swipes are queued');
+   A.equal(starts.length,1,'one completed physical swing, even during hold or rapid retaps');
+   if(!manual)A.equal(starts[0],r.touches[0].tick,'pointerdown starts the physical sword, not release or hold threshold');
    const shape=frames.filter(f=>f.shape);
    A.ok(shape.length&&shape[0].shape.angles.length===5);
-   if(mode==='hold'||manual)A.ok(shape.length<=39,'open swing settles without extending the movement lock materially');
-   A.ok(shape[0].shape.gaps.every(v=>v<1e-6),'the native first frame is straight and closed');
-   if(mode!=='cover'&&mode!=='floor')
+   if(mode!=='cover'&&mode!=='floor'){
+    A.ok(shape.length<=39,'open swing settles without extending the movement lock materially');
     A.ok(shape.some(f=>f.shape.gaps.every(v=>v>3)&&Math.max(...f.shape.angles)-Math.min(...f.shape.angles)>.3),'full five-piece deployment along a visibly curved chain');
+   }
+   A.ok(shape[0].shape.gaps.every(v=>v<1e-6),'the native first frame is straight and closed');
    for(const {shape:q} of shape){
     A.ok(q.gaps.every(g=>g>=0&&g<=5.4+1e-5),'links never exceed the existing deployment cap');
     for(const [i,len] of [3,4,3,4,3].entries())
@@ -161,7 +180,7 @@ function seed(){
    }else{
 
     A.ok(hits.length,'a physically swept blade makes a real hit');
-    if(mode==='hold'){
+    if(['tap','hold','rapid'].includes(mode)){
      A.ok(hits.some(h=>h.segment>0&&h.segment<4),'a middle link makes a real hit');
      A.equal(hits.length,2,'two actual targets in one curving pass');
      A.ok(hits.some(h=>h.segment===4),'the real distant target receives a final-section cut');
