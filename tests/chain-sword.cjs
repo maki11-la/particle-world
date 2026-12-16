@@ -11,9 +11,9 @@ function seed(){
 (async()=>{
  const h=await harness();
  try{
-  const chosen=process.env.PW_ONLY?.split(',')??(old?['g','hold','tap']:['f','left','g','tap','hold','rapid','cover','floor']);
+  const chosen=process.env.PW_ONLY?.split(',')??(old?['g','hold','tap']:['f','j','left','g','tap','hold','rapid','cover','floor','rear']);
   for(const mode of chosen){
-   const manual=['f','g','left'].includes(mode);
+   const manual=['f','g','j','left'].includes(mode);
    const page=await h.browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(manual=>{
@@ -53,6 +53,11 @@ function seed(){
      })()`);
     }
    }
+   if(mode==='rear')await go(`(()=>{
+    // Solid behind the player obstructs the new lower, rear windup.
+    for(let x=66;x<69;x++)for(let y=58;y<112;y++)put(x,y,6,0);
+    rebuild();refreshExpeditionContext();
+   })()`);
    if(mode==='floor')await go(`(()=>{
     // Real lower footing beside a stock-height foundation, no post-press scene writes.
     for(let x=63;x<101;x++){for(let y=112;y<120;y++)put(x,y,0);for(let y=120;y<H;y++)put(x,y,2,0);}
@@ -65,13 +70,13 @@ function seed(){
     const sample=(s,c)=>{
      const f=c.frame;
      const gaps=f.parts.slice(1).map((p,i)=>Math.hypot(p.start.x-f.parts[i].end.x,p.start.y-f.parts[i].end.y));
-     let visibleMax=-Infinity,throughFloor=false;
+     let visibleMax=-Infinity,visibleMin=Infinity,throughFloor=false;
      for(const [i,part] of f.parts.entries())for(const pixel of c.sections[i].pixels){
       const q=posePoint(s,pixel,part.pose,part.start),x=Math.round(q.x),y=Math.round(q.y);
-      visibleMax=Math.max(visibleMax,x);throughFloor||=x>=101&&y>=112;
+      visibleMax=Math.max(visibleMax,x);visibleMin=Math.min(visibleMin,x);throughFloor||=x>=101&&y>=112;
      }
      return {phase:f.phase,t:f.t,hand:[f.hand.x,f.hand.y],spread:f.spread,angles:f.parts.map(p=>p.pose.angle),
-      starts:f.parts.map(p=>[p.start.x,p.start.y]),ends:f.parts.map(p=>[p.end.x,p.end.y]),gaps,visibleMax,throughFloor,blocked:c.block??null};
+      starts:f.parts.map(p=>[p.start.x,p.start.y]),ends:f.parts.map(p=>[p.end.x,p.end.y]),gaps,visibleMax,visibleMin,throughFloor,blocked:c.block??null};
     };
     hitEnemy=(s,e,q)=>{
      const hp=e.hp,r=hit(s,e,q);
@@ -109,7 +114,7 @@ function seed(){
    if(!old)A.ok(await go("typeof ChainSwordMotion?.sample==='function'"),'authored body motion asset loaded');
    A.ok(ready.alive.length&&ready.ground&&ready.weapon==='chain');
    if(manual){
-    const key=mode==='g'?'KeyG':'KeyF';
+    const key=mode==='g'?'KeyG':mode==='j'?'KeyJ':'KeyF';
     await page.keyboard.down(key);
     if(!old)A.ok(await go('readSword().shape'),'real keyboard attack has already begun before keyup or any simulation tick');
     await page.keyboard.up(key);
@@ -152,7 +157,7 @@ function seed(){
    if(!manual)A.equal(starts[0],r.touches[0].tick,'pointerdown starts the physical sword, not release or hold threshold');
    const shape=frames.filter(f=>f.shape);
    A.ok(shape.length&&shape[0].shape.angles.length===5);
-   if(mode!=='cover'&&mode!=='floor'){
+   if(!['cover','floor','rear'].includes(mode)){
     A.ok(shape.length<=39,'open swing settles without extending the movement lock materially');
     A.ok(shape.some(f=>f.shape.gaps.every(v=>v>3)&&Math.max(...f.shape.angles)-Math.min(...f.shape.angles)>.3),'full five-piece deployment along a visibly curved chain');
    }
@@ -173,6 +178,9 @@ function seed(){
     A.ok(shape.every(f=>f.shape.visibleMax<=107),'no cutting segment leaks through the steel face');
     A.equal(hits.length,0);
     A.ok(surfaces.some(s=>s.color===6&&s.changed),'native collision on the steel face');
+   }else if(mode==='rear'){
+    A.ok(shape.some(f=>f.shape.blocked?.x<=68),'rear masonry physically interrupts the deep draw or uncoiling');
+    A.ok(shape.every(f=>f.shape.visibleMin>=69),'the blade does not cross a wall behind the player');
    }else if(mode==='floor'){
     A.ok(shape.some(f=>f.shape.blocked?.y===112),'real foundation face at the high side stops the blade');
     A.ok(shape.every(f=>!f.shape.throughFloor),'no cutting pixels through the raised foundation');
@@ -181,6 +189,10 @@ function seed(){
 
     A.ok(hits.length,'a physically swept blade makes a real hit');
     if(['tap','hold','rapid'].includes(mode)){
+     const wind=shape.find(f=>f.shape.phase==='wind'&&f.shape.t===1).shape;
+     const drive=shape.find(f=>f.shape.phase==='sweep'&&f.shape.t===1).shape;
+     A.ok(wind.hand[0]<ready.x+.2&&wind.hand[1]>ready.y+9.6&&wind.angles[0]<-2,'hip-height grip and distinct backward hilt heading are real');
+     A.ok(drive.hand[0]>ready.x+11&&drive.angles[0]>.1,'real hilt moves beyond the old forward grip and points down on its finish');
      A.ok(hits.some(h=>h.segment>0&&h.segment<4),'a middle link makes a real hit');
      A.equal(hits.length,2,'two actual targets in one curving pass');
      A.ok(hits.some(h=>h.segment===4),'the real distant target receives a final-section cut');
