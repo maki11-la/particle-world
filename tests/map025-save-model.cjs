@@ -4,7 +4,7 @@ const M=require('../expedition.js');
 const base=M.fresh();
 const parse=s=>M.readSave(JSON.stringify(s));
 const snapshot=(width,height)=>({version:1,width,height,fixed:[],loose:[],bodies:[],damage:[],bonds:[]});
-assert.equal(M.frontierGenerationCurrent,3);
+assert.equal(M.frontierGenerationCurrent,4);
 for(const [w,h] of [[2170,132],[4650,132],[M.terrainWidth,M.terrainHeight],[null,null]]){
  const old=structuredClone(base);
  old.world.terrain=w===null?null:snapshot(w,h);
@@ -21,9 +21,13 @@ for(const [w,h] of [[2170,132],[4650,132],[M.terrainWidth,M.terrainHeight],[null
  if(w!==null&&w!==M.terrainWidth)assert.equal(parse(mixed),null,'v2 documents cannot claim a raster from historic sizes');
  else assert.equal(parse(mixed)?.world.frontierGeneration,2);
 }
-for(const generation of [-1,0,4,2.5,'2',[],{},null]){
+for(const generation of [-1,0,5,2.5,'2',[],{},null]){
  const invalid=structuredClone(base);invalid.world.frontierGeneration=generation;
  assert.equal(parse(invalid),null,'unknown generation must not regenerate the world silently');
+}
+for(const generation of [3,4]){
+ const candidate=structuredClone(base);candidate.world.frontierGeneration=generation;
+ assert.equal(parse(candidate)?.world.frontierGeneration,generation);
 }
 const current=structuredClone(base);
 current.world.frontierGeneration=2;

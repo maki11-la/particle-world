@@ -162,7 +162,7 @@ const trial={
  upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
 };
 // Stable appended slots preserve v1 region coordinates and IDs.
-const frontierSeed=0x54d19a27,frontierGenerationCurrent=3;
+const frontierSeed=0x54d19a27,frontierGenerationCurrent=4;
 const frontierTypes=[
  ['荒野の入口','grassland',['#293e4a','#769496','#536d52','#d7d2a1']],
  ['根の森','forest',['#192f34','#5c8067','#354e3d','#b3c78e']],
@@ -252,6 +252,25 @@ function generateBranchingFrontier(seed){
  // Rear rock supports represent the thickness of the cliff beyond this slice.
  const anchors=[west+mouthWidth+16,230,310,400,east-16].map(x=>({x,y:91}));
  return {width,heights,lower,west,east,mouthWidth,ceiling:94,anchors};
+}
+
+// Generation 4: physical trees and fallen timber on the forest half of
+// the branching ridge. Keep both mouths and the storage seam unobstructed.
+function generateForest(seed){
+ const ridge=generateBranchingFrontier(seed),rects=[];
+ let v=(seed^0x8a377d91)>>>0;
+ const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
+ for(const bay of [335,382,438]){
+  const x=bay+pick(7),foot=ridge.heights[x],h=17+pick(6),top=foot-h;
+  // Trunk, lateral branches and tiered foliage are real destructible cells.
+  rects.push([x,top,3,h+1,4],[x-5,top+4,13,2,4],
+   [x-7,top-3,17,6,5],[x-4,top-7,11,4,5],[x-9,top+1,20,3,5]);
+ }
+ for(const x of [361,416,477]){
+  const foot=ridge.heights[x];
+  rects.push([x,foot-3,8,3,4]);
+ }
+ return {rects};
 }
 
 // Generation 2 adds this small, seeded section in the ninth frontier only.
@@ -1620,7 +1639,7 @@ function readWorld(data){
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
  const generation=data.frontierGeneration;
- if(generation!==undefined&&generation!==1&&generation!==2&&generation!==frontierGenerationCurrent)return null;
+ if(generation!==undefined&&generation!==1&&generation!==2&&generation!==3&&generation!==frontierGenerationCurrent)return null;
  // A v2/v3 world cannot be restored from an old raster, which had no v2/v3
  // features. Keep every historic combination valid when the field is absent.
  if(generation>=2&&(data.frontierSeed==null||
@@ -1964,5 +1983,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateForest,generateTerraceAddon,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

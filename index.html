@@ -4500,7 +4500,7 @@ function generateTerraceTerrain(base){
 // Only the v2 mine payload is streamed. The authored route and the existing
 // dense solver arena keep their original coordinates and representation.
 function prepareTerraceChunk(base){
- if(profile.world.frontierGeneration!==2&&profile.world.frontierGeneration!==3)return;
+ if(!(profile.world.frontierGeneration>=2))return;
  const {shaft,chamber,seam,timber}=adventure.terraceAddon=Expedition.generateTerraceAddon(profile.world.frontierSeed);
  const {x0,x1,y0,y1}=Expedition.frontierCaveChunk,width=x1-x0,height=y1-y0;
  const baseline=new Uint8Array(width*height);
@@ -4815,7 +4815,7 @@ function refreshFrontierPilot(){
  stackStamp++;stackCache=null;
 }
 function generateFrontierTerrain(){
- const branching=profile.world.frontierGeneration===3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
+ const branching=profile.world.frontierGeneration>=3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
  if(branching){
   const start=expRoomBase(Expedition.frontierRooms[0]);
   // Like the existing station frame mounts, support connects to material
@@ -4832,6 +4832,14 @@ function generateFrontierTerrain(){
     put(start+x,y,air?0:2);
    }
   }
+ }
+ if(profile.world.frontierGeneration===4&&branching){
+  const start=expRoomBase(Expedition.frontierRooms[0]);
+  for(const [x,y,w,h,m] of Expedition.generateForest(profile.world.frontierSeed).rects)
+   for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++){
+    const xx=x+dx,yy=y+dy;
+    if(yy<branching.heights[xx])put(start+xx,yy,m,0);
+   }
  }
  for(const room of Expedition.frontierRooms){
   if(branching&&room.frontier<2)continue;
