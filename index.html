@@ -4835,11 +4835,17 @@ function generateFrontierTerrain(){
  }
  if(profile.world.frontierGeneration===4&&branching){
   const start=expRoomBase(Expedition.frontierRooms[0]);
-  for(const [x,y,w,h,m] of Expedition.generateForest(profile.world.frontierSeed).rects)
-   for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++){
-    const xx=x+dx,yy=y+dy;
-    if(yy<branching.heights[xx])put(start+xx,yy,m,0);
+  const assemblies=new Map();
+  adventure.forestRootFeet=new Set();
+  for(const part of Expedition.generateForest(profile.world.frontierSeed).parts){
+   if(!assemblies.has(part.assembly))assemblies.set(part.assembly,10000+assemblies.size);
+   const id=assemblies.get(part.assembly);
+   for(const [x,y] of part.cells){
+    if(y>=branching.heights[x]||cellMaterial(start+x+y*W))throw Error('Forest particle overlap');
+    put(start+x,y,part.material,id);
+    if(part.kind==='trunk'&&y+1===branching.heights[x])adventure.forestRootFeet.add(start+x+y*W);
    }
+  }
  }
  for(const room of Expedition.frontierRooms){
   if(branching&&room.frontier<2)continue;
@@ -4927,7 +4933,7 @@ function expeditionInit(resume=false){
   for(const [x,material] of room.floorSupports||[])posts.set(expRoomBase(room)+x+111*W,material);
  }
  for(const b of groups){
-  const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i));
+  const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i)||adventure.forestRootFeet?.has(i)&&cellMaterial(i)===4&&cellMaterial(i+W)&&cellOwner(i+W)===0);
   if(feet.length)b.foundation=Array.from(feet);
  }
  // The original generated world is the reference for the compact save.

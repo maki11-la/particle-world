@@ -257,20 +257,48 @@ function generateBranchingFrontier(seed){
 // Generation 4: physical trees and fallen timber on the forest half of
 // the branching ridge. Keep both mouths and the storage seam unobstructed.
 function generateForest(seed){
- const ridge=generateBranchingFrontier(seed),rects=[];
+ const ridge=generateBranchingFrontier(seed),parts=[];
  let v=(seed^0x8a377d91)>>>0;
  const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
- for(const bay of [335,382,438]){
-  const x=bay+pick(7),foot=ridge.heights[x],h=17+pick(6),top=foot-h;
-  // Trunk, lateral branches and tiered foliage are real destructible cells.
-  rects.push([x,top,3,h+1,4],[x-5,top+4,13,2,4],
-   [x-7,top-3,17,6,5],[x-4,top-7,11,4,5],[x-9,top+1,20,3,5]);
+ // Parts are discrete particles, not stamped rectangles. Wood parts in
+ // one tree share an assembly so branch/trunk bonds use the existing solver.
+ // The separate leaf bodies rest on their respective wooden supports.
+ const add=(id,assembly,kind,material,make)=>{
+  const cells=[],used=new Set();
+  const put=(x,y)=>{const k=x+','+y;if(!used.has(k)){used.add(k);cells.push([x,y]);}};
+  make(put);parts.push({id,assembly,kind,material,cells});
+ };
+ for(const [n,bay] of [335,382,438].entries()){
+  const x=bay+pick(7),foot=ridge.heights[x],h=17+pick(6),top=foot-h,tree='tree'+n;
+  add(tree+'-trunk',tree,'trunk',4,put=>{
+   for(let dx=0;dx<3;dx++)for(let y=top;y<ridge.heights[x+dx];y++)put(x+dx,y);
+  });
+  for(const dir of [-1,1]){
+   const side=dir<0?'left':'right',id=tree+'-'+side,edge=dir<0?x-1:x+3;
+   add(id+'-branch',tree,'branch',4,put=>{
+    for(let i=0;i<6;i++)for(let dy=0;dy<2;dy++)put(edge+i*dir,top+5+dy);
+   });
+   add(id+'-leaves',id+'-leaves','leaves',5,put=>{
+    for(let row=0;row<5;row++){
+     const inset=row===0?2:row===1?1:0;
+     for(let i=inset;i<6-inset;i++)put(edge+i*dir,top+row);
+    }
+   });
+  }
+  add(tree+'-crown',tree+'-crown','leaves',5,put=>{
+   for(let row=0;row<4;row++){
+    const half=row===0?0:row===1?1:2;
+    for(let dx=1-half;dx<=1+half;dx++)put(x+dx,top-4+row);
+   }
+  });
  }
- for(const x of [361,416,477]){
-  const foot=ridge.heights[x];
-  rects.push([x,foot-3,8,3,4]);
+ for(const [n,x] of [361,416,477].entries()){
+  const id='log'+n;
+  add(id,id,'log',4,put=>{
+   for(let dx=0;dx<8;dx++)for(let dy=1;dy<=3;dy++)put(x+dx,ridge.heights[x+dx]-dy);
+  });
  }
- return {rects};
+ return {parts};
 }
 
 // Generation 2 adds this small, seeded section in the ninth frontier only.
