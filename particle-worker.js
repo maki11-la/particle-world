@@ -39,12 +39,21 @@
   return cells.subarray(0,end);
  }
  if(typeof document==='undefined'){
-  self.onmessage=({data})=>{
+  self.onmessage=async({data})=>{
    const start=performance.now(),walk=components(data);
-   let result,slices=0;
-   do{result=walk.next();slices++}while(!result.done);
+   let result,slices=0,deadline=start+3,compute=0,from=start;
+   do{
+    result=walk.next();slices++;
+    if(!result.done&&performance.now()>=deadline){
+     compute+=performance.now()-from;
+     if(self.scheduler?.yield)await self.scheduler.yield();
+     else await new Promise(resolve=>setTimeout(resolve,0));
+     from=performance.now();deadline=from+3;
+    }
+   }while(!result.done);
+   compute+=performance.now()-from;
    const cells=result.value;
-   self.postMessage({cells,slices,compute:performance.now()-start},[cells.buffer]);
+   self.postMessage({cells,slices,compute},[cells.buffer]);
   };
   return;
  }
@@ -83,7 +92,7 @@
    done(data.cells);
   };
   try{
-   metrics.bytes+=input.cells.byteLength*2+input.cuts.byteLength;
+   metrics.bytes+=input.cells.buffer.byteLength*2+input.cuts.buffer.byteLength;
    buffer=null;
    worker.postMessage(input,[input.cells.buffer,input.cuts.buffer]);
   }catch{clearTimeout(timer);metrics.failed++;stop();disabled=true;return false}
