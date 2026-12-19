@@ -1300,7 +1300,6 @@ function impact(x,y,force,dir,hit=null){
   for(let [id,q] of shares){let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length)continue;let j=contactImpulse(force,q.n/seeds.length);expeditionBodyImpulse(b,q.x/q.n,q.y/q.n,j*unitX,j*unitY);}
  }else for(let i of seeds)strikeMotion.set(i,(strikeMotion.get(i)||0)+force*dir*2.4/seeds.length);
  if(result.cracked||chips.emitted.length||seeds.some(i=>cellOwner(i)>0)){
-  if(adventure)for(const i of seeds)topologyOwners.add(cellOwner(i));
   dirty=true;
  }else{strikeMotion.clear();spallMotion.clear()}
  if(showWave&&!hit?.quietTerrain){waveEffects.push({born:tick,cells:visual});if(waveEffects.length>4)waveEffects.shift()}
@@ -9178,14 +9177,16 @@ function sim(){if(pendingTopology)return;tick++;if(adventure?.room){
  if(burstDrive!==null)d=0;
  let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=burstDrive!==null?burstDrive:adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s,!!burstDrive)){xrem=0;if(burstDrive)stallBurstChain();else if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}if(burstDrive&&adventure.burstChain)adventure.burstChain.stalls=0;xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  landing=!wasGrounded&&grounded()?Math.min(1,fallSpeed/(3*R)):Math.max(0,landing-.15);
- if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();let localImpact=adventure&&!dirty;if(localImpact)topologyOwners.clear();advanceSwing();
+ if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();advanceSwing();
  stepGameRockets();
- if(!pendingTopology)finishContacts(wasGrounded,fallSpeed,wasDash,localImpact);
+ if(!pendingTopology)finishContacts(wasGrounded,fallSpeed,wasDash);
 }
 // Only the office demo can suspend a contact. Battle parameters are used
 // exclusively by the synchronous campaign.
-function finishContacts(wasGrounded,fallSpeed,wasDash,localImpact=false){
- if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty||localImpact;if(!localImpact)topologyOwners.clear();thermalStep();if(dirty){
+function finishContacts(wasGrounded,fallSpeed,wasDash){
+ // Combat debris and construction use raster order. A local regroup appends
+ // fragments after untouched bodies and can change the next collision.
+ if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty;topologyOwners.clear();thermalStep();if(dirty){
   // Keep the full raster-order regroup where gameplay holds an owner ID.
   const held=adventure?.grab?.bodyId||adventure?.tether?.bodyId||adventure?.thrown?.bodyId;
   const scope=thermalScoped&&!held&&topologyOwners.size&&!topologyOwners.has(0)&&!topologyOwners.has(-1)?topologyOwners:null;

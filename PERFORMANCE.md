@@ -249,3 +249,5 @@ node tests/perf-chunks.cjs
 - 回帰試験は `npm run test:keys`、`npm run test:playthrough`（seed 117 で勝利）、rotated、load-contact、cascade、footing、debris、movement-combat-collapse、terrain-save、map026-west-underlay-parity、frontier-touch（320/390 px）、touch-layout、replay-determinism、thermal-render、map026-upper-edited-topology、release-consistency などが通過。全件の npm test は統合前に別途必要。
 - 次は回転体の参照格子・全地形再構築と大きな破片の最長処理、入力遅延を分けて追う。遠方地形の全区画への拡張は MAP-027 後に保存互換と再訪を検証する。PERF-002 は実機の連続破壊、発熱、音声、入力、GPU、メモリを含め未実施。
 - PR #140 の統合前レビューで Worker 待機中の切断を追加検査。旧版では移動後の空セル（材質 0、所有者 0）に所有者 100 が復活した。切断時も変更世代を進め、古い結果を破棄して現状から再構築する。修正後は同じ空セルが 0 / 0 のままで、`tests/perf-topology.cjs` の全ケースが通過した。競合時の再構築は同期処理で、上記ベンチマークはこの修正前の値。
+- PR #140 統合前の追試（Playwright 1.65.2 / Chromium 159）。遠征で通常攻撃後にも部分再構築を適用した版は、`tests/field-loop.cjs` の seed 117 で西側の建築区画に障害物が残った。基準 `9d93f20` と同じく、戦闘で接続が変化した場合は全体の走査順で再構築する。熱だけの変更とオフィス着弾の部分更新は維持。修正後は同じ試験で西側の床設置、帰還、再読込まで通過。上表の遠征と入力値は部分更新を試した中間版の記録で、統合版の性能を示さない。
+- `tests/touch-stick.cjs` は基準でも CDP が移動を受理してから実際の pointermove が届くまでの間に状態を読んで失敗した。実際のタッチ移動を受信したことを確認してから元の全アサーションを実行し、320/390 px と横画面で通過。追撃試験も基準と候補で最初に失敗し、候補の再実行で全ケースが通過した。実時間入力のばらつきに注意。
