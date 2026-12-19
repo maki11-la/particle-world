@@ -206,3 +206,50 @@ tests; add `--bench` to either test script for timing.
   `PW_PHYSICS=wasm` for candidate (omit PW_PHYSICS for baseline).
 - Next: instrument actual rebuild and split/offload large-body topology.
   Do not migrate the whole solver just because these isolated kernels are fast.
+
+## Dense-world Rust rebuild pilot (2026-12-19)
+
+Use `&physics=rebuild` as a separate opt-in (not combined with `physics=wasm`).
+Default JS is unchanged. Dense building scene only: no terrain banks or
+adventure world; at most 1,000,000 grid cells, scoped targets require at least
+4,096 cells. WASM performs ordered seed and component traversal, including
+rotated rigid reference links and bond scars. Material/owner writes, fragment
+creation and velocity calculations remain JS. Unsupported states fall back.
+
+Real Chromium rebuild benchmark: 9,600-particle two-fragment fixture, 24
+alternating iterations per case, first 4 discarded. Each value is the median
+in ms, including packing/copying, traversal and JS fragment reconstruction.
+Three independent runs on the same desktop as the previous pilot:
+
+| Case | Run 1 JS/WASM | Run 2 JS/WASM | Run 3 JS/WASM | Median of run medians JS/WASM |
+| --- | --- | --- | --- | --- |
+| Aligned, full | 14.2/11.1 | 15.1/12.3 | 15.4/12.2 | 15.1/12.2 |
+| Aligned, scoped | 10.7/10.7 | 11.5/11.2 | 11.6/11.1 | 11.5/11.1 |
+| Rotated, full | 19.4/13.1 | 20.9/14.0 | 21.0/14.6 | 20.9/14.0 |
+| Rotated, scoped | 15.2/12.7 | 15.4/13.3 | 17.6/15.4 | 15.4/13.3 |
+
+The full rotated rebuild improved by 33%; scoped aligned is effectively flat.
+Reproduce using `node tests/wasm-rebuild.cjs --bench`. Exact snapshot checks
+cover order, particle/material/owner, reference positions, angles, velocities
+and partial bond damage; synthetic traversal tests cover raster/link masks,
+rotation aliases, reverse order, scars, negative owners and ground anchoring.
+
+Game stress: alternating JS, rebuild, rebuild, JS, 2.2s warm-up and 5s
+measurement per scene, desktop Chromium, resolution 2. FPS and frame p95:
+
+| Probe | Impacts FPS / p95 ms | Debris FPS / p95 ms |
+| --- | --- | --- |
+| JS 1 | 49.84 / 33.4 | 39.80 / 50.1 |
+| Rust 1 | 46.60 / 50.0 | 40.34 / 50.0 |
+| Rust 2 | 46.25 / 50.0 | 29.70 / 66.6 |
+| JS 2 | 47.96 / 49.9 | 36.04 / 66.6 |
+
+Rebuild calls with WASM: 15/14 and 15/15. Total rebuild time/count (ms):
+JS1 434.7/34 and 610.9/66; Rust1 471.4/30 and 482.2/59; Rust2
+454.2/32 and 1217.1/56 (one 571.2ms outlier); JS2 526.4/33 and 618.7/65.
+These are evolving scenes with unequal debris/water/fire states. No causal
+game-level FPS gain established; stress gate failed overall, so stay opt-in.
+Reproduce with `SCENARIOS=impacts,debris`, `PW_PHYSICS=rebuild` for candidate
+and unset PW_PHYSICS for control. Mobile device not tested. Next, isolate the
+remaining JS fracture/rebuild work and frame costs in a repeatable workload
+before deciding whether moving further code to Rust is worthwhile.
