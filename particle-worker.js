@@ -58,7 +58,7 @@
   return;
  }
  const url=document.currentScript?.src;
- const metrics={jobs:0,failed:0,slices:0,bytes:0,prepare:0,compute:0,roundTrip:0};
+ const metrics={jobs:0,failed:0,slices:0,bytes:0,prepare:0,compute:0,roundTrip:0,fragmentMs:0,maxSliceMs:0};
  let thread,disabled=false,buffer;
  function warm(){
   if(thread||disabled)return;
