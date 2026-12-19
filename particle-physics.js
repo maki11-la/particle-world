@@ -63,7 +63,8 @@
     const n = s.ref.length,
       key = (x, y) => x + y * (W + 2);
     if (s._adjRef !== s.ref) {
-      s._refAt = new Map(s.ref.map((c) => [key(c.x, c.y), c]));
+      s._refAt = new Map();
+      for (const c of s.ref) s._refAt.set(key(c.x,c.y), c);
       s._adj = new Map();
       s._adjRef = s.ref;
     }
@@ -117,11 +118,12 @@
   }
   // Preserve the original continuous orientation and local shape on separation.
   function fragmentState(parent, oldCells, vx, vy, omega, mass, officeFloors) {
-    let refs = oldCells.map((c) => parent.ref[c.bid]),
+    let radius = 1,
       weight = 0,
       rx = 0,
       ry = 0;
-    for (let c of refs) {
+    for (const src of oldCells) {
+      const c = parent.ref[src.bid];
       let w = mass[c.m];
       weight += w;
       rx += c.rx * w;
@@ -139,9 +141,10 @@
       prevPose = transform(parent.prevPose || parent),
       current = new Array(oldCells.length),
       ref = new Array(oldCells.length);
-    for (let bid = 0; bid < refs.length; bid++) {
-      let c = refs[bid],
+    for (let bid = 0; bid < oldCells.length; bid++) {
+      let c = parent.ref[oldCells[bid].bid],
         at = oldCells[bid];
+      radius = Math.max(radius, Math.hypot(c.rx-rx, c.ry-ry));
       if (officeFloors && !c.part) {
         ref[bid] = {
           x: c.x,
@@ -214,7 +217,7 @@
       ref,
       links,
       scale,
-      radius: Math.max(1, ...ref.map((c) => Math.hypot(c.rx, c.ry))),
+      radius,
       grace: 2,
     };
   }

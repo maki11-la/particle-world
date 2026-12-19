@@ -53,7 +53,7 @@ async function inputToDraw(h){
  const run=code=>h.page.evaluate(code=>window.__test.run(code),code);
  const measure=async()=>h.page.evaluate(()=>{
   const a=window.intervals.slice().sort((a,b)=>a-b);
-  return {frames:a.length,p95:a[Math.floor(a.length*.95)],max:a.at(-1),fps:1000/(a.reduce((x,y)=>x+y,0)/a.length),longTasks:window.longs.slice(),costs:JSON.parse(JSON.stringify(window.costs))};
+  return {frames:a.length,p99:a[Math.floor(a.length*.99)],p95:a[Math.floor(a.length*.95)],max:a.at(-1),fps:1000/(a.reduce((x,y)=>x+y,0)/a.length),longTasks:window.longs.slice(),costs:JSON.parse(JSON.stringify(window.costs))};
  });
  try {
   const session=await h.page.context().newCDPSession(h.page);
