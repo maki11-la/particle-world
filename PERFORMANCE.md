@@ -171,3 +171,38 @@ Chromium Headless 143上の320/390pxタッチ試験で、開始直後の計測�
 通常の射撃で生じた岩のくぼみ1セルと静止した石片1個、通常の加熱で生じたひびを、別々の実操作で退避・復元した。1試行の遠方退避で損傷用のライブバッファは8,192バイト減った。退避には差分の記録が残り、上層の材質・所属配列の容量は不変。総メモリ・描画・FPS・実機の改善を示す数値ではない。
 
 石片が静止している同一セッションでは形状、所属・順序、角度と速度を保つ。旧v1保存は従来どおり形状を保存し、速度は保存しない。再読込で静止扱いにできない剛体や建築、範囲外の地形を支える箇所、構造が不安定な瓦礫、熱・流体が残る箇所は退避しない。全体再構築または該当剛体の再構築は先に復元する。
+
+## Rust/WASM pilot (2026-12-19)
+
+An opt-in browser kernel, not a production FPS optimization. The default remains
+JavaScript; append `&physics=wasm` to the scene URL to enable the experiment.
+No dependency downloads are needed at runtime. The checked-in, versioned JS
+contains the compiled WASM so deployment/cache behavior remains atomic.
+Rebuild with `rustup target add wasm32-unknown-unknown` and
+`npm run build:wasm`, then `node tools/release-consistency.mjs --sync`.
+The Rust source and loader template remain editable; do not hand-edit the
+generated JS. `npm run test:wasm` runs exact equality and browser fallback
+tests; add `--bench` to either test script for timing.
+
+- Ordered rigid connectivity, preserving BFS ordering and original floating
+  velocity calculation in JS, partial scars and material state. Safe fallback
+  for unsupported bodies, startup, or unavailable WASM; threshold 128 cells.
+- Exact integer radius scans used by advanceShock and localShockFracture;
+  nearest-cell tie order, source order, strict circle boundary preserved.
+- i7-8700, Node and desktop Chromium: 9,600-cell seam warm JS 3.39 ms to
+  WASM 0.44 ms (Node); Chromium 3.0 to 0.4 ms warm, 5.7 to 3.4 ms cold.
+  48,000-cell radius scan 0.603 to 0.322 ms (Node). Timing includes packing,
+  copying and output reconstruction. Neither kernel is a WebGPU compute pass.
+- PASS: exact ordered components and velocities, partial/dense/reversed/aliased
+  links, dynamic scars, small/partial fallback, ordered radii, browser test,
+  rotated rebuild, cascade, footing, release-consistency. Full suite not run.
+- Actual repeated impacts/debris, 5 seconds each, 2x detail, desktop Chromium:
+  single final paired probe JS 46.76/36.92 FPS, WASM 46.40/31.30 FPS;
+  p95 50/50 ms versus 49.9/83.3 ms. WASM connectivity calls 22/14;
+  radius calls 85/144. Different evolving debris/water/fire states; no causal
+  FPS regression or gain established, stress gate failed both. Keep opt-in.
+  Earlier threshold 1024 never ran in normal impact workloads. Mobile not
+  tested. Reproduce with `SCENARIOS=impacts,debris` and
+  `PW_PHYSICS=wasm` for candidate (omit PW_PHYSICS for baseline).
+- Next: instrument actual rebuild and split/offload large-body topology.
+  Do not migrate the whole solver just because these isolated kernels are fast.

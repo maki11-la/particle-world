@@ -219,6 +219,14 @@
     };
   }
   function connectedFragments(s, graph, mass) {
+    // Keep the original JS path for small bodies, startup and unavailable WASM.
+    const accelerator=root.RustPhysics;
+    if(accelerator?.status==='ready'){
+      try {
+        const result=accelerator.tryComponents(s,graph,mass);
+        if(result!==undefined){accelerator.calls=(accelerator.calls||0)+1;return result;}
+      } catch (_) { accelerator.status='fallback'; }
+    }
     let seen = new Set(),
       out = [];
     for (let c of s.current) {

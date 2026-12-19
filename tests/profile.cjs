@@ -62,7 +62,7 @@ async function inputToDraw(h){
   for(const scenario of selected) {
    assert.ok(scenarios.includes(scenario),'Unknown scenario: '+scenario);
    if(scenario==='adventure'&&process.env.SOURCE_REV)continue;
-   await h.page.goto(h.url+'/?scene='+(scenario==='adventure'?'adventure':'building'));
+   await h.page.goto(h.url+'/?scene='+(scenario==='adventure'?'adventure':'building')+(process.env.PW_PHYSICS==='wasm'?'&physics=wasm':''));
    await run(`window.costs={};for(let name of ['sim','draw','groupStep','rebuild','gameShock','advanceShock','looseStep','thermalStep','collectStackLoads','waterRelax','refreshGameWaterPorts','drawGameWater','supportFracture','collisionFracture','rigidState']){let fn=eval(name);eval(name+' = '+ '(function(...args){let t=performance.now();try{return fn(...args)}finally{let c=window.costs[name]??={sum:0,max:0,n:0};let d=performance.now()-t;c.sum+=d;c.max=Math.max(c.max,d);c.n++}})')}window.intervals=[];window.longs=[];new PerformanceObserver(l=>window.longs.push(...l.getEntries().map(e=>e.duration))).observe({type:'longtask'});let last=0;function sample(t){if(last)window.intervals.push(t-last);last=t;window.sampling=requestAnimationFrame(sample)}window.sampling=requestAnimationFrame(sample);`);
    await h.page.waitForTimeout(warmupMs);
    const preparation=await measure();
@@ -75,7 +75,7 @@ async function inputToDraw(h){
    if(scenario==='adventure')await run(`p.x=95;p.dir=1;window.autoAttack=setInterval(()=>{if(battle&&!battle.result){beginCharge();releaseCharge();}},800)`);
    await h.page.waitForTimeout(durationMs);
    const usage=resourceDelta(start,await resources(session));
-   const measured=await measure(),state=await run(`({resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
+   const measured=await measure(),state=await run(`({rustCalls:window.RustPhysics?.calls||0,radiusCalls:window.RustPhysics?.radiusCalls||0,rustStatus:window.RustPhysics?.status,resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
    await h.page.evaluate(()=>{clearInterval(window.shots);clearInterval(window.autoAttack);cancelAnimationFrame(window.sampling)});
    if(scenario==='fire')assert.ok(fixture.burning>0,'fire fixture really ignites');
    if(scenario==='water')assert.ok(state.waterUsed>0,'water fixture really leaks');
