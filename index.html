@@ -726,7 +726,7 @@ function liftOverhead(load){
  for(let i of old)if(!old.has(i-W))yieldLoose(i-W,0,-.8);
  let backups=load.parts.map(b=>({b,cells:Array.from(b.cells),scars:Array.from(b.cells,i=>cellDamage(i)),temps:Array.from(b.cells,i=>heat.get(i)||0)}));
  function write(up){for(let {b,cells} of backups)for(let i of cells){let k=up?i:i-W;setCellMaterial(k,0);setCellOwner(k,0);setCellDamage(k,0);heat.delete(k)}
-  for(let {b} of backups)if(b.rigid)b.rigid._cellSource=null;
+  for(let {b} of backups){b._support=null;if(b.rigid)b.rigid._cellSource=null;}
   for(let {b,cells,scars,temps} of backups)for(let j=0;j<cells.length;j++){let i=cells[j]-(up?W:0);b.cells[j]=i;setCellMaterial(i,b.materials[j]);setCellOwner(i,b.id);setCellDamage(i,scars[j]);if(temps[j]>.008)heat.set(i,temps[j])}}
  write(true);if(!tryMoveGrid(0,-1)){write(false);return false}
  for(let {b,cells} of backups){remapBondScars(cells,Array.from(b.cells));if(b.rigid){b.rigid.y--;for(let c of b.rigid.current)c.y--;}b.vy=Math.min(b.vy,vy*.45);if(b.rigid){b.rigid.vy=b.vy;b.rigid.rest=0}}
@@ -2487,6 +2487,36 @@ function addBuildingFixture(){
  }
 }
 function officeBounds(){if(adventure?.room){const {lo,hi}=expeditionRegions.get(adventure.room);return {lo,hi}}return facility?.officeFloors?{lo:(facility.floor===4?360:facility.layer*180)*R,hi:(facility.floor===4?facility.roomWidth:(facility.layer*180+160)*R)}:{lo:facility?.reconstructed?facility.layer*facility.roomWidth:0,hi:facility?.reconstructed?(facility.layer+1)*facility.roomWidth:facility?.roomWidth||W}}
+// Exact horizontal occupancy for the existing room, seam, support and draw
+// windows. A 32-cell chunk has one bit per column, including holes in rotated
+// bodies. Only live bodies retain a mask, and only over their own extent.
+function inBodyWindow(b,lo,hi){
+ const cells=b.cells;
+ if(!cells.length||lo>hi)return false;
+ const x=cells[0]%W;
+ if(x>=lo&&x<=hi)return true;
+ if(cells.length<64){
+  for(let i=1;i<cells.length;i++){const x=cells[i]%W;if(x>=lo&&x<=hi)return true}
+  return false;
+ }
+ let band=b._band;
+ if(!band||band.cells!==cells){
+  let first=x>>>5,last=first;
+  for(const i of cells){const k=(i%W)>>>5;first=Math.min(first,k);last=Math.max(last,k)}
+  const bits=new Uint32Array(last-first+1);
+  for(const i of cells){const col=i%W;bits[(col>>>5)-first]|=1<<(col&31)}
+  b._band=band={first,last,bits,cells};
+ }
+ lo=Math.max(0,Math.ceil(lo));hi=Math.min(W-1,Math.floor(hi));
+ if(lo>hi)return false;
+ for(let k=Math.max(lo>>>5,band.first);k<=Math.min(hi>>>5,band.last);k++){
+  let mask=band.bits[k-band.first];
+  if(k===(lo>>>5))mask&=-1<<(lo&31);
+  if(k===(hi>>>5))mask&=0xffffffff>>>(31-(hi&31));
+  if(mask)return true;
+ }
+ return false;
+}
 function officeBodyEnabled(b){
  if(adventure?.room){
   const {lo,hi}=officeBounds(),plane=expeditionPlane(),x=b.cells[0]%W;
@@ -2494,7 +2524,7 @@ function officeBodyEnabled(b){
   // Bound the additional detailed work to a seam the player has actually
   // approached; remote bodies in the same plane remain at their last pose.
   const adjacent=x<lo?p.x<=lo+14:p.x+p.w>=hi-14;
-  return adjacent&&x>=plane.lo&&x<plane.hi&&b.cells.some(i=>i%W>=lo-30&&i%W<hi+30);
+  return adjacent&&x>=plane.lo&&x<plane.hi&&inBodyWindow(b,lo-30,hi+29);
  }
  if(!facility?.officeFloors)return true;if(officeLayer(b.cells[0]%W)!==facility.layer)return false;
  let s=b.rigid;if(s&&s.rest<6&&(Math.abs(s.vx)>.015||Math.abs(s.vy)>.05||Math.abs(s.omega)>.0005))return true;
@@ -4815,7 +4845,7 @@ function refreshFrontierPilot(){
  if(Expedition.allBases(profile.world).some(b=>b.home.room===frontierPilotRoom)){p.pinned='construction';return;}
  const singletonById=new Map();
  for(const b of groups){
-  if(!b.cells.some(collar)&&!b.foundation?.some(collar))continue;
+  if(!(inBodyWindow(b,p.x0-1,p.x1)&&b.cells.some(collar))&&!b.foundation?.some(collar))continue;
   const i=b.cells[0],r=b.rigid;
   // A retained group entry reserves its exact ID and round-robin slot. Its
   // original state object is immutable while parked, rather than rebuilt.
@@ -7763,7 +7793,8 @@ document.getElementById('pickPart').onclick=pickPart;document.getElementById('ro
 function rigidState(cells,vx=0,vy=0,omega=0){
  cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
  let weight=0,x=0,y=0;for(let c of cells){let m=mass[c.m];weight+=m;x+=c.x*m;y+=c.y*m}x/=weight;y/=weight;
- return {x,y,weight,angle:0,vx,vy,omega,radius:Math.max(1,...cells.map(c=>Math.hypot(c.x-x,c.y-y))),prevPose:{x,y,angle:0},links:new Map(),ref:cells.map(c=>({...c,rx:c.x-x,ry:c.y-y})),current:cells};
+ let radius=1;for(const c of cells)radius=Math.max(radius,Math.hypot(c.x-x,c.y-y));
+ return {x,y,weight,angle:0,vx,vy,omega,radius,prevPose:{x,y,angle:0},links:new Map(),ref:cells.map(c=>({...c,rx:c.x-x,ry:c.y-y})),current:cells};
 }
 function rasterPose(s,x,y,angle,blockedAt,onContact){
  return ParticlePhysics.rasterPose(s,x,y,angle,blockedAt,onContact,W,inside);
@@ -7922,12 +7953,24 @@ function collectStackLoads(){
   let weight=0,cy=0;for(let c of cells){let w=mass[c.m];weight+=w;cy+=c.y*w;at?.set(c.x+c.y*W,key)}
   bodies.push({key,cells,feet:new Set(foundation),weight,cy:cy/weight});
  }
- for(let b of groups)if(!b.frontierDormant&&officeBodyEnabled(b)&&(facility?.unified||b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30))){
+ for(let b of groups)if(!b.frontierDormant&&officeBodyEnabled(b)&&(facility?.unified||inBodyWindow(b,cam-30,cam+V+30))){
   if(at){add(b.id,Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j]})),b.foundation||[]);continue}
   // The occupancy grid already indexes every rigid cell outside assembly mode.
-  let weight=0,cy=0;
-  for(let j=0;j<b.cells.length;j++){let w=mass[b.materials[j]];weight+=w;cy+=((b.cells[j]/W)|0)*w}
-  if(weight)bodies.push({key:b.id,indices:b.cells,feet:new Set(b.foundation),weight,cy:cy/weight});
+  // Interior contacts can never bear external loads. Cache only the body's
+  // own geometry. Re-read the actual support below each exposed cell every pass.
+  let shape=b._support;
+  if(!shape||shape.cells!==b.cells){
+   let weight=0,cy=0;
+   const bottom=b.cells.length>=64?[]:null;
+   for(let j=0;j<b.cells.length;j++){
+    const i=b.cells[j],w=mass[b.materials[j]];
+    weight+=w;cy+=((i/W)|0)*w;
+    if(bottom&&(i+W>=N||cellOwner(i+W)!==b.id))bottom.push(i);
+   }
+   shape={cells:b.cells,indices:bottom?Int32Array.from(bottom):b.cells,weight,cy:cy/weight};
+   if(bottom)b._support=shape;
+  }
+  if(shape.weight)bodies.push({key:b.id,indices:shape.indices,feet:new Set(b.foundation),weight:shape.weight,cy:shape.cy});
  }
  if(assemblyMode){let seen=new Set();for(let part of freeParts){let key=freeKey(part);if(seen.has(key))continue;seen.add(key);let bundle=freeBundle(part);if(partDrag&&bundle.includes(partDrag.part))continue;add('free:'+key,bundle.flatMap(b=>worldCells(b).map(c=>({x:c.x,y:c.y,m:b.m}))))}}
  bodies.sort((a,b)=>a.cy-b.cy);let order=new Map(bodies.map((b,i)=>[b.key,i]));
@@ -8501,10 +8544,15 @@ function thermalStep(){
 }
 let physicsCursor=0,movingPhysicsCursor=0;
 function groupStep(stackLoads=new Map()){
- let maintenanceStart=performance.now(),maintenanceUsed=false,preferMoving=tick<debrisUrgencyUntil||tick%4===2,maintenanceBudget=tick<debrisUrgencyUntil?4.5:3,order=groups.length?(preferMoving?movingPhysicsCursor:physicsCursor)%groups.length:0,ordered=groups.slice(order).concat(groups.slice(0,order));
+ let maintenanceStart=performance.now(),maintenanceUsed=false,preferMoving=tick<debrisUrgencyUntil||tick%4===2,maintenanceBudget=tick<debrisUrgencyUntil?4.5:3,order=groups.length?(preferMoving?movingPhysicsCursor:physicsCursor)%groups.length:0,ordered=[],other=[];
  // Alternate priority passes so falling fragments are not queued behind static walls.
  // The ordinary round-robin pass still services fixed bodies and resting supports.
- if(preferMoving){let moving=[],other=[];for(let b of ordered){let s=b.rigid;(!b.foundation?.length&&(!s||s.rest<6||Math.abs(s.vx)>.015||Math.abs(s.vy)>.05||Math.abs(s.omega)>.0005)?moving:other).push(b)}ordered=moving.concat(other)}
+ for(let i=0;i<groups.length;i++){
+  const b=groups[(i+order)%groups.length],s=b.rigid;
+  const immediate=!preferMoving||!b.foundation?.length&&(!s||s.rest<6||Math.abs(s.vx)>.015||Math.abs(s.vy)>.05||Math.abs(s.omega)>.0005);
+  (immediate?ordered:other).push(b);
+ }
+ for(const b of other)ordered.push(b);
  let indexById=new Map();for(let i=0;i<groups.length;i++)indexById.set(groups[i].id,i);
  let hotBodies=new Set();for(let i of heat.keys())hotBodies.add(cellOwner(i));for(let i of burning.keys())hotBodies.add(cellOwner(i));
  let next=[],nextId=groups.reduce((n,b)=>Math.max(n,b.id),0)+1,hammerCells=null;
@@ -8513,7 +8561,7 @@ function groupStep(stackLoads=new Map()){
  for(let b of ordered){
   if(b.frontierDormant){next.push(b);continue;}
   if(b.foundation?.length&&!hotBodies.has(b.id)&&tick%8!==0){next.push(b);continue}
-  if(!b.cells.length||!officeBodyEnabled(b)||((!facility?.unified||b.foundation?.length&&!facility?.officeFloors)&&!b.cells.some(i=>i%W>=cam-30&&i%W<=cam+V+30))){next.push(b);continue}
+  if(!b.cells.length||!officeBodyEnabled(b)||((!facility?.unified||b.foundation?.length&&!facility?.officeFloors)&&!inBodyWindow(b,cam-30,cam+V+30))){next.push(b);continue}
   if(maintenanceUsed&&performance.now()-maintenanceStart>maintenanceBudget){next.push(b);continue}maintenanceUsed=true;if(preferMoving)movingPhysicsCursor=indexById.get(b.id)+1;else physicsCursor=indexById.get(b.id)+1;
   if(!b.rigid){let cells=Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j],slot:j}));b.rigid=rigidState(cells,b.vx,b.vy,b.omega);b.rigid.rest=b.rest||0;loadGridScars(b.rigid)}
   if(b.foundation?.length)b.foundation=b.foundation.filter(i=>cellMaterial(i)&&cellOwner(i)===b.id&&i+W<N&&cellMaterial(i+W)&&cellOwner(i+W)===0);
@@ -8553,6 +8601,7 @@ function groupStep(stackLoads=new Map()){
   for(let i of b.cells){clearBondCell(i);burning.delete(i);heat.delete(i)}
   for(let i of b.cells){setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0)}
   if(!fragments){
+   b._band=b._support=b._viewSource=null;
    for(let c of s.current){let n=c.x+c.y*W,j=c.slot;b.cells[j]=n;setCellMaterial(n,b.materials[j]);setCellOwner(n,b.id);setCellDamage(n,scars[j]);if(fires[j])burning.set(n,fires[j]);if(temps[j]>.008)heat.set(n,temps[j])}
    writeGridScars(s);next.push(b);continue;
   }
@@ -9015,15 +9064,14 @@ function sim(){if(pendingTopology)return;tick++;if(adventure?.room){
  let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=burstDrive!==null?burstDrive:adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s,!!burstDrive)){xrem=0;if(burstDrive)stallBurstChain();else if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}if(burstDrive&&adventure.burstChain)adventure.burstChain.stalls=0;xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  landing=!wasGrounded&&grounded()?Math.min(1,fallSpeed/(3*R)):Math.max(0,landing-.15);
  if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();let localImpact=adventure&&!dirty;if(localImpact)topologyOwners.clear();advanceSwing();
- if(localImpact&&dirty&&topologyOwners.size&&!topologyOwners.has(0)&&!topologyOwners.has(-1))rebuild(topologyOwners);
  stepGameRockets();
- if(!pendingTopology)finishContacts(wasGrounded,fallSpeed,wasDash);
+ if(!pendingTopology)finishContacts(wasGrounded,fallSpeed,wasDash,localImpact);
 }
 // Only the office demo can suspend a contact. Battle parameters are used
 // exclusively by the synchronous campaign.
-function finishContacts(wasGrounded,fallSpeed,wasDash){
- if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty;topologyOwners.clear();thermalStep();if(dirty){
-  const scope=thermalScoped&&topologyOwners.size&&!topologyOwners.has(0)?topologyOwners:null;
+function finishContacts(wasGrounded,fallSpeed,wasDash,localImpact=false){
+ if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty||localImpact;if(!localImpact)topologyOwners.clear();thermalStep();if(dirty){
+  const scope=thermalScoped&&topologyOwners.size&&!topologyOwners.has(0)&&!topologyOwners.has(-1)?topologyOwners:null;
   if(deferTopology(scope,finishPhysics))return;
   rebuild(scope);
  }
@@ -9076,7 +9124,7 @@ function drawOfficeGrid(smoothIds,elasticState){
   packed[k]=(255<<24)|(Math.min(255,Math.max(0,blue))<<16)|(Math.min(255,Math.max(0,green))<<8)|Math.min(255,Math.max(0,red));
  }
 }
-function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return b.cells.some(i=>i%W>=cam-12&&i%W<=cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
+function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return inBodyWindow(b,cam-12,cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
  courtBase=court?expRoomBase(court):0,underpass=adventure?.stationUnderpass&&expeditionPlane().lo===0&&
  cam<stationUnderpass.east&&cam+V>stationUnderpass.west?stationUnderpass:null;if(facility?.officeFloors)drawOfficeGrid(smoothIds,elasticState);else for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033),caveTerrain=!!adventure?.terraceAddon&&wx>=expeditionDepthStart;for(let y=top;y<bottom;y++){let i=wx+y*W,k=(x+y*V)*4;
  const materialHere=i<a.length?a[i]:cellMaterial(i),ownerHere=i<owner.length?owner[i]:cellOwner(i);
