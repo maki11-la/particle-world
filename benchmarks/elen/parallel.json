@@ -1,0 +1,423 @@
+{
+  "revision": "ca3ac77cfda74747102649c6495e43632d90ee7a",
+  "environment": "linux x64 headless chromium 156.0.8078.79, 1280x800, desktop",
+  "runtime": {
+    "platform": "linux",
+    "release": "6.18.64",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "browser": "chromium",
+    "version": "156.0.8078.79",
+    "headless": true,
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "devicePixelRatio": 1,
+    "renderer": "auto",
+    "synchronous": false,
+    "realPhone": false
+  },
+  "inputLatency": null,
+  "scenarios": [
+    "impacts",
+    "debris"
+  ],
+  "durationMs": 5000,
+  "warmupMs": 2200,
+  "reports": [
+    {
+      "scenario": "impacts",
+      "fixture": {},
+      "state": {
+        "resolution": 2,
+        "burning": 51,
+        "water": 462,
+        "waterUsed": 462,
+        "groups": 283,
+        "renderer": "canvas",
+        "gpu": {
+          "draws": 0,
+          "vertices": 0,
+          "uploaded": 0,
+          "uploads": 0
+        },
+        "worker": {
+          "jobs": 14,
+          "failed": 0,
+          "slices": 154,
+          "bytes": 2668048,
+          "prepare": 23.50000000023283,
+          "compute": 55.69999999948777,
+          "roundTrip": 159.39999999990687,
+          "fragmentMs": 135.8000000002794,
+          "maxSliceMs": 8.199999999953434
+        },
+        "pending": 0,
+        "contacts": 6
+      },
+      "usage": {
+        "elapsedMs": 5013.8580000000275,
+        "mainThreadCpuMs": 3332.881,
+        "mainThreadCpuPercent": 66.47338237341347,
+        "jsHeapBytesBefore": 21180096,
+        "jsHeapBytesAfter": 110900584
+      },
+      "preparation": {
+        "frames": 129,
+        "p99": 33.299999999999955,
+        "p95": 16.799999999999727,
+        "max": 50,
+        "fps": 58.63902904677486,
+        "longTasks": [
+          53
+        ],
+        "costs": {
+          "waterRelax": {
+            "sum": 0.4000000001396984,
+            "max": 0.10000000009313226,
+            "n": 131
+          },
+          "thermalStep": {
+            "sum": 2.9000000008381903,
+            "max": 0.19999999995343387,
+            "n": 131
+          },
+          "collisionFracture": {
+            "sum": 3.0999999998603016,
+            "max": 1.8000000000465661,
+            "n": 250
+          },
+          "supportFracture": {
+            "sum": 89.89999999990687,
+            "max": 45.200000000186265,
+            "n": 251
+          },
+          "rigidState": {
+            "sum": 17.0999999998603,
+            "max": 15.5,
+            "n": 22
+          },
+          "groupStep": {
+            "sum": 183.6999999990221,
+            "max": 47,
+            "n": 66
+          },
+          "looseStep": {
+            "sum": 0.3000000002793968,
+            "max": 0.10000000009313226,
+            "n": 131
+          },
+          "sim": {
+            "sum": 229.5000000006985,
+            "max": 47.5999999998603,
+            "n": 131
+          },
+          "drawGameWater": {
+            "sum": 0.6000000000931323,
+            "max": 0.10000000009313226,
+            "n": 130
+          },
+          "draw": {
+            "sum": 166.70000000088476,
+            "max": 4.699999999953434,
+            "n": 130
+          },
+          "refreshGameWaterPorts": {
+            "sum": 7.40000000083819,
+            "max": 2.5,
+            "n": 264
+          },
+          "collectStackLoads": {
+            "sum": 15.59999999916181,
+            "max": 8.199999999953434,
+            "n": 17
+          }
+        }
+      },
+      "frames": 244,
+      "p99": 66.59999999999945,
+      "p95": 50,
+      "max": 66.59999999999991,
+      "fps": 48.801952078083126,
+      "longTasks": [
+        74,
+        53,
+        54,
+        50,
+        59,
+        63
+      ],
+      "costs": {
+        "waterRelax": {
+          "sum": 325.6000000014901,
+          "max": 22.5999999998603,
+          "n": 274
+        },
+        "thermalStep": {
+          "sum": 141.5999999998603,
+          "max": 29.399999999906868,
+          "n": 274
+        },
+        "looseStep": {
+          "sum": 0.39999999990686774,
+          "max": 0.10000000009313226,
+          "n": 274
+        },
+        "sim": {
+          "sum": 1551.800000000745,
+          "max": 45.300000000046566,
+          "n": 274
+        },
+        "drawGameWater": {
+          "sum": 115.39999999967404,
+          "max": 7,
+          "n": 244
+        },
+        "draw": {
+          "sum": 1361.199999999255,
+          "max": 42.699999999953434,
+          "n": 244
+        },
+        "groupStep": {
+          "sum": 859.7999999995809,
+          "max": 37.199999999953434,
+          "n": 137
+        },
+        "refreshGameWaterPorts": {
+          "sum": 68.09999999916181,
+          "max": 8.399999999906868,
+          "n": 544
+        },
+        "collectStackLoads": {
+          "sum": 53.89999999990687,
+          "max": 23.699999999953434,
+          "n": 34
+        },
+        "collisionFracture": {
+          "sum": 177.90000000200234,
+          "max": 27.899999999906868,
+          "n": 5461
+        },
+        "supportFracture": {
+          "sum": 54.300000003306195,
+          "max": 3.4000000001396984,
+          "n": 5454
+        },
+        "advanceShock": {
+          "sum": 128.39999999967404,
+          "max": 22.800000000046566,
+          "n": 24
+        },
+        "gameShock": {
+          "sum": 49.00000000023283,
+          "max": 22.800000000046566,
+          "n": 6
+        },
+        "rebuild": {
+          "sum": 102.99999999906868,
+          "max": 7.100000000093132,
+          "n": 32
+        }
+      },
+      "gate": {
+        "targetP95": 34,
+        "pass": false
+      }
+    },
+    {
+      "scenario": "debris",
+      "fixture": {},
+      "state": {
+        "resolution": 2,
+        "burning": 174,
+        "water": 328,
+        "waterUsed": 328,
+        "groups": 655,
+        "renderer": "canvas",
+        "gpu": {
+          "draws": 0,
+          "vertices": 0,
+          "uploaded": 0,
+          "uploads": 0
+        },
+        "worker": {
+          "jobs": 18,
+          "failed": 0,
+          "slices": 198,
+          "bytes": 3424656,
+          "prepare": 31.000000000931323,
+          "compute": 41.39999999944121,
+          "roundTrip": 255.5,
+          "fragmentMs": 196.60000000149012,
+          "maxSliceMs": 26.100000000093132
+        },
+        "pending": 0,
+        "contacts": 12
+      },
+      "usage": {
+        "elapsedMs": 5003.3820000001015,
+        "mainThreadCpuMs": 3797.726,
+        "mainThreadCpuPercent": 75.90317908966222,
+        "jsHeapBytesBefore": 34721372,
+        "jsHeapBytesAfter": 50583244
+      },
+      "preparation": {
+        "frames": 130,
+        "p99": 33.299999999999955,
+        "p95": 16.799999999999955,
+        "max": 33.399999999999864,
+        "fps": 59.09359516341652,
+        "longTasks": [],
+        "costs": {
+          "drawGameWater": {
+            "sum": 0.9000000001396984,
+            "max": 0.20000000018626451,
+            "n": 131
+          },
+          "draw": {
+            "sum": 244.49999999906868,
+            "max": 10.199999999953434,
+            "n": 131
+          },
+          "waterRelax": {
+            "sum": 1.5,
+            "max": 1.1999999999534339,
+            "n": 132
+          },
+          "thermalStep": {
+            "sum": 1.8999999999068677,
+            "max": 0.10000000009313226,
+            "n": 132
+          },
+          "collisionFracture": {
+            "sum": 3.699999999953434,
+            "max": 2.2000000001862645,
+            "n": 238
+          },
+          "supportFracture": {
+            "sum": 77.59999999892898,
+            "max": 28.399999999906868,
+            "n": 239
+          },
+          "rigidState": {
+            "sum": 7.600000000093132,
+            "max": 6.699999999953434,
+            "n": 20
+          },
+          "groupStep": {
+            "sum": 172.29999999864958,
+            "max": 40.89999999990687,
+            "n": 66
+          },
+          "looseStep": {
+            "sum": 0.10000000009313226,
+            "max": 0.10000000009313226,
+            "n": 132
+          },
+          "sim": {
+            "sum": 211.1000000005588,
+            "max": 41.699999999953434,
+            "n": 132
+          },
+          "refreshGameWaterPorts": {
+            "sum": 5.2000000008847564,
+            "max": 2.5,
+            "n": 264
+          },
+          "collectStackLoads": {
+            "sum": 11.399999999906868,
+            "max": 6.300000000046566,
+            "n": 17
+          }
+        }
+      },
+      "frames": 212,
+      "p99": 66.69999999999982,
+      "p95": 50,
+      "max": 83.40000000000009,
+      "fps": 42.40169606784272,
+      "longTasks": [
+        55,
+        51,
+        52
+      ],
+      "costs": {
+        "waterRelax": {
+          "sum": 254.40000000060536,
+          "max": 6.900000000139698,
+          "n": 260
+        },
+        "thermalStep": {
+          "sum": 206.79999999981374,
+          "max": 13.199999999953434,
+          "n": 260
+        },
+        "looseStep": {
+          "sum": 1.100000000325963,
+          "max": 0.19999999995343387,
+          "n": 260
+        },
+        "sim": {
+          "sum": 1598.8999999978114,
+          "max": 33.799999999813735,
+          "n": 260
+        },
+        "drawGameWater": {
+          "sum": 136.49999999976717,
+          "max": 18,
+          "n": 212
+        },
+        "draw": {
+          "sum": 1763.1000000000931,
+          "max": 42.699999999953434,
+          "n": 212
+        },
+        "refreshGameWaterPorts": {
+          "sum": 61.69999999948777,
+          "max": 3.3999999999068677,
+          "n": 520
+        },
+        "groupStep": {
+          "sum": 828.8999999989755,
+          "max": 30.9000000001397,
+          "n": 130
+        },
+        "collectStackLoads": {
+          "sum": 62.0999999998603,
+          "max": 15.300000000046566,
+          "n": 32
+        },
+        "collisionFracture": {
+          "sum": 252.39999999990687,
+          "max": 20.899999999906868,
+          "n": 6548
+        },
+        "supportFracture": {
+          "sum": 56.00000000093132,
+          "max": 8.600000000093132,
+          "n": 6498
+        },
+        "advanceShock": {
+          "sum": 208.19999999948777,
+          "max": 18.199999999953434,
+          "n": 48
+        },
+        "gameShock": {
+          "sum": 58.300000000046566,
+          "max": 17.199999999953434,
+          "n": 12
+        },
+        "rebuild": {
+          "sum": 216.70000000065193,
+          "max": 16.5999999998603,
+          "n": 71
+        }
+      },
+      "gate": {
+        "targetP95": 34,
+        "pass": false
+      }
+    }
+  ]
+}
