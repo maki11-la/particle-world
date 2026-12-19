@@ -248,3 +248,4 @@ node tests/perf-chunks.cjs
 - 実際の着弾で同期版と Worker 版の粒子数・所有順、材質、疲労、結合、質量、角度、速度を照合。処理途中、初期化、Worker 起動不可・通信失敗、チャンクの穴、WebGL 喪失を検査。9,600 セルの回転分割は基準と候補で各 2 分割、材質・角度・部分損傷を維持。中央値 21.1 → 19.8 ms、p95 30.1 → 51.8 ms とばらつき、改善判定は保留。
 - 回帰試験は `npm run test:keys`、`npm run test:playthrough`（seed 117 で勝利）、rotated、load-contact、cascade、footing、debris、movement-combat-collapse、terrain-save、map026-west-underlay-parity、frontier-touch（320/390 px）、touch-layout、replay-determinism、thermal-render、map026-upper-edited-topology、release-consistency などが通過。全件の npm test は統合前に別途必要。
 - 次は回転体の参照格子・全地形再構築と大きな破片の最長処理、入力遅延を分けて追う。遠方地形の全区画への拡張は MAP-027 後に保存互換と再訪を検証する。PERF-002 は実機の連続破壊、発熱、音声、入力、GPU、メモリを含め未実施。
+- PR #140 の統合前レビューで Worker 待機中の切断を追加検査。旧版では移動後の空セル（材質 0、所有者 0）に所有者 100 が復活した。切断時も変更世代を進め、古い結果を破棄して現状から再構築する。修正後は同じ空セルが 0 / 0 のままで、`tests/perf-topology.cjs` の全ケースが通過した。競合時の再構築は同期処理で、上記ベンチマークはこの修正前の値。

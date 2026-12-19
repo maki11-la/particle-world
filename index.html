@@ -985,7 +985,9 @@ function cutLine(x0,y0,x1,y1,r=1){hasLooseHint=true;
     if(dest>=0){setCellMaterial(dest,cellMaterial(n));setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(n,0);setCellOwner(n,0);moved++}
     else setCellOwner(n,-1);setCellDamage(n,0);kicks.delete(n);
   }
-  if(targets.length){dirty=true;cutNotice='切断 '+targets.length+'粒子 / 移動 '+moved+'粒子';noticeTime=120}
+  // A pointer cut can land between worker dispatch and publication.
+  // These direct cell writes bypass put(), so invalidate its snapshot here.
+  if(targets.length){stackStamp++;dirty=true;cutNotice='切断 '+targets.length+'粒子 / 移動 '+moved+'粒子';noticeTime=120}
   slash={x0,y0,x1,y1,t:24};
   return targets.length;
 }

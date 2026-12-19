@@ -47,6 +47,20 @@ const {harness}=require('./harness.cjs');
   await load();
   await run('framedStep=true;'+start+'buildingInit();');
   assert.deepEqual(await run(snapshot),before);
+  // A cut after staging must invalidate the worker order. Empty cells
+  // cannot regain an owner even when they no longer appear in groups.
+  await load();
+  await run('framedStep=true;'+start);
+  await h.page.waitForFunction(()=>window.__test.run('pendingTopology?.ready'));
+  const cut=await run(`(()=>{
+    const cells=pendingTopology.body.cells,i=cells[Math.floor(cells.length/2)];
+    const x=i%W,y=Math.floor(i/W),count=cutLine(x,y,x,y,2);
+    if(!count||cellMaterial(i))throw Error('expected an empty cut cell');
+    resumeTopology();framedStep=false;
+    return [cellMaterial(i),cellOwner(i)];
+  })()`);
+  assert.deepEqual(cut,[0,0],'cut cell stays empty and unowned after commit');
+  await run(snapshot);
   await h.page.addInitScript(()=>{if(!location.search.includes('deny=1'))window.Worker=class{
    postMessage(){setTimeout(()=>this.onerror(),0)}
    terminate(){}
