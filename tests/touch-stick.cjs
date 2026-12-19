@@ -11,7 +11,16 @@ const {harness}=require('./harness.cjs');
  const open=()=>page.locator('#pauseToggle').click();
  const resume=()=>page.getByRole('button',{name:'再開',exact:true}).click();
  const checkbox=page.getByRole('checkbox',{name:'左右移動を仮想スティックにする'});
- const send=(type,...touchPoints)=>fixturePad.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const send=async(type,...touchPoints)=>{
+  // CDP may acknowledge a coalesced move before Chromium dispatches it.
+  // Wait for the real event, independently of the expected game state.
+  if(type==='touchMove')await page.evaluate(()=>{
+   window.moveSeen=false;
+   window.addEventListener('pointermove',e=>{window.moveSeen=e.isTrusted&&e.pointerType==='touch'},{capture:true,once:true});
+  });
+  await fixturePad.send('Input.dispatchTouchEvent',{type,touchPoints});
+  if(type==='touchMove')await page.waitForFunction(()=>window.moveSeen,null,{polling:10,timeout:2000});
+ };
  const clean=async()=>{await send('touchEnd');assert.deepEqual(await state(),idle)};
  const center=async(locator,id=2)=>{
   const {x,y,width,height}=await locator.boundingBox();

@@ -63,7 +63,8 @@
     const n = s.ref.length,
       key = (x, y) => x + y * (W + 2);
     if (s._adjRef !== s.ref) {
-      s._refAt = new Map(s.ref.map((c) => [key(c.x, c.y), c]));
+      s._refAt = new Map();
+      for (const c of s.ref) s._refAt.set(key(c.x,c.y), c);
       s._adj = new Map();
       s._adjRef = s.ref;
     }
@@ -117,11 +118,21 @@
   }
   // Preserve the original continuous orientation and local shape on separation.
   function fragmentState(parent, oldCells, vx, vy, omega, mass, officeFloors) {
-    let refs = oldCells.map((c) => parent.ref[c.bid]),
+    const steps=fragmentSteps(parent, oldCells, vx, vy, omega, mass, officeFloors);
+    let result;
+    do { result=steps.next(); } while(!result.done);
+    return result.value;
+  }
+  // The synchronous solver and staged office fragments share the arithmetic,
+  // ordering and link remap. A yielded child is private to its iterator.
+  function* fragmentSteps(parent, oldCells, vx, vy, omega, mass, officeFloors) {
+    let radius = 1,
       weight = 0,
       rx = 0,
       ry = 0;
-    for (let c of refs) {
+    for (let j=0;j<oldCells.length;j++) {
+      if (j && !(j & 2047)) yield;
+      const c = parent.ref[oldCells[j].bid];
       let w = mass[c.m];
       weight += w;
       rx += c.rx * w;
@@ -139,9 +150,11 @@
       prevPose = transform(parent.prevPose || parent),
       current = new Array(oldCells.length),
       ref = new Array(oldCells.length);
-    for (let bid = 0; bid < refs.length; bid++) {
-      let c = refs[bid],
+    for (let bid = 0; bid < oldCells.length; bid++) {
+      if (bid && !(bid & 1023)) yield;
+      let c = parent.ref[oldCells[bid].bid],
         at = oldCells[bid];
+      radius = Math.max(radius, Math.hypot(c.rx-rx, c.ry-ry));
       if (officeFloors && !c.part) {
         ref[bid] = {
           x: c.x,
@@ -168,6 +181,7 @@
     let ids = oldCells.length * 8 >= n ? new Uint32Array(n) : null,
       sparse = ids ? null : new Map();
     for (let bid = 0; bid < oldCells.length; bid++) {
+      if (bid && !(bid & 2047)) yield;
       let old = oldCells[bid].bid;
       if (ids) ids[old] = bid + 1;
       else sparse.set(old, bid);
@@ -187,6 +201,7 @@
       parent._fragmentLinksSize = parent.links.size;
     }
     for (let u = 0; u < oldCells.length; u++) {
+      if (u && !(u & 2047)) yield;
       let edges = parent._fragmentLinks.get(oldCells[u].bid);
       if (!edges) continue;
       for (let e of edges) {
@@ -214,7 +229,7 @@
       ref,
       links,
       scale,
-      radius: Math.max(1, ...ref.map((c) => Math.hypot(c.rx, c.ry))),
+      radius,
       grace: 2,
     };
   }
@@ -397,5 +412,5 @@
     }
     return {read,write,includesOwner,snapshotOwners,update,backing,solidWest,needsRetirement:()=>dirty};
   }
-  root.ParticlePhysics = { createDepthBanks, impactInput, rasterPose, rigidBondGraph, fragmentState, connectedFragments, createDamageTiles };
+  root.ParticlePhysics = { createDepthBanks, impactInput, rasterPose, rigidBondGraph, fragmentState, fragmentSteps, connectedFragments, createDamageTiles };
 })(window);

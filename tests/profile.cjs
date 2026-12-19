@@ -1,5 +1,7 @@
 const fs=require('node:fs');
 const os=require('node:os');
+const renderer=process.env.RENDERER||'auto';
+const synchronous=process.env.PW_SYNC_PHYSICS==='1';
 const durationMs=5000,warmupMs=2200;
 const scenarios=['idle','impacts','debris','fire','water','adventure'];
 const assert=require('node:assert/strict');
@@ -20,7 +22,7 @@ function resourceDelta(start,end){
 }
 // Run after the FPS samples so movement does not perturb their workloads.
 async function inputToDraw(h){
- await h.page.goto(h.url+'/?scene=adventure');
+ await h.page.goto(h.url+'/?scene=adventure&renderer='+renderer);
  await h.page.evaluate(()=>window.__test.run(`
   window.inputProbe={samples:[],pending:null};
   window.addEventListener('keydown',e=>{
@@ -48,25 +50,27 @@ async function inputToDraw(h){
  return {scene:'adventure',samplesMs:samples,maxMs:Math.max(...samples)};
 }
 (async()=>{
+ assert.ok(['auto','canvas','webgl'].includes(renderer));
  const h=await harness(),reports=[],errors=[];
  h.page.on('pageerror',e=>errors.push(e.message));
  const run=code=>h.page.evaluate(code=>window.__test.run(code),code);
  const measure=async()=>h.page.evaluate(()=>{
   const a=window.intervals.slice().sort((a,b)=>a-b);
-  return {frames:a.length,p95:a[Math.floor(a.length*.95)],max:a.at(-1),fps:1000/(a.reduce((x,y)=>x+y,0)/a.length),longTasks:window.longs.slice(),costs:JSON.parse(JSON.stringify(window.costs))};
+  return {frames:a.length,p99:a[Math.floor(a.length*.99)],p95:a[Math.floor(a.length*.95)],max:a.at(-1),fps:1000/(a.reduce((x,y)=>x+y,0)/a.length),longTasks:window.longs.slice(),costs:JSON.parse(JSON.stringify(window.costs))};
  });
  try {
+  if(synchronous)await h.page.addInitScript(()=>{window.Worker=undefined});
   const session=await h.page.context().newCDPSession(h.page);
   await session.send('Performance.enable');
   const selected=(process.env.SCENARIOS||scenarios.join(',')).split(',').map(s=>s.trim());
   for(const scenario of selected) {
    assert.ok(scenarios.includes(scenario),'Unknown scenario: '+scenario);
    if(scenario==='adventure'&&process.env.SOURCE_REV)continue;
-   await h.page.goto(h.url+'/?scene='+(scenario==='adventure'?'adventure':'building'));
+   await h.page.goto(h.url+'/?renderer='+renderer+'&scene='+(scenario==='adventure'?'adventure':'building'));
    await run(`window.costs={};for(let name of ['sim','draw','groupStep','rebuild','gameShock','advanceShock','looseStep','thermalStep','collectStackLoads','waterRelax','refreshGameWaterPorts','drawGameWater','supportFracture','collisionFracture','rigidState']){let fn=eval(name);eval(name+' = '+ '(function(...args){let t=performance.now();try{return fn(...args)}finally{let c=window.costs[name]??={sum:0,max:0,n:0};let d=performance.now()-t;c.sum+=d;c.max=Math.max(c.max,d);c.n++}})')}window.intervals=[];window.longs=[];new PerformanceObserver(l=>window.longs.push(...l.getEntries().map(e=>e.duration))).observe({type:'longtask'});let last=0;function sample(t){if(last)window.intervals.push(t-last);last=t;window.sampling=requestAnimationFrame(sample)}window.sampling=requestAnimationFrame(sample);`);
    await h.page.waitForTimeout(warmupMs);
    const preparation=await measure();
-   await h.page.evaluate(()=>{window.costs={};window.intervals=[];window.longs=[]});
+   await h.page.evaluate(()=>{window.costs={};window.intervals=[];window.longs=[];for(const m of [window.ParticleRender?.stats,window.ParticleWorker?.metrics])if(m)for(const key of Object.keys(m))m[key]=0});
    const start=await resources(session);
    let fixture={};
    if(scenario==='impacts'||scenario==='debris')await run(`window.contacts=0;window.shots=setInterval(()=>{let target=groups.find(b=>officeBodyEnabled(b)&&b.cells.some(i=>i%W>p.x+10*R&&((i/W)|0)>=officeViewY()&&((i/W)|0)<officeViewY()+60*R));if(target){let i=target.cells.find(i=>i%W>p.x+10*R&&((i/W)|0)>=officeViewY()&&((i/W)|0)<officeViewY()+60*R);queueRocketContact(i%W,(i/W)|0,1,0);window.contacts++;}},${scenario==='impacts'?800:400})`);
@@ -75,7 +79,7 @@ async function inputToDraw(h){
    if(scenario==='adventure')await run(`p.x=95;p.dir=1;window.autoAttack=setInterval(()=>{if(battle&&!battle.result){beginCharge();releaseCharge();}},800)`);
    await h.page.waitForTimeout(durationMs);
    const usage=resourceDelta(start,await resources(session));
-   const measured=await measure(),state=await run(`({resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
+   const measured=await measure(),state=await run(`({resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,renderer:window.ParticleRender?.get()?"webgl":"canvas",gpu:window.ParticleRender?.stats,worker:window.ParticleWorker?.metrics,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
    await h.page.evaluate(()=>{clearInterval(window.shots);clearInterval(window.autoAttack);cancelAnimationFrame(window.sampling)});
    if(scenario==='fire')assert.ok(fixture.burning>0,'fire fixture really ignites');
    if(scenario==='water')assert.ok(state.waterUsed>0,'water fixture really leaks');
@@ -92,7 +96,7 @@ async function inputToDraw(h){
    platform:os.platform(),release:os.release(),arch:os.arch(),node:process.version,
    browser:h.browser.browserType().name(),version:h.browser.version(),headless:true,
    viewport:{width,height},devicePixelRatio:await h.page.evaluate(()=>devicePixelRatio),
-   realPhone:false
+   renderer,synchronous,realPhone:false
   };
   const report={
    revision:process.env.SOURCE_REV||require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
