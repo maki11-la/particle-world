@@ -1,6 +1,7 @@
 const fs=require('node:fs');
 const os=require('node:os');
 const renderer=process.env.RENDERER||'auto';
+const synchronous=process.env.PW_SYNC_PHYSICS==='1';
 const durationMs=5000,warmupMs=2200;
 const scenarios=['idle','impacts','debris','fire','water','adventure'];
 const assert=require('node:assert/strict');
@@ -58,6 +59,7 @@ async function inputToDraw(h){
   return {frames:a.length,p99:a[Math.floor(a.length*.99)],p95:a[Math.floor(a.length*.95)],max:a.at(-1),fps:1000/(a.reduce((x,y)=>x+y,0)/a.length),longTasks:window.longs.slice(),costs:JSON.parse(JSON.stringify(window.costs))};
  });
  try {
+  if(synchronous)await h.page.addInitScript(()=>{window.Worker=undefined});
   const session=await h.page.context().newCDPSession(h.page);
   await session.send('Performance.enable');
   const selected=(process.env.SCENARIOS||scenarios.join(',')).split(',').map(s=>s.trim());
@@ -94,7 +96,7 @@ async function inputToDraw(h){
    platform:os.platform(),release:os.release(),arch:os.arch(),node:process.version,
    browser:h.browser.browserType().name(),version:h.browser.version(),headless:true,
    viewport:{width,height},devicePixelRatio:await h.page.evaluate(()=>devicePixelRatio),
-   renderer,realPhone:false
+   renderer,synchronous,realPhone:false
   };
   const report={
    revision:process.env.SOURCE_REV||require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),

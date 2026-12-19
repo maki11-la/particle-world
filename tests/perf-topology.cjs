@@ -38,6 +38,8 @@ const {harness}=require('./harness.cjs');
   `+snapshot);
   assert.deepEqual(frozen.bodies.map(b=>b.slice(0,3)),before.bodies.map(b=>b.slice(0,3)));
   await h.page.waitForFunction(()=>window.__test.run('pendingTopology?.ready'));
+  assert.ok(await run('pendingTopology.children?.size>0'),'a giant child was staged');
+  assert.deepEqual(await run(snapshot),frozen,'staged fragments remain private until commit');
   const asyncResult=await run('resumeTopology();framedStep=false;'+snapshot);
   assert.deepEqual(asyncResult,sync);
   const metrics=await run('ParticleWorker.metrics');
@@ -45,9 +47,26 @@ const {harness}=require('./harness.cjs');
   await load();
   await run('framedStep=true;'+start+'buildingInit();');
   assert.deepEqual(await run(snapshot),before);
-  await h.page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('disabled')}}});
+  await h.page.addInitScript(()=>{if(!location.search.includes('deny=1'))window.Worker=class{
+   postMessage(){setTimeout(()=>this.onerror(),0)}
+   terminate(){}
+  }});
   await load();
+  await run('framedStep=true;'+start);
+  await h.page.waitForFunction(()=>window.__test.run('pendingTopology?.ready'));
+  assert.deepEqual(await run('resumeTopology();framedStep=false;'+snapshot),sync);
+  assert.equal(await run('ParticleWorker.metrics.failed'),1);
+  await h.page.addInitScript(()=>{window.Worker=class{constructor(){throw Error('disabled')}}});
+  await h.page.goto(h.url+'/?scene=building&deny=1');
   assert.deepEqual(await run('framedStep=true;'+start+snapshot),sync);
+  assert.equal(await run(`(()=>{
+   const b={cells:Int32Array.from({length:150},(_,k)=>k*W+(k%2?95:32))};
+   for(let lo=-2;lo<=99;lo++)for(let hi=lo;hi<=104;hi++){
+    if(inBodyWindow(b,lo,hi)!==b.cells.some(i=>i%W>=lo&&i%W<=hi))return false;
+   }
+   b.cells=new Int32Array(90).fill(57);
+   return !inBodyWindow(b,95,96)&&inBodyWindow(b,57,57);
+  })()`),true,'sparse chunk boundaries and replacement');
   assert.deepEqual(errors,[]);
   console.log('PASS atomic topology, conservation, reset, fallback',metrics);
  }finally{await h.close()}
