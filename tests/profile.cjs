@@ -75,7 +75,7 @@ async function inputToDraw(h){
    if(scenario==='adventure')await run(`p.x=95;p.dir=1;window.autoAttack=setInterval(()=>{if(battle&&!battle.result){beginCharge();releaseCharge();}},800)`);
    await h.page.waitForTimeout(durationMs);
    const usage=resourceDelta(start,await resources(session));
-   const measured=await measure(),state=await run(`({resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
+   const measured=await measure(),state=await run(`({resolution:R,burning:burning.size,water:facility?.waterDrops?.length||0,waterUsed:facility?1600*R*R/4-facility.waterRemaining:0,groups:groups.length,worker:window.ParticleWorker?.metrics,pending:pendingRocketContacts.length,contacts:window.contacts||0})`);
    await h.page.evaluate(()=>{clearInterval(window.shots);clearInterval(window.autoAttack);cancelAnimationFrame(window.sampling)});
    if(scenario==='fire')assert.ok(fixture.burning>0,'fire fixture really ignites');
    if(scenario==='water')assert.ok(state.waterUsed>0,'water fixture really leaks');
