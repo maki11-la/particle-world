@@ -1063,7 +1063,7 @@ const heatPalette=Array.from({length:101},(_,i)=>{let t=i/100,stops=[[0,[100,30,
 function hotRGB(t){return heatPalette[Math.max(0,Math.min(100,Math.round(t*100)))]}
 function heatValue(c){return c.part?0:(c.heat??heat.get(c.x+c.y*W)??0)}
 function heatStrength(m,t){return 1-(heatSoftening[m]||0)*Math.max(0,Math.min(1,(t-.12)/.88))}
-function fatigueStrength(v){return 1-.78*Math.max(0,Math.min(1,v||0))}
+function fatigueStrength(v){return 1-.55*Math.max(0,Math.min(1,v||0))}
 function fatigueValue(c){return c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}
 function bondHeat(c,d){return Math.min(heatStrength(c.m,heatValue(c)),heatStrength(d.m,heatValue(d)))*fatigueStrength(Math.max(fatigueValue(c),fatigueValue(d)))}
 function bondCapacity(a,b,axis,ux,uy,key){
@@ -1072,7 +1072,7 @@ function bondCapacity(a,b,axis,ux,uy,key){
  if(a===4&&b===4)cap*=axis===1?1.42:.75;
  if(a!==b)cap*=.8;
  let hash=(Math.imul((key|0)^0x5bd1e995,0x27d4eb2d)>>>0)/4294967296;
- return cap*(.72+.56*hash);
+ return cap*(.82+.36*hash);
 }
 function visibleFragmentBond(graph,i,e,min=6){
  function enough(start){
@@ -1087,7 +1087,31 @@ function visibleFragmentBond(graph,i,e,min=6){
  }
  return enough(i)&&enough(e.to);
 }
-function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesive=false,fractureLimit=Infinity){
+// Reachable cells on one side of a bond (not crossing it or fully broken
+// bonds), capped at cap.
+function fragmentSideCount(graph,start,bannedKey,cap){
+ let seen=new Set([start]),q=[start];
+ for(let k=0;k<q.length&&seen.size<cap;k++){
+  for(let link of graph.edges(q[k])){
+   if(link.key===bannedKey||graph.damage(link)>=1||seen.has(link.to))continue;
+   seen.add(link.to);q.push(link.to);if(seen.size>=cap)break;
+  }
+ }
+ return seen.size;
+}
+// True when severing this bond would grind a body into a sub-fragment piece.
+// Terrain (owner 0) uses the strict rule, same as the cohesive floor path:
+// both sides must keep >=5 connected cells, so a wave can never isolate a
+// pocket of <5, not even inside an already-separated chunk. Rigid bodies and
+// group cells use the loose rule (small side <5 while the rest is >=10), so
+// small authored parts (a 10-cell floor, furniture) still break as before.
+function grindsLargeBody(graph,i,e,fragGuard=0){
+ if(graph.worldGrid&&cellOwner(i)===0)return !visibleFragmentBond(graph,i,e,5);
+ if(fragGuard>=5)return !visibleFragmentBond(graph,i,e,5);
+ let a=fragmentSideCount(graph,i,e.key,10),b=fragmentSideCount(graph,e.to,e.key,10);
+ return Math.min(a,b)<5&&Math.max(a,b)>=10;
+}
+function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesive=false,fractureLimit=Infinity,fragGuard=0){
  let front=new Map(),visited=new Set(),touched=new Set(),cracked=0,spent=0,visual=[],original=cohesive?new Map():null;
  for(let i of seeds)front.set(i,budget/seeds.length);
  // Each wave packet is divided, never copied. Damage, absorption and transmitted
@@ -1109,12 +1133,17 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesiv
     let old=graph.damage(e),d=graph.node(e.to),cap=bondCapacity(c.m,d.m,e.axis,ux,uy,e.seed??e.key)*bondHeat(c,d)*(.65-.20*tip),allocation=work*e.weight/total;
     // A crack-tip can continue in the adjacent bonds; the remaining energy pays for it.
     let limit=cracked>=fractureLimit ? .985 : 1;if(cohesive){if(!original.has(e.key))original.set(e.key,old);limit=Math.min(limit,original.get(e.key)+.72+.28*charge);if(!facility?.unified&&limit>=1&&old+allocation/cap>=1&&!visibleFragmentBond(graph,i,e))limit=Math.max(old,.985)}
+    // A wave may only sever a bond outright when both sides keep a meaningful
+    // fragment (>=5 cells). Smaller pockets stay cracked at .985 instead of
+    // dissolving into single particles; later cuts free them as part of a chunk.
+    // Sand and leaves are granular materials and stay exempt: they may powder.
+    else if(limit>=1&&old+allocation/cap>=1&&c.m!==3&&c.m!==5&&d.m!==3&&d.m!==5&&grindsLargeBody(graph,i,e,fragGuard))limit=Math.max(old,.985);
     let cost=Math.min(allocation,Math.max(0,limit-old)*cap);
     let value=Math.min(limit,old+cost/cap);if(value>old){graph.set(e,value);used+=cost;if(value>=1&&old<1)cracked++}
    }
    spent+=used;
    // A fraction of absorbed impact leaves lasting local material fatigue.
-   if(used>0&&graph.wear)graph.wear(i,Math.min(.30,used/(18+mass[c.m]*9)));
+   if(used>0&&graph.wear)graph.wear(i,Math.min(.20,used/(24+mass[c.m]*12)));
    // The current impulse crosses bonds that were intact at the start of this packet;
    // fracture prevents subsequent packets, not the impulse that caused it.
    let outgoing=edges.filter(e=>!visited.has(e.to));
@@ -1158,14 +1187,18 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge){
   if(!open.length)continue;
   let edges=graph.edges(i),intact=edges.filter(e=>graph.damage(e)<1);if(!edges.length)continue;
   let scar=edges.reduce((n,e)=>n+graph.damage(e),0)/edges.length;
-  if(scar<.19&&!seeds.includes(i))continue;
+  if(scar<.40&&!seeds.includes(i))continue;
   let best=open.map(j=>({x:j%W-xx,y:((j/W)|0)-yy})).sort((a,b)=>(a.x*ux+a.y*uy)-(b.x*ux+b.y*uy))[0];
   let costs=intact.map(e=>({e,cost:(1-graph.damage(e))*bondCapacity(cellMaterial(i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(i),graph.node(e.to))*.48}));
   let cost=costs.reduce((n,v)=>n+v.cost,0);
   candidates.push({i,costs,cost,energy,depth,scar,normal:best,score:(.3+scar)*Math.sqrt(energy)/(1+depth*.14)});
  }
  candidates.sort((a,b)=>b.score-a.score||a.i-b.i);
+ // Surface shedding stays a fine-chips effect: only a few cells per impact,
+ // never a wholesale harvest of every cracked cell the wave left behind.
+ const emitLimit=5+Math.round(charge*3);
  for(let c of candidates){
+  if(emitted.length>=emitLimit)break;
   // Neighbours may already have been damaged by the preceding chip.
   let cost=0,edges=graph.edges(c.i).filter(e=>graph.damage(e)<1);
   for(let e of edges)cost+=(1-graph.damage(e))*bondCapacity(cellMaterial(c.i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(c.i),graph.node(e.to))*.48;
@@ -1757,9 +1790,9 @@ function swing(charge=1,burstStrike=null){
 function yieldFragileRubble(i,vx,vy){
  if(scene==='building')return false;
  if(cellOwner(i)<=0||cellDamage(i)<.38)return false;
- let b=groups.find(b=>b.id===cellOwner(i));if(!b||b.foundation?.length||b.cells.length>8)return false;
+ let b=groups.find(b=>b.id===cellOwner(i));if(!b||b.foundation?.length||b.cells.length>4)return false;
  if(!b.cells.every(j=>cellMaterial(j)&&cellOwner(j)===b.id))return false;
- let mean=Array.from(b.cells).reduce((n,j)=>n+cellDamage(j),0)/b.cells.length;if(mean<.32)return false;
+ let mean=Array.from(b.cells).reduce((n,j)=>n+cellDamage(j),0)/b.cells.length;if(mean<.45)return false;
  for(let j of b.cells){emitDust(j%W+.5,((j/W)|0)+.5,cellMaterial(j),vx,vy);put(j%W,(j/W)|0,0)}
  dirty=true;return true;
 }
@@ -7874,15 +7907,22 @@ function supportFracture(s,blockedBelow,fixed=false,loads=null){
  }
  if(!crossing.length)return null;
  let stress=cut.ratio;
- let broken=0,firstBreak;
- for(let {c,d,e} of crossing){
-  let old=graph.damage(e),weak=bondCapacity(c.m,d.m,e.axis,0,1,e.seed??e.key)*bondHeat(c,d);
+ let broken=0,firstBreak,saved=crossing.map(({e})=>graph.damage(e)),wears=[];
+ for(let [k,{c,d,e}] of crossing.entries()){
+  let old=saved[k],weak=bondCapacity(c.m,d.m,e.axis,0,1,e.seed??e.key)*bondHeat(c,d);
   let inc=Math.max(0,stress-1)*.14*(8/Math.max(3,weak))*(1+old*1.5);
-  let v=Math.min(1,old+inc);if(v>old){graph.set(e,v);graph.wear?.(c.bid,(v-old)*.13);graph.wear?.(d.bid,(v-old)*.13)}if(v>=1&&old<1){broken++;firstBreak??=c}
+  let v=Math.min(1,old+inc);if(v>old){graph.set(e,v);wears.push([c.bid,(v-old)*.13],[d.bid,(v-old)*.13])}if(v>=1&&old<1){broken++;firstBreak??=c}
  }
  if(!broken)return null;
+ let parts=connectedFragments(s,graph);
+ // A load section may not grind a body into sub-fragment pieces: if the split
+ // would leave a part under 5 cells while a large part (>=10) remains, or the
+ // body is small rubble (<=9 cells) that would only crumble further, the
+ // section holds and the bond damage from this pass is undone.
+ if(parts&&parts.some(p=>p.cells.length<5)&&(Math.max(...parts.map(p=>p.cells.length))>=10||s.current.length<=9)){crossing.forEach(({e},k)=>graph.set(e,saved[k]));return null}
+ for(let [bid,v] of wears)graph.wear?.(bid,v);
  fractureSound(broken,firstBreak.m,firstBreak.x,firstBreak.y);
- let parts=connectedFragments(s,graph);if(parts){cascadeCount++;cutNotice='荷重で亀裂がつながり分離';noticeTime=150}
+ if(parts){cascadeCount++;cutNotice='荷重で亀裂がつながり分離';noticeTime=150}
  return parts;
 }
 function drawAssembly(){
@@ -8044,7 +8084,10 @@ function collisionFracture(s){
   contactFeedback(hit,get(hit.x,hit.y)||hit.m,energy/(145*R*R));
  }
  if(n<2||cascadeBudget<=0)return null;
- let result=facility?.matte?chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,energy,hit.nx,hit.ny):waveDamage(graph,[seed.bid],scene==='building'?energy*.65:energy,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false,scene==='building');
+ // Authored construction parts may still shatter into small rubble on a hard
+ // landing; terrain-derived debris must split into >=5-cell fragments.
+ let authored=groups.some(b=>b.rigid===s&&b.construction);
+ let result=facility?.matte?chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,energy,hit.nx,hit.ny):waveDamage(graph,[seed.bid],scene==='building'?energy*.65:energy,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false,scene==='building',Infinity,authored?0:5);
  if(!result.cracked)return null;
  fractureSound(result.cracked,seed.m,seed.x,seed.y);
  let parts=connectedFragments(s,graph);if(!parts)return null;
