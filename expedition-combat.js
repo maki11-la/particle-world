@@ -3,6 +3,9 @@
   'use strict';
   // Cosmetic articulated bodies share terrain occupancy, not live actor hitboxes.
   const ragdollLife=210,ragdollFade=45;
+  // Minimum defeat launch budget (energy-like, divided by ragdoll mass):
+  // deaths that arrive with little or no impulse still toss the body.
+  const defeatLaunchEnergy=25;
   // Shared linear and angular impulse in world units (J / mass, r x J / inertia).
   function impulseDelta(mass,inertia,cx,cy,x,y,jx,jy){return {vx:jx/Math.max(1,mass),vy:jy/Math.max(1,mass),omega:((x-cx)*jy-(y-cy)*jx)/Math.max(1,inertia)};}
   function createRagdoll(e,impact={}){
@@ -22,7 +25,21 @@
     // Rigid props run every two simulation ticks; convert their impulse
     // to per-tick velocity for the articulated body.
     const delta=impulseDelta(mass,inertia,centerX,centerY,impact.x??centerX,impact.y??centerY,jx,jy);
-    const vx=cap((impact.vx??e.vx??0)+delta.vx*.5,12),vy=cap((impact.vy??e.vy??0)+delta.vy*.5,10),omega=cap(delta.omega*.5,.42);
+    const vx0=cap((impact.vx??e.vx??0)+delta.vx*.5,12),vy0=cap((impact.vy??e.vy??0)+delta.vy*.5,10);
+    let vx=vx0,vy=vy0,omega=cap(delta.omega*.5,.42);
+    // Minimum defeat launch: a kill with little or no impulse (burn,
+    // debris, counter, terrain) still tosses the body away from the
+    // attacker so the defeat reads instead of crumpling in place. The
+    // floor is a fixed energy budget over mass, so heavy bodies launch
+    // slower than light ones; a launch already above the floor keeps its
+    // original direction and strength untouched.
+    const floorV=Math.sqrt(2*defeatLaunchEnergy/mass);
+    if(Math.abs(vx)<floorV){
+      const dirX=Math.sign(impact.dirX||0)||Math.sign(vx)||(e.dir||1);
+      vx=dirX*floorV;
+      if(vy>-1.2)vy=-1.2;
+      omega=cap(omega+dirX*.06,.42);
+    }
     const nodes=coords.map(([x,t,r],i)=>{
       let px=cx+x*w*d,py=y+t*h;
       return {x:px,y:py,px:px-cap(vx-omega*(py-centerY),12),py:py-cap(vy+omega*(px-centerX),10),r:Math.max(.55,r*h/15),im:total/weights[i]};
@@ -445,7 +462,7 @@
       const pinned = downward && speed >= 3 && state.weight >= 48 &&
         solidAt(center, enemy.y + enemy.h) &&
         cells.some(c => c.y === enemy.y && Math.abs(c.x - center) <= 1);
-      damage(enemy, pinned ? enemy.hp : amount, pinned);
+      damage(enemy, pinned ? enemy.hp : amount, pinned, state);
     }
   }
   root.ExpeditionCombat = { imminentAttack, hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };

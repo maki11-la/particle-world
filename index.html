@@ -5645,7 +5645,7 @@ function fireHomeDefense(n){
  if(!best)return;
  ready.set(key,tick+44);
  const {e,x,y,ox,oy,dir}=best;
- actorImpactDamage(e,9,{vx:dir*2,vy:-.4,x,y});
+ actorImpactDamage(e,9,{vx:dir*2,vy:-.4,x,y,dirX:dir});
  if(e.hp){e.vx+=dir*.65;e.flash=6;}
  expeditionBurst(x,y,'#ffe19b',5);
  (adventure.defenseShots||(adventure.defenseShots=[])).push({x,y,ox,oy,room:adventure.room,until:tick+5});
@@ -7177,7 +7177,7 @@ function automaticParryCounter(e){
  e.state='stun';e.stun=32;e.timer=0;e.vx=dir*motion.vx;e.vy=motion.vy;e.remX=e.remY=0;
  const restored=Math.min(battle.max-battle.hp,Expedition.uniqueParryHeal(profile));
  if(restored>0)battle.hp+=restored;
- actorImpactDamage(e,Math.max(12,Math.round(12+e.power*.8+Expedition.stats(profile).damage*.65)),{},true);
+ actorImpactDamage(e,Math.max(12,Math.round(12+e.power*.8+Expedition.stats(profile).damage*.65)),{vx:e.vx,vy:e.vy,dirX:dir},true);
  if(e.hp){
   e.flash=12;armActorImpact(e,36);
   // Same optional follow-up as a normal Burst Arm hit; no auto-movement.
@@ -7468,8 +7468,9 @@ function hitEnemy(s,e,q){
 function enemyAttackBox(e){return ExpeditionCombat.enemyAttackBox(e)}
 // A launched construct carries a bounded momentum budget until it actually collides.
 function armActorImpact(e,life=30){e.impactUntil=tick+life;e.impactSeen=new Set();e.impactWall=false;}
-function damageFromDebris(e,n,pinned){
- actorImpactDamage(e,n,{vx:e.vx||0,vy:pinned?2.8:1.2,x:e.x+e.w*.5,y:e.y});
+function damageFromDebris(e,n,pinned,src){
+ const dvx=src?.vx||0;
+ actorImpactDamage(e,n,{vx:e.vx||0,vy:pinned?2.8:1.2,x:e.x+e.w*.5,y:e.y,...(Math.abs(dvx)>=.4?{dirX:Math.sign(dvx)}:{})});
  if(pinned){
   expeditionBurst(e.x+e.w/2,e.y+e.h,'#efbe84',8);
   feelNotice('落下物で撃破','#ffce98',52);
@@ -7477,7 +7478,11 @@ function damageFromDebris(e,n,pinned){
 }
 function defeatEnemy(e,impact={},credited=true){
  if(e.state==='dead')return;
- e.state='dead';e.hp=0;e.death=ExpeditionCombat.ragdollLife;e.ragdoll=ExpeditionCombat.createRagdoll(e,impact);
+ e.state='dead';e.hp=0;e.death=ExpeditionCombat.ragdollLife;
+ // Default launch direction for the minimum defeat toss: away from the
+ // player. Callers with a better source direction pass dirX explicitly.
+ if(!impact.dirX)impact={...impact,dirX:Math.sign(e.x+e.w/2-(p.x+p.w/2))||p.dir||1};
+ e.ragdoll=ExpeditionCombat.createRagdoll(e,impact);
  if(credited){battle.cleared++;rewardEnemy(e)}
 }
 function addEnemyPressure(e,amount,pellet=false){
@@ -7498,12 +7503,12 @@ function actorTerrainImpact(e,dx,dy,speed){
  if(dy){let y=dy>0?e.y+e.h:e.y-1;for(let x=e.x;x<e.x+e.w;x++)if(inside(x,y)&&solidAt(x,y))contacts.push({x,y});}
  if(!contacts.length)return false;let q=contacts[Math.floor(contacts.length/2)],floor=cellOwner(q.x+q.y*W)===0&&q.y>=112;let f=Math.min(3.5,input.magnitude*.72)*(floor?.65:1);
  e.impactWall=true;e.impactUntil=0;impact(q.x,q.y,f,dx||Math.sign(e.vx)||1,{...q,contacts:contacts.filter(c=>Math.hypot(c.x-q.x,c.y-q.y)<=3),ux:dx,uy:dy,mode:'blunt',floorSurface:floor,quietTerrain:true});
- actorImpactDamage(e,Math.max(3,Math.round(speed*3)));if(e.hp){if(!ExpeditionCombat.postureBroken(e,tick)){e.state='stun';e.stun=14}e.vx=dx?-dx*speed*.22:0;e.vy=dy>0?-speed*.18:0;}feelNotice(dy>0?'GROUND IMPACT':'WALL IMPACT','#ffca92',26);return true;}
+ actorImpactDamage(e,Math.max(3,Math.round(speed*3)),{vx:e.vx,vy:e.vy,dirX:Math.sign(dx)});if(e.hp){if(!ExpeditionCombat.postureBroken(e,tick)){e.state='stun';e.stun=14}e.vx=dx?-dx*speed*.22:0;e.vy=dy>0?-speed*.18:0;}feelNotice(dy>0?'GROUND IMPACT':'WALL IMPACT','#ffca92',26);return true;}
 function actorBodyImpact(e,dx,dy,speed){
  if(!adventure||!(e.impactUntil>tick)||speed<1.6||!e.hp)return false;
  const input=ParticlePhysics.impactInput(e.x+e.w/2,e.y+e.h/2,speed,dx,dy);if(!input)return false;
  for(let other of enemies){if(other===e||!other.hp||e.impactSeen?.has(other.id))continue;let x=e.x+dx,y=e.y+dy;if(x>=other.x+other.w||x+e.w<=other.x||y>=other.y+other.h||y+e.h<=other.y)continue;
-  e.impactSeen?.add(other.id);actorImpactDamage(other,Math.max(3,Math.round(input.magnitude*2.4)),{vx:dx*input.magnitude*.7,vy:dy?dy*input.magnitude*.5:-.7});actorImpactDamage(e,Math.max(2,Math.round(speed*1.2)));if(other.hp){other.vx=dx*speed*.7;other.vy=dy?dy*speed*.5:-.7;if(!ExpeditionCombat.postureBroken(other,tick)){other.state='stun';other.stun=17}armActorImpact(other,20);other.impactSeen.add(e.id);}e.vx*=.25;e.vy*=.25;e.impactUntil=0;feelNotice('BODY IMPACT','#ffca92',26);return true;
+  e.impactSeen?.add(other.id);actorImpactDamage(other,Math.max(3,Math.round(input.magnitude*2.4)),{vx:dx*input.magnitude*.7,vy:dy?dy*input.magnitude*.5:-.7,dirX:Math.sign(dx)});actorImpactDamage(e,Math.max(2,Math.round(speed*1.2)),{vx:e.vx,vy:e.vy,dirX:-Math.sign(dx)});if(other.hp){other.vx=dx*speed*.7;other.vy=dy?dy*speed*.5:-.7;if(!ExpeditionCombat.postureBroken(other,tick)){other.state='stun';other.stun=17}armActorImpact(other,20);other.impactSeen.add(e.id);}e.vx*=.25;e.vy*=.25;e.impactUntil=0;feelNotice('BODY IMPACT','#ffca92',26);return true;
  }return false;}
 function combatStep(){
  if(!battle)return;if(playerInv>0)playerInv--;if(playerStun>0)playerStun--;if(dodgeCooldown>0)dodgeCooldown--;if(battle.noticeT>0)battle.noticeT--;
