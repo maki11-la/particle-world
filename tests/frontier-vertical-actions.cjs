@@ -65,7 +65,7 @@ const {harness}=require('./harness.cjs');
   assert.ok(await button('ここに設置').isDisabled(),'the deep shelf does not accept an unsavable flag');
   await press('Escape');
   const viewport=()=>run(`(()=>{for(let i=0;i<40;i++)drawWithCamera(1,1000/60);return {
-    top:expViewYPixel,w:c.width,h:c.height,px:p.x-expViewPixel,py:p.y-expViewYPixel,foot:p.y+p.h-expViewYPixel};})()`);
+    top:expViewYPixel,target:Math.round(expViewYTarget()),w:c.width,h:c.height,px:p.x-expViewPixel,py:p.y-expViewYPixel,foot:p.y+p.h-expViewYPixel};})()`);
   const lowView=await viewport();
   assert.ok(lowView.top>0&&lowView.px>=0&&lowView.px<lowView.w&&lowView.py>=0&&lowView.foot<lowView.h,
    'the actual rendered camera contains the whole underground player: '+JSON.stringify(lowView));
@@ -74,8 +74,8 @@ const {harness}=require('./harness.cjs');
   const upper=await tick(24);
   assert.ok(upper.room==='frontier8'&&upper.grounded&&upper.foot<=84,JSON.stringify(upper));
   const highView=await viewport();
-  assert.ok(highView.top===0&&highView.h===lowView.h&&highView.w===lowView.w&&highView.foot<highView.h,
-   'the camera goes back up without resizing the game: '+JSON.stringify(highView));
+  assert.ok(highView.top===highView.target&&highView.top<lowView.top&&highView.h===lowView.h&&highView.w===lowView.w&&highView.foot<highView.h,
+   'the camera goes back up to the character without resizing the game: '+JSON.stringify(highView));
   if(process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-above.png'});
   await page.locator('#packOpen').click();
   assert.ok(await button('ここに設置').isEnabled(),'the upper terrace accepts an ordinary flag');

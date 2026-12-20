@@ -4266,17 +4266,16 @@ function expeditionTargets(left,right){
 // Retain fractions in the presentation follow, then use one pixel-aligned
 // origin for the whole frame (including parallax) and pointer projection.
 let expViewX=0,expViewPixel=0,expViewY=0,expViewYPixel=0;
-function expViewYTarget(){return adventure.room===expeditionDepthRoom?Math.max(0,Math.min(H-expeditionViewHeight,p.y+p.h-112)):0}
+// The expedition camera follows the character, not the room: the target
+// keeps the character's center at the center of the view and is clamped
+// only by the world edges, never by room (stage) bounds. There is no
+// viewport interpolation at region borders anymore. Vertically, surface
+// rooms are exactly one view tall and their backdrop art is anchored to
+// that band, so Y follows only in the depth room, whose terrain is taller
+// than the view; there the character's center is centered the same way.
+function expViewYTarget(){return adventure.room===expeditionDepthRoom?Math.max(0,Math.min(H-expeditionViewHeight,p.y+p.h/2-expeditionViewHeight/2)):0}
 function expViewTarget(){
- const {lo,hi}=officeBounds();
- // Interpolate from the last hall viewport to the first workshop one
- // through a short local band, even with reduced-motion following.
- const plane=expeditionPlane(),edge=plane.regions.find(r=>r.hi<plane.hi&&p.x>r.hi-24&&p.x<r.hi+20)?.hi;
- if(edge!==undefined){
-  const t=(p.x-(edge-24))/44;
-  return edge-V+V*t*t*(3-2*t);
- }
- return Math.max(lo,Math.min(hi-V,p.x-V*.42));
+ return Math.max(0,Math.min(W-V,p.x+p.w/2-V/2));
 }
 function snapExpeditionView(){
  expViewX=expViewTarget();
@@ -4345,7 +4344,7 @@ function landAtExpeditionFloor(stop){
  adventure.grab=adventure.tether=null;
  adventure.airJump=false;
  cancelPlayerAttack();
- const bounds=officeBounds();cam=Math.max(bounds.lo,Math.min(bounds.hi-V,p.x-Math.floor(V/2)));snapExpeditionView();
+ cam=Math.max(0,Math.min(W-V,Math.round(p.x+p.w/2-V/2)));snapExpeditionView();
  updateBattleHUD();
  return true;
 }
@@ -4492,7 +4491,7 @@ function expEnter(id,arrival=null){
  dash=vy=xrem=yrem=recoil=0;adventure.moveTap=null;adventure.airJump=false;adventure.parryUntil=adventure.parryReady=0;updateParryHUD();
  const base=expRoomBase(r),local=arrival??r.spawn;
  p.x=base+local-Math.floor(p.w/2);p.y=(r.id===expeditionDepthRoom?ground[base+local]:112)-p.h;
- for(let n=0;n<32&&rectOccupied(p.x,p.y);n++)p.y--;let bounds=officeBounds();cam=Math.max(bounds.lo,Math.min(bounds.hi-V,p.x-Math.floor(V/2)));snapExpeditionView();
+ for(let n=0;n<32&&rectOccupied(p.x,p.y);n++)p.y--;cam=Math.max(0,Math.min(W-V,Math.round(p.x+p.w/2-V/2)));snapExpeditionView();
 }
 function cellarTerrain(room){
  const c=room.cellar,base=expRoomBase(room),cells=new Map();
@@ -9201,7 +9200,7 @@ function finishContacts(wasGrounded,fallSpeed,wasDash){
  finishPhysics();
 }
 function finishPhysics(){
- let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)));if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(adventure&&tick%60===0)observeFacility()}
+ if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(adventure&&tick%60===0)observeFacility()}
 // Render moving bodies from continuous local coordinates, while the collision grid
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha,batch=null){

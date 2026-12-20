@@ -61,7 +61,14 @@ assert.deepEqual(M.map.allRooms.filter(r=>r.defense).map(r=>[r.id,r.defense.inva
  })()`);
  const sourcePixel=()=>run(`(()=>{
   const {x,y}=labDefenseSite(expRoom());
-  return [...g.getImageData(Math.round(x-cam),y-1,1,1).data];
+  // The camera follows the character, so at spawn the device can sit
+  // outside the first viewport. Centre the view on the device itself,
+  // paint, read, then restore the snapped follow view.
+  const savedCam=cam,savedX=expViewX,savedPixel=expViewPixel;
+  cam=expViewX=expViewPixel=x-Math.floor(V/2);draw();
+  const pixel=[...g.getImageData(Math.round(x-expViewPixel),y-1,1,1).data];
+  cam=savedCam;snapExpeditionView();drawWithCamera(1,0);
+  return pixel;
  })()`);
  try{
   await page.setViewportSize({width:390,height:844});
