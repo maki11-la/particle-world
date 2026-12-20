@@ -3376,7 +3376,18 @@ function drawFacilityFront(){
 }
 
 // Adventure adapters keep cosmetics/progression out of physical material definitions.
-const saveKey='particle-world-expedition-v1';
+// Generated-world entry: ?world=procgen&seed=N selects a dedicated save
+// slot for that seed instead of the expedition save below, so following
+// the link enters the generated world even when an expedition save
+// exists, and never reads or overwrites that save. Each seed gets its
+// own slot; opening the plain URL keeps using the expedition save.
+const procgenSeedParam=(()=>{try{
+ const query=new URLSearchParams(location.search);
+ if(query.get('world')!=='procgen')return null;
+ const seed=Number(query.get('seed'));
+ return Number.isSafeInteger(seed)&&seed>=0&&seed<=0xffffffff?seed>>>0:0x9e3779b9;
+}catch{return null}})();
+const saveKey=procgenSeedParam===null?'particle-world-expedition-v1':'particle-world-expedition-procgen-'+procgenSeedParam;
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 const backupKey=saveKey+'-backup';
 let recoveryMessage='',newStationTerrain=false;
@@ -3391,16 +3402,10 @@ try{
   else{saveWarning=true;recoveryMessage='セーブを読み込めません。装備・所持品から復元できます。'}
  }
 }catch{saveWarning=true}
-// Generated-world entry: ?world=procgen&seed=N starts a fresh generated
-// world only when no save exists at all, so an existing save (or backup)
-// is never replaced by following a link.
-try{
- const query=new URLSearchParams(location.search);
- if(query.get('world')==='procgen'&&!gameStorage().getItem(saveKey)&&!gameStorage().getItem(backupKey)){
-  const seed=Number(query.get('seed'));
-  profile.world.procgenSeed=Number.isSafeInteger(seed)&&seed>=0&&seed<=0xffffffff?seed>>>0:0x9e3779b9;
- }
-}catch{}
+// The slot key already encodes the requested seed; stamp it onto the
+// loaded (or fresh) profile so generation, checkpoints and later saves
+// in this slot all describe the same generated world.
+if(procgenSeedParam!==null)profile.world.procgenSeed=procgenSeedParam;
 // Save the physical landscape independently of run progress. The fixed
 // ground layer is a delta against its original flat stone floor. Rigid
 // bodies use compact runs, retaining separate body identity and supports.
