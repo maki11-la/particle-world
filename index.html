@@ -652,7 +652,7 @@ function rebuild(changedIds=null,plan=null){
   }else {q[0]=i;mark[i]=serial;}
   while(head<tail){
    const j=q[head++],x=j%W;
-   if(old===0&&(j>=N-W||solidWest&&j>=a.length&&x===expeditionDepthStart||adventure?.room&&j%W<expeditionDepthStart&&Math.floor(j/W)===expeditionViewHeight-1||j>=91*W&&j<92*W&&continuousStationMount(j)||adventure?.branchingRockSupports?.has(j)&&cellMaterial(j)===2))anchored=true;
+   if(old===0&&(j>=N-W||solidWest&&j>=a.length&&x===expeditionDepthStart||adventure?.room&&j%W<expeditionDepthStart&&Math.floor(j/W)===expeditionViewHeight-1||j>=91*W&&j<92*W&&continuousStationMount(j)||(adventure?.branchingRockSupports?.has(j)||adventure?.procgenRockSupports?.has(j))&&cellMaterial(j)===2))anchored=true;
    const ref=links?.worldToRef.get(j);
    if(ref!==undefined){
     for(let d=0;d<4;d++){
@@ -3365,6 +3365,16 @@ try{
   else{saveWarning=true;recoveryMessage='セーブを読み込めません。装備・所持品から復元できます。'}
  }
 }catch{saveWarning=true}
+// Generated-world entry: ?world=procgen&seed=N starts a fresh generated
+// world only when no save exists at all, so an existing save (or backup)
+// is never replaced by following a link.
+try{
+ const query=new URLSearchParams(location.search);
+ if(query.get('world')==='procgen'&&!gameStorage().getItem(saveKey)&&!gameStorage().getItem(backupKey)){
+  const seed=Number(query.get('seed'));
+  profile.world.procgenSeed=Number.isSafeInteger(seed)&&seed>=0&&seed<=0xffffffff?seed>>>0:0x9e3779b9;
+ }
+}catch{}
 // Save the physical landscape independently of run progress. The fixed
 // ground layer is a delta against its original flat stone floor. Rigid
 // bodies use compact runs, retaining separate body identity and supports.
@@ -3841,12 +3851,13 @@ function recordCheckpoint(next){
  const rooms=[];
  for(const [id,state] of adventure.states){
   const r=Expedition.map.allRooms.find(r=>r.id===id),active=id===adventure.room;
-  const hp=r.enemies.map(()=>0);
+  const defs=expRoomEnemyDefs(r);
+  const hp=defs.map(()=>0);
   for(const e of active?enemies:state.enemies)hp[e.spawnIndex]=Math.max(0,e.hp);
   const drops=(active?adventure.drops:state.drops).map(d=>({
    item:d.item,x:d.x-expRoomBase(r),deferred:!!d.deferred
   }));
-  const room={id,hp,spawnIds:r.enemies.map(e=>e[2]),drops,wall:[...state.wall]};
+  const room={id,hp,spawnIds:defs.map(e=>e[2]),drops,wall:[...state.wall]};
   if(state.survey)room.survey=state.survey;
   if(r.defense&&(state.labDefense?.wear||state.labDefense?.stopped))room.labDefense={...state.labDefense};
   rooms.push(room);
@@ -4326,6 +4337,9 @@ function drawWithCamera(alpha,dt){
  try{draw(alpha);}finally{cam=simulationCam;}
 }
 function expAllClear(){return Expedition.map.rooms.every(r=>adventure.states.get(r.id)?.cleared)}
+// A generated world is clear when every posted enemy in its region is
+// down; its region room states are pre-created at init.
+function procgenClear(){return !!adventure?.procgen&&Expedition.frontierRooms.slice(0,4).every(r=>adventure.states.get(r.id)?.cleared)}
 // The underpass is ordinary fixed terrain within the original 132 rows.
 // Keep both station frames, the surface route, and the original stone bed.
 const stationUnderpass=Object.freeze({west:286,east:325,capEnd:291,mouthEnd:297,surface:112,bed:131});
@@ -4493,13 +4507,24 @@ function invalidateExpeditionLocalContext(){
  closeFieldMembership();expeditionUI.closeFieldService();adventure.pendingLift=null;
  adventure.latestPickupComparison=null;expeditionUI.clearDropComparison();
 }
+// Enemy definitions for a room: a generated world replaces the static
+// (empty) definitions of its region rooms with the plan's posts. A def
+// may carry a fourth element, the foot row to spawn on (underground
+// posts); static defs omit it and spawn on the surface row as before.
+function expRoomEnemyDefs(r){return adventure?.procgenEnemies?.get(r.id)??r.enemies}
+function buildExpeditionRoomState(r,defs){
+ const state={enemies:[],drops:[],cleared:defs.length===0,wall:new Map(),survey:0};
+ let base=expRoomBase(r);
+ for(let [kind,offset,spawnId,foot] of defs){let k=enemyKinds[kind],scale=1+Math.min(.8,(profile.level-1)*.04),x=base+offset,y=(foot??112)-k.h;for(let z=0;z<40&&enemyTerrain(x,y,k.w,k.h);z++)y--;const patrol=kind==='boss'?{bossMin:base+174,bossMax:base+238}:{};state.enemies.push({spawnId,spawnIndex:state.enemies.length,id:++enemySeq,regionId:r.id,owner:'security',kind,...k,...patrol,hp:Math.round(k.hp*scale),max:Math.round(k.hp*scale),x,y,vx:0,vy:0,remX:0,remY:0,dir:-1,state:'approach',timer:0,stun:0,flash:0,death:0,attackX:0,attackDir:-1})}
+ return state;
+}
 function selectExpeditionRegion(r){
  if(adventure.room){
   const old=adventure.states.get(adventure.room);old.enemies=enemies;old.drops=adventure.drops;
  }
  adventure.room=r.id;if(adventure.restoringCheckpoint&&frontierPilotNearRoom(r.id))warmFrontierPilot();
  if(!adventure.restoringCheckpoint)refreshTerraceChunk();let state=adventure.states.get(r.id);
- if(!state){state={enemies:[],drops:[],cleared:r.enemies.length===0,wall:new Map(),survey:0};adventure.states.set(r.id,state);let base=expRoomBase(r);for(let [kind,offset,spawnId] of r.enemies){let k=enemyKinds[kind],scale=1+Math.min(.8,(profile.level-1)*.04),x=base+offset,y=112-k.h;for(let z=0;z<40&&enemyTerrain(x,y,k.w,k.h);z++)y--;const patrol=kind==='boss'?{bossMin:base+174,bossMax:base+238}:{};state.enemies.push({spawnId,spawnIndex:state.enemies.length,id:++enemySeq,regionId:r.id,owner:'security',kind,...k,...patrol,hp:Math.round(k.hp*scale),max:Math.round(k.hp*scale),x,y,vx:0,vy:0,remX:0,remY:0,dir:-1,state:'approach',timer:0,stun:0,flash:0,death:0,attackX:0,attackDir:-1})}}
+ if(!state){state=buildExpeditionRoomState(r,expRoomEnemyDefs(r));adventure.states.set(r.id,state);}
  enemies=state.enemies;adventure.drops=state.drops;syncFactionReactions();
  adventure.phase=state.cleared?'explore':'fight';battle.wave=r.depth+1;updateBattleHUD();
 }
@@ -5060,7 +5085,30 @@ function refreshFrontierPilot(){
  stackStamp++;stackCache=null;
 }
 function generateFrontierTerrain(){
- const branching=profile.world.frontierGeneration===3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
+ // Generation 4: a procgen world replaces the first four frontier slots
+ // with one graph-generated two-layer region. The plan is rebuilt from
+ // the world seed on every load, so the saved terrain delta stays the
+ // only record of player changes, exactly as with the older generators.
+ const procgenPlan=profile.world.procgenSeed!=null?Expedition.generateProcgenWorld(profile.world.procgenSeed):null;
+ if(procgenPlan){
+  adventure.procgen=procgenPlan;
+  const entries=Expedition.procgenRoomEntries(procgenPlan);
+  adventure.procgenEnemies=new Map(Object.entries(entries.enemiesByRoom));
+  adventure.procgenCaches=new Map(Object.entries(entries.cachesByRoom));
+  const start=expRoomBase(Expedition.frontierRooms[0]);
+  for(let x=0;x<procgenPlan.width;x++){
+   const surface=procgenPlan.heights[x];ground[start+x]=surface;
+   for(let y=surface;y<112;y++)put(start+x,y,2,0);
+  }
+  for(const [x,y,w,h] of procgenPlan.carves)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)put(start+x+dx,y+dy,0,0);
+  for(const [x,y,w,h,m] of procgenPlan.rects)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)put(start+x+dx,y+dy,m,0);
+  const plug=procgenPlan.plug;
+  for(let dx=0;dx<plug.w;dx++)for(let dy=0;dy<plug.h;dy++)put(start+plug.x+dx,plug.y+dy,plug.m,0);
+  // Roof mounts anchor the surface slab east of the shaft (the same
+  // support fiction as the branching frontier's rock anchors).
+  adventure.procgenRockSupports=new Set(procgenPlan.supports.map(x=>start+x+procgenPlan.ground*W));
+ }
+ const branching=!procgenPlan&&profile.world.frontierGeneration===3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
  if(branching){
   const start=expRoomBase(Expedition.frontierRooms[0]);
   // Like the existing station frame mounts, support connects to material
@@ -5079,6 +5127,7 @@ function generateFrontierTerrain(){
   }
  }
  for(const room of Expedition.frontierRooms){
+  if(procgenPlan&&room.frontier<4)continue;
   if(branching&&room.frontier<2)continue;
   const base=expRoomBase(room);
   if(room.id===expeditionDepthRoom){generateTerraceTerrain(base);prepareTerraceChunk(base);continue;}
@@ -5188,7 +5237,11 @@ function expeditionInit(resume=false){
  adventure.stationUnderpass=stationUnderpassPresent();
  adventure.courtyard=Expedition.map.allRooms.find(room=>cellarPresent(room))?.id;
  initFacilityLedger();
- if(cp)resumeRooms(cp);else expEnter(Expedition.map.rooms[0].id);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
+ // A generated world pre-creates its region room states so the clear
+ // condition and checkpoints cover unvisited rooms too.
+ if(adventure.procgen)for(const room of Expedition.frontierRooms.slice(0,4))
+  if(!adventure.states.has(room.id))adventure.states.set(room.id,buildExpeditionRoomState(room,adventure.procgenEnemies.get(room.id)??[]));
+ if(cp)resumeRooms(cp);else if(adventure.procgen)expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);else expEnter(Expedition.map.rooms[0].id);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -6132,20 +6185,27 @@ function expeditionResult(exit){
  return {...totals,exit:exit.extractLabel,reward:returnRewardShards,items:items.map(i=>({...i,kept:owned.has(i.id)}))};
 }
 function expeditionExitNear(room=expRoom()){
+ if(adventure?.procgen&&room.id===Expedition.frontierRooms[Math.floor(adventure.procgen.extract.x/310)].id)
+  return p.y+p.h>=99&&p.y+p.h<=116&&Math.abs(p.x+p.w/2-expeditionSlots.get('frontier0')-adventure.procgen.extract.x)<14;
  return room.extract!==undefined&&(!room.extractRadius||p.y+p.h>=99)&&Math.abs(p.x+p.w/2-expRoomBase(room)-room.extract)<(room.extractRadius??14);
 }
+// Cache definitions: a generated world serves its caches from the plan
+// (keyed by the slot room they fall in). A def may carry `y`, the foot
+// row the box stands on; static defs omit it and stand on row 112.
+function expCacheDef(room){return adventure?.procgenCaches?.get(room.id)??room.cache??null}
 function rewardCache(room){
- if(!room.cache)return null;
+ const def=expCacheDef(room);
+ if(!def)return null;
  const archive=room.id==='archive',state=adventure.cacheStates[room.id];
  const open=state==='open'||state==='taken'||archive&&adventure.cacheTaken;
- const shards=(archive?adventure.cacheTaken:state==='taken')?0:room.cache.shards;
- const relic=!!room.cache.relic&&!profile.gearCatalog.includes(room.cache.relic);
- return {open,shards,relic,pickupX:room.cache.x+15};
+ const shards=(archive?adventure.cacheTaken:state==='taken')?0:def.shards;
+ const relic=!!def.relic&&!profile.gearCatalog.includes(def.relic);
+ return {open,shards,relic,pickupX:def.x+15,x:def.x,foot:def.y??112};
 }
 function cacheGuidance(room,local){
- const cache=rewardCache(room);
- if(Math.abs(local-room.cache.x)>26)return room.description;
- if(!cache.open)return room.cache.name+'：通常攻撃で開く';
+ const def=expCacheDef(room),cache=rewardCache(room);
+ if(Math.abs(local-def.x)>26)return room.description;
+ if(!cache.open)return def.name+'：通常攻撃で開く';
  return cache.shards||cache.relic?'床に落ちた光に触れて回収':'回収済み';
 }
 function sweepRewardCache(s,previous,prior,range){
@@ -6153,7 +6213,7 @@ function sweepRewardCache(s,previous,prior,range){
  const room=expRoom(),cache=rewardCache(room);
  if(!cache||cache.open)return;
  // Hit the exact displayed box with a real weapon cell, not the player vicinity.
- const box={x:expRoomBase(room)+room.cache.x-9,y:100,w:18,h:12};
+ const box={x:expRoomBase(room)+cache.x-9,y:cache.foot-12,w:18,h:12};
  if(box.x>Math.max(s.origin.x,prior.x)+range||box.x+box.w<Math.min(s.origin.x,prior.x)-range||
     box.y>Math.max(s.origin.y,prior.y)+range||box.y+box.h<Math.min(s.origin.y,prior.y)-range)return;
  for(const cell of actorStrikeCells(s)){
@@ -6178,10 +6238,10 @@ function sweepRewardCache(s,previous,prior,range){
  }
 }
 function collectCacheAtFeet(room){
- if(!room.cache||battle.result||gamePaused||expeditionUI.paused()||adventure.cacheRetryAt>tick)return;
+ if(!expCacheDef(room)||battle.result||gamePaused||expeditionUI.paused()||adventure.cacheRetryAt>tick)return;
  const cache=rewardCache(room),x=expRoomBase(room)+cache.pickupX;
  if(!cache.open||!cache.shards&&!cache.relic||Math.abs(p.x+p.w/2-x)>5||
-    Math.abs(p.y+p.h-111)>5||!lineClear(p.x+p.w/2,p.y+p.h-3,x,109))return;
+    Math.abs(p.y+p.h-(cache.foot-1))>5||!lineClear(p.x+p.w/2,p.y+p.h-3,x,cache.foot-3))return;
  const opened=adventure.cacheOpenedAt;
  if(opened?.room===room.id&&(tick<=opened.tick||p.x===opened.x&&p.y===opened.y))return;
  const before={inventory:profile.inventory,gearCatalog:profile.gearCatalog,shards:profile.shards,checkpoint:profile.checkpoint};
@@ -6203,8 +6263,8 @@ function collectCacheAtFeet(room){
   battleNotice('保存できなかったため、報酬はその場に残ります');return;
  }
  const message=(shards?'保管箱：破片 +'+shards:'保管箱')+
-  (relic==='ok'?' ／ '+Expedition.defs[room.cache.relic].name:relic==='full'?' ／ 護符は満杯のため保留':'');
- expeditionBurst(x,108,'#ffce75',10);battleNotice(message);feelNotice(message,'#ffce75',80);
+  (relic==='ok'?' ／ '+Expedition.defs[expCacheDef(room).relic].name:relic==='full'?' ／ 護符は満杯のため保留':'');
+ expeditionBurst(x,cache.foot-4,'#ffce75',10);battleNotice(message);feelNotice(message,'#ffce75',80);
 }
 // Keep only presentation memory. The resolver reads live terrain and actors;
 // a stale rendered hint is never authority to execute an interaction.
@@ -6294,6 +6354,9 @@ function expeditionInteractionTarget(r,previous){
   const choice=point('sprinkler','fixture',r.sprinkler.x,104,15,adventure.spray<0?'散水する':adventure.spray?'散水中':'散水タンクは空です');
   if(choice)return choice;
  }
+ if(foot>=99&&adventure.procgen&&r.id===Expedition.frontierRooms[Math.floor(adventure.procgen.extract.x/310)].id&&foot<=116)
+  return point('exit','return',adventure.procgen.extract.x%310,104,14,
+   procgenClear()?'帰還する':'先に生成世界の警備を停止');
  if(foot>=99&&r.extract!==undefined&&!inStationUnderpass())return point('exit','return',r.extract,104,r.extractRadius??14,
   expAllClear()?'帰還する':'先に旅客ホール・保守工房の警備を停止');
  return null;
@@ -6474,16 +6537,16 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
   return;
  }
  if(target?.kind==='exit'){
-  if(expAllClear()){
+  if(adventure.procgen?procgenClear():expAllClear()){
    if(!confirmRareDropsLeft()){
     persistProfile();
     battleNotice('帰還を中止しました。空きを作って装備を回収できます');
     return;
    }
    battle.result='win';profile.runs++;profile.shards+=returnRewardShards;adventure.phase='complete';cancelPlayerAttack();persistProfile();
-   expeditionUI.previewDrop(null);expeditionUI.objective(returnSuccessMessage());expeditionUI.result(expeditionResult(r));
+   expeditionUI.previewDrop(null);expeditionUI.objective(returnSuccessMessage());expeditionUI.result(expeditionResult(adventure.procgen?{extractLabel:'生成世界の帰還地点'}:r));
   }
-  else battleNotice('旅客ホール・保守工房の警備装置を停止してから帰還');
+  else battleNotice(adventure.procgen?'生成世界の警備装置を停止してから帰還':'旅客ホール・保守工房の警備装置を停止してから帰還');
  }else battleNotice('扉・階段口・出口の前で「アクション」');
  updateBattleHUD();
 }
@@ -6659,7 +6722,7 @@ function expeditionStep(){
   battleNotice(state.labDefense?.stopped?'防衛装置が侵入機を停止（報酬なし）':'区画クリア！');
  }
  const candidate=refreshExpeditionContext();
- let r=expRoom(),near=candidate?.door,floor=candidate?.floor,encounter=candidate?.encounter,exitNear=candidate?.kind==='exit',message=battle.result==='lose'?'倒れた… 回収済み装備は保持。':battle.result==='win'?returnSuccessMessage():r.name+'（'+(r.depth?'奥':'手前')+'） / '+(near?near.label+'：'+(visitorLaw(near.to,'enter')?'調べると'+near.direction:'立入制限'):expAllClear()?'必須区画クリア：ミニマップで帰還口を確認':adventure.phase==='fight'?'警備装置を停止する。':r.description);
+ let r=expRoom(),near=candidate?.door,floor=candidate?.floor,encounter=candidate?.encounter,exitNear=candidate?.kind==='exit',message=battle.result==='lose'?'倒れた… 回収済み装備は保持。':battle.result==='win'?returnSuccessMessage():r.name+'（'+(r.depth?'奥':'手前')+'） / '+(near?near.label+'：'+(visitorLaw(near.to,'enter')?'調べると'+near.direction:'立入制限'):(adventure.procgen?procgenClear():expAllClear())?'必須区画クリア：ミニマップで帰還口を確認':adventure.phase==='fight'?'警備装置を停止する。':r.description);
  if(!battle.result){
   const local=p.x+p.w/2-expRoomBase(r);
   if(near?.hazard&&visitorLaw(near.to,'enter'))message=near.label+'：'+(serviceBlock(near)||'「アクション」で'+near.action);
@@ -6674,7 +6737,7 @@ function expeditionStep(){
   if(candidate?.kind==='sprinkler')
    message=adventure.spray<0?'「アクション」で散水。水たまりの警備装置を一時停止。':
     adventure.spray?'散水中。作業台付近の炎を消火。':'散水タンクは空です。';
-  if(r.cache&&!near)message=cacheGuidance(r,local);
+  if(expCacheDef(r)&&!near)message=cacheGuidance(r,local);
   if(!near&&!floor&&!encounter&&!exitNear&&p.y+p.h<=78){
    const roof=expeditionPlane().edges.find(edge=>edge.roof&&Math.abs(edge.x-p.x-p.w/2)<38&&
     (edge.left===r.id||edge.right===r.id));
@@ -6825,8 +6888,8 @@ function drawExpeditionBackdrop(top=expViewYPixel){
  const room=expRoom(),plane=expeditionPlane();
  const visible=plane.regions.filter(r=>cam<r.hi&&cam+V>r.lo);
  const paint=r=>{
-  const base=expRoomBase(r);
-  ExpeditionView.drawExpeditionBackdrop(g,r,cam-base,V,adventure.states.get(r.id)?.wall,adventure,reducedMotion?.matches,rewardCache(r),top);
+  const base=expRoomBase(r),def=expCacheDef(r);
+  ExpeditionView.drawExpeditionBackdrop(g,def&&def!==r.cache?{...r,cache:def}:r,cam-base,V,adventure.states.get(r.id)?.wall,adventure,reducedMotion?.matches,rewardCache(r),top);
  };
  if(visible.length>1){
   // Frontier bands are one continuous projection across storage slots.
