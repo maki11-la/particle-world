@@ -634,20 +634,20 @@
       if (damaged) rect(x - 5, 85, 4, 1, light);
     }
     if (cache) {
-      const x = r.cache.x, accent=r.cache.relic?'#ffe195':'#a0efce';
-      rect(x - 9, 101, 18, 11, '#211c1a');
-      rect(x - 8, 103, 16, 8, '#91613e');
-      rect(x - 9, cache.open ? 96 : 100, 18, 3, accent);
-      if (!cache.open) rect(x - 2, 101, 4, 5, accent);
+      const x = r.cache.x, accent=r.cache.relic?'#ffe195':'#a0efce', dy=(cache.foot??112)-112;
+      rect(x - 9, 101 + dy, 18, 11, '#211c1a');
+      rect(x - 8, 103 + dy, 16, 8, '#91613e');
+      rect(x - 9, (cache.open ? 96 : 100) + dy, 18, 3, accent);
+      if (!cache.open) rect(x - 2, 101 + dy, 4, 5, accent);
       if(cache.open&&(cache.shards||cache.relic)){
         const px=cache.pickupX;
-        if(cache.shards){rect(px-5,108,5,3,'#ffca67');rect(px-3,106,4,2,'#fff0b4');}
-        if(cache.relic){rect(px+1,105,5,5,'#e4abff');rect(px+3,103,1,9,'#fff3fb');}
+        if(cache.shards){rect(px-5,108 + dy,5,3,'#ffca67');rect(px-3,106 + dy,4,2,'#fff0b4');}
+        if(cache.relic){rect(px+1,105 + dy,5,5,'#e4abff');rect(px+3,103 + dy,1,9,'#fff3fb');}
       }
       g.fillStyle = accent;
       g.textAlign = 'center';
       g.font = '7px sans-serif';
-      g.fillText(cache.open&&!cache.shards&&!cache.relic?'回収済み':r.cache.name,x-local,91);
+      g.fillText(cache.open&&!cache.shards&&!cache.relic?'回収済み':r.cache.name,x-local,91 + dy);
     }
     g.restore();
   }
