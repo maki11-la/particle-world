@@ -4713,7 +4713,7 @@ function generateTerraceTerrain(base){
 // Only the v2 mine payload is streamed. The authored route and the existing
 // dense solver arena keep their original coordinates and representation.
 function prepareTerraceChunk(base){
- if(profile.world.frontierGeneration!==2&&profile.world.frontierGeneration!==3)return;
+ if(!(profile.world.frontierGeneration>=2))return;
  const {shaft,chamber,seam,timber}=adventure.terraceAddon=Expedition.generateTerraceAddon(profile.world.frontierSeed);
  const {x0,x1,y0,y1}=Expedition.frontierCaveChunk,width=x1-x0,height=y1-y0;
  const baseline=new Uint8Array(width*height);
@@ -5028,7 +5028,7 @@ function refreshFrontierPilot(){
  stackStamp++;stackCache=null;
 }
 function generateFrontierTerrain(){
- const branching=profile.world.frontierGeneration===3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
+ const branching=profile.world.frontierGeneration>=3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
  if(branching){
   const start=expRoomBase(Expedition.frontierRooms[0]);
   // Like the existing station frame mounts, support connects to material
@@ -5043,6 +5043,20 @@ function generateFrontierTerrain(){
    for(let y=surface;y<112;y++){
     const air=floor&&y<floor&&(mouth||y>=branching.ceiling);
     put(start+x,y,air?0:2);
+   }
+  }
+ }
+ if(profile.world.frontierGeneration===4&&branching){
+  const start=expRoomBase(Expedition.frontierRooms[0]);
+  const assemblies=new Map();
+  adventure.forestRootFeet=new Set();
+  for(const part of Expedition.generateForest(profile.world.frontierSeed).parts){
+   if(!assemblies.has(part.assembly))assemblies.set(part.assembly,10000+assemblies.size);
+   const id=assemblies.get(part.assembly);
+   for(const [x,y] of part.cells){
+    if(y>=branching.heights[x]||cellMaterial(start+x+y*W))throw Error('Forest particle overlap');
+    put(start+x,y,part.material,id);
+    if(part.kind==='trunk'&&y+1===branching.heights[x])adventure.forestRootFeet.add(start+x+y*W);
    }
   }
  }
@@ -5132,7 +5146,7 @@ function expeditionInit(resume=false){
   for(const [x,material] of room.floorSupports||[])posts.set(expRoomBase(room)+x+111*W,material);
  }
  for(const b of groups){
-  const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i));
+  const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i)||adventure.forestRootFeet?.has(i)&&cellMaterial(i)===4&&cellMaterial(i+W)&&cellOwner(i+W)===0);
   if(feet.length)b.foundation=Array.from(feet);
  }
  // The original generated world is the reference for the compact save.
