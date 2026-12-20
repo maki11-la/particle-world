@@ -839,6 +839,21 @@ function settledFooting(x,y){
  const b=groups.find(group=>group.id===id);
  return !!b&&(!!b.foundation?.length||b.rigid?.rest>=6);
 }
+// A taller walking step is allowed onto settled debris only: every solid
+// cell in the footing row must be at rest, and at least one must belong to
+// a loose fragment (not terrain, not a foundation body). This lets the
+// player walk over a resting chunk instead of stopping for the mantle
+// prompt, while walls and furniture keep the ordinary step height.
+function debrisStepFooting(x,y,width){
+ let debris=false;
+ for(let i=x;i<x+width;i++){
+  if(!solidAt(i,y))continue;
+  if(!settledFooting(i,y))return false;
+  const id=cellOwner(i+y*W);
+  if(id>0){const b=groups.find(group=>group.id===id);if(b?.debris&&!b.foundation?.length)debris=true}
+ }
+ return debris;
+}
 // A short step above walking height needs a real, stable deck, not a
 // floating prop. Only inspect the rows/columns newly occupied by the body.
 function stableLedgeFooting(x,y,width,all=true){
@@ -940,19 +955,30 @@ function horizontal(dx,keepGround=false){
   if(walking&&!grounded())stepDownRubble();
   return true;
  }
- if(adventure&&grounded()){
-  let edge=dx>0?nx+p.w-1:nx,seen=new Set();
-  // Shallow steps support the feet. Only push props above that height.
-  for(let y=p.y+2;y<p.y+p.h-2*R;y++){let id=cellOwner(edge+y*W);if(id<=0||seen.has(id))continue;seen.add(id);let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick)continue;b._playerPushTick=tick;expeditionBodyImpulse(b,edge,p.y+p.h*.55,dx*9*R*R,0);}
- }
  if(!grounded()){blocked='空中の障害物';return false}
- let maxStep=Math.floor(p.h*.375);
- for(let rise=1;rise<=maxStep;rise++){
+ // Try the step first: pushing first would wake a resting fragment and
+ // disqualify it as a step in the same call.
+ let maxStep=Math.floor(p.h*.375),debrisStep=Math.floor(p.h*.5625);
+ for(let rise=1;rise<=debrisStep;rise++){
   let ny=p.y-rise;
   if(ny<0||rectOccupied(p.x,ny))break;
   if(rectOccupied(nx,ny))continue;
+  if(rise>maxStep&&(!adventure||!debrisStepFooting(nx,ny+p.h,p.w)))continue;
   if(keepGround&&!burstChainFooting(nx,ny,false))return false;
   if(tryMoveGrid(dx,-rise)){vy=0;yrem=0;p.on=grounded();return true}
+ }
+ if(adventure){
+  let edge=dx>0?nx+p.w-1:nx,seen=new Map();
+  // Shallow steps support the feet. Only push props above that height.
+  // The first row met per body is its topmost cell in this column; hitting
+  // light debris there tips it away instead of only sliding it.
+  for(let y=p.y+2;y<p.y+p.h-2*R;y++){let id=cellOwner(edge+y*W);if(id<=0||seen.has(id))continue;seen.set(id,y);let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick)continue;b._playerPushTick=tick;
+   // Light debris is kicked aside: a stronger shove at its top edge with a
+   // slight pop, so it tumbles out of the walking line instead of only
+   // rocking in place. Heavier bodies keep the ordinary push.
+   let weight=0;for(let m of b.materials)weight+=mass[m];
+   if(b.debris&&weight<=40)expeditionBodyImpulse(b,edge,y+1,dx*26*R*R,-6*R*R);
+   else expeditionBodyImpulse(b,edge,p.y+p.h*.55,dx*9*R*R,0);}
  }
  blocked='段差が高い／頭上に障害物';return false;
 }
