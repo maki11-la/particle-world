@@ -671,6 +671,54 @@ function readServiceRoute(data){
  if(!data||typeof data.id!=='string'||!Object.hasOwn(serviceTunnels[0],data.id)||typeof data.restored!=='boolean')return null;
  return {id:data.id,restored:data.restored};
 }
+// World-side pipe infrastructure: one drainage line whose physical run
+// crosses the workshop ceiling. The graph is metadata (nodes/edges with
+// shape and state); the tube wall is ordinary metal terrain in the
+// workshop, and the lumen is never filled with particles. The line keeps
+// the flood service tunnel drained: air trapped at the inverted-U apex
+// breaks the siphon and the low tunnel stays flooded until the air is
+// bled at the apex valve, knocked loose, or pushed out by the pump.
+// Cell rects are workshop-local [x,y,w,h]; valve points are room-local
+// interaction spots below the tube, clear of the solid cells.
+const pipeNetworks=[{
+ id:'floodDrain',route:'flood',room:'workshop',
+ supplyValve:{x:127,y:103},apexValve:{x:134,y:100},apexTop:{x:154,y:68},apexEdge:'apex',
+ // The fall leg drops straight to a floor grate in the central
+ // workshop; nothing is placed in the eastern workshop, whose floor
+ // and airspace belong to the archive roof route.
+ footX:[166,167,168],
+ edges:[
+  {id:'feed',shape:'run',cells:[[126,86,15,3],[126,89,3,5]]},
+  {id:'rise',shape:'riser',cells:[[140,77,3,12]]},
+  {id:'apex',shape:'cap',cells:[[140,74,29,3],[150,77,2,29]]},
+  {id:'fall',shape:'riser',cells:[[166,77,3,35]]},
+  {id:'drain',shape:'run',cells:[[169,109,9,3]]}
+ ]
+}];
+function pipeNetworkFor(routeId){return pipeNetworks.find(n=>n.route===routeId)??null}
+// Sparse world state for the pipe line. Only meaningful while the flood
+// route is active; defaults re-form the air lock on a fresh flood run.
+function freshPipeState(route){
+ const flood=route?.id==='flood'&&!route.restored;
+ return {version:1,air:flood?1:0,supplyOpen:true,ruptured:[],flood:flood?1:0,leak:0};
+}
+function readPipeState(data,route){
+ if(data===undefined)return freshPipeState(route);
+ const edgeIds=new Set(pipeNetworks.flatMap(n=>n.edges.map(e=>e.id)));
+ if(!data||data.version!==1||typeof data.supplyOpen!=='boolean'||
+    ![data.air,data.flood,data.leak].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)||
+    !Array.isArray(data.ruptured)||data.ruptured.length>edgeIds.size||
+    new Set(data.ruptured).size!==data.ruptured.length||
+    data.ruptured.some(id=>!edgeIds.has(id)))return null;
+ return {version:1,air:data.air,supplyOpen:data.supplyOpen,ruptured:data.ruptured.slice(),flood:data.flood,leak:data.leak};
+}
+// Coarse flow only, by design: no pressure simulation. The shutoff valve
+// or an air lock stops the line; a rupture weakens it and leaks.
+function pipeFlow(state){
+ if(!state||!state.supplyOpen)return 'none';
+ if(state.air>=.5)return 'none';
+ return state.ruptured.length?'weak':'full';
+}
 // Navigation and residents only see open routes. Renderers and interaction
 // also need the closed door, with a stable identity for hover highlighting.
 function doors(room,run,includeClosed=false){
@@ -1880,7 +1928,7 @@ function factionReport(world){
   succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
-function freshWorld(){return {version:1,frontierSeed,routeVariant:0,serviceRoute:nextServiceRoute(),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
+function freshWorld(){const serviceRoute=nextServiceRoute();return {version:1,frontierSeed,routeVariant:0,serviceRoute,pipeState:freshPipeState(serviceRoute),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
 function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
@@ -1928,6 +1976,7 @@ function readWorld(data){
  if(routeVariant!==0&&routeVariant!==1)return null;
  const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
  const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
+ const pipeState=readPipeState(data.pipeState,serviceRoute);if(!pipeState)return null;
  const generation=data.frontierGeneration;
  if(generation!==undefined&&generation!==1&&generation!==2&&generation!==frontierGenerationCurrent)return null;
  // A v2/v3 world cannot be restored from an old raster, which had no v2/v3
@@ -1938,7 +1987,7 @@ function readWorld(data){
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)return null;
  const procgenSeed=data.procgenSeed;
  if(procgenSeed!==undefined&&(!Number.isSafeInteger(procgenSeed)||procgenSeed<0||procgenSeed>0xffffffff))return null;
- return {version:1,frontierSeed:seed,...(generation===undefined?{}:{frontierGeneration:generation}),...(procgenSeed===undefined?{}:{procgenSeed}),routeVariant,runEvent,serviceRoute,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
+ return {version:1,frontierSeed:seed,...(generation===undefined?{}:{frontierGeneration:generation}),...(procgenSeed===undefined?{}:{procgenSeed}),routeVariant,runEvent,serviceRoute,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
 }
 const skillPointLevels=[3,5,7];
 const skillBranches=[
@@ -2282,5 +2331,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,pipeNetworks,pipeNetworkFor,freshPipeState,readPipeState,pipeFlow,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

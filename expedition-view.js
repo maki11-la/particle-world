@@ -485,6 +485,14 @@
           rect(left, 98, 12, 14, '#266899');
           rect(left, 98, 12, 1, d.color);
           rect(left + 2, 101, 5, 1, '#70acd6');
+          // Standing water spreads in front of the sealed door while
+          // the drain line is air-locked; it recedes as the pipe drains.
+          const flood = adventure.pipeState?.flood ?? 1;
+          if (flood > 0) {
+            const depth = Math.max(2, Math.round(flood * 13));
+            rect(d.x - 34, 112 - depth, 68, depth, 'rgba(46,110,168,.5)');
+            rect(d.x - 34, 112 - depth, 68, 1, '#8fd0f2');
+          }
         } else if (adventure.serviceRoute.id === 'fire') {
           [8, 14, 10, 16, 9, 12].forEach((h, i) => {
             rect(left + 2*i, 112 - h, 2, h, '#cf522d');
@@ -579,6 +587,43 @@
       g.fillStyle = light;
       g.font = '6px monospace';
       g.fillText('MAINTENANCE', 135 - local, 27);
+    }
+    // World pipe line fixtures in the workshop: two valve wheels and an
+    // apex status lamp. The tube itself is real terrain, drawn by the
+    // cell renderer; only the fittings and state live here.
+    if (r.id === 'workshop' && adventure.pipeState) {
+      const st = adventure.pipeState, net = Expedition.pipeNetworks.find(n => n.room === r.id);
+      if (net) {
+        const wheel = (pt, open) => {
+          const x = pt.x - local, y = pt.y;
+          g.strokeStyle = open ? '#a8c6cf' : '#7a6a58';
+          g.lineWidth = 1.1;
+          g.beginPath(); g.arc(x, y, 3.4, 0, Math.PI * 2); g.stroke();
+          g.beginPath();
+          g.moveTo(x - 3.4, y); g.lineTo(x + 3.4, y);
+          g.moveTo(x, y - 3.4); g.lineTo(x, y + 3.4);
+          g.stroke();
+          if (!open) { g.fillStyle = '#c9534a'; g.fillRect(x - 1, y - 1, 2, 2); }
+        };
+        wheel(net.supplyValve, st.supplyOpen);
+        wheel(net.apexValve, st.air < .5);
+        // A slim vent cock under the feed run serves the apex valve.
+        rect(net.apexValve.x, 89, 1, net.apexValve.y - 89, '#5d707a');
+        const lamp = st.ruptured.includes(net.apexEdge) ? '#e5534b' : st.air >= .5 ? '#f2b544' : '#69d58c';
+        g.fillStyle = '#141c22';
+        g.fillRect(net.apexTop.x - local - 2, net.apexTop.y, 5, 4);
+        g.fillStyle = lamp;
+        g.fillRect(net.apexTop.x - local - 1, net.apexTop.y + 1, 3, 2);
+        g.fillStyle = '#cfe6ee';
+        g.font = '5px monospace';
+        g.textAlign = 'center';
+        g.fillText(st.air >= .5 ? 'AIR' : 'DRAIN', net.apexTop.x - local, net.apexTop.y - 2);
+        if (st.leak > 0) {
+          const depth = Math.max(1, Math.round(st.leak * 5));
+          rect(108, 112 - depth, 176, depth, 'rgba(46,110,168,.45)');
+          rect(108, 112 - depth, 176, 1, '#8fd0f2');
+        }
+      }
     }
     for (let [key, hp] of wallTiles) {
       let [tx, ty] = key.split(':').map(Number),
