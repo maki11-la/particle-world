@@ -687,7 +687,7 @@ function rebuild(changedIds=null,plan=null){
   }
   b.foundation=[];
   if(feet)for(const n of cells)if(feet.has(n))b.foundation.push(n);
-  let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));if(b.foundation.length){b.vx=b.vy=b.omega=0;}else if(spallMotion.size&&(tail<=32||facility?.matte)){let ex=0,ey=0,work=0;for(let n of cells){let v=spallMotion.get(n);if(v){ex+=v.x*v.energy;ey+=v.y*v.energy;work+=v.energy}}if(work>0){let len=Math.hypot(ex,ey)||1,speed=Math.min(5.2,Math.sqrt(2*work/Math.max(.1,weight)));b.vx=ex/len*speed;b.vy=ey/len*speed;b.omega=0;b.debris=true;b.rest=0;}}if(!adventure&&scene!=='building'&&!facility?.matte&&!b.foundation.length&&tail<=4&&Array.from(cells).some(n=>spallMotion.has(n)||neighborIndices(n).some(j=>gridBond(n,j)>=1))){for(let n of cells){emitDust(n%W+.5,((n/W)|0)+.5,cellMaterial(n),b.vx,b.vy);burning.delete(n);heat.delete(n);setCellMaterial(n,0);setCellOwner(n,0);setCellDamage(n,0);clearBondCell(n);kicks.delete(n)}}else {
+  let push=Math.max(-10,Math.min(10,impulse/Math.max(1,weight)*13));b.vx+=push;if(Math.abs(push)>.35)b.vy=Math.min(b.vy,-Math.min(4.8,Math.abs(push)*.65));b.omega+=Math.max(-.38,Math.min(.38,torque*13/Math.max(10,weight*8)));if(b.foundation.length){b.vx=b.vy=b.omega=0;}else if(spallMotion.size&&(tail<=32||facility?.matte)){let ex=0,ey=0,work=0;for(let n of cells){let v=spallMotion.get(n);if(v){ex+=v.x*v.energy;ey+=v.y*v.energy;work+=v.energy}}if(work>0){let len=Math.hypot(ex,ey)||1,speed=Math.min(5.2,Math.sqrt(2*work/Math.max(.1,weight)));b.vx=ex/len*speed;b.vy=ey/len*speed;b.omega=0;b.debris=true;b.rest=0;}}const spallSplit=tail<=4&&Array.from(cells).some(n=>spallMotion.has(n)||neighborIndices(n).some(j=>gridBond(n,j)>=1));if(!adventure&&scene!=='building'&&!facility?.matte&&!b.foundation.length&&spallSplit){for(let n of cells){emitDust(n%W+.5,((n/W)|0)+.5,cellMaterial(n),b.vx,b.vy);burning.delete(n);heat.delete(n);setCellMaterial(n,0);setCellOwner(n,0);setCellDamage(n,0);clearBondCell(n);kicks.delete(n)}}else {
    const child=prepared&&plan.children?.get(base);
    if(child){
     child.vx=b.vx;child.vy=b.vy;child.omega=b.omega;
@@ -731,8 +731,17 @@ function rebuild(changedIds=null,plan=null){
  strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false}
 function solidAt(x,y){return !inside(x,y)?get(x,y)!==0:!!cellMaterial(x+y*W)&&cellOwner(x+y*W)>=0}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(solidAt(i,j))return true;return false}
-function yieldLoose(i,vx=0,vy=0){
+function yieldLoose(i,vx=0,vy=0,relocate=false){
  if(!cellMaterial(i)||cellOwner(i)!==-1)return;
+ // A displaced grain is rubble, not vapour: when the caller is movement
+ // (the player wading, a body sweeping past, a fracture making room), the
+ // grain first tries to shift into a nearby free cell and is only ground
+ // to dust when it is genuinely trapped. Deliberate consumption effects
+ // (blast, updraft, shock loss) keep the plain dust path.
+ if(relocate){
+  let plan=planGrainYield([i],()=>false,(x,y)=>body(x,y),i%W,30,3);
+  if(plan&&plan.length){commitGrainYield(plan);return}
+ }
  burning.delete(i);
  let m=cellMaterial(i);emitDust(i%W+.5,((i/W)|0)+.5,m,vx,vy);setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0);kicks.delete(i);
 }
@@ -744,7 +753,7 @@ function tryMoveGrid(dx,dy){
  if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing&&dy===0&&grounded()){let o={x:p.dir>0?nx+p.w:nx-R,y:ny+8*R};if(buildingHeldPose(o).blocked){blocked='武器が障害物に接触';return false}}
  // A crowded grain field must not immobilize the character. Preserve each
  // displaced grain as a free particle, without consuming a solid occupancy cell.
- for(let y=ny;y<ny+p.h;y++)for(let x=nx;x<nx+p.w;x++)yieldLoose(x+y*W,dx*.8,dy*.35);
+ for(let y=ny;y<ny+p.h;y++)for(let x=nx;x<nx+p.w;x++)yieldLoose(x+y*W,dx*.8,dy*.35,true);
  p.x=nx;p.y=ny;blocked='';if(adventure)completeExpeditionCrossing();return true;
 }
 // Foot pressure: move loose grains only one cell, preferentially downward.
@@ -813,7 +822,7 @@ function liftOverhead(load){
  let old=new Set(load.parts.flatMap(b=>Array.from(b.cells))),ny=p.y-1;
  // Validate the whole set first. Only upward translation, never penetration or deletion.
  for(let i of old){let n=i-W,x=n%W,y=(n/W)|0;if(n<0||body(x,y,p.x,ny)||(!old.has(n)&&solidAt(x,y)))return false}
- for(let i of old)if(!old.has(i-W))yieldLoose(i-W,0,-.8);
+ for(let i of old)if(!old.has(i-W))yieldLoose(i-W,0,-.8,true);
  let backups=load.parts.map(b=>({b,cells:Array.from(b.cells),scars:Array.from(b.cells,i=>cellDamage(i)),temps:Array.from(b.cells,i=>heat.get(i)||0)}));
  function write(up){for(let {b,cells} of backups)for(let i of cells){let k=up?i:i-W;setCellMaterial(k,0);setCellOwner(k,0);setCellDamage(k,0);heat.delete(k)}
   for(let {b} of backups){b._support=b._viewSource=null;if(b.rigid)b.rigid._cellSource=b.rigid.sleepSource=null;}
@@ -975,9 +984,12 @@ function horizontal(dx,keepGround=false){
   for(let y=p.y+2;y<p.y+p.h-2*R;y++){let id=cellOwner(edge+y*W);if(id<=0||seen.has(id))continue;seen.set(id,y);let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick)continue;b._playerPushTick=tick;
    // Light debris is kicked aside: a stronger shove at its top edge with a
    // slight pop, so it tumbles out of the walking line instead of only
-   // rocking in place. Heavier bodies keep the ordinary push.
+   // rocking in place. Heavier debris is still pushed at its top edge, so
+   // the ordinary shove works as torque on a tall fragment and can tip it
+   // over; only non-debris bodies keep the mid-height slide push.
    let weight=0;for(let m of b.materials)weight+=mass[m];
    if(b.debris&&weight<=40)expeditionBodyImpulse(b,edge,y+1,dx*26*R*R,-6*R*R);
+   else if(b.debris)expeditionBodyImpulse(b,edge,y+1,dx*9*R*R,0);
    else expeditionBodyImpulse(b,edge,p.y+p.h*.55,dx*9*R*R,0);}
  }
  blocked='段差が高い／頭上に障害物';return false;
@@ -1073,6 +1085,15 @@ function strengthAt(i,m){
  if(m===2){let vein=((x+Math.floor(y*.68))%9+9)%9;return vein===0||vein===1?.38+.25*g:.95+.38*g}
  return .75+.5*g;
 }
+// Positional weak lines (stone veins, wood grain). strengthAt is normalised
+// to a mean of ~1 per material, so folding it into bond capacity redirects
+// cracks along the weak lines without changing overall material toughness.
+// Only the world grid carries real cell coordinates; rigid-body local graphs
+// keep the plain per-bond hash.
+function weakLineFactor(graph,i,j){
+ if(!graph.worldGrid)return 1;
+ return Math.min(strengthAt(i,cellMaterial(i)),strengthAt(j,cellMaterial(j)));
+}
 // Sparse damage belongs to bonds, not to individual solid pixels.
 // The grid supplies implicit intact nearest-neighbour bonds; only damaged ones are stored.
 function gridKey(u,v){return Math.min(u,v)*N+Math.max(u,v)}
@@ -1156,7 +1177,7 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesiv
    if(!total)continue;
    let fraction=(.42-charge*.10),work=energy*fraction,used=0;
    for(let e of edges){
-    let old=graph.damage(e),d=graph.node(e.to),cap=bondCapacity(c.m,d.m,e.axis,ux,uy,e.seed??e.key)*bondHeat(c,d)*(.65-.20*tip),allocation=work*e.weight/total;
+    let old=graph.damage(e),d=graph.node(e.to),cap=bondCapacity(c.m,d.m,e.axis,ux,uy,e.seed??e.key)*bondHeat(c,d)*(.65-.20*tip)*weakLineFactor(graph,i,e.to),allocation=work*e.weight/total;
     // A crack-tip can continue in the adjacent bonds; the remaining energy pays for it.
     let limit=cracked>=fractureLimit ? .985 : 1;if(cohesive){if(!original.has(e.key))original.set(e.key,old);limit=Math.min(limit,original.get(e.key)+.72+.28*charge);if(!facility?.unified&&limit>=1&&old+allocation/cap>=1&&!visibleFragmentBond(graph,i,e))limit=Math.max(old,.985)}
     // A wave may only sever a bond outright when both sides keep a meaningful
@@ -1215,7 +1236,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge){
   let scar=edges.reduce((n,e)=>n+graph.damage(e),0)/edges.length;
   if(scar<.40&&!seeds.includes(i))continue;
   let best=open.map(j=>({x:j%W-xx,y:((j/W)|0)-yy})).sort((a,b)=>(a.x*ux+a.y*uy)-(b.x*ux+b.y*uy))[0];
-  let costs=intact.map(e=>({e,cost:(1-graph.damage(e))*bondCapacity(cellMaterial(i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(i),graph.node(e.to))*.48}));
+  let costs=intact.map(e=>({e,cost:(1-graph.damage(e))*bondCapacity(cellMaterial(i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(i),graph.node(e.to))*weakLineFactor(graph,i,e.to)*.48}));
   let cost=costs.reduce((n,v)=>n+v.cost,0);
   candidates.push({i,costs,cost,energy,depth,scar,normal:best,score:(.3+scar)*Math.sqrt(energy)/(1+depth*.14)});
  }
@@ -1227,7 +1248,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge){
   if(emitted.length>=emitLimit)break;
   // Neighbours may already have been damaged by the preceding chip.
   let cost=0,edges=graph.edges(c.i).filter(e=>graph.damage(e)<1);
-  for(let e of edges)cost+=(1-graph.damage(e))*bondCapacity(cellMaterial(c.i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(c.i),graph.node(e.to))*.48;
+  for(let e of edges)cost+=(1-graph.damage(e))*bondCapacity(cellMaterial(c.i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(c.i),graph.node(e.to))*weakLineFactor(graph,c.i,e.to)*.48;
   if(cost>remaining||cost>c.energy*3+2)continue;
   for(let e of edges){graph.set(e,1);broken++}
   remaining-=cost;spent+=cost;emitted.push(c);
@@ -7461,7 +7482,7 @@ function collectSweptTerrain(s,previous,prior,steps){
    let i=x+y*W;if(!cellMaterial(i)||s.sweptTerrainSeen.has(i))continue;
    // Foundation contact only at a real exposed surface, not every pixel inside the floor.
    if(cellOwner(i)===0&&((i/W)|0)>=112&&!neighborIndices(i).some(j=>!cellMaterial(j)||cellOwner(j)===-1))continue;
-   if(cellOwner(i)===-1){s.sweptTerrainSeen.add(i);yieldLoose(i,dx*steps*.25,dy*steps*.25);continue;}
+   if(cellOwner(i)===-1){s.sweptTerrainSeen.add(i);yieldLoose(i,dx*steps*.25,dy*steps*.25,true);continue;}
    if(!s.sweptTerrain.has(i)||s.sweptTerrain.get(i).speed<speed)s.sweptTerrain.set(i,{x,y,i,speed,ux:dx*steps/speed,uy:dy*steps/speed,mode:s.profile});
   }
  }
@@ -7494,7 +7515,7 @@ function combatTerrainContact(s,previous,prior,steps){
   let i=x+y*W;if(!cellMaterial(i))continue;
   let vx=(pos.x-old.x)*steps,vy=(pos.y-old.y)*steps,speed=Math.hypot(vx,vy);
   if(speed<.50*R)continue;
-  if(cellOwner(i)===-1){if(!loose.has(i)&&loose.size<6){loose.add(i);yieldLoose(i,vx*.25,vy*.25)}continue}
+  if(cellOwner(i)===-1){if(!loose.has(i)&&loose.size<6){loose.add(i);yieldLoose(i,vx*.25,vy*.25,true)}continue}
   // Select only exposed surfaces approached from air, not cells deep inside a wall.
   if(!neighborIndices(i).some(j=>!cellMaterial(j)||cellOwner(j)===-1))continue;
   if(s.terrainContacts.has(i)||candidates.some(q=>q.i===i))continue;
@@ -8071,7 +8092,7 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
   let cells=rasterMove(blockedAt,(c,xx,yy)=>{contact={c,xx,yy}});
   if(!cells&&contact&&inside(contact.xx,contact.yy)&&cellOwner(contact.xx+contact.yy*W)===-1){
    let candidate=rasterMove((xx,yy)=>blockedAt(xx,yy)&&!(inside(xx,yy)&&cellOwner(xx+yy*W)===-1&&get(xx,yy)&&!externalBlocked(xx,yy)&&!body(xx,yy)));
-   if(candidate){for(let c of candidate)yieldLoose(c.x+c.y*W,s.vx*.3,s.vy*.3);cells=candidate;}
+   if(candidate){for(let c of candidate)yieldLoose(c.x+c.y*W,s.vx*.3,s.vy*.3,true);cells=candidate;}
   }
   if(!cells&&contact){
    let {c,xx,yy}=contact;
@@ -8170,7 +8191,11 @@ function collisionFracture(s){
  let graph=rigidBondGraph(s),seed=s.current.reduce((a,b)=>(a.x-hit.x)**2+(a.y-hit.y)**2<(b.x-hit.x)**2+(b.y-hit.y)**2?a:b);
  let ratio=hit.speed/(fractureSpeed[hit.m]*Math.sqrt(heatStrength(seed.m,heatValue(seed))*fatigueStrength(fatigueValue(seed))));
  // Modest impacts leave scars without requiring immediate separation. Resting gravity contacts never qualify.
- let energy=Math.min(1800,s.weight*hit.speed*hit.speed*.18)*Math.min(1,ratio*ratio);
+ // A slab that falls any real distance lands with its whole weight behind
+ // the contact: the work share is large enough for the crack to complete a
+ // cut across the body instead of only scarring it, while a short drop
+ // (ratio < 1) still mostly leaves scars.
+ let energy=Math.min(1800,s.weight*hit.speed*hit.speed*.30)*Math.min(1,ratio*ratio);
  // Convert the existing collision-work estimate to the same game impact
  // scale used by material impacts; this is not a second fracture calculation.
  if(hit.speed>=1.2&&(s.lastFeedback===undefined||tick-s.lastFeedback>=10)){
@@ -8827,6 +8852,16 @@ function groupStep(stackLoads=new Map()){
   if(tick%8===0)b._externalLoad=!!stackLoads.get(b.id)?.size;
   if(facility?.unified&&b.foundation?.length&&!b._externalLoad&&localCold&&!s.links.size&&!stackLoads.get(b.id)?.size&&b._safeFixed===b.foundation.length){next.push(b);continue}
   if(!b.foundation?.length&&s.rest>=6&&Math.abs(s.vx)<.015&&Math.abs(s.vy)<.05&&Math.abs(s.omega)<.0005&&localCold&&!stackLoads.get(b.id)?.size){
+   // Fine rubble that has come to rest is gravel, not a building block.
+   // In the expedition a resting <=4-cell debris fragment settles into
+   // loose grains in place: the player wades through them and they pile
+   // at repose, instead of dozens of one-cell solid bodies plugging the
+   // space the fracture opened. The conversion waits for rest on
+   // purpose: a fragment converted mid-collapse could be swept by the
+   // bodies still falling around it and ground away, while a resting
+   // pile is only ever disturbed by the yields that relocate grains.
+   // Authored construction and fixtures keep their solid small parts.
+   if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
    if(s.sleepSource!==s.current){let own=new Set(b.cells);s.sleepSource=s.current;s.sleepVersion=s._bondVersion||0;s.sleepFeet=s.current.map(c=>c.x+(c.y+1)*W).filter(i=>i<N&&!own.has(i)&&cellMaterial(i)&&cellOwner(i)>=0).map(i=>[i,cellOwner(i)])}
    if(s.sleepVersion===(s._bondVersion||0)&&s.sleepFeet?.length&&s.sleepFeet.every(([i,id])=>cellMaterial(i)&&cellOwner(i)===id)){next.push(b);continue}
   }
@@ -8851,7 +8886,17 @@ function groupStep(stackLoads=new Map()){
    fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id))}
   b.vx=s.vx;b.vy=s.vy;b.omega=s.omega;
   // Resting rubble stays a solid fragment; time alone does not change its material state.
-  if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){for(let c of s.current)setCellDamage(b.cells[c.slot],Math.max(cellDamage(b.cells[c.slot]),c.fatigue||0));if(!facility?.unified||s._writtenBondVersion!==(s._bondVersion||0)||s._writtenCurrent!==s.current){writeGridScars(s);s._writtenBondVersion=s._bondVersion||0;s._writtenCurrent=s.current}next.push(b);continue}
+  if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){for(let c of s.current)setCellDamage(b.cells[c.slot],Math.max(cellDamage(b.cells[c.slot]),c.fatigue||0));if(!facility?.unified||s._writtenBondVersion!==(s._bondVersion||0)||s._writtenCurrent!==s.current){writeGridScars(s);s._writtenBondVersion=s._bondVersion||0;s._writtenCurrent=s.current}
+  // A tiny debris fragment whose cells have not changed for several
+  // updates and that is supported from below has settled, even when a
+  // residual spin keeps its rest counter from ever starting (a one-cell
+  // body rasterises to the same cell at any angle). Settled fine rubble
+  // becomes loose grains, as in the sleeping-body path above.
+  if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture&&!b.foundation?.length){
+   b._stillSteps=(b._stillSteps||0)+1;
+   if(b._stillSteps>=4&&s.current.some(c=>c.y+1>=H||cellMaterial(c.x+(c.y+1)*W)&&cellOwner(c.x+(c.y+1)*W)!==b.id)){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
+  }
+  next.push(b);continue}
   stackStamp++;let scars=Array.from(b.cells,i=>cellDamage(i)),fires=Array.from(b.cells,i=>burning.get(i)),temps=Array.from(b.cells,i=>heat.get(i)||0);for(let c of s.current)scars[c.slot]=Math.max(scars[c.slot],c.fatigue||0);
   for(let i of b.cells){clearBondCell(i);burning.delete(i);heat.delete(i)}
   for(let i of b.cells){setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0)}
