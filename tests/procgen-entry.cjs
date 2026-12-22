@@ -60,21 +60,26 @@ const slotKey = seed => 'particle-world-expedition-procgen-' + seed;
   assert.equal(await stored(legacyKey), legacyRaw, 'legacy save untouched by seed 777');
 
   // 3. Destruction in the generated world persists across a reload in
-  // the same slot (the plug over the hatch is cut through the game's
-  // real cutting path, as in procgen-runtime's fallback).
+  // the same slot (a slit is cut into the ground through the game's
+  // real cutting path; v2 plans have no plug, so the swatch is a row
+  // of ground cells below the surface of the generated baseline).
   await boot('/?scene=adventure&world=procgen&seed=123');
   await run(`window.base0=expeditionSlots.get('frontier0')`);
-  const plugCount = () => run(`(()=>{let n=0;const pl=adventure.procgen.plug;for(let dx=0;dx<pl.w;dx++)for(let dy=0;dy<pl.h;dy++)if(a[base0+pl.x+dx+(pl.y+dy)*W])n++;return n})()`);
-  assert.equal(await plugCount(), plan123.plug.w * plan123.plug.h, 'plug starts solid');
-  await run(`(()=>{const pl=adventure.procgen.plug;for(let dy=0;dy<pl.h;dy++)cutLine(base0+pl.x,pl.y+dy,base0+pl.x+pl.w-1,pl.y+dy,2);rebuild();persistProfile();0})()`);
-  assert.equal(await plugCount(), 0, 'plug cut open');
+  // Cut below the start clearing: its surface is the datum row in
+  // every plan, and eight rows under it is solid ground in every
+  // plan too (tunnel carves stop at row 111).
+  const swX = plan123.start.x, swY = plan123.ground + 8;
+  const slitCount = () => run(`(()=>{let n=0;for(let dx=0;dx<12;dx++)if(a[base0+${swX}+dx+${swY}*W])n++;return n})()`);
+  assert.equal(await slitCount(), 12, 'ground starts solid');
+  await run(`cutLine(base0+${swX},${swY},base0+${swX + 11},${swY},2);rebuild();persistProfile();0`);
+  assert.equal(await slitCount(), 0, 'slit cut open');
   await page.reload();
   await page.waitForFunction(() => window.__test);
   assert.ok(await waitAdventure(), 'adventure restarted after reload');
   assert.equal(await run('profile.world.procgenSeed'), 123);
   assert.equal(await run('JSON.stringify(adventure.procgen)'), planJson123, 'same plan after reload');
   await run(`window.base0=expeditionSlots.get('frontier0')`);
-  assert.equal(await plugCount(), 0, 'plug destruction persists after reload');
+  assert.equal(await slitCount(), 0, 'destruction persists after reload');
   assert.equal(await stored(legacyKey), legacyRaw, 'legacy save untouched by procgen play');
 
   // 4. The plain URL loads the expedition save untouched: no procgen

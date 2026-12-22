@@ -266,17 +266,38 @@ function generateTerraceAddon(seed){
  const timber={x:chamber.x1-3,y:chamber.ceiling,w:2,h:chamber.floor-chamber.ceiling};
  return {shaft,chamber,seam,timber};
 }
-// Generation 4 (procgen slice): a two-layer world built only from a
-// generated space graph. The graph comes first and must contain a branch,
-// a merge and a loop (a linear chain is rejected); terrain is carved from
-// it afterwards. Placements follow graph rules, never authored room
-// coordinates: dead-end nodes hold the caches, enemy posts require graph
-// distance >= 2 from the start, and the extract sits on a flat clearing
-// at the far east. Coordinates are region-local over the first four
-// frontier storage slots: x in [0,1240), surface row 112, cave floor 130.
-// The sealed hatch is a destructible shortcut, never a natural route:
-// validation proves every node reachable with no destruction at all.
-const procgenWidth=1240,procgenGround=112,procgenFloor=130;
+// Generation 5 (procgen v2): a surface-only world whose space graph is
+// genuinely generated from the seed, following docs/WORLD_SPEC.md as
+// decided on 2026-12-22. There are no layers, rooms, doors, sealed
+// shortcuts or authored gimmicks: the world is one continuous
+// heightfield (datum row 112) plus placed structures, and every route
+// is a natural route.
+//
+// The graph is built out of terrain features, so graph and terrain
+// agree by construction:
+// - Segments in west-east order each contribute one core node; the
+//   surface path through consecutive anchors is the spine.
+// - A "hill" segment is a raised stretch with a datum-level tunnel
+//   carved through it. The tunnel is a chord edge between the anchors
+//   at the hill's feet, so every hill closes a loop (over the top, or
+//   through the hill at datum level). A world with no hill is a linear
+//   chain and is rejected.
+// - A "balcony" is two floating steps and a shelf attached to a
+//   plain core anchor; its far end is a dead-end leaf node holding a
+//   cache.
+// Roles: the west anchor is the start (it doubles as the base
+// clearing), the east anchor is the single extract, exactly one
+// middle anchor is the service node (the pipe site for a later
+// stage), and dead ends hold the caches. Enemies keep the slice's
+// absolute roster (guard / charger / shield / scout / gunner, one
+// each) on nodes at graph distance >= 2 from the start; a boss or an
+// elite joins them on some seeds at a far ground node.
+// Validation re-proves the graph shape (connected, looped, dead end,
+// role counts and separations) and full raster reachability with the
+// approximate actor from the spec: walk with a step up of at most 1,
+// drop onto the first landing (<= 44 rows), jump up <= 18 rows over
+// 2-6 columns, gap cross 7-15 columns landing at most 6 rows below.
+const procgenWidth=1240,procgenGround=112;
 function procgenSolidGrid(plan){
  const solid=new Uint8Array(procgenWidth*132);
  for(let x=0;x<procgenWidth;x++)for(let y=plan.heights[x];y<132;y++)solid[x+y*procgenWidth]=1;
@@ -284,121 +305,178 @@ function procgenSolidGrid(plan){
   if(x+dx>=0&&x+dx<procgenWidth&&y+dy>=0&&y+dy<132)solid[x+dx+(y+dy)*procgenWidth]=0;
  for(const [x,y,w,h] of plan.rects)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)
   if(x+dx>=0&&x+dx<procgenWidth&&y+dy>=0&&y+dy<132)solid[x+dx+(y+dy)*procgenWidth]=1;
- const plug=plan.plug;
- for(let dx=0;dx<plug.w;dx++)for(let dy=0;dy<plug.h;dy++)solid[plug.x+dx+(plug.y+dy)*procgenWidth]=1;
+ if(plan.plug)for(let dx=0;dx<plan.plug.w;dx++)for(let dy=0;dy<plan.plug.h;dy++)
+  if(plan.plug.x+dx>=0&&plan.plug.x+dx<procgenWidth&&plan.plug.y+dy>=0&&plan.plug.y+dy<132)
+   solid[plan.plug.x+dx+(plan.plug.y+dy)*procgenWidth]=1;
  return solid;
+}
+function procgenGraph(plan){
+ const byId=new Map(plan.nodes.map(n=>[n.id,n]));
+ const degree=new Map(plan.nodes.map(n=>[n.id,0])),adjacent=new Map(plan.nodes.map(n=>[n.id,[]]));
+ let naturalEdges=0;
+ for(const [a,b] of plan.edges){
+  if(!byId.has(a)||!byId.has(b)||a===b)continue;
+  naturalEdges++;degree.set(a,degree.get(a)+1);degree.set(b,degree.get(b)+1);
+  adjacent.get(a).push(b);adjacent.get(b).push(a);
+ }
+ const distance={start:0},todo=['start'];
+ while(todo.length){const id=todo.shift();for(const next of adjacent.get(id)||[])
+  if(distance[next]===undefined){distance[next]=distance[id]+1;todo.push(next)}}
+ return {byId,degree,adjacent,distance,naturalEdges};
 }
 function validateProcgenWorld(plan){
  if(!plan||plan.width!==procgenWidth||!Array.isArray(plan.heights)||plan.heights.length!==procgenWidth)return false;
  if(!plan.heights.every(h=>Number.isInteger(h)&&h>=60&&h<=procgenGround))return false;
- const nodes=plan.nodes,byId=new Map(nodes.map(n=>[n.id,n]));
- if(!Array.isArray(nodes)||nodes.length<8||nodes.length>12||byId.size!==nodes.length)return false;
- if(!byId.has('start')||!byId.has('extract'))return false;
- const degree=new Map(nodes.map(n=>[n.id,0])),adjacent=new Map(nodes.map(n=>[n.id,[]]));
- let crossings=0,naturalEdges=0;
- for(const [a,b,kind] of plan.edges){
-  if(!byId.has(a)||!byId.has(b)||a===b||kind==='sealed')continue;
-  naturalEdges++;degree.set(a,degree.get(a)+1);degree.set(b,degree.get(b)+1);
-  adjacent.get(a).push(b);adjacent.get(b).push(a);
-  if(byId.get(a).layer!==byId.get(b).layer)crossings++;
- }
- if(plan.edges.some(e=>e[2]!=='sealed'&&(!byId.has(e[0])||!byId.has(e[1])||e[0]===e[1])))return false;
- // Graph shape: connected, at least one cycle, at least two layer
- // crossings, and at least one dead-end branch besides the extract.
- const seen=new Set(['start']),queue=['start'];
- while(queue.length){const id=queue.pop();for(const next of adjacent.get(id))if(!seen.has(next)){seen.add(next);queue.push(next)}}
- if(seen.size!==nodes.length||naturalEdges<nodes.length||crossings<2)return false;
+ const nodes=plan.nodes;
+ if(!Array.isArray(nodes)||nodes.length<8||nodes.length>14)return false;
+ const graph=procgenGraph(plan),{byId,degree,distance,naturalEdges}=graph;
+ if(byId.size!==nodes.length)return false;
+ if(plan.edges.some(e=>!byId.has(e[0])||!byId.has(e[1])||e[0]===e[1]))return false;
+ // Roles: exactly one start, one extract and one service node.
+ if(byId.get('start')?.role!=='start'||byId.get('extract')?.role!=='extract')return false;
+ if(nodes.filter(n=>n.role==='extract').length!==1)return false;
+ const service=nodes.filter(n=>n.role==='service');
+ if(service.length!==1)return false;
+ // Graph shape: connected, at least one loop (edges >= nodes; a
+ // linear chain is rejected), at least one dead end besides the
+ // start and the extract, and the extract / service nodes well
+ // separated from the start.
+ if(Object.keys(distance).length!==nodes.length||naturalEdges<nodes.length)return false;
  if(![...degree].some(([id,d])=>d===1&&id!=='start'&&id!=='extract'))return false;
- const distance={start:0},todo=['start'];
- while(todo.length){const id=todo.shift();for(const next of adjacent.get(id))if(distance[next]===undefined){distance[next]=distance[id]+1;todo.push(next)}}
+ if(!(distance.extract>=3)||!(distance[service[0].id]>=2))return false;
  // Flat clearings at both ends.
  for(let x=plan.start.x-16;x<=plan.start.x+44;x++)if(plan.heights[x]!==procgenGround)return false;
  for(let x=plan.extract.x-16;x<=plan.extract.x+36;x++)if(plan.heights[x]!==procgenGround)return false;
- // Raster reachability with an approximate actor: walk with a step up of
- // at most 1, drop onto the first landing (<= 44 rows), jump up <= 18
- // over <= 6 columns (the real jump rises ~40 rows; 18 stays well under
- // it while covering the shaft's floor-to-ledge rise). The plug stays
- // solid, so the hatch is not a route here.
+ // Raster reachability with the approximate actor (see the header).
  const solid=procgenSolidGrid(plan);
  const at=(x,y)=>x<0||x>=procgenWidth||y>=132?1:solid[x+y*procgenWidth];
  const standable=(x,f)=>f>=17&&f<=131&&at(x,f)===1&&!at(x,f-1)&&!at(x,f-8)&&!at(x,f-15);
- for(let dx=0;dx<plan.plug.w;dx++)for(let dy=0;dy<plan.plug.h;dy++)
-  if(!at(plan.plug.x+dx,plan.plug.y+dy))return false;
  const key=(x,f)=>x*1000+f;
  if(!standable(plan.start.x,plan.start.foot))return false;
- // Breadth-first reachability over standable cells, confined to a
- // column range. The drop transition stops at the first solid cell
- // below: a fall lands on the first surface it meets, never through
- // a roof or a ledge.
- const bfs=(x0,x1,sx,sf)=>{
-  const visited=new Set([key(sx,sf)]),walk=[[sx,sf]];
-  while(walk.length){
-   const [x,f]=walk.pop();
-   const visit=(nx,nf)=>{if(nx<x0||nx>x1||!standable(nx,nf))return;const k=key(nx,nf);
-    if(!visited.has(k)){visited.add(k);walk.push([nx,nf])}};
-   for(const dx of [-1,1]){
-    const nx=x+dx;
-    for(let nf=f-1;nf<=f;nf++)visit(nx,nf);
-    for(let nf=f+1;nf<=Math.min(131,f+44);nf++)if(at(nx,nf)){if(standable(nx,nf))visit(nx,nf);break}
-    for(let jx=2;jx<=6;jx++)for(let nf=f-18;nf<=f+2;nf++)visit(x+dx*jx,nf);
-    // Gap cross: cross a pit at speed — in the real physics a
-    // falling actor cannot step up (horizontal() refuses while
-    // airborne), so a wide pit is crossed by jumping it; the jump
-    // covers far more than 15 columns. The landing must be at most
-    // 6 rows below the take-off, and every crossed column must be
-    // clear in the body's swept band, so the transition cannot pass
-    // over a plug or a ledge.
-    for(let jx=7;jx<=15;jx++){
-     const gx=x+dx*jx;let clear=true;
-     for(let cx=x+dx;cx!==gx&&clear;cx+=dx)
-      for(let ry=f-15;ry<=f+6;ry++)if(at(cx,ry)){clear=false;break}
-     if(clear)for(let nf=f;nf<=f+6;nf++)visit(gx,nf);
-    }
+ const visited=new Set([key(plan.start.x,plan.start.foot)]),walk=[[plan.start.x,plan.start.foot]];
+ while(walk.length){
+  const [x,f]=walk.pop();
+  const visit=(nx,nf)=>{if(nx<0||nx>=procgenWidth||!standable(nx,nf))return;const k=key(nx,nf);
+   if(!visited.has(k)){visited.add(k);walk.push([nx,nf])}};
+  for(const dx of [-1,1]){
+   const nx=x+dx;
+   for(let nf=f-1;nf<=f;nf++)visit(nx,nf);
+   for(let nf=f+1;nf<=Math.min(131,f+44);nf++)if(at(nx,nf)){if(standable(nx,nf))visit(nx,nf);break}
+   for(let jx=2;jx<=6;jx++)for(let nf=f-18;nf<=f+2;nf++)visit(x+dx*jx,nf);
+   // Gap cross: cross a pit at speed — in the real physics a falling
+   // actor cannot step up, so a wide pit is crossed by jumping it;
+   // the landing must be at most 6 rows below the take-off, and every
+   // crossed column must be clear in the body's swept band.
+   for(let jx=7;jx<=15;jx++){
+    const gx=x+dx*jx;let clear=true;
+    for(let cx=x+dx;cx!==gx&&clear;cx+=dx)
+     for(let ry=f-15;ry<=f+6;ry++)if(at(cx,ry)){clear=false;break}
+    if(clear)for(let nf=f;nf<=f+6;nf++)visit(gx,nf);
    }
   }
-  return visited;
- };
- const visited=bfs(0,procgenWidth-1,plan.start.x,plan.start.foot);
+ }
  for(const node of nodes)if(!visited.has(key(node.x,node.foot)))return false;
- // The shaft must connect its top and bottom on its own, not only via
- // the slope and tunnel: rerun the search inside a strip around the
- // shaft columns, where the only way down is the shaft itself.
- const shaftTop=byId.get('shaftTop'),shaftBottom=byId.get('shaftBottom');
- if(!shaftTop||!shaftBottom)return false;
- const strip=bfs(shaftTop.x-2,shaftBottom.x+8,shaftTop.x,shaftTop.foot);
- if(!strip.has(key(shaftBottom.x,shaftBottom.foot)))return false;
- // Placement rules: enemies keep their distance and stand on real
- // ground; caches sit at dead-end nodes.
+ // Tunnel edges must be real passages, not just graph claims: the
+ // datum cell under the hilltop anchor is standable only inside the
+ // carved passage, and it must have been reached (through a mouth,
+ // along the datum row) by the same search.
+ for(const [a,b,kind] of plan.edges){
+  if(kind!=='tunnel')continue;
+  const ax=byId.get(a).x,bx=byId.get(b).x;
+  const top=nodes.find(n=>n.x>ax&&n.x<bx&&n.role!=='leaf');
+  if(!top||plan.heights[top.x]>94||!visited.has(key(top.x,procgenGround)))return false;
+ }
+ // Placement rules: the base roster appears exactly once each, at
+ // most one heavy (boss / elite) joins, every post keeps its graph
+ // distance and stands on real ground, and caches sit at dead ends
+ // in distinct storage slots (cache state is keyed by room).
+ const counts={};let heavy=0;
  for(const e of plan.enemies){
-  if(distance[e.node]<2||e.node==='start'||e.node==='extract')return false;
+  counts[e.kind]=(counts[e.kind]||0)+1;
+  if(e.kind==='boss'||e.kind==='elite')heavy++;
+  if(!(distance[e.node]>=2)||e.node==='start'||e.node==='extract')return false;
   if(!standable(e.x,e.foot))return false;
  }
- for(const c of plan.caches)if(degree.get(c.node)!==1)return false;
- // The slab east of the shaft needs registered roof supports, or the
- // physics regroup drops it as one loose body (see buildProcgenWorld).
+ if(heavy>1||['guard','charger','shield','scout','gunner'].some(k=>counts[k]!==1))return false;
+ const cacheSlots=new Set();
+ for(const c of plan.caches){
+  if(degree.get(c.node)!==1)return false;
+  const slot=Math.floor(c.x/310);
+  if(cacheSlots.has(slot))return false;
+  cacheSlots.add(slot);
+ }
+ // Registered supports anchor the masses the carves sever (the
+ // tunnel roofs above all); every registered cell must be solid in
+ // the final grid.
  if(!Array.isArray(plan.supports)||plan.supports.length<2)return false;
- for(const x of plan.supports)if(!solid[x+procgenGround*procgenWidth])return false;
+ for(const s of plan.supports){
+  if(!Array.isArray(s)||s.length!==2||!Number.isInteger(s[0])||!Number.isInteger(s[1]))return false;
+  if(s[0]<0||s[0]>=procgenWidth||s[1]<0||s[1]>=132||!solid[s[0]+s[1]*procgenWidth])return false;
+ }
  return true;
 }
-function buildProcgenWorld(seed,attempt){
- let v=(seed^Math.imul(attempt+1,0x85ebca6b))>>>0;
- const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
- const startX=40+pick(14),shaftX=292+pick(44),towerX=400+pick(40),hatchX=580+pick(48),
-  slopeTopX=1004+pick(56),slopeRun=104+pick(16),extractX=1164+pick(36),
-  vaultW=48+pick(10),tunnelX0=shaftX-132-pick(36),
-  shaftH=97+pick(5),mid1=93+pick(7),mid2=97+pick(6),hillTop=84+pick(6),slopeTopH=92+pick(5);
- const slopeBaseX=slopeTopX-slopeRun;
- // Surface envelope from control points (generateBranchingFrontier style),
- // gradient-clamped so every slope is walkable.
- const control=[[0,112],[startX+58,112],[shaftX-26,shaftH],[towerX-24,104],[towerX+64,101],
-  [hatchX-70,mid1],[hatchX+80,mid2],[slopeBaseX-60,99],[slopeTopX-70,hillTop],[slopeTopX,slopeTopH],
-  [extractX-40,112],[procgenWidth-1,112]];
- const heights=Array(procgenWidth).fill(112);
- let k=0;
- for(let x=0;x<procgenWidth;x++){
-  while(k<control.length-2&&x>control[k+1][0])k++;
-  const [a,ay]=control[k],[b,by]=control[k+1];
-  heights[x]=Math.round(ay+(by-ay)*(x-a)/Math.max(1,b-a));
+function buildProcgenLayout(rng,seed,attempt){
+ const {pick,range}=rng;
+ // Segments west to east; the first is the start, the last is the
+ // extract, the middle ones are plain or hill. Two or three hills
+ // close the loops.
+ const segCount=range(8,10);
+ const hillCount=segCount>=9?range(2,3):2;
+ const kinds=['start'];
+ for(let i=0;i<segCount-2;i++)kinds.push('plain');
+ // Hills are never adjacent: a hill's east mouth must open onto a
+ // descending shoulder under open sky, or the tunnel walker cannot
+ // jump out of the mouth trench (the next hill's roof would cap it).
+ const hillOrder=[];
+ for(let i=1;i<segCount-1;i++)hillOrder.push(i);
+ for(let i=hillOrder.length-1;i>0;i--){const j=pick(i+1);[hillOrder[i],hillOrder[j]]=[hillOrder[j],hillOrder[i]]}
+ let hillsPlaced=0;
+ for(const i of hillOrder){
+  if(hillsPlaced>=hillCount)break;
+  if(kinds[i-1]==='hill'||kinds[i+1]==='hill')continue;
+  kinds[i]='hill';hillsPlaced++;
+ }
+ if(hillsPlaced<2)return null;
+ kinds.push('extract');
+ // Widths sum to exactly procgenWidth.
+ const widths=kinds.map(k=>k==='hill'?range(170,230):range(105,150));
+ widths[0]=range(130,160);widths[segCount-1]=range(130,160);
+ let total=widths.reduce((a,b)=>a+b,0),guard=0;
+ while(total!==procgenWidth&&guard++<600){
+  const i=pick(segCount),delta=procgenWidth-total;
+  const step=Math.sign(delta)*Math.min(Math.abs(delta),8);
+  const minW=kinds[i]==='hill'?150:90,maxW=kinds[i]==='hill'?250:200;
+  const nv=Math.max(minW,Math.min(maxW,widths[i]+step));
+  total+=nv-widths[i];widths[i]=nv;
+ }
+ if(total!==procgenWidth)return null;
+ // Anchors sit near segment centres; start and extract are pulled
+ // into their flat datum aprons.
+ const anchors=[];let edge=0;
+ for(let i=0;i<segCount;i++){
+  const w=widths[i];
+  let ax;
+  if(i===0)ax=range(40,58);
+  else if(i===segCount-1)ax=procgenWidth-1-range(24,44);
+  else ax=edge+Math.floor(w/2)+range(-12,12);
+  anchors.push({seg:i,segX:edge,segW:w,kind:kinds[i],x:ax,
+   elev:kinds[i]==='hill'?range(80,90):kinds[i]==='start'||kinds[i]==='extract'?procgenGround:range(100,112)});
+  edge+=w;
+ }
+ // The service node is a plain middle anchor well past the start
+ // (its clearing is widened below); the pipe network arrives in a
+ // later stage, here only the site is reserved.
+ const plainMiddle=anchors.filter(a=>a.kind==='plain'&&a.seg>=3);
+ const serviceAnchor=plainMiddle.length?plainMiddle[pick(plainMiddle.length)]
+  :anchors.find(a=>a.kind==='plain');
+ if(!serviceAnchor)return null;
+ // Heights: interpolate the anchor profile, clamp the gradient to
+ // walkable, then flatten the clearings (the datum aprons first and
+ // widest, exactly as validation pins them).
+ const heights=Array(procgenWidth).fill(procgenGround);
+ for(let s=0;s<segCount-1;s++){
+  const a=anchors[s],b=anchors[s+1];
+  for(let x=a.x;x<=b.x;x++)heights[x]=Math.round(a.elev+(b.elev-a.elev)*(x-a.x)/Math.max(1,b.x-a.x));
  }
  const clampGradient=()=>{
   for(let x=1;x<procgenWidth;x++)heights[x]=Math.max(heights[x-1]-1,Math.min(heights[x-1]+1,heights[x]));
@@ -406,158 +484,151 @@ function buildProcgenWorld(seed,attempt){
  };
  clampGradient();
  const flatten=(x0,x1,value)=>{for(let x=Math.max(0,x0);x<=Math.min(procgenWidth-1,x1);x++)heights[x]=value};
- flatten(0,startX+58,procgenGround);flatten(extractX-40,procgenWidth-1,procgenGround);
- flatten(towerX-2,towerX+66,Math.min(...heights.slice(towerX-2,towerX+67)));
- flatten(shaftX-3,shaftX+16,Math.min(...heights.slice(shaftX-3,shaftX+17)));
- flatten(hatchX-3,hatchX+10,Math.min(...heights.slice(hatchX-3,hatchX+11)));
+ flatten(0,anchors[0].x+58,procgenGround);
+ flatten(anchors[segCount-1].x-40,procgenWidth-1,procgenGround);
+ for(const a of anchors){
+  if(a.kind==='start'||a.kind==='extract')continue;
+  if(a===serviceAnchor)flatten(a.x-24,a.x+30,a.elev);
+  else flatten(a.x-14,a.x+20,a.elev);
+ }
  clampGradient();
- const towerBase=heights[towerX+20],shaftTopY=heights[shaftX+7],slopeTopFoot=heights[slopeTopX];
- const plugY=Math.min(...heights.slice(hatchX,hatchX+8));
- const carves=[],rects=[];
- // Underground tunnel with the vault at its west end. The carve stops
- // at the shaft's wall columns and resumes past them, so the wall
- // columns survive at row 113 as lintels (the row-113 ledge ties into
- // the west one); doorways keep the tunnel walkable through the shaft
- // crossing. The west doorway is rows 114..129 (exactly the actor's
- // height); the east doorway reaches one row higher, to 113, so its
- // lintel does not overhang the shaft floor's jump stance (below).
- carves.push([tunnelX0,113,shaftX-1-tunnelX0,procgenFloor-113]);
- carves.push([shaftX+15,113,slopeBaseX-(shaftX+15),procgenFloor-113]);
- carves.push([shaftX-1,114,1,procgenFloor-114],[shaftX+14,113,1,procgenFloor-113]);
- // Vertical shaft: one rest ledge at row 113, tied to the west wall
- // the carve split preserved, and open air above it. A zigzag of
- // ledges cannot work here: the actor is 16 rows tall, so any ledge
- // 5-10 rows above another in overlapping columns sits inside the
- // standing body, and the opposite ledge caps the jump rise in each
- // half of the shaft (both measured in the runtime harness). With a
- // single ledge, the climb is a full jump (~40 rows, measured) up the
- // east half — row 113 is clear there — drifting west onto the ledge
- // or straight out of the mouth; the descent drops in two falls.
- // The ledge also cannot sit lower: a floor-standing actor's head is
- // at row 114, and the game refuses a jump with a solid cell directly
- // overhead, so row 113 is the lowest jumpable-under ledge line.
- for(let x=shaftX;x<shaftX+14;x++)carves.push([x,heights[x],1,procgenFloor-heights[x]]);
- // The ledge is 6 wide, one column narrower than the actor: the jump
- // from the floor needs a stance with a fully clear head row, and
- // between the ledge's east tip and the east wall's row-112 slab
- // that window is the shaft's east half only if the ledge stops one
- // short (the east doorway is cut to row 113 for the same reason).
- rects.push([shaftX,113,6,1,2]);
- // Slope: a diagonal band from the tunnel floor up to the surface.
- // The band is 20 rows tall, not 17: on a gradient the actor's head
- // leans into the uphill ceiling, so a same-gradient ceiling needs the
- // extra rows. Where the surface comes within 24 rows of the band
- // floor it is cut away entirely instead of leaving a lid — the actor
- // is 7 wide, and a surface row inside the headroom envelope over any
- // spanned column snags the head. The emergence is an open cut, not a
- // tunnel mouth; only the deep stretch keeps a (thick) rock lid.
- // The band reaches 10 columns into the tunnel with full headroom:
- // at the junction the descending actor's head is still at the flat
- // tunnel lid's row, so the lid only starts further west.
- const slopeFloorAt=x=>x<=slopeBaseX?procgenFloor:procgenFloor-Math.round((x-slopeBaseX)*(procgenFloor-slopeTopFoot)/(slopeTopX-slopeBaseX));
- for(let x=slopeBaseX-10;x<=slopeTopX;x++){
-  const floorY=slopeFloorAt(x),top=floorY-heights[x]<24?heights[x]:floorY-20;
-  if(top<floorY)carves.push([x,top,1,floorY-top]);
+ for(const a of anchors)a.foot=heights[a.x];
+ if(anchors[0].foot!==procgenGround||anchors[segCount-1].foot!==procgenGround)return null;
+ const carves=[],rects=[],supports=[];
+ // Hill tunnels: carve the datum passage (rows 95..111, floor = the
+ // datum row) through every hill whose enclosed stretch is long
+ // enough. The mouths are the shoulder columns where the profile is
+ // still low (see below): the surface route drops into the west
+ // mouth and jumps out of the east one, while the tunnel walker
+ // enters and leaves through the same mouths.
+ for(const a of anchors){
+  if(a.kind!=='hill')continue;
+  const x0=a.segX+16,x1=a.segX+a.segW-17;
+  let first=-1,last=-1;
+  for(let x=x0;x<=x1;x++)if(heights[x]<=94){if(first<0)first=x;last=x}
+  if(first<0||last-first+1<24)continue;
+  // The mouths run from the enclosed span out to where the shoulder
+  // has descended to row 100: there the trench is open to the sky
+  // and the climb back out is a moderate jump. (Stopping the carve
+  // while the shoulder is still at row ~94 would roof the mouth over
+  // and leave a 20-row wall with one row of head clearance — a trap.)
+  // The extension may cross segment bounds; it stops at the
+  // neighbouring anchors' clearings instead.
+  const prevA=anchors[a.seg-1],nextA=anchors[a.seg+1];
+  const loBound=prevA?prevA.x+26:8,hiBound=nextA?nextA.x-26:procgenWidth-9;
+  let m0=first,m1=last;
+  while(m0>loBound&&heights[m0-1]<100)m0--;
+  while(m1<hiBound&&heights[m1+1]<100)m1++;
+  for(let x=m0;x<=m1;x++)carves.push([x,95,1,17]);
+  a.tunnel={m0,m1,first,last};
  }
- // Sealed hatch above the tunnel: a wood plug over a narrow shaft.
- // Not a natural route until it is broken. No fall-breaking ledge
- // inside: the shaft is 8 wide and the actor 7, so any ledge wide
- // enough to land on leaves both exits needing a rise over the
- // step-up limit — the actor lands and is trapped (measured in the
- // runtime harness). The fall is 33 rows and the game has no fall
- // damage, so the shaft is left clean.
- for(let x=hatchX;x<hatchX+8;x++)carves.push([x,heights[x],1,113-heights[x]]);
- // Headroom flare under the hatch: the tunnel ceiling is carved 7
- // rows higher across a 44-wide stretch centred on the shaft. The
- // broken plug's debris comes to rest at the standard floor level
- // (loose bodies settle there even over a lowered floor — measured),
- // piling 2-5 rows tall (the height varies between runs); the
- // 16-row actor standing on the pile has its head inside the roof
- // slab's rows, and under the flat ceiling both sideways exits are
- // blocked at head height — the actor is trapped on the pile
- // (measured in the runtime harness). Inside the flare the head
- // clears even on the tallest observed pile, the actor walks off
- // the pile's east slope down to the floor, and by the time it
- // leaves the flare it is at floor level, head below the slab.
- carves.push([hatchX-16,106,44,7]);
- const plug={x:hatchX,y:plugY,w:8,h:3,m:4};
- // Tower on the surface path: a solid stone block crossed over the
- // roof. Interior ledges were tried first and abandoned — the actor
- // is 16 rows tall, so ledges 6 rows apart inside a 34-wide shaft
- // leave no standing zone with a clear jump arc. The west face gets a
- // talus ramp (per-column fill, gradient <= 1, so it is plain walking
- // in the reachability model too), the roof is the through route, and
- // solid steps descend the east face. The roof's west end is raised
- // one step (5 rows, inside the game's step-up limit) into a plateau
- // whose west terminus holds the cache — a dead end off the crossing.
- // (A post-supported platform was tried first; the posts stood in the
- // roof crossing and trapped the actor.) Every part is part of the
- // ground mass, so nothing groups into a body.
- const towerTop=towerBase-44;
- rects.push([towerX,towerTop,40,towerBase-towerTop,2]);
- rects.push([towerX,towerTop-4,13,4,2]);
- const wedgeX0=shaftX+15;
- for(let x=wedgeX0;x<towerX;x++){
-  const top=Math.min(heights[x],Math.round(heights[wedgeX0]+(towerTop+1-heights[wedgeX0])*(x-wedgeX0)/(towerX-1-wedgeX0)));
-  if(top<heights[x])rects.push([x,top,1,heights[x]-top,2]);
+ // Balconies: two floating steps and a shelf attached to plain
+ // middle anchors (never the start, the extract or the service
+ // site). The first step floats with its top 18 rows above the
+ // parent's ground — one full jump — so ground traffic passes
+ // underneath in both directions; from there a 6-row step-up and a
+ // level step reach the shelf, whose far end is the dead-end leaf
+ // node. The
+ // steps and shelf are held by registered supports, the same mount
+ // fiction as the tunnel roofs. A balcony is only placed when the
+ // natural ground keeps headroom under every slab and the shelf
+ // ends well before the next anchor's clearing.
+ const leafParents=anchors.filter(a=>a.kind==='plain'&&a!==serviceAnchor);
+ const leafCount=Math.min(range(1,3),leafParents.length);
+ const leaves=[];
+ const usedParents=new Set();
+ for(let tries=0;tries<24&&leaves.length<leafCount;tries++){
+  const parent=leafParents[pick(leafParents.length)];
+  if(usedParents.has(parent))continue;
+  const nextAnchor=anchors[parent.seg+1];
+  const base=parent.foot,shelfY=base-24,shelfLen=range(28,40);
+  const step0X=parent.x+22,step1X=step0X+6,shelfX0=step1X+6;
+  const shelfX1=shelfX0+shelfLen-1;
+  if(shelfX1>nextAnchor.x-34||shelfX1>=procgenWidth-8)continue;
+  let ok=true;
+  for(let x=step0X;x<step1X&&ok;x++)
+   if(heights[x]<base)ok=false; // headroom under the first step
+  for(let x=step1X;x<=shelfX1&&ok;x++)
+   if(heights[x]<shelfY+19)ok=false; // headroom under step and shelf
+  if(!ok)continue;
+  usedParents.add(parent);
+  rects.push([step0X,base-18,6,2,2],[step1X,shelfY,6,2,2],[shelfX0,shelfY,shelfLen,3,2]);
+  supports.push([step0X+2,base-17],[step1X+2,shelfY+1]);
+  for(let x=shelfX0+6;x<shelfX1;x+=12)supports.push([x,shelfY]);
+  leaves.push({parent,leafX:shelfX1-5,foot:shelfY});
  }
- rects.push([towerX+40,towerBase-32,8,32,2],[towerX+48,towerBase-20,8,20,2],[towerX+56,towerBase-8,8,8,2]);
- // Texture: surface rocks, exposed seams, tunnel beams and floor seams.
- const rock1=hatchX+150+pick(20),seamX=startX+120+pick(20);
- rects.push([rock1,heights[rock1]-5,6,7,2],[seamX,heights[seamX]+1,6,3,6]);
- rects.push([tunnelX0+90,113,12,1,4],[slopeBaseX-150,113,12,1,4]);
- rects.push([tunnelX0+64,procgenFloor,6,2,6],[slopeBaseX-76,procgenFloor,6,2,6]);
- const nodes=[
-  {id:'start',layer:0,x:startX,foot:procgenGround},
-  {id:'shaftTop',layer:0,x:shaftX-2,foot:heights[shaftX-2]},
-  {id:'tower',layer:0,x:towerX+20,foot:towerBase-44},
-  {id:'towerTop',layer:0,x:towerX+6,foot:towerBase-48},
-  {id:'shaftBottom',layer:-1,x:shaftX+7,foot:procgenFloor},
-  {id:'vault',layer:-1,x:tunnelX0+16,foot:procgenFloor},
-  {id:'tunnelMid',layer:-1,x:hatchX+48,foot:procgenFloor},
-  {id:'hatchTop',layer:0,x:hatchX+4,foot:plugY},
-  {id:'slopeBottom',layer:-1,x:slopeBaseX-6,foot:procgenFloor},
-  {id:'slopeTop',layer:0,x:slopeTopX,foot:slopeTopFoot},
-  {id:'extract',layer:0,x:extractX,foot:procgenGround}
- ];
- const edges=[
-  ['start','shaftTop','surface'],['shaftTop','tower','surface'],['tower','towerTop','climb'],
-  ['tower','hatchTop','surface'],['shaftTop','shaftBottom','shaft'],['shaftBottom','vault','branch'],
-  ['shaftBottom','tunnelMid','tunnel'],['tunnelMid','slopeBottom','tunnel'],
-  ['slopeBottom','slopeTop','slope'],['hatchTop','slopeTop','surface'],
-  ['slopeTop','extract','surface'],
-  ['hatchTop','tunnelMid','sealed']
- ];
- const enemies=[
-  {kind:'guard',node:'vault',x:tunnelX0+30,foot:procgenFloor},
-  {kind:'charger',node:'tunnelMid',x:hatchX-52,foot:procgenFloor},
-  {kind:'shield',node:'slopeBottom',x:slopeBaseX-30,foot:procgenFloor},
-  {kind:'scout',node:'slopeTop',x:hatchX+120,foot:heights[hatchX+120]},
-  {kind:'gunner',node:'slopeTop',x:slopeTopX+30,foot:heights[slopeTopX+30]}
- ].map((e,i)=>({...e,id:'procgen-'+i}));
- const caches=[
-  {node:'towerTop',x:towerX+6,foot:towerBase-48,shards:6,name:'塔の保管箱'},
-  {node:'vault',x:tunnelX0+14,foot:procgenFloor,shards:8,name:'坑道奥の保管箱'}
- ];
- const plan={version:1,seed,attempts:attempt+1,width:procgenWidth,ground:procgenGround,floor:procgenFloor,
-  heights,carves,rects,plug,nodes,edges,
-  start:{x:startX,foot:procgenGround},extract:{x:extractX,foot:procgenGround},
-  hatch:{x:hatchX,foot:plugY},enemies,caches};
- // Foundation supports: the surface slab east of the shaft is cut off
- // from the anchored floor rows by the tunnel below it, so without
- // registered mounts it groups into one loose body and sinks. Stone
- // cells in the tunnel roof row are declared supports (the same
- // off-slice mount fiction as the branching frontier's anchors);
- // index.html registers them when it writes the terrain.
- const grid=procgenSolidGrid(plan);plan.supports=[];
- for(let x=shaftX+24;x<slopeBaseX-8;x+=48)if(grid[x+procgenGround*procgenWidth])plan.supports.push(x);
- return plan;
+ if(!leaves.length)return null;
+ // Assemble the graph: the spine through the anchors, one tunnel
+ // chord per carved hill, one spur per balcony.
+ const nodes=[],edges=[];
+ anchors.forEach((a,i)=>{
+  a.id=i===0?'start':i===segCount-1?'extract':'n'+i;
+  a.role=a.kind==='start'?'start':a.kind==='extract'?'extract':a===serviceAnchor?'service':'core';
+  nodes.push({id:a.id,role:a.role,x:a.x,foot:a.foot});
+ });
+ for(let i=0;i<segCount-1;i++)edges.push([anchors[i].id,anchors[i+1].id,'surface']);
+ for(const a of anchors){
+  if(a.kind!=='hill'||!a.tunnel)continue;
+  const west=anchors[a.seg-1],east=anchors[a.seg+1];
+  if(west&&east)edges.push([west.id,east.id,'tunnel']);
+ }
+ leaves.forEach((leaf,i)=>{
+  leaf.id='leaf'+(i+1);
+  nodes.push({id:leaf.id,role:'leaf',x:leaf.leafX,foot:leaf.foot});
+  edges.push([leaf.parent.id,leaf.id,'spur']);
+ });
+ const {distance}=procgenGraph({nodes,edges});
+ if(!(distance.extract>=3)||!(distance[serviceAnchor.id]>=2))return null;
+ // Enemies: the slice's absolute roster, one of each kind, on
+ // eligible nodes (graph distance >= 2, never start / extract),
+ // shuffled by the seed. A boss or an elite joins on some seeds at
+ // the farthest ground node.
+ const eligible=nodes.filter(n=>distance[n.id]>=2&&n.role!=='start'&&n.role!=='extract');
+ if(eligible.length<5)return null;
+ for(let i=eligible.length-1;i>0;i--){const j=pick(i+1);[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}
+ const enemies=eligible.slice(0,5).map((n,i)=>({kind:['guard','charger','shield','scout','gunner'][i],
+  node:n.id,x:n.x,foot:n.foot,id:'procgen-'+i}));
+ const heavyRoll=pick(10),heavy=heavyRoll<4?null:heavyRoll<7?'boss':'elite';
+ if(heavy){
+  const ground=nodes.filter(n=>(n.role==='core'||n.role==='service')&&distance[n.id]>=2);
+  ground.sort((a,b)=>distance[b.id]-distance[a.id]||b.x-a.x);
+  if(ground.length)enemies.push({kind:heavy,node:ground[0].id,x:ground[0].x,foot:ground[0].foot,id:'procgen-'+enemies.length});
+ }
+ const caches=leaves.map((leaf,i)=>({node:leaf.id,x:leaf.leafX,foot:leaf.foot,
+  shards:pick(2)?8:6,name:'高い棚の保管箱'}));
+ // The passage (rows 95..111) separates each hill's roof ribbon from
+ // the floor block: in 2D a through-passage always severs the ribbon
+ // at both mouths, so the roof is held by registered supports along
+ // its span — the same off-slice mount fiction the slice used for
+ // its severed surface slab. Datum-row anchors are kept as well.
+ for(const a of anchors)if(a.tunnel)
+  for(let x=a.tunnel.first;x<=a.tunnel.last;x+=12)supports.push([x,heights[x]]);
+ if(supports.length<2)supports.push([24,procgenGround],[120,procgenGround]);
+ return {version:2,seed,attempts:attempt+1,width:procgenWidth,ground:procgenGround,
+  heights,carves,rects,nodes,edges,
+  start:{x:anchors[0].x,foot:procgenGround},extract:{x:anchors[segCount-1].x,foot:procgenGround},
+  enemies,caches,supports};
+}
+function buildProcgenWorld(seed,attempt){
+ let v=(seed^Math.imul(attempt+1,0x85ebca6b))>>>0;
+ const rng={
+  pick:n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;},
+  range:(lo,hi)=>lo+rng.pick(hi-lo+1)
+ };
+ // Layout candidates are cheap and terrain/graph agree by
+ // construction, so retry them inside the builder and only hand
+ // fully validated plans to the caller.
+ for(let layout=0;layout<200;layout++){
+  const plan=buildProcgenLayout(rng,seed,attempt);
+  if(plan&&validateProcgenWorld(plan))return plan;
+ }
+ return null;
 }
 function generateProcgenWorld(seed){
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw RangeError('procgen seed');
  for(let attempt=0;attempt<48;attempt++){
   const plan=buildProcgenWorld(seed,attempt);
-  if(validateProcgenWorld(plan))return plan;
+  if(plan)return plan;
  }
  throw Error('Invalid procgen world');
 }

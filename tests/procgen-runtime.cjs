@@ -5,10 +5,14 @@ const key = 'particle-world-expedition-v1';
 const SEED = 20261220;
 const plan = Expedition.generateProcgenWorld(SEED);
 const node = id => plan.nodes.find(n => n.id === id);
+const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.id)[0];
 
-// Runtime proof for the procgen slice. Movement is real keyboard input
-// stepped through sim(); enemies are frozen (the pattern used by the
-// movement tests) so the route, not combat, is what is being verified.
+// Runtime proof for the generated surface world (v2). Movement is
+// real keyboard input stepped through sim(); enemies are frozen (the
+// pattern used by the movement tests) so the route, not combat, is
+// what is being verified. The route visits every graph node: the
+// spine anchors on the surface, each balcony leaf up its ramp, one
+// hill through its datum tunnel, and finally the extract.
 (async () => {
  const h = await harness(), { page } = h, errs = [];
  page.on('pageerror', e => errs.push(e.message));
@@ -33,9 +37,8 @@ const node = id => plan.nodes.find(n => n.id === id);
   // A one-shot keyboard.press can fall between sim ticks and never
   // register; hold Space across a few ticks so the jump always fires.
   const jump = async () => { await page.keyboard.down('Space'); await tick(3); await page.keyboard.up('Space'); };
-  const cell = (rx, y) => run(`a[base0+${rx}+${y}*W]`);
   // Walk toward a region x, jumping when stuck (the frontier pattern).
-  async function goTo(rx, maxIter = 400) {
+  async function goTo(rx, maxIter = 500) {
    let cur = await state(), stuck = 0;
    for (let i = 0; i < maxIter; i++) {
     if (Math.abs(cur.cx - rx) <= 3 && cur.on) return cur;
@@ -51,63 +54,57 @@ const node = id => plan.nodes.find(n => n.id === id);
    }
    assert.fail(`goTo(${rx}) stuck at ${JSON.stringify(cur)}`);
   }
-  async function climbShaft() {
-   const topY = node('shaftTop').foot;
-   let cur = await state();
-   for (let i = 0; i < 160; i++) {
-    if (cur.foot <= topY + 3) {
-     // Always leave on the west side: the mouth cannot be crossed on
-     // foot (a falling actor cannot step up), so hop it westward.
-     if (cur.cx > node('shaftBottom').x) { await jump(); cur = await move('KeyA', 24); }
-     return cur;
+  const atNode = (cur, n, label) => {
+   assert.ok(Math.abs(cur.cx - n.x) <= 6, `${label}: at node x (${JSON.stringify(cur)} vs ${n.x})`);
+   assert.ok(Math.abs(cur.foot - n.foot) <= 2, `${label}: at node foot (${JSON.stringify(cur)} vs ${n.foot})`);
+  };
+  // Reach a hilltop anchor on the surface: walk in from a foot
+  // anchor, drop into the mouth trench, and jump from the trench
+  // onto the roof at the passage entrance, then walk the roof.
+  async function goHilltop(n) {
+   const edge = plan.edges.find(e => e[2] === 'tunnel' && node(e[0]).x < n.x && node(e[1]).x > n.x);
+   const west = node(edge[0]), east = node(edge[1]);
+   for (const [from, dir] of [[west, 'KeyD'], [east, 'KeyA']]) {
+    await goTo(from.x);
+    let cur = await state();
+    for (let i = 0; i < 60; i++) {
+     if (Math.abs(cur.cx - n.x) <= 3 && cur.on && Math.abs(cur.foot - n.foot) <= 2) return cur;
+     if (cur.foot === 112 && Math.abs(cur.cx - n.x) > 60 && Math.sign(cur.cx - n.x) !== (dir === 'KeyD' ? -1 : 1)) break;
+     cur = await move(dir, 6);
+     if (cur.foot === 112 && Math.abs(cur.cx - from.x) > 24) {
+      await jump();
+      cur = await move(dir, 12);
+      // The jump carries the walker above the roof line; it lands
+      // a few ticks later, so wait for the landing before judging.
+      for (let j = 0; j < 8 && !cur.on; j++) cur = await move(dir, 4);
+      if (cur.on && cur.foot < 112) {
+       const top = await goTo(n.x);
+       if (Math.abs(top.foot - n.foot) <= 2) return top;
+      }
+     }
     }
-    if (cur.foot >= 130) {
-     // Jump from the shaft's east half, in the window between the
-     // row-113 ledge's tip and the east wall: over the west half the
-     // ledge is directly overhead, and the game refuses a jump with
-     // a solid cell above the head.
-     while (cur.cx < node('shaftBottom').x + 2.5 && cur.foot >= 130) cur = await move('KeyD', 1);
-     while (cur.cx > node('shaftBottom').x + 3.5 && cur.foot >= 130) cur = await move('KeyA', 1);
-    }
-    const center = node('shaftBottom').x, k = cur.cx < center ? 'KeyD' : 'KeyA';
+   }
+   assert.fail('goHilltop ' + n.id);
+  }
+  // Reach a balcony leaf: from its parent anchor, walk east off the
+  // clearing and jump onto the floating steps, then walk the shelf.
+  async function goLeaf(leaf) {
+   const parent = node(parentOf(leaf));
+   for (let attempt = 0; attempt < 3; attempt++) {
+    await goTo(parent.x);
+    // The first step starts 22 columns east of the parent; jump
+    // from just west of it (walking further slides under the steps,
+    // where the head clearance caps the jump at a row).
+    await move('KeyD', 6);
     await jump();
-    cur = await move(k, 9);
-    if (i % 6 === 5) await pacify();
+    let cur = await move('KeyD', 10);
+    for (let j = 0; j < 8 && !cur.on; j++) cur = await move('KeyD', 4);
+    if (cur.on && cur.foot < parent.foot) {
+     const top = await goTo(leaf.x);
+     if (Math.abs(top.cx - leaf.x) <= 6 && Math.abs(top.foot - leaf.foot) <= 2) return top;
+    }
    }
-   assert.fail('shaft climb stuck: ' + JSON.stringify(cur));
-  }
-  // Cross the shaft mouth eastward on the surface by jumping it.
-  async function hopMouthEast() {
-   let cur = await goTo(node('shaftTop').x);
-   await jump();
-   cur = await move('KeyD', 30);
-   return cur;
-  }
-  async function dropToFloor() {
-   let cur = await state();
-   for (let i = 0; i < 60; i++) {
-    if (cur.foot >= 130) return cur;
-    cur = await move(i % 2 ? 'KeyA' : 'KeyD', 5);
-   }
-   assert.fail('drop stuck: ' + JSON.stringify(cur));
-  }
-  // Drop through the opened hatch. Crossing the 8-wide pit at walk
-  // speed is unreliable (the fall across is under a row, so the far
-  // lip can catch the player), and jumping while already falling
-  // just air-jumps back out. So: decide only while grounded, never
-  // steer mid-fall, and enter from the west edge with a single step
-  // so the fall starts with almost no horizontal travel.
-  async function dropHatch() {
-   let cur = await state();
-   for (let i = 0; i < 100; i++) {
-    if (cur.foot >= 130) return cur;
-    if (cur.foot > 110) { cur = await move('KeyD', 6); continue; }
-    if (!cur.on) { cur = await tick(5); continue; }
-    if (cur.cx > plan.plug.x + 4) cur = await move('KeyA', 1);
-    else if (cur.cx < plan.plug.x - 1) cur = await move('KeyD', 1);
-    else { cur = await move('KeyD', 1); cur = await tick(30); }
-   }
-   assert.fail('hatch drop stuck: ' + JSON.stringify(cur));
+   assert.fail(`goLeaf(${leaf.id}) stuck`);
   }
 
   // Boot: spawn at the generated start, on the surface clearing.
@@ -126,98 +123,80 @@ const node = id => plan.nodes.find(n => n.id === id);
   cur = await move('KeyD', 50);
   assert.ok(cur.cx > startCx + 8, 'moves right: ' + JSON.stringify(cur));
 
-  // 2+3. Surface route east to the extract (crossing the shaft mouth,
-  // the tower doors and the hatch top), then back west, down the slope,
-  // west through the tunnel and up the shaft: a full loop over two
-  // different layer connections.
-  // Over the tower: jump the shaft mouth, up the west talus ramp,
-  // across the roof, and down the east steps.
-  cur = await hopMouthEast();
-  cur = await goTo(node('tower').x);
-  assert.equal(cur.foot, node('tower').foot, 'tower roof reached over the west talus');
-  cur = await goTo(plan.extract.x - 6);
-  assert.equal(cur.foot, 112, 'extract reached on the surface');
-  assert.equal(cur.room, 'frontier3');
-  cur = await goTo(node('slopeTop').x);
-  cur = await goTo(node('slopeBottom').x - 12, 500);
-  assert.equal(cur.foot, 130, 'slope descent reaches the tunnel floor');
-  cur = await goTo(node('shaftBottom').x);
-  assert.equal(cur.foot, 130);
-  cur = await climbShaft();
-  cur = await goTo(plan.start.x + 4);
-  assert.equal(cur.foot, 112, 'loop closed back at the start clearing');
-
-  // Underground branch: drop the shaft again and walk to the vault
-  // dead end (cache B sits there).
-  cur = await goTo(node('shaftBottom').x, 500);
-  cur = await dropToFloor();
-  assert.equal(cur.foot, 130);
-  const vaultCache = plan.caches.find(c => c.node === 'vault');
-  cur = await goTo(vaultCache.x);
-  assert.equal(cur.foot, 130, 'vault dead end reached');
-  cur = await goTo(node('shaftBottom').x);
-  cur = await climbShaft();
-
-  // 4. Destruction changes the routes: the hatch plug starts solid,
-  // is broken open, and the player drops through it into the tunnel.
-  const plugCells = () => run(`(()=>{let n=0;for(let dx=0;dx<${plan.plug.w};dx++)for(let dy=0;dy<${plan.plug.h};dy++)if(a[base0+${plan.plug.x}+dx+(${plan.plug.y}+dy)*W])n++;return n})()`);
-  cur = await hopMouthEast();
-  cur = await goTo(plan.plug.x - 6);
-  await move('KeyD', 1); // face the plug before swinging
-  assert.equal(await plugCells(), plan.plug.w * plan.plug.h, 'plug starts solid');
-  // Dig from a fixed stance west of the pit, facing the plug, with
-  // no drift: swinging while moving churns the pit walls into rubble
-  // and makes the fill level (and the player position) unpredictable.
-  let remaining = await plugCells(), swings = 0, stale = 0, prev = remaining;
-  for (; swings < 30 && remaining > 0; swings++) {
-   await page.keyboard.press('KeyF'); await tick(26);
-   remaining = await plugCells();
-   if (remaining === prev) { if (++stale >= 6) break; } else stale = 0;
-   prev = remaining;
+  // 2. Tunnel proof: cross the first hill at datum level. Walking
+  // east without jumping drops into the west mouth trench and runs
+  // through the tunnel (foot stays on the datum row under the hill);
+  // only the east exit wall needs a jump. A state sampled on the
+  // datum row near the hilltop anchor can only be inside the tunnel
+  // system — the surface there is the hilltop, dozens of rows up.
+  const [westId, eastId] = plan.edges.find(e => e[2] === 'tunnel');
+  const west = node(westId), east = node(eastId);
+  const top = plan.nodes.filter(n => n.x > west.x && n.x < east.x).sort((a, b) => a.x - b.x)[0];
+  cur = await goTo(west.x);
+  atNode(cur, west, 'tunnel west foot');
+  let inTunnel = false, stuck = 0;
+  for (let i = 0; i < 500 && Math.abs(cur.cx - east.x) > 4; i++) {
+   if (cur.foot === 112 && Math.abs(cur.cx - top.x) <= 60) inTunnel = true;
+   const prev = cur;
+   cur = await move('KeyD', 4);
+   // Only a grounded stall counts: jumping mid-fall out of the west
+   // mouth would air-jump the walker onto the roof instead of
+   // letting it drop into the passage.
+   stuck = cur.on && Math.abs(cur.wx - prev.wx) < .5 ? stuck + 1 : 0;
+   if (stuck >= 2) { await jump(); cur = await move('KeyD', 10); stuck = 0; await pacify(); }
   }
-  console.log(`PLUG: ${swings} weapon swings left ${remaining} cells`);
-  if (remaining > 0) {
-   // Fallback: the game's real cutting path (also used by the movement
-   // tests) removes what the slash arc cannot reach from the stance.
-   await run(`for(let dy=0;dy<${plan.plug.h};dy++)cutLine(base0+${plan.plug.x},${plan.plug.y}+dy,base0+${plan.plug.x + plan.plug.w - 1},${plan.plug.y}+dy,2);rebuild();0`);
-   remaining = await plugCells();
-  }
-  assert.equal(remaining, 0, 'plug fully broken');
-  cur = await goTo(plan.plug.x - 4);
-  cur = await dropHatch();
-  assert.equal(cur.foot, 130, 'dropped through the opened hatch into the tunnel');
-  assert.ok(Math.abs(cur.cx - plan.hatch.x) <= 28, JSON.stringify(cur));
+  assert.ok(inTunnel, 'crossed the hill through its datum tunnel');
+  cur = await goTo(east.x);
+  atNode(cur, east, 'tunnel east foot');
 
-  // Extract gate: blocked while posts are up, open once the region is
-  // clear (remaining posts are zeroed through the harness here; the
-  // route proof above is the gameplay part).
-  cur = await goTo(node('slopeBottom').x, 500);
-  cur = await goTo(node('slopeTop').x, 500);
+  // 3. Visit every remaining surface anchor (spine, service,
+  // extract), then every balcony leaf up its ramp.
+  for (const n of plan.nodes.filter(n => n.role !== 'leaf')) {
+   const hilltop = plan.edges.some(e => e[2] === 'tunnel' && node(e[0]).x < n.x && node(e[1]).x > n.x);
+   cur = hilltop ? await goHilltop(n) : await goTo(n.x);
+   atNode(cur, n, 'visit ' + n.id);
+  }
+  assert.equal(cur.room, 'frontier3', 'extract sits in the east slot');
+  for (const leaf of plan.nodes.filter(n => n.role === 'leaf')) {
+   cur = await goLeaf(leaf);
+   atNode(cur, leaf, 'visit ' + leaf.id);
+  }
+
+  // 4. Extract gate: blocked while posts are up, open once the
+  // region is clear (remaining posts are zeroed through the harness
+  // here; the route proof above is the gameplay part).
   cur = await goTo(plan.extract.x - 4);
   assert.equal(cur.foot, 112);
-  let label = await run(`refreshExpeditionContext(),shownContext?.kind==='exit'?shownContext.label:null`);
-  assert.equal(label, '先に生成世界の警備を停止');
+  // The walk can leave a dodge (move-tap) running, which masks the
+  // exit context with a "busy" one; the dodge timer only runs down
+  // while the actor moves, so shuffle in place until it expires.
+  const exitLabel = async () => {
+   for (let i = 0; i < 12; i++) {
+    const label = await run(`refreshExpeditionContext(),shownContext?.kind==='exit'?shownContext.label:null`);
+    if (label) return label;
+    await move(i % 2 ? 'KeyD' : 'KeyA', 3);
+   }
+   return null;
+  };
+  assert.equal(await exitLabel(), '先に生成世界の警備を停止');
   await run(`for(const s of adventure.states.values()){for(const e of s.enemies)e.hp=0;s.cleared=true}0`);
   await tick(5);
   // Leave no rare drops behind: the extract asks for confirmation
   // while any remain (a dialog the harness would dismiss, cancelling
   // the return). Same cleanup pattern as first-expedition-guide.
   await run(`for(const s of adventure.states.values())s.drops.length=0;adventure.drops.length=0;0`);
-  label = await run(`refreshExpeditionContext(),shownContext?.kind==='exit'?shownContext.label:null`);
-  assert.equal(label, '帰還する');
+  assert.equal(await exitLabel(), '帰還する');
   await run('expeditionInteract()');
   cur = await state();
   assert.equal(cur.result, 'win', 'extract completes the run');
 
-  // 5+6. Reload: the destroyed plug stays destroyed (terrain delta on
-  // the generated baseline), the seed and plan are identical.
+  // 5. Reload: the seed and plan are identical.
   await page.reload();
   await run(`window.base0=expeditionSlots.get('frontier0');
    window.qaProcgen=()=>({room:adventure.room,foot:p.y+p.h,plan:adventure.procgen?JSON.stringify(adventure.procgen):null,seed:profile.world.procgenSeed});`);
   const after = await run('qaProcgen()');
   assert.equal(after.seed, SEED);
   assert.equal(after.plan, planJson, 'same seed regenerates the identical plan');
-  assert.equal(await plugCells(), 0, 'plug destruction persists after reload');
   assert.deepEqual(errs, []);
   console.log('PROCGEN RUNTIME OK');
  } finally { await h.close(); }
