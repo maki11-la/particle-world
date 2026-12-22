@@ -5138,8 +5138,8 @@ function refreshFrontierPilot(){
  stackStamp++;stackCache=null;
 }
 function generateFrontierTerrain(){
- // Generation 4: a procgen world replaces the first four frontier slots
- // with one graph-generated two-layer region. The plan is rebuilt from
+ // Generation 5: a procgen world replaces the first four frontier slots
+ // with one generated surface-only region. The plan is rebuilt from
  // the world seed on every load, so the saved terrain delta stays the
  // only record of player changes, exactly as with the older generators.
  const procgenPlan=profile.world.procgenSeed!=null?Expedition.generateProcgenWorld(profile.world.procgenSeed):null;
@@ -5155,11 +5155,12 @@ function generateFrontierTerrain(){
   }
   for(const [x,y,w,h] of procgenPlan.carves)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)put(start+x+dx,y+dy,0,0);
   for(const [x,y,w,h,m] of procgenPlan.rects)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)put(start+x+dx,y+dy,m,0);
+  // Generation 5 plans have no sealed plug; older plan shapes may.
   const plug=procgenPlan.plug;
-  for(let dx=0;dx<plug.w;dx++)for(let dy=0;dy<plug.h;dy++)put(start+plug.x+dx,plug.y+dy,plug.m,0);
-  // Roof mounts anchor the surface slab east of the shaft (the same
-  // support fiction as the branching frontier's rock anchors).
-  adventure.procgenRockSupports=new Set(procgenPlan.supports.map(x=>start+x+procgenPlan.ground*W));
+  if(plug)for(let dx=0;dx<plug.w;dx++)for(let dy=0;dy<plug.h;dy++)put(start+plug.x+dx,plug.y+dy,plug.m,0);
+  // Registered supports anchor the surface mass (the same support
+  // fiction as the branching frontier's rock anchors).
+  adventure.procgenRockSupports=new Set(procgenPlan.supports.map(([sx,sy])=>start+sx+sy*W));
  }
  const branching=!procgenPlan&&profile.world.frontierGeneration===3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
  if(branching){
