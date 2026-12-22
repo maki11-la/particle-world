@@ -4781,6 +4781,7 @@ function renovateStation(side,kind){
 function startNextExpedition(){
  profile.world.routeVariant=1-profile.world.routeVariant;
  profile.world.serviceRoute=Expedition.nextServiceRoute(profile.world.serviceRoute);
+ profile.world.pipeState=Expedition.freshPipeState(profile.world.serviceRoute);
  profile.world.runEvent=Expedition.rollRunEvent(profile.world.runEvent);
  expeditionInit();
 }
@@ -5182,7 +5183,7 @@ function generateFrontierTerrain(){
 function expeditionInit(resume=false){
  const cp=resume===true?profile.checkpoint:null;
  if(!profile.world.runEvent)profile.world.runEvent=Expedition.rollRunEvent(null);
- combatInit(true);adventure={routeVariant:profile.world.routeVariant,serviceRoute:profile.world.serviceRoute,spray:cp?.spray??-1,archiveOpen:!!cp?.archiveOpen,shortcutOpen:!!cp?.shortcutOpen,cacheTaken:!!cp?.cacheTaken,cacheStates:{...cp?.cacheStates},room:null,phase:'fight',launcher:false,drops:[],rewarded:new Set(),states:new Map(),fx:[],loot:cp?.loot??Expedition.freshRunLoot(!!cp)};enemies=[];battle.wave=1;battle.result='';battle.cleared=0;
+ combatInit(true);adventure={routeVariant:profile.world.routeVariant,serviceRoute:profile.world.serviceRoute,pipeState:profile.world.pipeState,spray:cp?.spray??-1,archiveOpen:!!cp?.archiveOpen,shortcutOpen:!!cp?.shortcutOpen,cacheTaken:!!cp?.cacheTaken,cacheStates:{...cp?.cacheStates},room:null,phase:'fight',launcher:false,drops:[],rewarded:new Set(),states:new Map(),fx:[],loot:cp?.loot??Expedition.freshRunLoot(!!cp)};enemies=[];battle.wave=1;battle.result='';battle.cleared=0;
  for(let x=0;x<W;x++)for(let y=0;y<112;y++)if(cellMaterial(x+y*W))put(x,y,0);
  for(const room of Expedition.map.allRooms)if(room.cellar)generateCellar(room);
  if(newStationTerrain&&!cp&&!profile.world.terrain){
@@ -5224,6 +5225,15 @@ function expeditionInit(resume=false){
    }
   }
  }
+ // World pipe line: the tube wall is fixed metal terrain. Its lumen is
+ // graph metadata (Expedition.pipeNetworks), never simulated cells.
+ for(const net of Expedition.pipeNetworks){
+  const room=Expedition.map.allRooms.find(r=>r.id===net.room);if(!room)continue;
+  const base=expRoomBase(room);
+  for(const edge of net.edges)for(const [x,y,w,h] of edge.cells)
+   for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)
+    if(!cellMaterial(base+x+dx+(y+dy)*W))put(base+x+dx,y+dy,6,0);
+ }
  rebuild();
  // Resolve the grid owner after rebuild. A fixture keeps its identity
  // when rigid fragments move or receive new physics group numbers.
@@ -5242,6 +5252,11 @@ function expeditionInit(resume=false){
    }else for(let dx=-4;dx<7;dx++)posts.set(expRoomBase(room)+x+dx+111*W,2);
   }
   for(const [x,material] of room.floorSupports||[])posts.set(expRoomBase(room)+x+111*W,material);
+ }
+ // The pipe line's floor-standing drain drop anchors its whole body.
+ for(const net of Expedition.pipeNetworks){
+  const room=Expedition.map.allRooms.find(r=>r.id===net.room);if(!room)continue;
+  for(const x of net.footX)posts.set(expRoomBase(room)+x+111*W,6);
  }
  for(const b of groups){
   const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i));
@@ -5267,6 +5282,9 @@ function expeditionInit(resume=false){
  restoreConstruction();
  adventure.stationUnderpass=stationUnderpassPresent();
  adventure.courtyard=Expedition.map.allRooms.find(room=>cellarPresent(room))?.id;
+ // A pre-pipe terrain snapshot restores without the tube wall; the graph
+ // state still applies, but rupture/hit detection needs the real cells.
+ adventure.pipePresent=Expedition.pipeNetworks.some(net=>pipePresentRatio(net)>.5);
  initFacilityLedger();
  // A generated world pre-creates its region room states so the clear
  // condition and checkpoints cover unvisited rooms too.
@@ -6160,6 +6178,90 @@ function interactExpeditionEncounter(event){
  feelNotice(event.name+'：'+reward,'#f6de99',90);
  expeditionUI.objective(event.name+'：'+reward);
 }
+// --- World pipe line (flood drainage) ---
+// The tube wall is fixed metal terrain placed from the graph blueprint;
+// the lumen, flow and clog state are aggregate metadata only.
+function pipeNet(){return Expedition.pipeNetworkFor(adventure?.serviceRoute?.id)}
+function pipeRoomBase(net){const room=Expedition.map.allRooms.find(r=>r.id===net.room);return room?expRoomBase(room):0}
+function pipeEdgeCells(net,edge){
+ const base=pipeRoomBase(net),cells=[];
+ for(const [x,y,w,h] of edge.cells)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)cells.push(base+x+dx+(y+dy)*W);
+ return cells;
+}
+function pipePresentRatio(net){
+ let total=0,present=0;
+ for(const edge of net.edges)for(const i of pipeEdgeCells(net,edge)){total++;if(cellMaterial(i)===6)present++;}
+ return total?present/total:0;
+}
+function stepPipeNetwork(){
+ if(!adventure?.pipeState||tick%4)return;
+ const st=adventure.pipeState,net=pipeNet();if(!net)return;
+ if(adventure._pipeStateRef!==st){adventure._pipeStateRef=st;adventure._pipeApexSig=undefined;}
+ let changed=false;
+ if(adventure.room===net.room&&adventure.pipePresent){
+  // Rupture reads the live grid, bounded to the blueprint cells and
+  // only while the player is in the pipe's own room.
+  for(const edge of net.edges){
+   if(st.ruptured.includes(edge.id))continue;
+   const cells=pipeEdgeCells(net,edge);let present=0;
+   for(const i of cells)if(cellMaterial(i)===6)present++;
+   if(present<cells.length*.85){
+    st.ruptured.push(edge.id);changed=true;
+    if(edge.id===net.apexEdge&&st.air>0){st.air=0;battleNotice('配管の頂部が破断し、溜まっていた空気が抜けた。');}
+    else battleNotice('配管が破断した。');
+   }
+  }
+  // A solid hit on the apex (damage without rupture) knocks the air loose.
+  const apex=net.edges.find(e=>e.id===net.apexEdge);
+  if(apex&&st.air>=.5&&!st.ruptured.includes(apex.id)){
+   let sig=0;
+   for(const i of pipeEdgeCells(net,apex)){if(cellMaterial(i)!==6)sig+=2;else if(cellDamage(i)>0)sig++;}
+   if(adventure._pipeApexSig!==undefined&&sig>adventure._pipeApexSig){
+    st.air=0;changed=true;battleNotice('配管を叩いた衝撃で、頂部の空気が抜けた。');
+   }
+   adventure._pipeApexSig=sig;
+  }
+ }
+ const flow=Expedition.pipeFlow(st),route=adventure.serviceRoute;
+ if(route&&!route.restored&&st.flood>0&&flow!=='none'){
+  st.flood=Math.max(0,st.flood-(flow==='full'?.06:.025));
+  if(st.flood===0){route.restored=true;changed=true;battleNotice('排水が進み、近道の水が引いた。');}
+ }
+ // A charged, ruptured line spills into the workshop room.
+ const leaking=st.supplyOpen&&st.ruptured.length>0;
+ if(leaking){
+  st.leak=Math.min(1,st.leak+.04);
+  if(adventure.room===net.room){
+   const edge=net.edges.find(e=>st.ruptured.includes(e.id)),drops=adventure.waterDrops||(adventure.waterDrops=[]);
+   if(edge&&drops.length<90){
+    const [x,y,w,h]=edge.cells[0],base=pipeRoomBase(net);
+    for(let k=0;k<3;k++)drops.push({x:base+x+w/2,y:y+h,vx:(k-1)*.3,vy:.2});
+   }
+  }
+ }else if(st.leak>0)st.leak=Math.max(0,st.leak-.01);
+ if(changed)persistProfile();
+}
+function interactPipe(target){
+ const st=adventure.pipeState,net=Expedition.pipeNetworks.find(n=>n.room===target.room);
+ if(!st||!net)return;
+ if(target.pipePoint==='supply'){
+  st.supplyOpen=!st.supplyOpen;persistProfile();
+  battleNotice(st.supplyOpen?'元栓を開けた。':'元栓を閉めた。'+(st.ruptured.length?'漏水は止まるが、排水も止まる。':''));
+  return;
+ }
+ if(st.air>=.5){
+  st.air=0;persistProfile();
+  battleNotice('空気抜きバルブを開けた：∩頂部の空気が抜け、排水が再開した。');
+  feelNotice('エア抜き完了','#8fdef4',80);
+  expeditionBurst(expRoomBase()+net.apexValve.x,net.apexValve.y-6,'#bfe8ff',10);
+ }else{
+  const flow=Expedition.pipeFlow(st);
+  battleNotice('排水管：流量は'+(flow==='full'?'正常':flow==='weak'?'弱い（破断あり）':'停止')+
+   '／破断 '+(st.ruptured.length?st.ruptured.join('・'):'なし')+
+   '／元栓 '+(st.supplyOpen?'開':'閉')+
+   '／浸水 '+(st.flood>0?'あり':'なし'));
+ }
+}
 function serviceBlock(door){
  if(door.control.id!==adventure.room)return '通常ルートで'+door.control.name+'へ。近道の扉で'+door.action;
  if(!adventure.states.get(adventure.room).cleared)return '先に区画の警備装置を停止';
@@ -6199,9 +6301,15 @@ function courtyardServiceLanding(door){
 function restoreServiceRoute(door){
  const reason=serviceBlock(door);
  if(reason){battleNotice(door.hazard+'：'+reason);return;}
+ // The flood pump is a pipe action now: pressurizing the drain line
+ // pushes the apex air out and empties the tunnel at once.
+ const pipeBefore=adventure.serviceRoute.id==='flood'&&adventure.pipeState?
+  {air:adventure.pipeState.air,flood:adventure.pipeState.flood}:null;
  adventure.serviceRoute.restored=true;
+ if(pipeBefore){adventure.pipeState.air=0;adventure.pipeState.flood=0;}
  if(!persistProfile()){
   adventure.serviceRoute.restored=false;
+  if(pipeBefore){adventure.pipeState.air=pipeBefore.air;adventure.pipeState.flood=pipeBefore.flood;}
   expeditionUI.refresh();battleNotice('保存できないため復旧を取り消した。');return;
  }
  expeditionBurst(expRoomBase()+door.x,93,door.color,12);
@@ -6385,6 +6493,18 @@ function expeditionInteractionTarget(r,previous){
   const choice=point('sprinkler','fixture',r.sprinkler.x,104,15,adventure.spray<0?'散水する':adventure.spray?'散水中':'散水タンクは空です');
   if(choice)return choice;
  }
+ const pipeHere=Expedition.pipeNetworks.find(n=>n.room===r.id);
+ if(foot>=99&&pipeHere&&adventure.pipeState){
+  const st=adventure.pipeState,px=p.x+p.w/2-base;
+  const pts=[
+   {id:'apex',pt:pipeHere.apexValve,range:15,label:st.air>=.5?'配管を調べる：∩頂部にエアロック（排水停止中）':st.ruptured.includes(pipeHere.apexEdge)?'配管を調べる：頂部が破断している':'配管を調べる：排水管'},
+   {id:'supply',pt:pipeHere.supplyValve,range:13,label:st.supplyOpen?'元栓を閉める':'元栓を開ける'}
+  ].sort((a,b)=>Math.abs(px-a.pt.x)-Math.abs(px-b.pt.x));
+  for(const c of pts){
+   const choice=point('pipe',c.id,c.pt.x,c.pt.y,c.range,c.label,{pipePoint:c.id});
+   if(choice)return choice;
+  }
+ }
  if(foot>=99&&adventure.procgen&&r.id===Expedition.frontierRooms[Math.floor(adventure.procgen.extract.x/310)].id&&foot<=116)
   return point('exit','return',adventure.procgen.extract.x%310,104,14,
    procgenClear()?'帰還する':'先に生成世界の警備を停止');
@@ -6567,6 +6687,7 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
   }else battleNotice(adventure.spray?'散水中':'散水タンクは空です');
   return;
  }
+ if(target?.kind==='pipe'){interactPipe(target);return;}
  if(target?.kind==='exit'){
   if(adventure.procgen?procgenClear():expAllClear()){
    if(!confirmRareDropsLeft()){
@@ -6733,7 +6854,7 @@ function drawLabDefense(room){
  g.restore();
 }
 function expeditionStep(){
- if(!adventure)return;stepExpeditionEffects();stepHomeUtilities();stepFloorLift();if(!battle.result)rememberExpeditionSegment();
+ if(!adventure)return;stepExpeditionEffects();stepHomeUtilities();stepPipeNetwork();stepFloorLift();if(!battle.result)rememberExpeditionSegment();
  if(profile.world.clock.ticks%Expedition.vegetationPeriod===0)settleResidentHour();
  if(!battle.result&&sprinklerRoom&&adventure.spray!==0&&adventure.states.has(sprinklerRoom.id)){
   // Off-screen actors stay paused along with other room-local combat.
@@ -7141,6 +7262,7 @@ function labPreset(id){
  if(['outage','flood','tunnel-fire'].includes(id)){
   const hazard=id==='tunnel-fire'?'fire':id;
   adventure.serviceRoute=profile.world.serviceRoute={id:hazard,restored:false};
+  adventure.pipeState=profile.world.pipeState=Expedition.freshPipeState(profile.world.serviceRoute);
   for(const r of Expedition.map.allRooms){
    const door=Expedition.doors(r,adventure,true).find(d=>d.hazard&&d.control.id===r.id);
    if(!door)continue;
