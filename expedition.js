@@ -308,6 +308,10 @@ function procgenSolidGrid(plan){
  if(plan.plug)for(let dx=0;dx<plan.plug.w;dx++)for(let dy=0;dy<plan.plug.h;dy++)
   if(plan.plug.x+dx>=0&&plan.plug.x+dx<procgenWidth&&plan.plug.y+dy>=0&&plan.plug.y+dy<132)
    solid[plan.plug.x+dx+(plan.plug.y+dy)*procgenWidth]=1;
+ // Stage B: pipe walls are real cells too, so the reachability proof
+ // below covers "the pipes block no natural route" directly.
+ if(plan.pipeCells)for(const [x,y,w,h] of plan.pipeCells)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)
+  if(x+dx>=0&&x+dx<procgenWidth&&y+dy>=0&&y+dy<132)solid[x+dx+(y+dy)*procgenWidth]=1;
  return solid;
 }
 function procgenGraph(plan){
@@ -346,35 +350,50 @@ function validateProcgenWorld(plan){
  if(!(distance.extract>=3)||!(distance[service[0].id]>=2))return false;
  // Flat clearings at both ends.
  for(let x=plan.start.x-16;x<=plan.start.x+44;x++)if(plan.heights[x]!==procgenGround)return false;
- for(let x=plan.extract.x-16;x<=plan.extract.x+36;x++)if(plan.heights[x]!==procgenGround)return false;
+ // The extract apron runs to the world's east edge: the
+ // anchor sits 24..44 columns short of it, so the +36 end of
+ // the check can fall past the last column — clamp it, or
+ // every candidate with the anchor in the eastern part of
+ // its range fails on an out-of-bounds read.
+ for(let x=plan.extract.x-16;x<=Math.min(plan.extract.x+36,procgenWidth-1);x++)if(plan.heights[x]!==procgenGround)return false;
  // Raster reachability with the approximate actor (see the header).
+ // The search runs over the solid grid plus an optional extra
+ // blocked-cell predicate, so the Stage B flood check can re-run it
+ // with the flooded low point treated as solid.
  const solid=procgenSolidGrid(plan);
- const at=(x,y)=>x<0||x>=procgenWidth||y>=132?1:solid[x+y*procgenWidth];
- const standable=(x,f)=>f>=17&&f<=131&&at(x,f)===1&&!at(x,f-1)&&!at(x,f-8)&&!at(x,f-15);
  const key=(x,f)=>x*1000+f;
- if(!standable(plan.start.x,plan.start.foot))return false;
- const visited=new Set([key(plan.start.x,plan.start.foot)]),walk=[[plan.start.x,plan.start.foot]];
- while(walk.length){
-  const [x,f]=walk.pop();
-  const visit=(nx,nf)=>{if(nx<0||nx>=procgenWidth||!standable(nx,nf))return;const k=key(nx,nf);
-   if(!visited.has(k)){visited.add(k);walk.push([nx,nf])}};
-  for(const dx of [-1,1]){
-   const nx=x+dx;
-   for(let nf=f-1;nf<=f;nf++)visit(nx,nf);
-   for(let nf=f+1;nf<=Math.min(131,f+44);nf++)if(at(nx,nf)){if(standable(nx,nf))visit(nx,nf);break}
-   for(let jx=2;jx<=6;jx++)for(let nf=f-18;nf<=f+2;nf++)visit(x+dx*jx,nf);
-   // Gap cross: cross a pit at speed — in the real physics a falling
-   // actor cannot step up, so a wide pit is crossed by jumping it;
-   // the landing must be at most 6 rows below the take-off, and every
-   // crossed column must be clear in the body's swept band.
-   for(let jx=7;jx<=15;jx++){
-    const gx=x+dx*jx;let clear=true;
-    for(let cx=x+dx;cx!==gx&&clear;cx+=dx)
-     for(let ry=f-15;ry<=f+6;ry++)if(at(cx,ry)){clear=false;break}
-    if(clear)for(let nf=f;nf<=f+6;nf++)visit(gx,nf);
+ const search=extra=>{
+  const at=(x,y)=>x<0||x>=procgenWidth||y>=132?1:(extra&&extra(x,y)?1:solid[x+y*procgenWidth]);
+  const standable=(x,f)=>f>=17&&f<=131&&at(x,f)===1&&!at(x,f-1)&&!at(x,f-8)&&!at(x,f-15);
+  if(!standable(plan.start.x,plan.start.foot))return null;
+  const visited=new Set([key(plan.start.x,plan.start.foot)]),walk=[[plan.start.x,plan.start.foot]];
+  while(walk.length){
+   const [x,f]=walk.pop();
+   const visit=(nx,nf)=>{if(nx<0||nx>=procgenWidth||!standable(nx,nf))return;const k=key(nx,nf);
+    if(!visited.has(k)){visited.add(k);walk.push([nx,nf])}};
+   for(const dx of [-1,1]){
+    const nx=x+dx;
+    for(let nf=f-1;nf<=f;nf++)visit(nx,nf);
+    for(let nf=f+1;nf<=Math.min(131,f+44);nf++)if(at(nx,nf)){if(standable(nx,nf))visit(nx,nf);break}
+    for(let jx=2;jx<=6;jx++)for(let nf=f-18;nf<=f+2;nf++)visit(x+dx*jx,nf);
+    // Gap cross: cross a pit at speed — in the real physics a falling
+    // actor cannot step up, so a wide pit is crossed by jumping it;
+    // the landing must be at most 6 rows below the take-off, and every
+    // crossed column must be clear in the body's swept band.
+    for(let jx=7;jx<=15;jx++){
+     const gx=x+dx*jx;let clear=true;
+     for(let cx=x+dx;cx!==gx&&clear;cx+=dx)
+      for(let ry=f-15;ry<=f+6;ry++)if(at(cx,ry)){clear=false;break}
+     if(clear)for(let nf=f;nf<=f+6;nf++)visit(gx,nf);
+    }
    }
   }
- }
+  return visited;
+ };
+ const visited=search(null);
+ if(!visited)return false;
+ const standable=(x,f)=>f>=17&&f<=131&&solid[x+f*procgenWidth]===1&&
+  !solid[x+(f-1)*procgenWidth]&&!solid[x+(f-8)*procgenWidth]&&!solid[x+(f-15)*procgenWidth];
  for(const node of nodes)if(!visited.has(key(node.x,node.foot)))return false;
  // Tunnel edges must be real passages, not just graph claims: the
  // datum cell under the hilltop anchor is standable only inside the
@@ -413,7 +432,409 @@ function validateProcgenWorld(plan){
   if(!Array.isArray(s)||s.length!==2||!Number.isInteger(s[0])||!Number.isInteger(s[1]))return false;
   if(s[0]<0||s[0]>=procgenWidth||s[1]<0||s[1]>=132||!solid[s[0]+s[1]*procgenWidth])return false;
  }
+ // A balcony rect whose underside clears the walker's head by at
+ // most one row (the first step of every leaf) forbids any step-up
+ // while the walker is beneath it: the step routine first lifts
+ // the body in place, and the trailing head column meets the
+ // underside. The abstract BFS step does not model that lift, so
+ // the layout itself must keep the ground flat for a body width
+ // on both sides of such a rect.
+ for(const r of plan.rects){
+  const f=plan.heights[r[0]];
+  if(r[1]+r[3]<f-16)continue;
+  for(let x=Math.max(0,r[0]-7);x<=Math.min(procgenWidth-1,r[0]+r[2]+6);x++)
+   if(plan.heights[x]!==f)return false;
+ }
+ // Stage B: the generated pipe network. Its wall cells are already
+ // in the solid grid, so the reachability proof above shows they
+ // block no natural route; what remains is the network's own shape:
+ // the supply chain (source -> draw point feed) and the drainage
+ // chain (feed -> rise -> apex -> fall -> drain) connected, the apex
+ // higher than both ends of its line, the drain discharging into a
+ // real tunnel low point, and — with that low point deeply flooded —
+ // the valves, the pump and the draw point still reachable without
+ // crossing the water.
+ const pipes=plan.pipes;
+ if(!pipes||pipes.version!==1||!Array.isArray(plan.pipeCells))return false;
+ const edgeById=new Map();
+ for(const e of pipes.edges||[]){if(edgeById.has(e.id))return false;edgeById.set(e.id,e)}
+ if(!['supply','feed','rise','apex','fall','drain'].every(id=>edgeById.has(id)))return false;
+ const rectOk=r=>Array.isArray(r)&&r.length===4&&r.every(Number.isInteger)&&r[0]>=0&&r[1]>=0&&r[2]>0&&r[3]>0&&r[0]+r[2]<=procgenWidth&&r[1]+r[3]<=132;
+ const cellKeys=new Set(plan.pipeCells.map(r=>Array.isArray(r)?r.join(','):''));
+ for(const e of edgeById.values()){
+  if(!Array.isArray(e.cells)||!e.cells.length)return false;
+  for(const r of e.cells)if(!rectOk(r)||!cellKeys.has(r.join(',')))return false;
+ }
+ if(!Array.isArray(pipes.sourceCells)||!pipes.sourceCells.length||!Array.isArray(pipes.pumpCells)||!pipes.pumpCells.length)return false;
+ for(const r of [...pipes.sourceCells,...pipes.pumpCells])if(!rectOk(r)||!cellKeys.has(r.join(',')))return false;
+ const touches=(a,b)=>a[0]-1<=b[0]+b[2]&&b[0]-1<=a[0]+a[2]&&a[1]-1<=b[1]+b[3]&&b[1]-1<=a[1]+a[3];
+ const linked=(cellsA,cellsB)=>cellsA.some(a=>cellsB.some(b=>touches(a,b)));
+ if(!linked(pipes.sourceCells,edgeById.get('supply').cells))return false;
+ if(!linked(edgeById.get('supply').cells,edgeById.get('feed').cells))return false;
+ if(!linked(edgeById.get('feed').cells,edgeById.get('rise').cells))return false;
+ if(!linked(edgeById.get('rise').cells,edgeById.get('apex').cells))return false;
+ if(!linked(edgeById.get('apex').cells,edgeById.get('fall').cells))return false;
+ if(!linked(edgeById.get('fall').cells,edgeById.get('drain').cells))return false;
+ const topY=cells=>Math.min(...cells.map(r=>r[1]));
+ if(!(topY(edgeById.get('apex').cells)<topY(edgeById.get('feed').cells)))return false;
+ if(!(topY(edgeById.get('apex').cells)<topY(edgeById.get('drain').cells)))return false;
+ // The flood site is the enclosed datum span of a carved tunnel and
+ // the drain run discharges into it at the passage floor.
+ const flood=pipes.flood;
+ if(!flood||flood.floor!==procgenGround||!Number.isInteger(flood.x0)||!Number.isInteger(flood.x1)||!(flood.x0<flood.x1))return false;
+ for(const x of [flood.x0,Math.floor((flood.x0+flood.x1)/2),flood.x1]){
+  if(plan.heights[x]>94||solid[x+100*procgenWidth])return false;
+ }
+ if(!edgeById.get('drain').cells.some(r=>r[1]===111&&r[3]===1&&r[0]<=flood.x1&&r[0]+r[2]-1>=flood.x0))return false;
+ // The service clearing's core stays flat; the pipe structures and
+ // the interaction points stand on it.
+ const svc=pipes.service,svcNode=nodes.find(n=>n.role==='service');
+ if(!svc||!svcNode||svc.x!==svcNode.x||svc.foot!==plan.heights[svc.x])return false;
+ for(let x=svc.x-12;x<=svc.x+12;x++)if(plan.heights[x]!==svc.foot)return false;
+ // With the low point flooded to full depth (14 rows: above the
+ // actor's waist, so the passage is impassable), every remedy point
+ // must still be reachable from the start without crossing it.
+ const flooded=search((x,y)=>x>=flood.x0&&x<=flood.x1&&y>=procgenGround-14&&y<procgenGround);
+ if(!flooded)return false;
+ for(const pt of [pipes.supplyValve,pipes.apexValve,pipes.pump,pipes.supplyPoint]){
+  if(!pt||!Number.isInteger(pt.x)||!Number.isInteger(pt.foot))return false;
+  if(pt.foot!==plan.heights[pt.x])return false;
+  if(!flooded.has(key(pt.x,pt.foot)))return false;
+ }
  return true;
+}
+// A terrain-following horizontal pipe run between two columns:
+// the bottom row never exceeds the local clearance limit, rises to
+// meet a tighter limit immediately, and descends at most 1 row per
+// column — the terrain gradient. A steeper staircase (3 per column)
+// is a wall to the 7-wide walker even though the abstract BFS jump
+// crosses it: its body spans seven columns, so the effective slope
+// across the body is what the step-up limit sees.
+function procgenPipeRun(x0,x1,startBottom,bottomAt){
+ const step=x1>=x0?1:-1,rects=[],bottoms=new Map();
+ let prev=startBottom,first=true,segStart=x0,segTop=null,segBot=null;
+ // Each column's span covers both its own bottom and the previous
+ // column's bottom, so neighbouring columns always share a row:
+ // a plain 3-tall band whose bottom steps by 3 would meet the next
+ // band only diagonally, and the runtime physics would shear the
+ // run into falling rigid bodies at every step.
+ const close=endX=>{if(segBot!==null)rects.push([Math.min(segStart,endX),segTop,Math.abs(endX-segStart)+1,segBot-segTop+1])};
+ for(let x=x0;;x+=step){
+  const bottom=Math.min(bottomAt(x),prev+1);
+  bottoms.set(x,bottom);
+  const top=first?bottom-2:Math.min(bottom,prev)-2,bot=first?bottom:Math.max(bottom,prev);
+  if(segBot===null){segTop=top;segBot=bot}
+  else if(bot!==segBot||top!==segTop){close(x-step);segStart=x;segTop=top;segBot=bot}
+  prev=bottom;first=false;
+  if(x===x1)break;
+ }
+ close(x1);
+ return {rects,bottoms};
+}
+// Stage B pipe layout for a generated world. The drainage line keeps
+// the legacy composition (feed / rise / apex inverted-U / fall /
+// drain) fitted around the service clearing in legacy proportions;
+// its fall then runs with the terrain to the nearest hill tunnel —
+// the datum passage on the natural route where water actually
+// pools — and drops into that tunnel's mouth. A supply line runs
+// from a finite world-side reservoir (a solid tank block grounded
+// on the clearing's edge) to a draw point at the service node and
+// joins the feed, so one shutoff valve charges the whole network.
+// All geometry derives from the finished heightfield and the placed
+// nodes / enemies / slabs, so the network follows this world's
+// terrain instead of reusing fixed coordinates.
+function buildProcgenPipes(rng,{heights,anchors,nodes,enemies,rects,serviceAnchor}){
+ const sx=serviceAnchor.x,fs=serviceAnchor.foot;
+ let tunnel=null,tunnelDist=Infinity;
+ for(const a of anchors){
+  if(!a.tunnel)continue;
+  const d=Math.abs((a.tunnel.first+a.tunnel.last)/2-sx);
+  if(d<tunnelDist){tunnelDist=d;tunnel=a.tunnel}
+ }
+ if(!tunnel)return null;
+ const dir=tunnel.first+tunnel.last>=sx*2?1:-1;
+ // Ground structures (reservoir, pump) are placed first: they
+ // stand clear of every node and enemy post column and sit on
+ // spans flat enough to ground a solid block (the block extends
+ // down to the span's lowest ground), and the pipe runs must
+ // clear them like any other slab.
+ const blockedColumn=(x,extra)=>nodes.some(n=>Math.abs(x-n.x)<=1)||enemies.some(e=>Math.abs(x-e.x)<=1)||
+  (extra||[]).some(([a,b])=>x>=a&&x<=b);
+ const findSpan=(width,rangeMax,firstX,lastX,extra)=>{
+  for(let rx=firstX;rx<=lastX&&rx+width-1<procgenWidth;rx++){
+   let lo=Infinity,hi=-Infinity,ok=true;
+   for(let x=rx;x<rx+width;x++){lo=Math.min(lo,heights[x]);hi=Math.max(hi,heights[x]);if(blockedColumn(x,extra))ok=false}
+   if(ok&&hi-lo<=rangeMax)return {x:rx,lo,hi};
+  }
+  return null;
+ };
+ // The pipe cluster (feed / rise / apex cap) is offset to the
+ // side of the service anchor toward the drain tunnel, so the
+ // cap never covers the anchor itself: a walker funnelled onto
+ // the pipe tops can drop off the cap's far end and still reach
+ // the anchor on the ground. cx is the cap's west end. The tank
+ // and the pump stand clear of the cluster's columns: a ground
+ // block under the hanging junction or the feed hanger funnels
+ // the surface walker onto the pipe tops (stand on the block,
+ // head meets the junction, jump, land on the cap), so spans
+ // touching the cluster zone are rejected. The anchor's own
+ // columns are a clear zone too: a block ending a few columns
+ // from the anchor leaves the walker standing on it, inside the
+ // anchor's stop window but one block-height above its foot.
+ // The cluster sits on the tunnel side of the anchor — unless
+ // the tunnel's near mouth is close on that side: then the
+ // cap/fall/drop stack wedges into the mouth ditch and the
+ // drop, standing under the cap with less than a body's
+ // height between them, seals the only exit. In that case the
+ // cluster flips to the far side and the fall crosses over
+ // the anchor at cap height (a ceiling, not a wall) on its
+ // way to the leg.
+ const nearMouth=dir>0?tunnel.m0:tunnel.m1;
+ const clusterDir=Math.abs(nearMouth-sx)<56?-dir:dir;
+ const cx=clusterDir>0?sx+11:sx-36;
+ // Balcony columns are excluded too: a ground block under a
+ // leaf shelf forces a jump whose arc the shelf caps, trapping
+ // the surface walker against the block (the abstract BFS jump
+ // does not model the arc, so only placement can prevent it).
+ // The margin is a full actor width, not a hair: a ground
+ // block ending just past a shelf's end leaves the walker on
+ // the block top in a one-column trap — trailing column still
+ // under the shelf (jump capped) while the supply riser on
+ // the block blocks the step east.
+ const rectRanges=rects.map(r=>[r[0]-9,r[0]+r[2]+8]);
+ // Tunnel carve spans are excluded as well: inside a mouth
+ // trench the profile height is not the ground (the trench
+ // floor is the datum), so a block placed there gets a foot
+ // the walker can never stand at, and its mass refills the
+ // trench the route drops through.
+ const carveRanges=anchors.filter(a=>a.tunnel).map(a=>[a.tunnel.m0-2,a.tunnel.m1+2]);
+ const reservoir=findSpan(12,2,cx-24,cx-24,[[cx-10,cx+35],[sx-22,sx+22],...rectRanges,...carveRanges])||findSpan(12,2,cx+32,cx+32,[[cx-10,cx+35],[sx-22,sx+22],...rectRanges,...carveRanges])||findSpan(12,2,Math.max(8,sx-80),Math.min(procgenWidth-12,sx+70),[[cx-10,cx+35],[sx-22,sx+22],...rectRanges,...carveRanges]);
+ if(!reservoir)return null;
+ // The tank stands only 6 above its span's high line: the route
+ // crosses the clearing along the surface, and a taller block
+ // would funnel the walker onto the feed/apex cluster overhead
+ // (crossing the tank top, the walker's head would meet the
+ // feed). Six is a step the walker climbs without jumping, and
+ // from the tank top the head still clears the feed by rows.
+ const rx=reservoir.x,resTop=reservoir.lo-6;
+ const sourceCells=[[rx,resTop,12,reservoir.hi-resTop+1]];
+ // The draw point stands just off the tank's cluster-side
+ // edge (rx+13 or rx-2): the pump block must not land on it —
+ // a 5-wide block on that column leaves the point
+ // unstandable and the flood remedy check fails the layout.
+ // The range is widened asymmetrically because the pump's
+ // own interaction point sits at span.x-2 or span.x+7: the
+ // span must keep BOTH possible point positions clear of
+ // the draw point, or the two points shadow each other in
+ // the interaction scan.
+ const drawX0=rx+11<sx?rx+13:rx-2;
+ const drawRange=[drawX0-12,drawX0+7];
+ const pumpSpan=findSpan(5,3,sx+22,sx+22,[[rx-1,rx+12],[cx-11,cx+36],[sx-22,sx+22],drawRange,...rectRanges,...carveRanges])||findSpan(5,3,sx-22,sx-22,[[rx-1,rx+12],[cx-11,cx+36],[sx-22,sx+22],drawRange,...rectRanges,...carveRanges])||
+  findSpan(5,3,Math.max(8,sx-70),Math.min(procgenWidth-5,sx+58),[[rx-1,rx+12],[cx-11,cx+36],[sx-22,sx+22],drawRange,...rectRanges,...carveRanges]);
+ if(!pumpSpan)return null;
+ const pumpCells=[[pumpSpan.x,pumpSpan.lo-6,5,pumpSpan.hi-(pumpSpan.lo-6)+1]];
+ let pumpPointX=pumpSpan.x-2;
+ if(pumpPointX>=rx-1&&pumpPointX<=rx+12)pumpPointX=pumpSpan.x+7;
+ const pump={x:pumpPointX,y:pumpSpan.lo-8,foot:heights[pumpPointX]};
+ // Drainage line over the service clearing, in the legacy
+ // workshop's proportions relative to the clearing foot, but
+ // shifted sideways (west end cx) so the cap clears the anchor.
+ // The apex drop leg is a stub ending 20 rows over the clearing
+ // floor: the legacy leg reached to 7 rows over the floor,
+ // straight through the surface walker's body line.
+ // No hanger stub under the feed: at its fixed rows it hangs
+ // into the head space of anyone standing at the cluster's
+ // columns whenever the local ground falls a few rows below
+ // the anchor's foot (the cluster is laid out from fs, the
+ // ground is not).
+ const feed=[[cx,fs-26,20,3]];
+ const rise=[[cx,fs-35,3,12]];
+ const apex=[[cx,fs-38,26,3],[dir>0?cx+19:cx+5,fs-35,2,16]];
+ const fallStartX=dir>0?cx+25:cx;
+ // The fall leg stands on the open shoulder just outside the
+ // tunnel mouth: a full-height leg inside the passage would seal
+ // it (the passage is 17 rows, the actor 16), so the leg never
+ // enters the carve span.
+ // The leg stands three columns clear of the mouth, not on
+ // its first solid column: the exit jump leaves the trench
+ // through exactly that column's airspace (the passage ceiling
+ // caps the rise inside, so the climb finishes just outside),
+ // and a leg in the throat seals the exit.
+ const legX=dir>0?tunnel.m0-6:tunnel.m1+4;
+ // The fall leaves the apex across a short connector, then
+ // descends in the run's own graded slope (at most 1 row per
+ // column — the gradient the walker climbs) until it reaches
+ // burial depth, and runs buried just under the surface the rest
+ // of the way to the tunnel mouth. An overhead line paralleling
+ // the natural route for hundreds of cells becomes a walkable
+ // bridge (and any unsupported span a falling body), and a
+ // vertical drop to burial depth would wall the route off; the
+ // graded descent is the crossing the walker can climb, and the
+ // buried stretch is physically inert — its cells coincide with
+ // terrain, so the runtime never places them and the
+ // exposed-cell accounting in the rupture scan skips them by
+ // construction.
+ // Over a ground structure the fall stays at pipe clearance
+ // (18 rows over its top) instead of burying through it, and
+ // resumes the descent on the far side.
+ const fallTarget=x=>{
+  let target=heights[x]+3;
+  // The clearance is held for a walker-width margin around the
+  // block too: stepping up onto the block, the walker's head
+  // rises 6 rows while its body still overlaps the columns
+  // beside the block, and a band at plain surface clearance
+  // there caps both the step and the jump (the reservoir-top /
+  // fall-band squeeze).
+  for(const r of pumpCells)if(x>=r[0]-8&&x<r[0]+r[2]+8)target=Math.min(target,r[1]-18);
+  // Over the reservoir the clearance clears the supply
+  // riser's own jump: the riser stands 30 tall on the tank
+  // top, jumping it puts the walker's head 46 above the top,
+  // and a band inside that arc caps the jump below the
+  // riser's top and seals the crossing (the riser ∩ trap).
+  // At 60 rows the band is clear of the whole arc.
+  for(const r of sourceCells)if(x>=r[0]-8&&x<r[0]+r[2]+8)target=Math.min(target,r[1]-60);
+  return target;
+ };
+ const run=procgenPipeRun(fallStartX,legX,fs-34,fallTarget);
+ const runStartBottom=run.bottoms.get(fallStartX);
+ const connector=[fallStartX,Math.min(fs-36,runStartBottom),3,Math.abs(runStartBottom-(fs-36))+1];
+ const fall=[connector,...run.rects];
+ // The descent zone — where the fall band is not yet buried —
+ // is a slope the surface walker has to climb, so it must be
+ // open sky the whole way: under a balcony shelf the climb is
+ // capped by the shelf underside, and across a ground block or
+ // an anchor the band becomes a wall or a bridge over the
+ // anchor. Layouts are cheap; reject this one and let the
+ // builder retry when the descent is not clear.
+ {
+  const zone=[Math.min(fallStartX,legX),Math.max(fallStartX,legX)];
+  for(let x=zone[0];x<=zone[1];x++){
+   const b=run.bottoms.get(x);
+   if(b>=heights[x]+3)continue;
+   // At an anchor the band only blocks when it cuts the body
+   // space (headroom under 17): a higher band is a ceiling
+   // the walker passes under, which is what lets a flipped
+   // cluster's fall cross its own anchor at cap height.
+   if(nodes.some(n=>Math.abs(x-n.x)<=6&&b>heights[x]-17))return null;
+   // At an enemy post the band must also clear the post's
+   // head with room to spare (a boss stands 28 tall).
+   if(enemies.some(e=>Math.abs(x-e.x)<=6&&b>e.foot-47))return null;
+   // At a balcony the band must stay out of the leaf jump's
+   // reach: within 38 rows of the shelf top it caps the arc
+   // or funnels the walker along the shelf underside.
+   if(rects.some(r=>x>=r[0]-2&&x<=r[0]+r[2]+1&&b>r[1]-38))return null;
+  }
+ }
+ // A node under the fall's interactive ceiling is a trap:
+ // the walker that jumps the drop lands on the band's top
+ // and rides it over the anchor instead of reaching its
+ // foot, and a ground walker on a slope collinear with the
+ // descent is forced up onto the band the same way. Over a
+ // node the band must be a high ceiling (headroom 44+) or
+ // buried. (The service anchor is exempt: the band starts
+ // over its own clearing by design.)
+ {
+  const svcNode=nodes.find(n=>n.role==='service');
+  for(const n of nodes){
+   if(svcNode&&n.id===svcNode.id)continue;
+   const b=run.bottoms.get(n.x);
+   if(b===undefined)continue;
+   if(b<heights[n.x]+3&&heights[n.x]-b<44)return null;
+  }
+ }
+ // The drain is a one-row floor channel (row 111) running from
+ // the leg into the enclosed span: one row is a step, not a wall,
+ // so the datum route stays walkable while the channel exists.
+ // A drop rect joins it to the fall through the ground. It
+ // starts at the shoulder's surface — or higher, at the fall
+ // run's own level, when the tunnel is so close that the graded
+ // descent has not reached the ground yet: the drop is the
+ // fall's last leg, standing on the shoulder beside the mouth
+ // where the route has the trench and the slope as alternatives.
+ const legBottom=Math.min(heights[legX],heights[legX+1],heights[legX+2]);
+ const dropTop=Math.min(legBottom,run.bottoms.get(legX)-2);
+ // The drop is a leg standing on the mouth shoulder; if the fall
+ // has not descended to near the shoulder by the time it gets
+ // there (service hard against the tunnel mouth), the leg is a
+ // tower across the exit trench and the route out is sealed.
+ // Reject the layout instead — the builder retries.
+ if(legBottom-dropTop>20)return null;
+ // The channel runs at row 111 only inside the enclosed
+ // span; through the mouth trench it sits flush in the
+ // floor (row 112, inside the terrain, never placed). A
+ // raised channel in the mouth puts the crossing walker at
+ // foot 111 exactly where the roof ribbon's west edge
+ // needs a full jump from the bare floor.
+ const drain=dir>0
+  ?[[legX,dropTop,3,111-dropTop+1],[legX,112,tunnel.first-legX,1],[tunnel.first,111,7,1]]
+  :[[legX,dropTop,3,111-dropTop+1],[tunnel.last-6,111,7,1],[tunnel.last+1,112,legX+2-tunnel.last,1]];
+ // Supply line: an outlet at the reservoir's cluster-side
+ // edge, a ground-hugging band (two rows proud of the
+ // surface — a ridge the walker steps over, never a wall),
+ // and a staircase rising one row per column into the feed
+ // end away from the anchor. There is no riser on the tank
+ // and no line over its top: any post there, with any line
+ // leaving it toward either side, seals the tank crossing
+ // from that side — the jump beside the post is capped by
+ // the line overhead inside exactly the arc the post
+ // demands (the ∩ trap, in every tested variant). At ground
+ // level the tank top stays a clean step-on / step-off
+ // block and the band is a ridge, not a gate.
+ const junctionX=dir>0?cx+20:cx;
+ const bandStartX=junctionX>=rx+12?rx+11:rx;
+ const drawX=rx+11<sx?rx+13:rx-2;
+ // Where the band crosses a post the world must be able to
+ // stand on — a node, an enemy post, a valve, the pump, the
+ // draw point — it dives underground instead: a two-row
+ // ridge at a post's feet makes that post unstandable in the
+ // reachability model (its head cells read as blocked), and
+ // the remedies must stay standable even in the flood model.
+ const diveCols=x=>nodes.some(n=>Math.abs(x-n.x)<=6)||enemies.some(e=>Math.abs(x-e.x)<=6)||
+  Math.abs(x-(sx-2))<=2||Math.abs(x-(sx+3))<=2||Math.abs(x-pump.x)<=2||Math.abs(x-drawX)<=2;
+ const supplyTarget=x=>{
+  if(x===junctionX)return fs-26;
+  if(diveCols(x))return heights[x]+3;
+  return Math.min(heights[x],(fs-26)+Math.abs(x-junctionX));
+ };
+ const supplyRun=procgenPipeRun(bandStartX,junctionX,heights[bandStartX],supplyTarget);
+ const supply=supplyRun.rects;
+ const supplyPointX=rx+11<sx?rx+13:rx-2;
+ const supplyPoint={x:supplyPointX,y:heights[supplyPointX]-8,foot:heights[supplyPointX]};
+ // Foundation posts mark each ground structure's lowest placed
+ // cell (the row just above the ground surface at that column).
+ const posts=[];
+ for(let x=legX;x<legX+3;x++)posts.push([x,heights[x]-1]);
+ for(let x=rx;x<rx+12;x++)posts.push([x,heights[x]-1]);
+ for(let x=pumpSpan.x;x<pumpSpan.x+5;x++)posts.push([x,heights[x]-1]);
+ const edges=[
+  {id:'supply',cells:supply},{id:'feed',cells:feed},{id:'rise',cells:rise},
+  {id:'apex',cells:apex},{id:'fall',cells:fall},{id:'drain',cells:drain}];
+ const pipeCells=[...sourceCells,...pumpCells,...edges.flatMap(e=>e.cells)];
+ // The entry route is never sealed at the outset: when the
+ // drain target is the first tunnel out of the start, the line
+ // starts free-flowing (the roll is still consumed, so the
+ // layout stream is unchanged). A flooded first tunnel could
+ // only be cleared from the far side, before the player has
+ // seen a single pipe fitting.
+ const firstTunnel=anchors.find(a=>a.tunnel)?.tunnel;
+ const rolledAirLock=rng.pick(2)===0;
+ const pipes={version:1,airLock:rolledAirLock&&tunnel!==firstTunnel,supplyCapacity:procgenSupplyCapacity,
+  edges,sourceCells,pumpCells,
+  // The two hand valves stand at the service anchor itself, not
+  // under the cluster: the anchor's clearing is flat by the
+  // layout's own rule and no pipe hangs over it in either
+  // direction, so the points are always standable — under the
+  // cluster their head space depends on how far the local
+  // ground has fallen below the anchor's foot.
+  supplyValve:{x:sx-2,y:fs-9,foot:heights[sx-2]},
+  apexValve:{x:sx+3,y:fs-12,foot:heights[sx+3]},
+  apexTop:{x:dir>0?cx+21:cx+6,y:fs-44},
+  apexEdge:'apex',
+  pump,supplyPoint,
+  flood:{x0:tunnel.first,x1:tunnel.last,floor:procgenGround},
+  service:{x:sx,foot:fs},
+  posts};
+ return {pipes,pipeCells};
 }
 function buildProcgenLayout(rng,seed,attempt){
  const {pick,range}=rng;
@@ -508,17 +929,27 @@ function buildProcgenLayout(rng,seed,attempt){
   for(let x=x0;x<=x1;x++)if(heights[x]<=94){if(first<0)first=x;last=x}
   if(first<0||last-first+1<24)continue;
   // The mouths run from the enclosed span out to where the shoulder
-  // has descended to row 100: there the trench is open to the sky
+  // has descended to row 106: there the trench is open to the sky
   // and the climb back out is a moderate jump. (Stopping the carve
   // while the shoulder is still at row ~94 would roof the mouth over
   // and leave a 20-row wall with one row of head clearance — a trap.)
+  // The trench also has to be wide enough for a walker at full pace
+  // to actually drop in: at row 100 the open slot is only the few
+  // columns where the profile crosses rows 95..99, and the walker
+  // skims across it onto the roof instead of falling to the datum.
   // The extension may cross segment bounds; it stops at the
   // neighbouring anchors' clearings instead.
   const prevA=anchors[a.seg-1],nextA=anchors[a.seg+1];
-  const loBound=prevA?prevA.x+26:8,hiBound=nextA?nextA.x-26:procgenWidth-9;
+  // The bound used to stop 26 columns short of the neighbouring
+  // anchors; that left the trench entry so close to the roof
+  // ribbon's edge that a walker dropping off the shoulder at
+  // full pace lands past the edge, under the roof, where no
+  // jump can reach the top. Ten columns still keeps every
+  // anchor's own footing solid.
+  const loBound=prevA?prevA.x+10:8,hiBound=nextA?nextA.x-10:procgenWidth-9;
   let m0=first,m1=last;
-  while(m0>loBound&&heights[m0-1]<100)m0--;
-  while(m1<hiBound&&heights[m1+1]<100)m1++;
+  while(m0>loBound&&heights[m0-1]<106)m0--;
+  while(m1<hiBound&&heights[m1+1]<106)m1++;
   for(let x=m0;x<=m1;x++)carves.push([x,95,1,17]);
   a.tunnel={m0,m1,first,last};
  }
@@ -533,30 +964,67 @@ function buildProcgenLayout(rng,seed,attempt){
  // fiction as the tunnel roofs. A balcony is only placed when the
  // natural ground keeps headroom under every slab and the shelf
  // ends well before the next anchor's clearing.
- const leafParents=anchors.filter(a=>a.kind==='plain'&&a!==serviceAnchor);
- const leafCount=Math.min(range(1,3),leafParents.length);
+ // Parents are tried in a fixed preference order, not by
+ // roll: a full jump from the parent's ground flies over the
+ // shelf and lands ~90 columns east of the parent, so parents
+ // whose landing ground there is at or above their own level
+ // (the jump back west onto the shelf end stays short) are
+ // tried first. Deterministic order also stops the tries from
+ // burning rolls on parents already used.
+ const leafParents=anchors.filter(a=>a.kind==='plain'&&a!==serviceAnchor)
+  .map(a=>{
+   let landing=Infinity;
+   for(let x=a.x+78;x<=Math.min(a.x+108,procgenWidth-1);x++)landing=Math.min(landing,heights[x]);
+   return {a,landing};
+  })
+  .sort((p,q)=>(p.landing<p.a.foot?0:1)-(q.landing<q.a.foot?0:1))
+  .map(p=>p.a);
+ // Worlds aim for at least two shelves when parents allow:
+ // a single-cache world is the exception, not the rule.
+ const leafCount=Math.max(leafParents.length>=2?2:1,Math.min(range(1,3),leafParents.length));
  const leaves=[];
  const usedParents=new Set();
- for(let tries=0;tries<24&&leaves.length<leafCount;tries++){
-  const parent=leafParents[pick(leafParents.length)];
-  if(usedParents.has(parent))continue;
-  const nextAnchor=anchors[parent.seg+1];
-  const base=parent.foot,shelfY=base-24,shelfLen=range(28,40);
-  const step0X=parent.x+22,step1X=step0X+6,shelfX0=step1X+6;
-  const shelfX1=shelfX0+shelfLen-1;
-  if(shelfX1>nextAnchor.x-34||shelfX1>=procgenWidth-8)continue;
-  let ok=true;
-  for(let x=step0X;x<step1X&&ok;x++)
-   if(heights[x]<base)ok=false; // headroom under the first step
-  for(let x=step1X;x<=shelfX1&&ok;x++)
-   if(heights[x]<shelfY+19)ok=false; // headroom under step and shelf
-  if(!ok)continue;
-  usedParents.add(parent);
-  rects.push([step0X,base-18,6,2,2],[step1X,shelfY,6,2,2],[shelfX0,shelfY,shelfLen,3,2]);
-  supports.push([step0X+2,base-17],[step1X+2,shelfY+1]);
-  for(let x=shelfX0+6;x<shelfX1;x+=12)supports.push([x,shelfY]);
-  leaves.push({parent,leafX:shelfX1-5,foot:shelfY});
- }
+ const tryLeaves=(lenBonus,maxTries)=>{
+  for(let tries=0;tries<maxTries&&leaves.length<leafCount;tries++){
+   const parent=leafParents[tries%leafParents.length];
+   if(usedParents.has(parent))continue;
+   const nextAnchor=anchors[parent.seg+1];
+   const base=parent.foot,shelfY=base-24,len0=range(28,40);
+   const step0X=parent.x+22,step1X=step0X+6,shelfX0=step1X+6;
+   // The extended length is tried first in the same try; if
+   // it does not fit this parent, the plain rolled length is
+   // tried before moving on, so a parent is only lost when
+   // neither fits.
+   let placed=false;
+   for(const shelfLen of [len0+lenBonus,len0]){
+    const shelfX1=shelfX0+shelfLen-1;
+    if(shelfX1>nextAnchor.x-34||shelfX1>=procgenWidth-8)continue;
+    let ok=true;
+    for(let x=step0X;x<step1X&&ok;x++)
+     if(heights[x]<base)ok=false; // headroom under the first step
+    for(let x=step1X;x<=shelfX1&&ok;x++)
+     if(heights[x]<shelfY+19)ok=false; // headroom under step and shelf
+    if(!ok)continue;
+    usedParents.add(parent);
+    rects.push([step0X,base-18,6,2,2],[step1X,shelfY,6,2,2],[shelfX0,shelfY,shelfLen,3,2]);
+    supports.push([step0X+2,base-17],[step1X+2,shelfY+1]);
+    for(let x=shelfX0+6;x<shelfX1;x+=12)supports.push([x,shelfY]);
+    leaves.push({parent,leafX:shelfX1-5,foot:shelfY});
+    placed=true;
+    break;
+   }
+   if(!placed)continue;
+  }
+ };
+ // The shelf runs a little long: a full jump from just east
+ // of the parent crosses the shelf's level ~74 columns past
+ // the parent (takeoff ~12 east, the descending arc reaches
+ // shelf height ~62 columns later), so a 28..40 shelf is
+ // flown over entirely and the leaf is reachable only by
+ // hopping the steps. The +17 extension is added to the
+ // rolled length rather than rolled separately, so the
+ // roll stream keeps its shape.
+ tryLeaves(17,48);
  if(!leaves.length)return null;
  // Assemble the graph: the spine through the anchors, one tunnel
  // chord per carved hill, one spur per balcony.
@@ -588,6 +1056,23 @@ function buildProcgenLayout(rng,seed,attempt){
  for(let i=eligible.length-1;i>0;i--){const j=pick(i+1);[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}
  const enemies=eligible.slice(0,5).map((n,i)=>({kind:['guard','charger','shield','scout','gunner'][i],
   node:n.id,x:n.x,foot:n.foot,id:'procgen-'+i}));
+ // An enemy rolled onto a leaf is swapped with the first unused
+ // non-leaf node: the leaf shelf is a reward pocket whose anchor
+ // holds the cache, and an enemy body parked on that anchor
+ // seals the pocket — the shelf is one actor wide, so there is
+ // no standing room beside the body at the cache point. The swap
+ // consumes no rolls, so the layout stream is unchanged.
+ for(const e of enemies){
+  if(nodes.find(n=>n.id===e.node)?.role!=='leaf')continue;
+  const spare=eligible.slice(5).find(n=>n.role!=='leaf'&&!enemies.some(o=>o.node===n.id));
+  if(spare){e.node=spare.id;e.x=spare.x;e.foot=spare.foot;continue}
+  // No spare node (the eligible pool was exactly the roster):
+  // the post moves to the leaf's parent anchor instead — two
+  // posts at the approach, none sealing the pocket itself.
+  const spur=edges.find(en=>en[2]==='spur'&&en[1]===e.node);
+  const parentNode=spur&&nodes.find(n=>n.id===spur[0]);
+  if(parentNode){e.node=parentNode.id;e.x=parentNode.x;e.foot=parentNode.foot}
+ }
  const heavyRoll=pick(10),heavy=heavyRoll<4?null:heavyRoll<7?'boss':'elite';
  if(heavy){
   const ground=nodes.filter(n=>(n.role==='core'||n.role==='service')&&distance[n.id]>=2);
@@ -604,10 +1089,15 @@ function buildProcgenLayout(rng,seed,attempt){
  for(const a of anchors)if(a.tunnel)
   for(let x=a.tunnel.first;x<=a.tunnel.last;x+=12)supports.push([x,heights[x]]);
  if(supports.length<2)supports.push([24,procgenGround],[120,procgenGround]);
+ // Stage B: every generated world carries the pipe network (see
+ // buildProcgenPipes); a layout whose pipes fail validation is
+ // retried like any other invalid layout.
+ const pipeBuild=buildProcgenPipes(rng,{heights,anchors,nodes,enemies,rects,serviceAnchor});
+ if(!pipeBuild)return null;
  return {version:2,seed,attempts:attempt+1,width:procgenWidth,ground:procgenGround,
   heights,carves,rects,nodes,edges,
   start:{x:anchors[0].x,foot:procgenGround},extract:{x:anchors[segCount-1].x,foot:procgenGround},
-  enemies,caches,supports};
+  enemies,caches,supports,pipes:pipeBuild.pipes,pipeCells:pipeBuild.pipeCells};
 }
 function buildProcgenWorld(seed,attempt){
  let v=(seed^Math.imul(attempt+1,0x85ebca6b))>>>0;
@@ -618,7 +1108,12 @@ function buildProcgenWorld(seed,attempt){
  // Layout candidates are cheap and terrain/graph agree by
  // construction, so retry them inside the builder and only hand
  // fully validated plans to the caller.
- for(let layout=0;layout<200;layout++){
+ // The candidate budget is generous: a seed whose first
+ // candidates all fail is retried on the same stream rather
+ // than re-seeded, so marginal seeds still land on attempt 1.
+ // Seeds that succeed early return at the same candidate as
+ // with any smaller budget — the stream is unchanged for them.
+ for(let layout=0;layout<2000;layout++){
   const plan=buildProcgenLayout(rng,seed,attempt);
   if(plan&&validateProcgenWorld(plan))return plan;
  }
@@ -767,26 +1262,45 @@ const pipeNetworks=[{
  ]
 }];
 function pipeNetworkFor(routeId){return pipeNetworks.find(n=>n.route===routeId)??null}
+// Stage B: generated worlds add a supply line ('supply' edge) fed by a
+// finite world-side source; the state then carries `source` (units left,
+// 0..procgenSupplyCapacity). Legacy states have no 'supply' edge and no
+// source field, and keep their exact old shape.
+const procgenSupplyCapacity=240,procgenPumpCost=30;
+const pipeEdgeIds=new Set([...pipeNetworks.flatMap(n=>n.edges.map(e=>e.id)),'supply']);
 // Sparse world state for the pipe line. Only meaningful while the flood
 // route is active; defaults re-form the air lock on a fresh flood run.
 function freshPipeState(route){
  const flood=route?.id==='flood'&&!route.restored;
  return {version:1,air:flood?1:0,supplyOpen:true,ruptured:[],flood:flood?1:0,leak:0};
 }
+// Initial pipe state for a generated world, derived from its plan: a
+// seed-decided air lock starts with the drain low point fully flooded.
+function freshProcgenPipeState(plan){
+ const locked=!!plan?.pipes?.airLock;
+ return {version:1,air:locked?1:0,supplyOpen:true,ruptured:[],flood:locked?1:0,leak:0,source:procgenSupplyCapacity};
+}
 function readPipeState(data,route){
  if(data===undefined)return freshPipeState(route);
- const edgeIds=new Set(pipeNetworks.flatMap(n=>n.edges.map(e=>e.id)));
+ const edgeIds=pipeEdgeIds;
  if(!data||data.version!==1||typeof data.supplyOpen!=='boolean'||
     ![data.air,data.flood,data.leak].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)||
     !Array.isArray(data.ruptured)||data.ruptured.length>edgeIds.size||
     new Set(data.ruptured).size!==data.ruptured.length||
     data.ruptured.some(id=>!edgeIds.has(id)))return null;
- return {version:1,air:data.air,supplyOpen:data.supplyOpen,ruptured:data.ruptured.slice(),flood:data.flood,leak:data.leak};
+ const state={version:1,air:data.air,supplyOpen:data.supplyOpen,ruptured:data.ruptured.slice(),flood:data.flood,leak:data.leak};
+ if(data.source!==undefined){
+  if(!Number.isInteger(data.source)||data.source<0||data.source>procgenSupplyCapacity)return null;
+  state.source=data.source;
+ }
+ return state;
 }
 // Coarse flow only, by design: no pressure simulation. The shutoff valve
-// or an air lock stops the line; a rupture weakens it and leaks.
+// or an air lock stops the line; a rupture weakens it and leaks. An empty
+// world-side source (generated worlds only) also stops the line.
 function pipeFlow(state){
  if(!state||!state.supplyOpen)return 'none';
+ if(state.source!==undefined&&state.source<=0)return 'none';
  if(state.air>=.5)return 'none';
  return state.ruptured.length?'weak':'full';
 }
@@ -869,7 +1383,7 @@ function partRect(home,{side,kind,offset=0}){
  const {x,y,w,h}=f?{x:offset,y:-f.height,w:f.width,h:f.height}:homeParts[kind];
  return {x:side===1?home.x+9+x:home.x-2-x-w,y:home.y+16+y,w,h,cost:Math.ceil((f?furnitureCells(kind).length:w*h)/10)};
 }
-function readParts(home,parts=[]){
+function readParts(home,parts=[],frameWidth=map.width){
  if(!Array.isArray(parts)||parts.length>30||(!home&&parts.length))return null;
  const result=[];
  for(const part of parts){
@@ -880,7 +1394,7 @@ function readParts(home,parts=[]){
   if(u&&(material!=='metal'||(part.damaged!==undefined&&typeof part.damaged!=='boolean')||(kind==='tank'&&part.water!==undefined&&(!Number.isInteger(part.water)||part.water<0||part.water>waterCapacity))||(kind==='outlet'&&part.enabled!==undefined&&typeof part.enabled!=='boolean')))return null;
   if(f&&(!Number.isInteger(offset)||offset<0||offset>48))return null;
   const {x,y,w,h}=partRect(home,part);
-  if(x<0||x+w>map.width||y<0||y+h>112||result.some(p=>p.side===side&&p.kind===kind))return null;
+  if(x<0||x+w>frameWidth||y<0||y+h>112||result.some(p=>p.side===side&&p.kind===kind))return null;
   const saved=f?{side,kind,material,offset}:{side,kind,material};
   if(u){saved.damaged=part.damaged===true;if(kind==='tank')saved.water=part.water??waterCapacity;if(kind==='outlet')saved.enabled=part.enabled===true;}
   result.push(saved);
@@ -2000,13 +2514,24 @@ function factionReport(world){
   state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
 }
 function freshWorld(){const serviceRoute=nextServiceRoute();return {version:1,frontierSeed,routeVariant:0,serviceRoute,pipeState:freshPipeState(serviceRoute),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
-function readBase(data){
+function readBase(data,procgenFrame=false){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
- if(home!==null&&(!map.allRooms.some(r=>r.id===home.room)||
+ if(home!==null){
+  if(procgenFrame){
+   // Stage B: in a generated world the home flag stands on the
+   // plan (width 1240) and home.room names the 310-wide storage
+   // slot that contains it; home.x is a plan coordinate, so the
+   // slot and the coordinate must agree.
+   const slot=frontierRooms.slice(0,4).findIndex(r=>r.id===home.room);
+   if(slot<0||!Number.isInteger(home.x)||home.x<0||home.x+7>procgenWidth||
+      Math.floor(home.x/310)!==slot||
+      !Number.isInteger(home.y)||home.y<0||home.y+16>=132)return null;
+  }else if(!map.allRooms.some(r=>r.id===home.room)||
     !Number.isInteger(home.x)||home.x<0||home.x+7>map.width||
-    !Number.isInteger(home.y)||home.y<0||home.y+16>=132))return null;
- const parts=readParts(home,data.parts);
+    !Number.isInteger(home.y)||home.y<0||home.y+16>=132)return null;
+ }
+ const parts=readParts(home,data.parts,procgenFrame?procgenWidth:map.width);
  if(!parts)return null;
  const storage=data.storage===undefined?[]:data.storage;
  if(!Array.isArray(storage)||storage.length>inventoryLimit||(!home&&storage.length))return null;
@@ -2021,12 +2546,15 @@ function readWorld(data){
     new Set(data.removed).size!==data.removed.length||data.removed.some(id=>!fixtureIds.has(id)))return null;
  const {wood,metal}=data.materials||{};
  if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
- const base=readBase(data),extra=data.outposts??[];
+ // A world carrying a valid procgenSeed stores its bases in plan
+ // coordinates (see readBase); anything else keeps legacy bounds.
+ const procgenFrame=Number.isSafeInteger(data.procgenSeed)&&data.procgenSeed>=0&&data.procgenSeed<=0xffffffff;
+ const base=readBase(data,procgenFrame),extra=data.outposts??[];
  if(!base||!Array.isArray(extra)||extra.length>maxOutposts||(!base.home&&extra.length))return null;
  const rooms=new Set(base.home?[base.home.room]:[]),outposts=[];
  for(const entry of extra){
   if(!entry||typeof entry!=='object')return null;
-  const other=readBase(entry);
+  const other=readBase(entry,procgenFrame);
   if(!other?.home||rooms.has(other.home.room))return null;
   rooms.add(other.home.room);outposts.push(other);
  }
@@ -2402,5 +2930,5 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,pipeNetworks,pipeNetworkFor,freshPipeState,readPipeState,pipeFlow,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={nextServiceRoute,pipeNetworks,pipeNetworkFor,freshPipeState,freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

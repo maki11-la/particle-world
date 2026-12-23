@@ -625,6 +625,63 @@
         }
       }
     }
+    // Stage B: generated-world pipe fixtures — valve wheels and the
+    // apex lamp at the service clearing, the flood band over this
+    // slot's share of the drowned tunnel span, the leak pool at the
+    // clearing, and a source gauge over the reservoir. Plan
+    // coordinates become room-local through the slot index.
+    if (adventure.procgen?.pipes && adventure.pipeState) {
+      const slot = Expedition.frontierRooms.indexOf(r);
+      if (slot >= 0 && slot < 4) {
+        const st = adventure.pipeState, net = adventure.procgen.pipes, off = slot * 310;
+        const inSlot = x => x >= off && x < off + 310;
+        const wheel = (pt, open) => {
+          const x = pt.x - off - local, y = pt.y;
+          g.strokeStyle = open ? '#a8c6cf' : '#7a6a58';
+          g.lineWidth = 1.1;
+          g.beginPath(); g.arc(x, y, 3.4, 0, Math.PI * 2); g.stroke();
+          g.beginPath();
+          g.moveTo(x - 3.4, y); g.lineTo(x + 3.4, y);
+          g.moveTo(x, y - 3.4); g.lineTo(x, y + 3.4);
+          g.stroke();
+          if (!open) { g.fillStyle = '#c9534a'; g.fillRect(x - 1, y - 1, 2, 2); }
+        };
+        if (inSlot(net.supplyValve.x)) wheel(net.supplyValve, st.supplyOpen);
+        if (inSlot(net.apexValve.x)) wheel(net.apexValve, st.air < .5);
+        if (inSlot(net.apexTop.x)) {
+          const lamp = st.ruptured.includes(net.apexEdge) ? '#e5534b' : st.air >= .5 ? '#f2b544' : '#69d58c';
+          g.fillStyle = '#141c22';
+          g.fillRect(net.apexTop.x - off - local - 2, net.apexTop.y, 5, 4);
+          g.fillStyle = lamp;
+          g.fillRect(net.apexTop.x - off - local - 1, net.apexTop.y + 1, 3, 2);
+          g.fillStyle = '#cfe6ee';
+          g.font = '5px monospace';
+          g.textAlign = 'center';
+          g.fillText(st.air >= .5 ? 'AIR' : 'DRAIN', net.apexTop.x - off - local, net.apexTop.y - 2);
+        }
+        if (st.flood > 0) {
+          const fx0 = Math.max(net.flood.x0, off), fx1 = Math.min(net.flood.x1, off + 309);
+          if (fx1 >= fx0) {
+            const depth = Math.max(2, Math.round(st.flood * 14));
+            rect(fx0 - off, 112 - depth, fx1 - fx0 + 1, depth, 'rgba(46,110,168,.45)');
+            rect(fx0 - off, 112 - depth, fx1 - fx0 + 1, 1, '#8fd0f2');
+          }
+        }
+        if (st.leak > 0 && inSlot(net.service.x)) {
+          const depth = Math.max(1, Math.round(st.leak * 5));
+          rect(net.service.x - off - 24, net.service.foot - depth, 55, depth, 'rgba(46,110,168,.45)');
+          rect(net.service.x - off - 24, net.service.foot - depth, 55, 1, '#8fd0f2');
+        }
+        const src = net.sourceCells[0];
+        if (src && src[0] + src[2] > off && src[0] < off + 310) {
+          const gx = Math.max(src[0], off) - off,
+            gw = Math.min(src[0] + src[2], off + 310) - Math.max(src[0], off),
+            frac = Math.max(0, Math.min(1, (st.source ?? 0) / (net.supplyCapacity || 240)));
+          rect(gx, src[1] - 4, gw, 2, '#141c22');
+          rect(gx, src[1] - 4, Math.max(0, Math.round(gw * frac)), 2, '#57b6e8');
+        }
+      }
+    }
     for (let [key, hp] of wallTiles) {
       let [tx, ty] = key.split(':').map(Number),
         x = tx * 10,
