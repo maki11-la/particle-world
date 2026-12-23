@@ -5151,6 +5151,14 @@ function generateFrontierTerrain(){
   const start=expRoomBase(Expedition.frontierRooms[0]);
   for(let x=0;x<procgenPlan.width;x++){
    const surface=procgenPlan.heights[x];ground[start+x]=surface;
+   // The plan's heightfield is the whole truth for its
+   // region: clear whatever the slots' own generation left
+   // above the plan surface before filling to it. Without
+   // this, a legacy plateau higher than the plan surface
+   // survives as phantom terrain — most damagingly as a
+   // band across a tunnel passage, sealing the roof ribbon
+   // the plan's reachability proof relies on.
+   for(let y=0;y<surface;y++)put(start+x,y,0,0);
    for(let y=surface;y<112;y++)put(start+x,y,2,0);
   }
   for(const [x,y,w,h] of procgenPlan.carves)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)put(start+x+dx,y+dy,0,0);
@@ -5158,6 +5166,17 @@ function generateFrontierTerrain(){
   // Generation 5 plans have no sealed plug; older plan shapes may.
   const plug=procgenPlan.plug;
   if(plug)for(let dx=0;dx<plug.w;dx++)for(let dy=0;dy<plug.h;dy++)put(start+plug.x+dx,plug.y+dy,plug.m,0);
+  // Stage B: the plan's pipe network — tube walls, reservoir and
+  // pump are real metal cells, placed only into empty cells (a run
+  // crossing solid ground stays buried there), and its
+  // ground-standing parts register foundation posts, the same
+  // anchor fiction as the workshop line's drain drop.
+  if(procgenPlan.pipes){
+   for(const [x,y,w,h] of procgenPlan.pipeCells)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)
+    if(!cellMaterial(start+x+dx+(y+dy)*W))put(start+x+dx,y+dy,6,0);
+   adventure.procgenPipePosts=new Set(procgenPlan.pipes.posts.map(([sx,sy])=>start+sx+sy*W));
+   adventure.procgenCarveCols=new Set(procgenPlan.carves.map(c=>c[0]));
+  }
   // Registered supports anchor the surface mass (the same support
   // fiction as the branching frontier's rock anchors).
   adventure.procgenRockSupports=new Set(procgenPlan.supports.map(([sx,sy])=>start+sx+sy*W));
@@ -5213,6 +5232,14 @@ function expeditionInit(resume=false){
   profile.world.frontierGeneration=Expedition.frontierGenerationCurrent;
  }
  generateFrontierTerrain();
+ // Stage B: a generated world's pipe state is derived from its
+ // plan (seed-decided air lock, full finite source) until the plan
+ // form has been stamped into the save; afterwards the saved state
+ // (which carries `source`) is authoritative.
+ if(adventure.procgen?.pipes){
+  if(profile.world.pipeState?.source===undefined)profile.world.pipeState=Expedition.freshProcgenPipeState(adventure.procgen);
+  adventure.pipeState=profile.world.pipeState;
+ }
  let id=100;
  const fixtures=new Map();
  for(const room of Expedition.map.allRooms){
@@ -5280,6 +5307,7 @@ function expeditionInit(resume=false){
   const room=Expedition.map.allRooms.find(r=>r.id===net.room);if(!room)continue;
   for(const x of net.footX)posts.set(expRoomBase(room)+x+111*W,6);
  }
+ if(adventure.procgenPipePosts)for(const i of adventure.procgenPipePosts)posts.set(i,6);
  for(const b of groups){
   const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i));
   if(feet.length)b.foundation=Array.from(feet);
@@ -5307,6 +5335,7 @@ function expeditionInit(resume=false){
  // A pre-pipe terrain snapshot restores without the tube wall; the graph
  // state still applies, but rupture/hit detection needs the real cells.
  adventure.pipePresent=Expedition.pipeNetworks.some(net=>pipePresentRatio(net)>.5);
+ adventure.pipePresentProcgen=adventure.procgen?.pipes?procgenPipeRatio()>.5:false;
  initFacilityLedger();
  // A generated world pre-creates its region room states so the clear
  // condition and checkpoints cover unvisited rooms too.
@@ -5379,6 +5408,33 @@ function safeHomeSite(site){
  }
  return true;
 }
+// Stage B: a stored home site's coordinate frame. In a generated
+// world the home stands on the plan: site.x is a plan coordinate
+// and site.room is the 310-wide storage slot containing it, so the
+// frame is the plan (origin = the first slot's base, width 1240).
+// Everywhere else the frame is the room itself, exactly as before.
+function baseSiteFrame(site){
+ if(profile.world.procgenSeed!=null&&Expedition.frontierRooms.slice(0,4).some(r=>r.id===site.room))
+  return {origin:expeditionSlots.get('frontier0'),width:adventure?.procgen?.width??1240};
+ const room=Expedition.map.allRooms.find(r=>r.id===site.room);
+ return room?{origin:expRoomBase(room),width:Expedition.map.width}:null;
+}
+// safeHomeSite for stored home sites, in whichever frame the site
+// uses; identical to safeHomeSite outside generated worlds.
+function safeBaseSite(site){
+ const frame=baseSiteFrame(site);
+ if(!frame||site.x<0||site.x+p.w>frame.width||site.y<0||site.y+p.h>=H)return false;
+ const x=frame.origin+site.x,y=site.y;
+ if(rectOccupied(x,y))return false;
+ for(let dx=0;dx<p.w;dx++){
+  if(!settledFooting(x+dx,y+p.h))return false;
+  for(let dy=0;dy<=p.h;dy++){
+   const i=x+dx+(y+dy)*W;
+   if(burning.has(i)||heat.get(i)>.35||flameAir.get(i)>.35)return false;
+  }
+ }
+ return true;
+}
 // Alternative landings do not move or rebuild the stored marker. Search
 // nearby grounded cells only, starting with the closest same-height choice.
 function fallbackHomeSite(site){
@@ -5386,14 +5442,19 @@ function fallbackHomeSite(site){
   const dx=d-rise;
   for(const dy of rise?[rise,-rise]:[0])for(const x of dx?[site.x-dx,site.x+dx]:[site.x]){
    const candidate={room:site.room,x,y:site.y+dy};
-   if(safeHomeSite(candidate))return candidate;
+   if(safeBaseSite(candidate))return candidate;
   }
  }
  return null;
 }
 function homeOptions(findFallback=false){
  if(!adventure||battle.result)return null;
- const site={room:adventure.room,x:p.x-expRoomBase(),y:p.y};
+ // In a generated world the site is plan-frame (see baseSiteFrame)
+ // and placement is only offered inside the plan's span.
+ const planX=adventure.procgen?p.x-expeditionSlots.get('frontier0'):null;
+ const site=planX===null?{room:adventure.room,x:p.x-expRoomBase(),y:p.y}
+  :{room:Expedition.frontierRooms[Math.min(3,Math.max(0,Math.floor(planX/310)))].id,x:planX,y:p.y};
+ const outOfPlan=planX!==null&&(planX<0||planX>=adventure.procgen.width);
  const home=profile.world.home;
  const world=profile.world,owned=Expedition.ownedBase(world);
  const here=owned&&home.room===site.room&&home.x===site.x&&home.y===site.y;
@@ -5401,14 +5462,14 @@ function homeOptions(findFallback=false){
  const reserved=world.outposts.some(b=>b.home.room===site.room);
  const workAllowed=visitorLaw(site.room,'work');
  // Building placement still uses the established 132-row home format.
- const safe=clear&&workAllowed&&site.y+p.h<expeditionViewHeight&&grounded()&&safeHomeSite(site);
+ const safe=!outOfPlan&&clear&&workAllowed&&site.y+p.h<expeditionViewHeight&&grounded()&&safeBaseSite(site);
  const place=safe&&!here&&!reserved&&(!home||owned);
  const create=safe&&owned&&home.room!==site.room&&!reserved&&world.outposts.length<Expedition.maxOutposts;
  const mayLand=target=>clear&&visitorLaw(target.room,'enter')&&!!adventure.states.get(target.room)?.cleared;
  const allowed=owned&&!here&&mayLand(home);
- const travel=allowed&&safeHomeSite(home),fallback=findFallback&&allowed&&!travel?fallbackHomeSite(home):null;
+ const travel=allowed&&safeBaseSite(home),fallback=findFallback&&allowed&&!travel?fallbackHomeSite(home):null;
  const outposts=world.outposts.map(b=>{
-  const canLand=Expedition.ownedBase(b)&&mayLand(b.home),visit=canLand&&safeHomeSite(b.home);
+  const canLand=Expedition.ownedBase(b)&&mayLand(b.home),visit=canLand&&safeBaseSite(b.home);
   return {room:b.home.room,owner:b.homeOwner,x:b.home.x,y:b.home.y,visit,
    fallback:findFallback&&canLand&&!visit?fallbackHomeSite(b.home):null};
  });
@@ -5438,13 +5499,19 @@ function createOutpost(){
 }
 function landAtHomeSite(site){
  const {room,x,y}=site;
+ // Plan-frame sites land through the slot that contains them.
+ if(profile.world.procgenSeed!=null&&Expedition.frontierRooms.slice(0,4).some(r=>r.id===room)){
+  const slot=Expedition.frontierRooms[Math.floor(x/310)];
+  expEnter(slot.id,x%310+Math.floor(p.w/2));p.y=y;p.on=true;
+  persistProfile();return true;
+ }
  expEnter(room,x+Math.floor(p.w/2));p.y=y;p.on=true;
  persistProfile();return true;
 }
 function visitOutpost(room,nearby=false){
  const state=homeOptions(nearby===true),option=state?.outposts.find(b=>b.room===room);
  const landing=nearby===true?option?.fallback:option?.visit?{room,x:option.x,y:option.y}:null;
- if(!landing||!safeHomeSite(landing))return false;
+ if(!landing||!safeBaseSite(landing))return false;
  checkConstruction();const w=profile.world,index=w.outposts.findIndex(b=>b.home.room===room),target=w.outposts[index];
  w.outposts.splice(index,1,archiveActiveHome());
  w.home=target.home;w.homeOwner=target.homeOwner;w.parts=target.parts;w.storage=target.storage;
@@ -5453,7 +5520,7 @@ function visitOutpost(room,nearby=false){
 function travelHome(nearby=false){
  const state=homeOptions(nearby===true);
  const landing=nearby===true?state?.fallback:state?.travel?profile.world.home:null;
- return !!(landing&&safeHomeSite(landing)&&landAtHomeSite(landing));
+ return !!(landing&&safeBaseSite(landing)&&landAtHomeSite(landing));
 }
 // The save stores only intact parts at their original sites. Broken or
 // displaced groups stay in the physics simulation as ordinary debris.
@@ -5461,11 +5528,13 @@ function partSite(part){
  const base=Expedition.allBases(profile.world).find(b=>b.parts.includes(part))||profile.world;
  const home=base.home,room=Expedition.map.allRooms.find(r=>r.id===home.room);
  const rect=Expedition.partRect(home,part);
- const x=expRoomBase(room)+rect.x,cells=[];
+ // The rect is in the home's frame (room-local, or plan coordinates
+ // in a generated world); wx is the world x of its west edge.
+ const frame=baseSiteFrame(home),x=frame.origin+rect.x,cells=[];
  if(Object.hasOwn(Expedition.placedShapes,part.kind)){
   for(const [dx,dy] of Expedition.furnitureCells(part.kind))cells.push(x+dx+(rect.y+dy)*W);
  }else for(let y=rect.y;y<rect.y+rect.h;y++)for(let dx=0;dx<rect.w;dx++)cells.push(x+dx+y*W);
- return {...rect,room,base,cells,m:part.material==='wood'?4:6};
+ return {...rect,room,base,cells,m:part.material==='wood'?4:6,wx:x,frameWidth:frame.width};
 }
 function intactBody(part){
  const {cells,m}=partSite(part);
@@ -5486,8 +5555,12 @@ function checkConstruction(){
 }
 function partBlocked(site){
  const {x,y,w,h,room,cells}=site;
- if(x<0||x+w>Expedition.map.width||y<0||y+h>112)return true;
- const reserved=[room.spawn,...room.doors.map(d=>d.x),room.passage?.x,room.cache?.x,...room.enemies.map(e=>e[1])];
+ if(x<0||x+w>(site.frameWidth??Expedition.map.width)||y<0||y+h>112)return true;
+ // In a generated world the reserved columns are the plan's own
+ // spawn / extract / enemy posts, in plan coordinates.
+ const plan=site.frameWidth>Expedition.map.width?adventure?.procgen:null;
+ const reserved=plan?[plan.start.x,plan.extract.x,...plan.enemies.map(e=>e.x)]
+  :[room.spawn,...room.doors.map(d=>d.x),room.passage?.x,room.cache?.x,...room.enemies.map(e=>e[1])];
  return reserved.some(px=>px>=x-4&&px<x+w+4)||cells.some(i=>cellMaterial(i)||burning.has(i)||heat.get(i)>.35||flameAir.get(i)>.35);
 }
 function installPart(part,site){
@@ -5732,7 +5805,7 @@ function utilityNetwork(all=false,room=null){
  const parts=(all?Expedition.allBases(profile.world):[profile.world]).filter(b=>!room||b.home?.room===room).flatMap(b=>b.parts);
  const nodes=parts.filter(part=>Object.hasOwn(Expedition.utilities,part.kind)).map(part=>{
   const site=partSite(part),def=Expedition.utilities[part.kind];
-  return {part,site,def,x:expRoomBase(site.room)+site.x+site.w*.5,y:site.y+site.h*.5,ok:!part.damaged&&!!intactBody(part),source:null,via:null};
+  return {part,site,def,x:site.wx+site.w*.5,y:site.y+site.h*.5,ok:!part.damaged&&!!intactBody(part),source:null,via:null};
  });
  const close=(a,b)=>a.site.base===b.site.base&&Math.abs(a.x-b.x)<=22&&Math.abs(a.y-b.y)<=12;
  for(const n of nodes){
@@ -5814,9 +5887,9 @@ function utilityWaterSource(n,nodes){
  return null;
 }
 function utilityEmitter(n){
- const x=expRoomBase(n.site.room)+n.site.x+n.site.w+.5,y=n.site.y+1.5;
- const ix=Math.floor(x),iy=Math.floor(y),base=expRoomBase(n.site.room);
- return ix>=base&&ix<base+Expedition.map.width&&inside(ix,iy)&&!cellMaterial(ix+iy*W)?{x,y}:null;
+ const x=n.site.wx+n.site.w+.5,y=n.site.y+1.5;
+ const ix=Math.floor(x),iy=Math.floor(y),base=n.site.wx-n.site.x;
+ return ix>=base&&ix<base+n.site.frameWidth&&inside(ix,iy)&&!cellMaterial(ix+iy*W)?{x,y}:null;
 }
 function coolRemoteWater(point,count,room){
  // A bounded downward contact approximation. No remote fluid particles,
@@ -5979,7 +6052,7 @@ function expeditionCraftCandidate(r,previous=null){
  let selected=null,best=Infinity;
  for(const part of home.parts){
   if(part.kind!=='workbench'||part.damaged)continue;
-  const site=partSite(part),left=base+site.x,right=left+site.w,level=site.y+site.h;
+  const site=partSite(part),left=site.wx,right=left+site.w,level=site.y+site.h;
   const side=p.x+p.w<=left?1:p.x>=right?-1:0;
   if(!side||side!==p.dir||Math.abs(foot-level)>3)continue;
   const x=side>0?left-1:right,y=site.y-1,dist=Math.abs(x-px);
@@ -6215,8 +6288,103 @@ function pipePresentRatio(net){
  for(const edge of net.edges)for(const i of pipeEdgeCells(net,edge)){total++;if(cellMaterial(i)===6)present++;}
  return total?present/total:0;
 }
+// Stage B: the generated world's pipe network lives in the plan
+// (plan coordinates; the plan origin is the first frontier slot).
+// Blueprint cells buried in solid ground are never placed, so
+// presence and rupture accounting only counts exposed cells: a
+// cell is exposed when it sits above the surface profile or inside
+// a carved tunnel column.
+function procgenExposed(x,y){
+ const plan=adventure.procgen;
+ if(y<plan.heights[x])return true;
+ return y>=95&&y<=111&&!!adventure.procgenCarveCols?.has(x);
+}
+function procgenPipeCells(edge){
+ const origin=expeditionSlots.get('frontier0'),cells=[];
+ for(const [x,y,w,h] of edge.cells)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)
+  if(procgenExposed(x+dx,y+dy))cells.push(origin+x+dx+(y+dy)*W);
+ return cells;
+}
+function procgenPipeRatio(){
+ const plan=adventure?.procgen;if(!plan?.pipes)return 0;
+ const origin=expeditionSlots.get('frontier0');
+ let total=0,present=0;
+ for(const [x,y,w,h] of plan.pipeCells)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++){
+  if(!procgenExposed(x+dx,y+dy))continue;
+  total++;if(cellMaterial(origin+x+dx+(y+dy)*W)===6)present++;
+ }
+ return total?present/total:0;
+}
+function stepProcgenPipes(){
+ const st=adventure.pipeState,net=adventure.procgen.pipes;
+ if(adventure._pipeStateRef!==st){adventure._pipeStateRef=st;adventure._pipeApexSig=undefined;}
+ let changed=false;
+ if(adventure.pipePresentProcgen){
+  // Rupture reads the live grid, bounded to the plan's cells.
+  for(const edge of net.edges){
+   if(st.ruptured.includes(edge.id))continue;
+   const cells=procgenPipeCells(edge);let present=0;
+   for(const i of cells)if(cellMaterial(i)===6)present++;
+   if(present<cells.length*.85){
+    st.ruptured.push(edge.id);changed=true;
+    if(edge.id===net.apexEdge&&st.air>0){st.air=0;battleNotice('配管の頂部が破断し、溜まっていた空気が抜けた。');}
+    else battleNotice('配管が破断した。');
+   }
+  }
+  // A solid hit on the apex (damage without rupture) knocks the air loose.
+  const apex=net.edges.find(e=>e.id===net.apexEdge);
+  if(apex&&st.air>=.5&&!st.ruptured.includes(apex.id)){
+   let sig=0;
+   for(const i of procgenPipeCells(apex)){if(cellMaterial(i)!==6)sig+=2;else if(cellDamage(i)>0)sig++;}
+   if(adventure._pipeApexSig!==undefined&&sig>adventure._pipeApexSig){
+    st.air=0;changed=true;battleNotice('配管を叩いた衝撃で、頂部の空気が抜けた。');
+   }
+   adventure._pipeApexSig=sig;
+  }
+ }
+ const flow=Expedition.pipeFlow(st);
+ if(st.flood>0&&flow!=='none'){
+  st.flood=Math.max(0,st.flood-(flow==='full'?.06:.025));
+  if(st.flood===0){changed=true;battleNotice('排水が進み、低所の水が引いた。');}
+ }
+ // A charged, ruptured line draws down the finite source and
+ // spills where it broke; closing the shutoff valve stops both,
+ // and an empty source stops the whole line (see pipeFlow).
+ const leaking=st.supplyOpen&&st.ruptured.length>0&&(st.source===undefined||st.source>0);
+ if(leaking){
+  st.leak=Math.min(1,st.leak+.04);
+  if(st.source!==undefined){
+   st.source=Math.max(0,st.source-2);
+   if(st.source===0)changed=true;
+  }
+  const edge=net.edges.find(e=>st.ruptured.includes(e.id)),drops=adventure.waterDrops||(adventure.waterDrops=[]);
+  if(edge&&drops.length<90){
+   const [x,y,w,h]=edge.cells[0],origin=expeditionSlots.get('frontier0');
+   for(let k=0;k<3;k++)drops.push({x:origin+x+w/2,y:y+h,vx:(k-1)*.3,vy:.2});
+  }
+ }else if(st.leak>0)st.leak=Math.max(0,st.leak-.01);
+ if(changed)persistProfile();
+}
+// Deep flood blocks the flooded passage: the current pushes the
+// player back out of the drowned span. Shallow water (at most 8 of
+// the 14 full-depth rows) stays wadeable and never reaches here.
+function procgenFloodPush(){
+ const plan=adventure?.procgen,st=adventure?.pipeState;
+ if(!plan?.pipes||!st||st.flood<=0)return;
+ const depth=Math.round(st.flood*14);
+ if(depth<=8)return;
+ const origin=expeditionSlots.get('frontier0'),f=plan.pipes.flood;
+ const x0=origin+f.x0,x1=origin+f.x1,cx=p.x+p.w/2,foot=p.y+p.h;
+ if(cx<=x0||cx>=x1||foot<=112-depth)return;
+ const dir=cx-(x0+x1)/2<0?-1:1;
+ for(let n=0;n<3;n++){
+  if(rectOccupied(p.x+dir,p.y))break;
+  p.x+=dir;
+ }
+}
 function stepPipeNetwork(){
  if(!adventure?.pipeState||tick%4)return;
+ if(adventure.procgen?.pipes){stepProcgenPipes();return;}
  const st=adventure.pipeState,net=pipeNet();if(!net)return;
  if(adventure._pipeStateRef!==st){adventure._pipeStateRef=st;adventure._pipeApexSig=undefined;}
  let changed=false;
@@ -6282,6 +6450,57 @@ function interactPipe(target){
    '／破断 '+(st.ruptured.length?st.ruptured.join('・'):'なし')+
    '／元栓 '+(st.supplyOpen?'開':'閉')+
    '／浸水 '+(st.flood>0?'あり':'なし'));
+ }
+}
+function interactProcgenPipe(target){
+ const st=adventure.pipeState,net=adventure.procgen?.pipes;
+ if(!st||!net)return;
+ const origin=expeditionSlots.get('frontier0');
+ if(target.pipePoint==='supply'){
+  st.supplyOpen=!st.supplyOpen;persistProfile();
+  battleNotice(st.supplyOpen?'元栓を開けた。':'元栓を閉めた。'+(st.ruptured.length?'漏水は止まるが、排水も止まる。':''));
+  return;
+ }
+ if(target.pipePoint==='apex'){
+  if(st.air>=.5){
+   st.air=0;persistProfile();
+   battleNotice('空気抜きバルブを開けた：∩頂部の空気が抜け、排水が再開した。');
+   feelNotice('エア抜き完了','#8fdef4',80);
+   expeditionBurst(origin+net.apexValve.x,net.apexValve.y-6,'#bfe8ff',10);
+  }else{
+   const flow=Expedition.pipeFlow(st);
+   battleNotice('排水管：流量は'+(flow==='full'?'正常':flow==='weak'?'弱い（破断あり）':'停止')+
+    '／破断 '+(st.ruptured.length?st.ruptured.join('・'):'なし')+
+    '／元栓 '+(st.supplyOpen?'開':'閉')+
+    '／浸水 '+(st.flood>0?'あり':'なし')+
+    '／水源 '+(st.source??0));
+  }
+  return;
+ }
+ if(target.pipePoint==='pump'){
+  if(st.air<.5&&st.flood<=0){battleNotice('排水ポンプ：排水は完了している。');return;}
+  if((st.source??0)<Expedition.procgenPumpCost){
+   battleNotice('排水ポンプ：水源の水が足りない（作動には'+Expedition.procgenPumpCost+'必要、水源残り '+(st.source??0)+'）。');
+   return;
+  }
+  st.source-=Expedition.procgenPumpCost;st.air=0;st.flood=0;persistProfile();
+  battleNotice('排水ポンプを始動：加圧でエアと浸水を押し流した（水源 -'+Expedition.procgenPumpCost+'）。');
+  feelNotice('ポンプ排水完了','#8fdef4',80);
+  expeditionBurst(origin+net.pump.x,net.pump.y-6,'#bfe8ff',10);
+  return;
+ }
+ if(target.pipePoint==='draw'){
+  const tanks=[];
+  for(const b of Expedition.allBases(profile.world))for(const part of b.parts)
+   if(part.kind==='tank'&&!part.damaged)tanks.push(part);
+  if(!tanks.length){battleNotice('給水点：補充先のタンクがない（拠点に給水タンクを設置する）。');return;}
+  const space=tanks.reduce((n,t)=>n+(Expedition.waterCapacity-t.water),0);
+  const amount=Math.min(st.source??0,space);
+  if(amount<=0){battleNotice((st.source??0)<=0?'給水点：水源は空です。':'給水点：拠点タンクは満水です。');return;}
+  let left=amount;
+  for(const t of tanks){const add=Math.min(left,Expedition.waterCapacity-t.water);t.water+=add;left-=add;}
+  st.source-=amount;persistProfile();
+  battleNotice('給水点で水を汲んだ：拠点タンク +'+amount+'（水源残り '+st.source+'）。');
  }
 }
 function serviceBlock(door){
@@ -6527,6 +6746,20 @@ function expeditionInteractionTarget(r,previous){
    if(choice)return choice;
   }
  }
+ if(adventure.procgen?.pipes&&adventure.pipeState){
+  const st=adventure.pipeState,net=adventure.procgen.pipes,origin=expeditionSlots.get('frontier0'),px=p.x+p.w/2-origin;
+  const pts=[
+   {id:'apex',pt:net.apexValve,range:15,label:st.air>=.5?'配管を調べる：∩頂部にエアロック（排水停止中）':st.ruptured.includes(net.apexEdge)?'配管を調べる：頂部が破断している':'配管を調べる：排水管'},
+   {id:'supply',pt:net.supplyValve,range:13,label:st.supplyOpen?'元栓を閉める':'元栓を開ける'},
+   {id:'pump',pt:net.pump,range:13,label:st.air>=.5||st.flood>0?'排水ポンプを始動（水源'+Expedition.procgenPumpCost+'を消費）':'排水ポンプ：排水は完了している'},
+   {id:'draw',pt:net.supplyPoint,range:13,label:'給水点で水を汲む（水源 '+(st.source??0)+'）'}
+  ].sort((a,b)=>Math.abs(px-a.pt.x)-Math.abs(px-b.pt.x));
+  for(const c of pts){
+   if(Math.abs(foot-c.pt.foot)>4)continue;
+   const choice=point('procgenPipe',c.id,c.pt.x-(base-origin),c.pt.y,c.range,c.label,{pipePoint:c.id});
+   if(choice)return choice;
+  }
+ }
  if(foot>=99&&adventure.procgen&&r.id===Expedition.frontierRooms[Math.floor(adventure.procgen.extract.x/310)].id&&foot<=116)
   return point('exit','return',adventure.procgen.extract.x%310,104,14,
    procgenClear()?'帰還する':'先に生成世界の警備を停止');
@@ -6596,14 +6829,14 @@ function expeditionCareCandidate(r,previous){
  const world=profile.world,home=world.home;
  if(!Expedition.ownedBase(world)||home.room!==r.id||battle.hp>=battle.max||
     !adventure.states.get(r.id)?.cleared||enemies.some(e=>e.hp>0))return null;
- const base=expRoomBase(r),localX=p.x-base,px=p.x+p.w/2;
- if(Math.abs(localX-home.x)>80||!grounded())return null;
+ const base=expRoomBase(r),frame=baseSiteFrame(home),px=p.x+p.w/2;
+ if(Math.abs(px-(frame.origin+home.x))>84||!grounded())return null;
  let nearest=null,best=Infinity;
  for(const part of world.parts){
   if(part.kind!=='crate'&&part.kind!=='bench')continue;
   const meal=part.kind==='crate';
   if(!meal&&!atLifestyleHome(r.id,base))continue;
-  const site=Expedition.partRect(home,part),left=base+site.x,right=left+site.w;
+  const site=partSite(part),left=site.wx,right=left+site.w;
   if((px>=left&&px<right)||Math.abs(p.y+p.h-(site.y+site.h))>4)continue;
   const x=px<left?left-1:right,y=site.y-1,distance=Math.abs(px-x);
   const key=r.id+':care:'+home.x+':'+home.y+':'+part.side+':'+part.kind+':'+part.offset;
@@ -6614,7 +6847,7 @@ function expeditionCareCandidate(r,previous){
    label:meal?lifestyleFood(r.id)>=lifeMealCost?'荷箱から食事（食料1）':'荷箱：食料が足りません':'ベンチで休む（1時間）'};
   best=distance;
  }
- return nearest&&visitorLaw(r.id,'work')&&safeHomeSite({room:r.id,x:localX,y:p.y})?nearest:null;
+ return nearest&&visitorLaw(r.id,'work')&&safeBaseSite({room:home.room,x:p.x-frame.origin,y:p.y})?nearest:null;
 }
 function interactExpeditionCare(target){
  const live=expeditionContextAction(target);
@@ -6710,6 +6943,7 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
   return;
  }
  if(target?.kind==='pipe'){interactPipe(target);return;}
+ if(target?.kind==='procgenPipe'){interactProcgenPipe(target);return;}
  if(target?.kind==='exit'){
   if(adventure.procgen?procgenClear():expAllClear()){
    if(!confirmRareDropsLeft()){
@@ -6876,7 +7110,7 @@ function drawLabDefense(room){
  g.restore();
 }
 function expeditionStep(){
- if(!adventure)return;stepExpeditionEffects();stepHomeUtilities();stepPipeNetwork();stepFloorLift();if(!battle.result)rememberExpeditionSegment();
+ if(!adventure)return;stepExpeditionEffects();stepHomeUtilities();stepPipeNetwork();procgenFloodPush();stepFloorLift();if(!battle.result)rememberExpeditionSegment();
  if(profile.world.clock.ticks%Expedition.vegetationPeriod===0)settleResidentHour();
  if(!battle.result&&sprinklerRoom&&adventure.spray!==0&&adventure.states.has(sprinklerRoom.id)){
   // Off-screen actors stay paused along with other room-local combat.
