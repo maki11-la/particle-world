@@ -134,27 +134,6 @@
       g.fillStyle = '#bcd0d4';
       g.fillText(obj.name, x, y - 4);
     }
-    for (let d of Expedition.doors(r, adventure, true)) {
-      let x = base + d.x - cam;
-      if (x < -22 || x > V + 22) continue;
-      g.strokeStyle = d.color || (near === d ? '#ffdd9a' : '#72b3bd');
-      g.lineWidth = near === d ? 1.5 : 0.7;
-      g.strokeRect(x - 9, 78, 18, 34);
-      g.fillStyle = '#14232b';
-      g.fillRect(x - 16, 68, 32, 9);
-      g.fillStyle = '#b9e1dd';
-      g.textAlign = 'center';
-      if (d.hazard) {
-        g.fillStyle = d.color;
-        g.fillRect(x - 8, 87, 16, 2);
-        g.fillRect(x - 8, 92, 16, 2);
-      }
-      g.fillText(d.hazard || d.direction, x, 75);
-      if (near === d) {
-        g.fillStyle = '#ffe3ad';
-        g.fillText('調べる', x, 64);
-      }
-    }
     for (const stop of r.floorStops || []) {
       const x=base+stop.x-cam,y=stop.foot;
       if(x<-20||x>V+20)continue;
@@ -472,38 +451,6 @@
         g.fillText('外庭',(c.west+c.east)*.5-local,87);
       }
     }
-    for (let d of Expedition.doors(r, adventure, true)) {
-      rect(d.x - 11, 76, 22, 36, dark);
-      rect(d.x - 8, 79, 16, 33, trim);
-      rect(d.x - 6, 81, 12, 31, '#18262d');
-      rect(d.x + 3, 94, 2, 3, light);
-      // The emergency is inside the tunnel, not loose water or heat on
-      // the playable floor. Keep its tell inside the door frame.
-      if (d.hazard) {
-        const left = d.x - 6;
-        if (adventure.serviceRoute.id === 'flood') {
-          rect(left, 98, 12, 14, '#266899');
-          rect(left, 98, 12, 1, d.color);
-          rect(left + 2, 101, 5, 1, '#70acd6');
-          // Standing water spreads in front of the sealed door while
-          // the drain line is air-locked; it recedes as the pipe drains.
-          const flood = adventure.pipeState?.flood ?? 1;
-          if (flood > 0) {
-            const depth = Math.max(2, Math.round(flood * 13));
-            rect(d.x - 34, 112 - depth, 68, depth, 'rgba(46,110,168,.5)');
-            rect(d.x - 34, 112 - depth, 68, 1, '#8fd0f2');
-          }
-        } else if (adventure.serviceRoute.id === 'fire') {
-          [8, 14, 10, 16, 9, 12].forEach((h, i) => {
-            rect(left + 2*i, 112 - h, 2, h, '#cf522d');
-            rect(left + 2*i, 118 - h, 2, h - 6, d.color);
-          });
-        } else {
-          rect(left, 81, 12, 31, '#090f13');
-          rect(left + 4, 83, 4, 2, d.color);
-        }
-      }
-    }
     if (r.theme === 'factory') {
       rect(60, 32, 184, 4, trim);
       for (let x = 69; x < 239; x += 24) {
@@ -591,40 +538,6 @@
     // World pipe line fixtures in the workshop: two valve wheels and an
     // apex status lamp. The tube itself is real terrain, drawn by the
     // cell renderer; only the fittings and state live here.
-    if (r.id === 'workshop' && adventure.pipeState) {
-      const st = adventure.pipeState, net = Expedition.pipeNetworks.find(n => n.room === r.id);
-      if (net) {
-        const wheel = (pt, open) => {
-          const x = pt.x - local, y = pt.y;
-          g.strokeStyle = open ? '#a8c6cf' : '#7a6a58';
-          g.lineWidth = 1.1;
-          g.beginPath(); g.arc(x, y, 3.4, 0, Math.PI * 2); g.stroke();
-          g.beginPath();
-          g.moveTo(x - 3.4, y); g.lineTo(x + 3.4, y);
-          g.moveTo(x, y - 3.4); g.lineTo(x, y + 3.4);
-          g.stroke();
-          if (!open) { g.fillStyle = '#c9534a'; g.fillRect(x - 1, y - 1, 2, 2); }
-        };
-        wheel(net.supplyValve, st.supplyOpen);
-        wheel(net.apexValve, st.air < .5);
-        // A slim vent cock under the feed run serves the apex valve.
-        rect(net.apexValve.x, 89, 1, net.apexValve.y - 89, '#5d707a');
-        const lamp = st.ruptured.includes(net.apexEdge) ? '#e5534b' : st.air >= .5 ? '#f2b544' : '#69d58c';
-        g.fillStyle = '#141c22';
-        g.fillRect(net.apexTop.x - local - 2, net.apexTop.y, 5, 4);
-        g.fillStyle = lamp;
-        g.fillRect(net.apexTop.x - local - 1, net.apexTop.y + 1, 3, 2);
-        g.fillStyle = '#cfe6ee';
-        g.font = '5px monospace';
-        g.textAlign = 'center';
-        g.fillText(st.air >= .5 ? 'AIR' : 'DRAIN', net.apexTop.x - local, net.apexTop.y - 2);
-        if (st.leak > 0) {
-          const depth = Math.max(1, Math.round(st.leak * 5));
-          rect(108, 112 - depth, 176, depth, 'rgba(46,110,168,.45)');
-          rect(108, 112 - depth, 176, 1, '#8fd0f2');
-        }
-      }
-    }
     // Stage B: generated-world pipe fixtures — valve wheels and the
     // apex lamp at the service clearing, the flood band over this
     // slot's share of the drowned tunnel span, the leak pool at the
@@ -712,7 +625,6 @@
         g.stroke();
       }
     }
-    if (r.sprinkler) ExpeditionEnvironment.draw(g, r.sprinkler, r.sprinkler.x - local, adventure);
     const gate = r.passage;
     if (gate && !adventure[gate.flag]) {
       const x = gate.x, column = Math.floor(x / 10);

@@ -4,7 +4,7 @@ const {harness}=require('./harness.cjs');
 const gear=(id,base,rarity,level,flags={})=>({id,base,rarity,level,affixes:[],...flags});
 const starterSave=()=>{
  const s=m.fresh();
- s.world.home={room:'hall',x:92,y:96};
+ s.world.home={room:'frontier0',x:92,y:96};
  s.world.storage=[gear('stored','coat',0,23)];
  s.inventory=[
   gear('worn','coat',0,1),

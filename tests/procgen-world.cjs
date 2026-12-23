@@ -98,7 +98,7 @@ assert.deepEqual([...heavyOutcomes].sort(), ['boss', 'elite', 'none'], 'heavy is
 // records generated enemy posts and cache states validates against the
 // plan (the static room definitions are empty for the region rooms).
 const fixture = E.fresh();
-fixture.world.procgenSeed = 20261220;
+fixture.world.seed = 20261220;
 const entries = E.procgenRoomEntries(planA);
 const roomsById = new Map();
 for (const [id, defs] of Object.entries(entries.enemiesByRoom))
@@ -109,13 +109,13 @@ for (const id of Object.keys(entries.cachesByRoom))
 // plan posts no enemy there (v2 may leave the start slot unguarded).
 if (!roomsById.has('frontier0')) roomsById.set('frontier0', { id: 'frontier0', hp: [], wall: [], drops: [] });
 fixture.checkpoint = {
- room: 'frontier0', hp: 100, archiveOpen: false,
+ room: 'frontier0', hp: 100,
  rooms: [...roomsById.values()],
  cacheStates: Object.fromEntries(Object.keys(entries.cachesByRoom).map(id => [id, 'taken']))
 };
 const loaded = E.readSave(JSON.stringify(fixture));
 assert.ok(loaded, 'generated save loads');
-assert.equal(loaded.world.procgenSeed, 20261220);
+assert.equal(loaded.world.seed, 20261220);
 assert.deepEqual(loaded.checkpoint.cacheStates, fixture.checkpoint.cacheStates);
 const frontier0 = loaded.checkpoint.rooms.find(r => r.id === 'frontier0');
 assert.deepEqual(frontier0.hp, (entries.enemiesByRoom.frontier0 || []).map(() => 0));
@@ -124,10 +124,11 @@ const tampered = JSON.parse(JSON.stringify(fixture));
 const guardedRoom = Object.keys(entries.enemiesByRoom)[0];
 tampered.checkpoint.rooms.find(r => r.id === guardedRoom).hp = [];
 assert.equal(E.readSave(JSON.stringify(tampered)), null);
-// An out-of-range generated seed is rejected; omitting it stays legacy.
-const badSeed = E.fresh(); badSeed.world.procgenSeed = -3;
+// An out-of-range seed is rejected, and a version 1 profile (the old
+// room-roster format) is not read at all: it starts fresh instead.
+const badSeed = E.fresh(); badSeed.world.seed = -3;
 assert.equal(E.readSave(JSON.stringify(badSeed)), null);
-const legacy = E.fresh();
-assert.ok(E.readSave(JSON.stringify(legacy)));
-assert.equal(E.readSave(JSON.stringify(legacy)).world.procgenSeed, undefined);
+const legacy = JSON.parse(JSON.stringify(E.fresh()));
+legacy.version = 1; legacy.world.version = 1;
+assert.equal(E.readSave(JSON.stringify(legacy)), null);
 console.log('PROCGEN WORLD OK');

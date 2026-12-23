@@ -5,7 +5,7 @@ const profile=m.fresh(),part={side:1,kind:'floor',material:'wood'};
 const read=()=>m.readSave(JSON.stringify(profile));
 profile.world.parts=[part];
 assert.equal(read(),null);
-profile.world.home={room:'hall',x:92,y:96};
+profile.world.home={room:'frontier0',x:92,y:96};
 assert.deepEqual(read(),profile);
 for(const parts of [[part,part],[{...part,side:2}],[{...part,kind:'bad'}],[{...part,material:'bad'}]]){
  profile.world.parts=parts;

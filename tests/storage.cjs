@@ -9,7 +9,7 @@ assert.deepEqual(read(s).world.storage,[]);
 s.world.storage=[];
 s.inventory.push(gear);
 assert.equal(m.transfer(s,gear.id,true),false);
-s.world.home={room:'hall',x:92,y:96};
+s.world.home={room:'frontier0',x:92,y:96};
 s.equipped.armor=gear.id;
 assert.equal(m.transfer(s,gear.id,true),false);
 s.equipped.armor=null;
