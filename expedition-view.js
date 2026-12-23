@@ -485,6 +485,14 @@
           rect(left, 98, 12, 14, '#266899');
           rect(left, 98, 12, 1, d.color);
           rect(left + 2, 101, 5, 1, '#70acd6');
+          // Standing water spreads in front of the sealed door while
+          // the drain line is air-locked; it recedes as the pipe drains.
+          const flood = adventure.pipeState?.flood ?? 1;
+          if (flood > 0) {
+            const depth = Math.max(2, Math.round(flood * 13));
+            rect(d.x - 34, 112 - depth, 68, depth, 'rgba(46,110,168,.5)');
+            rect(d.x - 34, 112 - depth, 68, 1, '#8fd0f2');
+          }
         } else if (adventure.serviceRoute.id === 'fire') {
           [8, 14, 10, 16, 9, 12].forEach((h, i) => {
             rect(left + 2*i, 112 - h, 2, h, '#cf522d');
@@ -580,6 +588,100 @@
       g.font = '6px monospace';
       g.fillText('MAINTENANCE', 135 - local, 27);
     }
+    // World pipe line fixtures in the workshop: two valve wheels and an
+    // apex status lamp. The tube itself is real terrain, drawn by the
+    // cell renderer; only the fittings and state live here.
+    if (r.id === 'workshop' && adventure.pipeState) {
+      const st = adventure.pipeState, net = Expedition.pipeNetworks.find(n => n.room === r.id);
+      if (net) {
+        const wheel = (pt, open) => {
+          const x = pt.x - local, y = pt.y;
+          g.strokeStyle = open ? '#a8c6cf' : '#7a6a58';
+          g.lineWidth = 1.1;
+          g.beginPath(); g.arc(x, y, 3.4, 0, Math.PI * 2); g.stroke();
+          g.beginPath();
+          g.moveTo(x - 3.4, y); g.lineTo(x + 3.4, y);
+          g.moveTo(x, y - 3.4); g.lineTo(x, y + 3.4);
+          g.stroke();
+          if (!open) { g.fillStyle = '#c9534a'; g.fillRect(x - 1, y - 1, 2, 2); }
+        };
+        wheel(net.supplyValve, st.supplyOpen);
+        wheel(net.apexValve, st.air < .5);
+        // A slim vent cock under the feed run serves the apex valve.
+        rect(net.apexValve.x, 89, 1, net.apexValve.y - 89, '#5d707a');
+        const lamp = st.ruptured.includes(net.apexEdge) ? '#e5534b' : st.air >= .5 ? '#f2b544' : '#69d58c';
+        g.fillStyle = '#141c22';
+        g.fillRect(net.apexTop.x - local - 2, net.apexTop.y, 5, 4);
+        g.fillStyle = lamp;
+        g.fillRect(net.apexTop.x - local - 1, net.apexTop.y + 1, 3, 2);
+        g.fillStyle = '#cfe6ee';
+        g.font = '5px monospace';
+        g.textAlign = 'center';
+        g.fillText(st.air >= .5 ? 'AIR' : 'DRAIN', net.apexTop.x - local, net.apexTop.y - 2);
+        if (st.leak > 0) {
+          const depth = Math.max(1, Math.round(st.leak * 5));
+          rect(108, 112 - depth, 176, depth, 'rgba(46,110,168,.45)');
+          rect(108, 112 - depth, 176, 1, '#8fd0f2');
+        }
+      }
+    }
+    // Stage B: generated-world pipe fixtures — valve wheels and the
+    // apex lamp at the service clearing, the flood band over this
+    // slot's share of the drowned tunnel span, the leak pool at the
+    // clearing, and a source gauge over the reservoir. Plan
+    // coordinates become room-local through the slot index.
+    if (adventure.procgen?.pipes && adventure.pipeState) {
+      const slot = Expedition.frontierRooms.indexOf(r);
+      if (slot >= 0 && slot < 4) {
+        const st = adventure.pipeState, net = adventure.procgen.pipes, off = slot * 310;
+        const inSlot = x => x >= off && x < off + 310;
+        const wheel = (pt, open) => {
+          const x = pt.x - off - local, y = pt.y;
+          g.strokeStyle = open ? '#a8c6cf' : '#7a6a58';
+          g.lineWidth = 1.1;
+          g.beginPath(); g.arc(x, y, 3.4, 0, Math.PI * 2); g.stroke();
+          g.beginPath();
+          g.moveTo(x - 3.4, y); g.lineTo(x + 3.4, y);
+          g.moveTo(x, y - 3.4); g.lineTo(x, y + 3.4);
+          g.stroke();
+          if (!open) { g.fillStyle = '#c9534a'; g.fillRect(x - 1, y - 1, 2, 2); }
+        };
+        if (inSlot(net.supplyValve.x)) wheel(net.supplyValve, st.supplyOpen);
+        if (inSlot(net.apexValve.x)) wheel(net.apexValve, st.air < .5);
+        if (inSlot(net.apexTop.x)) {
+          const lamp = st.ruptured.includes(net.apexEdge) ? '#e5534b' : st.air >= .5 ? '#f2b544' : '#69d58c';
+          g.fillStyle = '#141c22';
+          g.fillRect(net.apexTop.x - off - local - 2, net.apexTop.y, 5, 4);
+          g.fillStyle = lamp;
+          g.fillRect(net.apexTop.x - off - local - 1, net.apexTop.y + 1, 3, 2);
+          g.fillStyle = '#cfe6ee';
+          g.font = '5px monospace';
+          g.textAlign = 'center';
+          g.fillText(st.air >= .5 ? 'AIR' : 'DRAIN', net.apexTop.x - off - local, net.apexTop.y - 2);
+        }
+        if (st.flood > 0) {
+          const fx0 = Math.max(net.flood.x0, off), fx1 = Math.min(net.flood.x1, off + 309);
+          if (fx1 >= fx0) {
+            const depth = Math.max(2, Math.round(st.flood * 14));
+            rect(fx0 - off, 112 - depth, fx1 - fx0 + 1, depth, 'rgba(46,110,168,.45)');
+            rect(fx0 - off, 112 - depth, fx1 - fx0 + 1, 1, '#8fd0f2');
+          }
+        }
+        if (st.leak > 0 && inSlot(net.service.x)) {
+          const depth = Math.max(1, Math.round(st.leak * 5));
+          rect(net.service.x - off - 24, net.service.foot - depth, 55, depth, 'rgba(46,110,168,.45)');
+          rect(net.service.x - off - 24, net.service.foot - depth, 55, 1, '#8fd0f2');
+        }
+        const src = net.sourceCells[0];
+        if (src && src[0] + src[2] > off && src[0] < off + 310) {
+          const gx = Math.max(src[0], off) - off,
+            gw = Math.min(src[0] + src[2], off + 310) - Math.max(src[0], off),
+            frac = Math.max(0, Math.min(1, (st.source ?? 0) / (net.supplyCapacity || 240)));
+          rect(gx, src[1] - 4, gw, 2, '#141c22');
+          rect(gx, src[1] - 4, Math.max(0, Math.round(gw * frac)), 2, '#57b6e8');
+        }
+      }
+    }
     for (let [key, hp] of wallTiles) {
       let [tx, ty] = key.split(':').map(Number),
         x = tx * 10,
@@ -634,20 +736,20 @@
       if (damaged) rect(x - 5, 85, 4, 1, light);
     }
     if (cache) {
-      const x = r.cache.x, accent=r.cache.relic?'#ffe195':'#a0efce';
-      rect(x - 9, 101, 18, 11, '#211c1a');
-      rect(x - 8, 103, 16, 8, '#91613e');
-      rect(x - 9, cache.open ? 96 : 100, 18, 3, accent);
-      if (!cache.open) rect(x - 2, 101, 4, 5, accent);
+      const x = r.cache.x, accent=r.cache.relic?'#ffe195':'#a0efce', dy=(cache.foot??112)-112;
+      rect(x - 9, 101 + dy, 18, 11, '#211c1a');
+      rect(x - 8, 103 + dy, 16, 8, '#91613e');
+      rect(x - 9, (cache.open ? 96 : 100) + dy, 18, 3, accent);
+      if (!cache.open) rect(x - 2, 101 + dy, 4, 5, accent);
       if(cache.open&&(cache.shards||cache.relic)){
         const px=cache.pickupX;
-        if(cache.shards){rect(px-5,108,5,3,'#ffca67');rect(px-3,106,4,2,'#fff0b4');}
-        if(cache.relic){rect(px+1,105,5,5,'#e4abff');rect(px+3,103,1,9,'#fff3fb');}
+        if(cache.shards){rect(px-5,108 + dy,5,3,'#ffca67');rect(px-3,106 + dy,4,2,'#fff0b4');}
+        if(cache.relic){rect(px+1,105 + dy,5,5,'#e4abff');rect(px+3,103 + dy,1,9,'#fff3fb');}
       }
       g.fillStyle = accent;
       g.textAlign = 'center';
       g.font = '7px sans-serif';
-      g.fillText(cache.open&&!cache.shards&&!cache.relic?'回収済み':r.cache.name,x-local,91);
+      g.fillText(cache.open&&!cache.shards&&!cache.relic?'回収済み':r.cache.name,x-local,91 + dy);
     }
     g.restore();
   }
