@@ -441,7 +441,25 @@ let p,cam=0,tool=0,groups=[],serial=0,dirty=false,cool=0,dash=0,slash=null,tick=
 function terrainColumnEnd(x){return adventure?.room&&x<expeditionDepthStart?expeditionViewHeight:H}
 function inside(x,y){return x>=0&&x<W&&y>=0&&y<terrainColumnEnd(x)}
 const topologyOwners=new Set();
-function put(x,y,m,id=0){if(m&&id<0)hasLooseHint=true;if(inside(x,y)){let i=x+y*W;wakeFrontierPilotWrite(i,false);if(cellMaterial(i)!==m||cellOwner(i)!==id){stackStamp++;if(cellMaterial(i))topologyOwners.add(cellOwner(i));if(m)topologyOwners.add(id);}crushProgress.delete(i);heat.delete(i);burning.delete(i);if(bondScars.size)clearBondCell(i);setCellMaterial(i,m);setCellOwner(i,m?id:0);setCellDamage(i,0);kicks.delete(i)}}
+function put(x,y,m,id=0){
+ if(m&&id<0)hasLooseHint=true;
+ if(!inside(x,y))return;
+ const i=x+y*W;
+ wakeFrontierPilotWrite(i,false);
+ const before=cellMaterial(i),old=cellOwner(i);
+ if(before!==m||old!==id){
+  stackStamp++;
+  if(adventure&&supportedWorld===adventure&&((before&&old===0)||(m&&id>=0))){
+   terrainEdits.add(i);
+   if(terrainEdits.size>2048)supportedWorld=null;
+  }
+  if(before)topologyOwners.add(old);
+  if(m)topologyOwners.add(id);
+ }
+ crushProgress.delete(i);heat.delete(i);burning.delete(i);
+ if(bondScars.size)clearBondCell(i);
+ setCellMaterial(i,m);setCellOwner(i,m?id:0);setCellDamage(i,0);kicks.delete(i);
+}
 function get(x,y){if(x<0||x>=W||y>=terrainColumnEnd(x))return 2;if(y<0)return 0;return cellMaterial(x+y*W)}
 function body(x,y,px=p.x,py=p.y){return x>=px&&x<px+p.w&&y>=py&&y<py+p.h}
 function syncPrimaryDemo(id){renderKeyboardGuide(id==='adventure');document.getElementById('gamepadGuide').hidden=id!=='adventure'&&id!=='combat';syncFlameAim();let angle=document.getElementById('strikeAngle');angle.hidden=id==='adventure'||id==='combat';if(angle.hidden){strikeAngle='auto';angle.value='auto';}let picker=document.getElementById('heldTool');let starter=picker.querySelector('option[value="4"]');if(starter)starter.textContent=id==='adventure'?'ガンブレード':'大剣';picker.hidden=id==='building'||id==='adventure';for(let o of picker.options||[])if(+o.value<6)o.hidden=id==='building';let cl=document.body?.classList;if(cl){for(let name of ['primary-demo','demo-building','demo-combat','demo-matte','demo-adventure','demo-character'])cl.remove(name);if(id){cl.add('primary-demo');cl.add('demo-'+id)}}for(let [key,button] of [['building','buildingDemo'],['combat','combatDemo'],['matte','matteDemo'],['adventure','adventureDemo'],['character','characterDemo']]){let el=document.getElementById(button);el?.setAttribute?.('aria-pressed',String(key===id));} }
@@ -586,7 +604,70 @@ function resumeTopology(){
  rebuild(valid?job.ids:null,valid&&job.order?job:null);
  job.resume();
 }
-function rebuild(changedIds=null,plan=null){
+// After a complete regroup every remaining owner-zero component has
+// support. A new island must border a broken link or an edited cell.
+// Restoring whole regions invalidates that premise until the next full pass.
+let supportedWorld=null,swingSeeds=new Int32Array(0);
+const terrainEdits=new Set();
+function terrainAnchor(j,solidWest){
+ return j>=N-W||solidWest&&j>=a.length&&j%W===expeditionDepthStart||
+  adventure?.room&&j%W<expeditionDepthStart&&Math.floor(j/W)===expeditionViewHeight-1||
+  j>=91*W&&j<92*W&&continuousStationMount(j)||(adventure?.branchingRockSupports?.has(j)||adventure?.procgenRockSupports?.has(j))&&cellMaterial(j)===2;
+}
+function swingRasterSeeds(edges,solidWest){
+ if(!adventure?.room||supportedWorld!==adventure)return null;
+ let size=0;
+ for(const b of groups)size+=b.cells.length;
+ if(size>N)return null;
+ if(swingSeeds.length<size+terrainEdits.size+256)swingSeeds=new Int32Array(size+terrainEdits.size+1024);
+ let count=0;
+ for(const b of groups){swingSeeds.set(b.cells,count);count+=b.cells.length}
+ // Use the normal BFS scratch space before any live owner is rewritten.
+ // A negative mark belongs to the current search, a positive mark to
+ // already proven support or an island whose first cell is queued.
+ const pass=++serial;
+ let budget=16384;
+ function visit(start){
+  if(start<0||start>=N||mark[start]===pass||cellOwner(start)!==0||!cellMaterial(start))return true;
+  let head=0,tail=1,first=start,fixed=false;
+  q[0]=start;mark[start]=-pass;
+  while(head<tail&&!fixed){
+   if(--budget<0)return false;
+   const i=q[head++],x=i%W;
+   if(terrainAnchor(i,solidWest)){fixed=true;break}
+   if(i<first)first=i;
+   for(let d=0;d<4;d++){
+    if(edges[i]&(1<<d))continue;
+    const j=d===0?(x?i-1:-1):d===1?(x<W-1?i+1:-1):d===2?i-W:i+W;
+    if(j<0||j>=N||mark[j]===-pass||cellOwner(j)!==0||!cellMaterial(j))continue;
+    if(mark[j]===pass){fixed=true;break}
+    q[tail++]=j;mark[j]=-pass;
+   }
+  }
+  for(let k=0;k<tail;k++)mark[q[k]]=pass;
+  if(!fixed){
+   if(count>=swingSeeds.length)return false;
+   swingSeeds[count++]=first;
+  }
+  return true;
+ }
+ for(const i of terrainEdits){
+  // put() can also create a positive owner before it has a body record.
+  if(cellMaterial(i)&&cellOwner(i)>0){
+   if(count>=swingSeeds.length)return null;
+   swingSeeds[count++]=i;
+  }
+  if(!visit(i)||!visit(i-W)||!visit(i+W))return null;
+  if((i%W&&!visit(i-1))||(i%W<W-1&&!visit(i+1)))return null;
+ }
+ for(const [key,value] of bondScars){
+  if(value>=1&&(!visit(Math.floor(key/N))||!visit(key%N)))return null;
+ }
+ // Detached islands must interleave with moving bodies in the original
+ // raster order. The regular walk below still assigns all IDs and impulses.
+ return swingSeeds.subarray(0,count).sort();
+}
+function rebuild(changedIds=null,plan=null,fromSwing=false){
  // A full regroup numbers bodies in raster order. A scoped regroup may
  // also explicitly target a parked ID. Restore every archived singleton
  // before either operation rather than filtering out its empty live slot.
@@ -631,6 +712,7 @@ function rebuild(changedIds=null,plan=null){
   if(v-u===1&&v%W!==0){brokenEdges[u]|=2;brokenEdges[v]|=1}
   else if(v-u===W){brokenEdges[u]|=8;brokenEdges[v]|=4}
  }
+ const seeds=fromSwing&&!changedIds?swingRasterSeeds(brokenEdges,solidWest):null;
  serial++;
  if(solidWest)for(let start=a.length;start<N;start+=W)mark.fill(serial,start,start+expeditionDepthStart);
  const newGroups=changedIds?groups.filter(b=>!changedIds.has(b.id)):[];
@@ -638,7 +720,7 @@ function rebuild(changedIds=null,plan=null){
  for(const body of changedIds?groups:[null]){
   if(body&&!changedIds.has(body.id))continue;
   const prepared=plan&&body===plan.body;
-  const candidates=prepared?plan.order:body?.cells;
+  const candidates=prepared?plan.order:body?.cells??seeds;
   for(let ci=0;ci<(candidates?candidates.length:N);ci++){
   const i=prepared?~candidates[ci]:candidates?candidates[ci]:ci;
   if(mark[i]===serial||!cellMaterial(i)||cellOwner(i)<0)continue;
@@ -652,7 +734,7 @@ function rebuild(changedIds=null,plan=null){
   }else {q[0]=i;mark[i]=serial;}
   while(head<tail){
    const j=q[head++],x=j%W;
-   if(old===0&&(j>=N-W||solidWest&&j>=a.length&&x===expeditionDepthStart||adventure?.room&&j%W<expeditionDepthStart&&Math.floor(j/W)===expeditionViewHeight-1||j>=91*W&&j<92*W&&continuousStationMount(j)||(adventure?.branchingRockSupports?.has(j)||adventure?.procgenRockSupports?.has(j))&&cellMaterial(j)===2))anchored=true;
+   if(old===0&&terrainAnchor(j,solidWest))anchored=true;
    const ref=links?.worldToRef.get(j);
    if(ref!==undefined){
     for(let d=0;d<4;d++){
@@ -718,7 +800,7 @@ function rebuild(changedIds=null,plan=null){
  // Group scars after reassignment, when both endpoints have their final owner.
  let scarsByOwner=new Map();
  for(let [key,value] of bondScars){let u=Math.floor(key/N),v=key%N;if(!cellMaterial(u)||!cellMaterial(v)||cellOwner(u)<0||cellOwner(u)!==cellOwner(v))bondScars.delete(key);
-  else if(facility?.unified&&value>0){
+  else if((seeds||facility?.unified)&&value>0){
    let id=cellOwner(u),list=scarsByOwner.get(id);
    if(!list)scarsByOwner.set(id,list=[]);
    list.push([u,v,value]);
@@ -726,8 +808,9 @@ function rebuild(changedIds=null,plan=null){
  }
  for(let state of restored){
   let c=state.current[0],list=scarsByOwner.get(cellOwner(c.x+c.y*W));
-  if(!facility?.unified||list)loadGridScars(state,list);
+  if(list||(!seeds&&!facility?.unified))loadGridScars(state,list);
  }
+ if(!changedIds){supportedWorld=adventure;terrainEdits.clear()}
  strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false}
 function solidAt(x,y){return !inside(x,y)?get(x,y)!==0:!!cellMaterial(x+y*W)&&cellOwner(x+y*W)>=0}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(solidAt(i,j))return true;return false}
@@ -1025,7 +1108,7 @@ function cutLine(x0,y0,x1,y1,r=1){hasLooseHint=true;
   }
   // A pointer cut can land between worker dispatch and publication.
   // These direct cell writes bypass put(), so invalidate its snapshot here.
-  if(targets.length){stackStamp++;dirty=true;cutNotice='切断 '+targets.length+'粒子 / 移動 '+moved+'粒子';noticeTime=120}
+  if(targets.length){supportedWorld=null;stackStamp++;dirty=true;cutNotice='切断 '+targets.length+'粒子 / 移動 '+moved+'粒子';noticeTime=120}
   slash={x0,y0,x1,y1,t:24};
   return targets.length;
 }
@@ -1650,8 +1733,13 @@ function syncExpeditionAudio(){
 }
 function traceSwing(s){
  let tip=s.tip||(s.tip=s.pixels.reduce((a,b)=>b.lx>a.lx?b:a,s.pixels[0]||{lx:0,ly:0}));
- let end=posePoint(s,tip,s.pose,s.origin),root=posePoint(s,{lx:battle?Math.min(0,...s.pixels.map(c=>c.lx)):tip.lx*.42,ly:battle?0:tip.ly*.42},s.pose,s.origin);
+ let end=posePoint(s,tip,s.pose,s.origin);
  let prev=swingTrail[swingTrail.length-1];if(prev&&Math.hypot(prev.x-end.x,prev.y-end.y)<(adventure?.85:.18))return;
+ if(battle&&s.trailSource!==s.pixels){
+  s.trailSource=s.pixels;s.trailBase=0;
+  for(const c of s.pixels)s.trailBase=Math.min(s.trailBase,c.lx);
+ }
+ const root=posePoint(s,{lx:battle?s.trailBase:tip.lx*.42,ly:battle?0:tip.ly*.42},s.pose,s.origin);
  swingTrail.push({x:end.x,y:end.y,rx:root.x,ry:root.y,t:9});if(swingTrail.length>18)swingTrail.shift();
 }
 function impactFeel(hit,force,m){
@@ -3553,6 +3641,7 @@ function extendTerrain(saved,generated){
 }
 function restoreTerrain(saved,generated){
  if(!saved)return;
+ supportedWorld=null;
  // Before floor links existed, saves did not tag these same intact feet.
  // Recognize the entire original body; never re-anchor displaced fragments.
  const stairFeet=new Set(),floorFeet=new Set(Expedition.map.allRooms.flatMap(r=>{
@@ -4856,6 +4945,7 @@ function terraceLocalIndex(chunk,i){
  return i%W-chunk.x0+(Math.floor(i/W)-chunk.y0)*chunk.width;
 }
 function writeTerraceArchive(chunk,archive=null){
+ supportedWorld=null;
  // A cold chunk keeps only the ordinary authored rock envelope in the live
  // grid. Its actual cave cells, loose material, and bond state are absent.
  for(let y=chunk.y0;y<chunk.y1;y++){
@@ -5019,6 +5109,7 @@ function prepareFrontierPilot(base,plan){
 }
 function warmFrontierPilot(p=adventure?.frontierPilot){
  if(!p||p.resident)return;
+ supportedWorld=null;
  p.resident=true;p.loads++;
  const archive=p.archive;
  for(const [i,n,m] of archive?.runs??p.runs)a.fill(m,i,i+n);
@@ -5135,6 +5226,7 @@ function refreshFrontierPilot(){
   runs.every(([i,n,m],k)=>p.runs[k][0]===i&&p.runs[k][1]===n&&p.runs[k][2]===m);
  p.archive=unchanged?null:{runs,sessionDamage,sessionBonds,singletons,materializedCells:count};
  p.resident=false;p.pinned=false;p.evictions++;
+ supportedWorld=null;
  stackStamp++;stackCache=null;
 }
 function generateFrontierTerrain(){
@@ -8532,7 +8624,7 @@ function fragmentState(parent,oldCells,vx,vy,omega){
 function connectedFragments(s,graph){return ParticlePhysics.connectedFragments(s,graph,mass)}
 function loadGridScars(s,known){
  if(!bondScars.size)return;
- if(facility?.unified){let id=cellOwner(s.current[0].x+s.current[0].y*W),candidates=known||[];if(!known)for(let [key,v] of bondScars){let i=Math.floor(key/N),j=key%N;if(v>0&&cellOwner(i)===id&&cellOwner(j)===id)candidates.push([i,j,v])}if(!candidates.length)return;let byCell=rigidCells(s),n=s.ref.length;for(let [i,j,v] of candidates){let u=byCell.get(i)?.bid,w=byCell.get(j)?.bid;if(u===undefined||w===undefined)continue;let a=s.ref[u],b=s.ref[w];if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)!==1)continue;let k=Math.min(u,w)*n+Math.max(u,w);if(v>(s.links.get(k)||0)){s.links.set(k,v);s._bondVersion=(s._bondVersion||0)+1}}return}
+ if(known||facility?.unified){let id=cellOwner(s.current[0].x+s.current[0].y*W),candidates=known||[];if(!known)for(let [key,v] of bondScars){let i=Math.floor(key/N),j=key%N;if(v>0&&cellOwner(i)===id&&cellOwner(j)===id)candidates.push([i,j,v])}if(!candidates.length)return;let byCell=rigidCells(s),n=s.ref.length;for(let [i,j,v] of candidates){let u=byCell.get(i)?.bid,w=byCell.get(j)?.bid;if(u===undefined||w===undefined)continue;let a=s.ref[u],b=s.ref[w];if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)!==1)continue;let k=Math.min(u,w)*n+Math.max(u,w);if(v>(s.links.get(k)||0)){s.links.set(k,v);s._bondVersion=(s._bondVersion||0)+1}}return}
  let graph=rigidBondGraph(s);for(let c of s.current)for(let e of graph.edges(c.bid)){let d=graph.node(e.to);let v=gridBond(c.x+c.y*W,d.x+d.y*W);if(v>graph.damage(e))graph.set(e,v)}
 }
 function writeGridScars(s,scars=bondScars){
@@ -9720,13 +9812,16 @@ function sim(){if(pendingTopology)return;tick++;if(adventure?.room){
  if(burstDrive!==null)d=0;
  let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=burstDrive!==null?burstDrive:adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s,!!burstDrive)){xrem=0;if(burstDrive)stallBurstChain();else if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}if(burstDrive&&adventure.burstChain)adventure.burstChain.stalls=0;xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  landing=!wasGrounded&&grounded()?Math.min(1,fallSpeed/(3*R)):Math.max(0,landing-.15);
- if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();advanceSwing();
+ if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();
+ const swinging=!!(adventure?.room&&activeSwing&&!dirty);
+ advanceSwing();
+ const swung=swinging&&dirty;
  stepGameRockets();
- if(!pendingTopology)finishContacts(wasGrounded,fallSpeed,wasDash);
+ if(!pendingTopology)finishContacts(wasGrounded,fallSpeed,wasDash,swung);
 }
 // Only the office demo can suspend a contact. Battle parameters are used
 // exclusively by the synchronous campaign.
-function finishContacts(wasGrounded,fallSpeed,wasDash){
+function finishContacts(wasGrounded,fallSpeed,wasDash,swung=false){
  // Combat debris and construction use raster order. A local regroup appends
  // fragments after untouched bodies and can change the next collision.
  if(scene==='building'&&effectiveTool()?.kind==='hammer'&&!activeSwing)heldHammerSafe=grounded()?buildingHeldPose():null;if(battle){combatStep();expeditionStep();feelStep(wasGrounded,fallSpeed,wasDash);}if(facility)facilityStep();let thermalScoped=!dirty;topologyOwners.clear();thermalStep();if(dirty){
@@ -9734,7 +9829,7 @@ function finishContacts(wasGrounded,fallSpeed,wasDash){
   const held=adventure?.grab?.bodyId||adventure?.tether?.bodyId||adventure?.thrown?.bodyId;
   const scope=thermalScoped&&!held&&topologyOwners.size&&!topologyOwners.has(0)&&!topologyOwners.has(-1)?topologyOwners:null;
   if(deferTopology(scope,finishPhysics))return;
-  rebuild(scope);
+  rebuild(scope,null,swung&&!held);
  }
  finishPhysics();
 }
@@ -9748,11 +9843,24 @@ function drawContinuousBodies(bodies,alpha,batch=null){
   if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let shade=adventure?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
    let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade;if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
     for(let k=1;k<row.length;k++){let c=row[k];if(c.x===end.x+1)end=c;else{list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);start=end=c}}list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);
-   }s.renderRuns=runs;
+   }
+   // A fragment keeps its material and shading for its entire rigid pose.
+   // Cache the CSS colour with its runs, including for single-cell chips.
+   if(adventure)for(const [key,line] of runs){
+    const [m,,shade]=key.split(':').map(Number);
+    line.css='rgb('+colors[m].map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';
+   }
+   s.renderRuns=runs;
   }
   if(batch)batch.pose(x-cam+.5,y+.5,angle,s.scale||1);
   else{g.save();g.translate(x-cam+.5,y+.5);g.rotate(angle);g.scale(s.scale||1,s.scale||1);}
-  for(let [key,runs] of s.renderRuns){let [m,pid,shade]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):colors[m];if(batch){
+  for(let [key,runs] of s.renderRuns){
+   if(adventure&&!batch&&runs.css){
+    g.fillStyle=runs.css;g.beginPath();
+    for(const [rx,ry,w] of runs)g.rect(rx,ry,w,1);
+    g.fill();continue;
+   }
+   let [m,pid,shade]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):colors[m];if(batch){
     batch.fillStyle=col;
     for(const run of runs)batch.fillRect(run[0],run[1],run[2],1);
     continue;
@@ -9842,7 +9950,24 @@ document.getElementById('detailToggle').onclick=()=>{destructionResolution=R===1
 document.getElementById('characterDemo').onclick=()=>openPrimaryDemo('character');document.getElementById('buildingDemo').onclick=()=>openPrimaryDemo('building',buildingInit);document.getElementById('combatDemo').onclick=()=>openPrimaryDemo('combat',combatInit);document.getElementById('matteDemo').onclick=()=>openPrimaryDemo('building',()=>matteInit(true));
 initExpeditionUI();if(playLab){resetPlayLab();mountPlayLab();}else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='character'){syncPrimaryDemo('character');expeditionUI.characterMode();return}else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='adventure')expeditionInit(true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='matte')matteInit(true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='cinematic')reconstructedInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='photo')facilityInit(2,true);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='facility')facilityInit(new URLSearchParams(location.search).get('hd')==='0'?1:2);else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='combat')combatInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='building')buildingInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='thermal')thermalInit();else if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('scene')==='world')init();else expeditionInit(true);drawWithCamera(1,0);let last=0,acc=0,frames=0,elapsed=0,updateMs=0,renderMs=0;function frame(t){pollGamepad();if(document.hidden||gamePaused){stopExpeditionAudio();last=t;acc=0;requestAnimationFrame(frame);return}let rawDt=last?t-last:16.67,dt=Math.min(80,rawDt);last=t;let slow=strongFeel&&battle&&feel.slow>0;feel.slow=Math.max(0,feel.slow-rawDt);acc+=slow?dt*.50:dt;elapsed+=rawDt;frames++;let steps=0,limit=facility?.unified||pendingRocketContacts.length?2:5;let workStart=performance.now();framedStep=true;
  if(pendingTopology)resumeTopology();
- while(!pendingTopology&&!gamePaused&&acc>=1000/60&&steps++<limit){if(hitPause>0)hitPause--;else sim();acc-=1000/60;if(hitPause>0)break;if((facility?.unified||pendingRocketContacts.length)&&(performance.now()-workStart>12||pendingRocketContacts.some(q=>q.due>tick)))break}framedStep=false;if(acc>=1000/60)acc%=1000/60;updateMs+=performance.now()-workStart;syncExpeditionAudio();shakePhase++;applyScreenShake();shake*=.72;let renderStart=performance.now();drawWithCamera(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)),slow?dt*.50:dt);renderMs+=performance.now()-renderStart;if(elapsed>=700){document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 更新 '+(updateMs/frames).toFixed(1)+'ms / 描画 '+(renderMs/frames).toFixed(1)+'ms | 火 '+burning.size+' / 煙 '+smokeFX.length;document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0;updateMs=renderMs=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+ // Present a costly swing step before catching up on the remaining
+ // fixed ticks. Keep its debt instead of discarding unprocessed contacts.
+ let carrySwing=false;
+ while(!pendingTopology&&!gamePaused&&acc>=1000/60&&steps++<limit){
+  if(hitPause>0)hitPause--;else sim();
+  acc-=1000/60;
+  if(hitPause>0)break;
+  if((facility?.unified||pendingRocketContacts.length)&&(performance.now()-workStart>12||pendingRocketContacts.some(q=>q.due>tick)))break;
+  if(adventure&&activeSwing&&acc>=1000/60&&performance.now()-workStart>10){
+   carrySwing=true;break;
+  }
+ }
+ framedStep=false;
+ if(acc>=1000/60){
+  // Carry at most one catch-up window, even on sustained overload.
+  acc=carrySwing?Math.min(acc,limit*1000/60):acc%(1000/60);
+ }
+ updateMs+=performance.now()-workStart;syncExpeditionAudio();shakePhase++;applyScreenShake();shake*=.72;let renderStart=performance.now();drawWithCamera(Math.max(0,Math.min(1,(tick%2+acc/(1000/60))/2)),slow?dt*.50:dt);renderMs+=performance.now()-renderStart;if(elapsed>=700){document.getElementById('stats').textContent=Math.round(frames*1000/elapsed)+' FPS | 更新 '+(updateMs/frames).toFixed(1)+'ms / 描画 '+(renderMs/frames).toFixed(1)+'ms | 火 '+burning.size+' / 煙 '+smokeFX.length;document.getElementById('info').textContent=blocked&&Object.keys(keys).some(k=>keys[k])?'移動抵抗：'+blocked:noticeTime?cutNotice:'接触点から衝撃が伝播。拳の届く範囲と影響範囲は別。';elapsed=0;frames=0;updateMs=renderMs=0}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=acc=frames=elapsed=updateMs=renderMs=0}});
 document.getElementById('buildTitle').textContent=document.title;
 })();</script></body></html>
