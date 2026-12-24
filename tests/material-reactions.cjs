@@ -40,6 +40,16 @@ for(const m of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
    const lit=oil.burn>0;drop(WATER,100,49);step(12);
    return [lit,oil.burn,ds.length,flameAir.size];
   `),[true,0,2,0],'water quenches oil without consuming the fuel');
+  assert.deepEqual(await scene(`
+   const oil=drop(OIL);igniteAt(100,50);step();
+   const water=drop(WATER,101);let relit=false;
+   // A nearby flame can outlast the wet interval of one splash.
+   for(let k=0;k<15;k++){
+    flameAir.set(at(100,49),.8);step();relit ||= oil.burn>0;
+   }
+   water.x+=6;step(6);igniteAt(100,50);step();
+   return [relit,oil.burn>0];
+  `),[false,true],'oil stays quenched in contact with water and can ignite again after drying');
   assert.ok(await scene(`
    const oil=drop(OIL);igniteAt(100,50);airDeficit.set(at(100,50),1);step();
    return !oil.burn&&!flameAir.size;

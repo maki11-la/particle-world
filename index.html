@@ -8906,8 +8906,9 @@ function materialReactionStep(world){
    else b.t=Math.max(before,transfer);
   }else if(rule.heat<0){
    if(cell)coolCell(b);
-   else if(b.t>0||b.burn){
-    b.t=Math.max(0,b.t+rule.heat);
+   else{
+    // Refresh wetness even after cooling, while the water is still touching.
+    b.t=Math.max(0,(b.t??liquids[b.m].temperature)+rule.heat);
     if(b.t<ignitionHeat[b.m])quenchOil(b);
    }
   }
