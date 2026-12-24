@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v1.32.7</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.0</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -20,11 +20,11 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
 #hitButton[data-burst-prompt]{position:relative;color:transparent}
 #hitButton[data-burst-prompt]::after{content:attr(data-burst-prompt);position:absolute;inset:0;display:grid;place-items:center;color:#d9f7ff;pointer-events:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v1.32.7</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false" hidden style="display:none">破壊テスト</button><button id="combatDemo" aria-pressed="false" hidden style="display:none">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.0</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false" hidden style="display:none">破壊テスト</button><button id="combatDemo" aria-pressed="false" hidden style="display:none">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=afaa985171a4f7fd"></script><script src="expedition-view.js?v=50e594ab4b6b8826"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=83a64bf726b95063"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="expedition.js?v=95784eb366643564"></script><script src="world-layout.js?v=ce5d20b984521649"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=a2d876a16974189c"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=39e666fd93f0a314"></script><script src="particle-worker.js?v=4d70dc07da7b2d4d"></script><script src="particle-physics.js?v=59734ac19c46c3d7"></script><script src="expedition-environment.js?v=9e6b0ca8bd6381c6"></script><script src="expedition-sprites.js?v=a18878f0d9fa7266"></script><script src="expedition-play-lab.js?v=6e4468be4eec0934"></script><script src="expedition-view.js?v=32df838b35166e2d"></script><script src="chain-sword-motion.js?v=1c34f5650284cff2"></script><script src="chain-sword-physics.js?v=8a858a59b18675db"></script><script src="parkour-vault-motion.js?v=d506621bdff6300a"></script><script src="burst-arm-motion.js?v=d45d3d74fd105d17"></script><script src="expedition-combat-poses.js?v=a70a0676c34b3e7b"></script><script src="expedition-combat.js?v=fa87f266c8918ed4"></script><script src="facility-art.js?v=d75c9a0c5f49698f"></script><script src="expedition.js?v=748a25930e103c5e"></script><script src="world-layout.js?v=e37b4af08284f643"></script><script src="assets/characters/catalog.js?v=ecc0f887b568fa6d"></script><script src="character-portrait.js?v=f98ad36a8e4b98c9"></script><script src="expedition-ui.js?v=e2e7d21731ffa3af"></script><script src="gunblade-body-motion.js?v=ec577724d17e5115"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -38,8 +38,8 @@ let a=new Uint8Array(N),owner=new Int32Array(N),mark=new Int32Array(N),q=new Int
 let terrainBanks=null;
 function cellMaterial(i){return i<a.length?a[i]:terrainBanks?.read(i,'material')}
 function cellOwner(i){return i<owner.length?owner[i]:terrainBanks?.read(i,'owner')}
-function setCellMaterial(i,v){if(i<a.length){wakeFrontierPilotWrite(i);a[i]=v;}else terrainBanks?.write(i,v,'material')}
-function setCellOwner(i,v){if(v===-1)hasLooseHint=true;if(i<owner.length){if(v!==0||owner[i]!==0)wakeFrontierPilotWrite(i);owner[i]=v;}else terrainBanks?.write(i,v,'owner')}
+function setCellMaterial(i,v){if(i<a.length){a[i]=v;}else terrainBanks?.write(i,v,'material')}
+function setCellOwner(i,v){if(v===-1)hasLooseHint=true;if(i<owner.length){owner[i]=v;}else terrainBanks?.write(i,v,'owner')}
 function hasLooseOwner(){return owner.includes(-1)||!!terrainBanks?.includesOwner(-1)}
 function materialSlice(start,end){
  if(end<=a.length)return a.subarray(start,end);
@@ -65,7 +65,7 @@ function refreshTerrainBanks(){
 const bondScars=new Map(),spallMotion=new Map(),dust=[],crushProgress=new Map(),heat=new Map(),molten=new Map(),burning=new Map(),flameAir=new Map(),airDeficit=new Map(),embers=[],blastFX=[],smokeFX=[],steamFX=[],sparkFX=[],heatColumns=new Map();
 let denseDamage=new Float32Array(N),damageTiles=null;
 function cellDamage(i){return damageTiles?damageTiles.get(i):denseDamage[i]}
-function setCellDamage(i,value){if(value||adventure?.frontierPilot?.archive?.sessionDamage.length)wakeFrontierPilotWrite(i);if(damageTiles)damageTiles.set(i,value);else denseDamage[i]=value;}
+function setCellDamage(i,value){if(damageTiles)damageTiles.set(i,value);else denseDamage[i]=value;}
 function clearCellDamage(start=0,end=N){if(damageTiles)damageTiles.clear(start,end);else denseDamage.fill(0,start,end);}
 function damageBacking(){
  return damageTiles?damageTiles.backing():{mode:'dense',activeTiles:0,activeCells:null,tileBytes:0,indexBytes:0,bytes:denseDamage.byteLength,denseEquivalentBytes:denseDamage.byteLength};
@@ -344,9 +344,9 @@ function moveRockets(){
  for(let q of gameRockets){
   if(facility?.officeFloors&&q.layer!==facility.layer){next.push(q);continue}
   if(adventure&&!sameExpeditionPlane(q.room,adventure.room))continue;
-  warmFrontierPilotNear(q.x,q.x+q.vx,48);
-  const terrace=adventure?.terraceChunk;
-  if(terrace&&!terrace.resident&&q.x+Math.max(0,q.vx)>=terrace.hotWest)warmTerraceChunk();
+
+
+
   const bounds=expeditionPlaneBounds(),targets=expeditionTargets(Math.min(q.x,q.x+q.vx),Math.max(q.x,q.x+q.vx));
   q.px=q.x;q.py=q.y;let n=Math.ceil(Math.hypot(q.vx,q.vy)/.5),hit=false;
   for(let k=0;k<n;k++){
@@ -458,7 +458,6 @@ function put(x,y,m,id=0){
  if(m&&id<0)hasLooseHint=true;
  if(!inside(x,y))return;
  const i=x+y*W;
- wakeFrontierPilotWrite(i,false);
  const before=cellMaterial(i),old=cellOwner(i);
  if(before!==m||old!==id){
   stackStamp++;
@@ -684,10 +683,7 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
  // A full regroup numbers bodies in raster order. A scoped regroup may
  // also explicitly target a parked ID. Restore every archived singleton
  // before either operation rather than filtering out its empty live slot.
- const pilot=adventure?.frontierPilot,parked=pilot?.archive?.singletons;
- if(!pilot?.resident&&parked?.length&&(!changedIds||parked.some(b=>changedIds.has(b.id)))){
-  warmFrontierPilot(pilot);pilot.pinned='regroup';pilot.retryAt=tick+180;
- }
+
  // Only visited cells are reassigned. The mark check always precedes the
  // owner read, so every unvisited cell still has its original owner.
  let restored=[],sourceOwners=cellOwner;
@@ -1463,7 +1459,6 @@ function impact(x,y,force,dir,hit=null){
  let total=chips.emitted.reduce((n,c)=>n+Math.sqrt(c.energy),0);
  for(let c of chips.emitted){let e=(budget*motionShare+Math.max(0,budget*surfaceShare-chips.spent)*.3)*Math.sqrt(c.energy)/Math.max(1,total);spallMotion.set(c.i,{x:c.normal.x,y:c.normal.y,energy:e*.16})}
  result.cracked+=chips.broken;
- if(adventure)noteFacilityCells(result.touched,'impact',hit?.worldActor||'unknown');
  let minX=x,maxX=x,minY=y,maxY=y,visual=[];
  for(let {i,energy,depth} of result.visual){let xx=i%W,yy=(i/W)|0;
   minX=Math.min(minX,xx);maxX=Math.max(maxX,xx);minY=Math.min(minY,yy);maxY=Math.max(maxY,yy);
@@ -3517,18 +3512,16 @@ function drawFacilityFront(){
 }
 
 // Adventure adapters keep cosmetics/progression out of physical material definitions.
-// Generated-world entry: ?world=procgen&seed=N selects a dedicated save
-// slot for that seed instead of the expedition save below, so following
-// the link enters the generated world even when an expedition save
-// exists, and never reads or overwrites that save. Each seed gets its
-// own slot; opening the plain URL keeps using the expedition save.
-const procgenSeedParam=(()=>{try{
- const query=new URLSearchParams(location.search);
- if(query.get('world')!=='procgen')return null;
- const seed=Number(query.get('seed'));
+// Stage C entry: the generated world is the only world. The seed comes
+// from ?seed=N (default 0x9e3779b9) and each seed keeps its own save
+// slot. Version 1 saves (the room-roster expedition format) are never
+// read: readSave rejects them and the slot simply starts fresh.
+const worldSeedParam=(()=>{try{
+ const raw=new URLSearchParams(location.search).get('seed'),seed=raw===null?NaN:Number(raw);
  return Number.isSafeInteger(seed)&&seed>=0&&seed<=0xffffffff?seed>>>0:0x9e3779b9;
-}catch{return null}})();
-const saveKey=procgenSeedParam===null?'particle-world-expedition-v1':'particle-world-expedition-procgen-'+procgenSeedParam;
+}catch{return 0x9e3779b9}})();
+const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam;
+
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 const backupKey=saveKey+'-backup';
 let recoveryMessage='',newStationTerrain=false;
@@ -3537,16 +3530,15 @@ try{
  const backupRaw=saved?null:gameStorage().getItem(backupKey);
  newStationTerrain=raw===null&&backupRaw===null;
  if(saved)profile=saved;
- else if(raw!==null||backupRaw!==null){
+ else if(backupRaw!==null){
   const backup=Expedition.readSave(backupRaw);
   if(backup){profile=backup;recoveryMessage='前回のバックアップから復元しました。'}
-  else{saveWarning=true;recoveryMessage='セーブを読み込めません。装備・所持品から復元できます。'}
  }
-}catch{saveWarning=true}
-// The slot key already encodes the requested seed; stamp it onto the
-// loaded (or fresh) profile so generation, checkpoints and later saves
-// in this slot all describe the same generated world.
-if(procgenSeedParam!==null)profile.world.procgenSeed=procgenSeedParam;
+}catch{}
+
+
+
+profile.world.seed=worldSeedParam;
 // Save the physical landscape independently of run progress. The fixed
 // ground layer is a delta against its original flat stone floor. Rigid
 // bodies use compact runs, retaining separate body identity and supports.
@@ -3614,34 +3606,7 @@ function captureTerrain(removedIds=profile.world.removed,projected=false){
  }
  bonds.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  const terrain={version:1,width:W,height:H,fixed,loose,bodies,damage:fatigue,bonds};
- const pilot=adventure?.frontierPilot;
- if(pilot&&!pilot.resident&&keepFixed){
-  const archive=pilot.archive,runs=archive?.runs??pilot.runs,merged=[];
-  if(archive){
-   for(const [i,value] of archive.sessionDamage){
-    const d=Math.round(Math.min(10000,value)*1000)/1000;if(d>0)fatigue.push([i,d]);
-   }
-   for(const [i,j,value] of archive.sessionBonds){
-    const d=Math.round(Math.min(10000,value)*1000)/1000;if(d>0)bonds.push([i,j,d]);
-   }
-   fatigue.sort((u,v)=>u[0]-v[0]);bonds.sort((u,v)=>u[0]-v[0]||u[1]-v[1]);
-   for(const b of archive.singletons)bodies.push({runs:[[b.cells[0],1,b.materials[0]]],feet:[]});
-   bodies.sort((u,v)=>u.runs[0][0]-v.runs[0][0]);
-  }
-  let live=0,cold=0;
-  while(live<fixed.length||cold<runs.length){
-   const a=fixed[live],b=runs[cold],last=merged.at(-1);
-   const run=!b||a&&a[0]<b[0]?fixed[live++]:runs[cold++];
-   if(last&&last[0]+last[1]===run[0]&&last[2]===run[2])last[1]+=run[1];
-   else merged.push(run.slice());
-  }
-  terrain.fixed=merged;
- }
- const chunk=adventure?.terraceChunk;
- if(!chunk||chunk.resident)return terrain;
- const merged=Expedition.mergeFrontierCaveTerrain(terrain,chunk.archive);
- if(!merged)throw Error('Cold terrace terrain could not be encoded');
- return merged;
+ return terrain;
 }
 // Keep old coordinates, not old linear indices. Generated cells are used
 // only in appended regions, so destroyed or relocated old cells stay changed.
@@ -3723,292 +3688,7 @@ function restoreTerrain(saved,generated){
 }
 // Facility ledger uses stable blueprint/placement identities, never the
 // transient rigid-body IDs. Counts measure functional cells at their site.
-function initFacilityLedger(){
- const assets=[],occupied=new Map();
- function asset(room,id,name,type,cells,fixture=null){
-  const o={id:room.id+':'+id,room:room.id,name,type,cells:new Map(cells),fixture};
-  for(const i of o.cells.keys()){
-   const old=occupied.get(i);if(old)old.cells.delete(i);
-   occupied.set(i,o);
-  }
-  assets.push(o);
- }
- const rects=(room,rects)=>{const cells=new Map();for(const [x,y,w,h,m] of rects)
-  for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)cells.set(expRoomBase(room)+x+dx+(y+dy)*W,m);
-  return cells;
- };
- // The original object list includes salvaged furniture, so removal
- // never shrinks the original facility denominator.
- for(const room of Expedition.map.allRooms)for(const f of room.objects){
-  const shape=Expedition.furniture[f.type],top=112-shape.height-(f.raise||0);
-  asset(room,'fixture:'+f.id,f.name,'fixture',rects(room,shape.parts.map(([x,y,w,h,m])=>[f.x+x,top+y,w,h,m])),f.id);
- }
- for(const room of Expedition.map.allRooms)for(const side of [-1,1]){
-  const frame=stationBlueprint(room,side),label=side===-1?'西':'東';
-  for(const kind of ['column','beam','braceColumn','braceBeam']){
-   const cells=[...frame].filter(([i,c])=>c.kind===kind&&!occupied.has(i)).map(([i,c])=>[i,c.m]);
-   asset(room,'frame:'+side+':'+kind,label+({column:'側の柱',beam:'側の梁',braceColumn:'側の補強柱',braceBeam:'側の補強梁'}[kind]),kind.startsWith('brace')?'brace':'frame',cells);
-  }
- }
- for(const room of Expedition.map.allRooms)(room.upperDeck||[]).forEach((tier,i)=>asset(room,'deck:'+i,'中二階 '+(i+1),'deck',rects(room,tier)));
- adventure.facilityAssets=assets.filter(o=>o.cells.size);
- adventure.facilityCells=occupied;adventure.facilityHints=new Map();adventure.facilityBuiltCells=new Map();
- observeFacility(true);
-}
-function facilityPartId(base,part){
- return base.home.room+':built:'+part.side+':'+part.kind;
-}
-function noteFacilityObject(id,cause,actor='unknown',quantity=0){
- if(!adventure?.facilityHints)return;
- const prior=adventure.facilityHints.get(id);
- // Conflicting known actors are not silently assigned to the last attacker.
- if(prior&&tick-prior.at<=60&&prior.actor!==actor&&prior.cause===cause)actor='unknown';
- adventure.facilityHints.set(id,{cause,actor,quantity,at:tick});
-}
-function noteFacilityCells(cells,cause,actor='unknown'){
- if(!adventure?.facilityAssets)return;
- const ids=new Set();
- for(const i of cells){
-  const o=adventure.facilityCells.get(i),built=adventure.facilityBuiltCells.get(i);
-  if(o?.cells.has(i))ids.add(o.id);
-  if(built)ids.add(built);
- }
- for(const id of ids)noteFacilityObject(id,cause,actor);
-}
-function observeFacility(initial=false,projection=null){
- if(!adventure?.facilityAssets)return;
- // Production uses the real facility snapshot, not prospective terrain edits.
- if(!projection)Expedition.settleEcology(profile.world);
- const ledger=projection?.ledger??profile.world.facility;
- const old=new Map(ledger.objects.map(o=>[o.id,o])),next=[],byId=new Map(groups.map(b=>[b.id,b]));
- const hints=projection?.hints??adventure.facilityHints,tracked=projection?null:adventure.facilityBuiltCells;
- tracked?.clear();
- const append=(o,kind,before,after,quantity,hint)=>{
-  if(quantity<=0)return;
-  const fallback=kind==='damage'?'collapse_or_displacement':'unknown';
-  ledger.events.push({seq:ledger.next++,id:o.id,room:o.room,name:o.name,kind,cause:hint?.cause||fallback,actor:hint?.actor||'unknown',quantity,before,after,total:o.total,at:profile.world.clock.ticks});
- };
- const add=o=>{
-  const prev=old.get(o.id),raw=hints.get(o.id),hint=raw&&tick-raw.at<=60?raw:null;old.delete(o.id);next.push(o);
-  // Loading an older save establishes a baseline, not invented history.
-  if(initial)return;
-  if(!prev){
-   if(o.available>0)append(o,'install',0,o.available,o.available,hint||{cause:'construction',actor:'unknown'});
-   hints.delete(o.id);return;
-  }
-  const before=Math.min(o.total,prev.available),after=o.available;
-  if(after<before){append(o,'damage',before,after,before-after,hint);hints.delete(o.id);}
-  else if(after>before||hint?.quantity>0){
-   const repair=hint?.cause==='renovation'||hint?.cause==='repair',install=before===0&&hint?.cause==='construction';
-   if(after>before||repair)append(o,install?'install':repair?'repair':'recovery',before,after,Math.min(o.total,Math.max(after-before,hint?.quantity||0)),hint);
-   hints.delete(o.id);
-  }
- };
- const weld=projection?.weld;
- for(const def of adventure.facilityAssets){
-  const counts=new Map();
-  if(!projection||def.fixture!==projection.fixture)for(const [i,m] of def.cells){
-   const filling=weld?.missing.get(i);
-   const occupant=filling!==undefined?weld.body.id:cellOwner(i);
-   if((filling??cellMaterial(i))!==m||occupant<=0)continue;
-   const b=occupant===weld?.body.id?weld.body:byId.get(occupant);if(!b)continue;
-   if(def.type==='fixture'?b.fixture?.id!==def.fixture:b.fixture||b.construction)continue;
-   // A disconnected frame is not operational, even before it hits the floor.
-   if((def.type==='frame'||def.type==='brace')&&!b.foundation?.length)continue;
-   counts.set(b.id,(counts.get(b.id)||0)+1);
-  }
-  const available=counts.size?Math.max(...counts.values()):0;
-  if(def.type==='brace'&&!available&&!old.has(def.id))continue;
-  add({id:def.id,room:def.room,name:def.name,total:def.cells.size,available});
- }
- for(const base of Expedition.allBases(profile.world))for(const part of base.parts){
-  const site=partSite(part),id=facilityPartId(base,part),kind=part.kind;
-  if(tracked)for(const i of site.cells)tracked.set(i,id);
-  const name=Expedition.utilities[kind]?.name||Expedition.homeFurniture[kind]||Expedition.homeParts[kind]?.name||kind;
-  add({id,room:base.home.room,name,total:site.cells.length,available:!part.damaged&&intactBody(part)?site.cells.length:0});
- }
- if(projection?.newPart){
-  const {part,site}=projection.newPart;
-  add({id:facilityPartId(profile.world,part),room:site.room.id,name:Expedition.homeParts[part.kind].name,
-   total:site.cells.length,available:site.cells.length});
- }
- // A deliberately dismantled part is removed from the active denominator.
- // Destroyed parts are sampled before checkConstruction drops their records.
- for(const prev of old.values()){
-  if(!prev.id.includes(':built:'))continue;
-  const hint=hints.get(prev.id),removed=hint?.cause==='dismantle';
-  if(!initial&&prev.available>0)append(prev,removed?'remove':'damage',prev.available,0,prev.available,hint);
-  // Keep a destroyed slot in the denominator until it is rebuilt or
-  // deliberately removed; a collapsed floor cannot improve the rating.
-  if(!removed)next.push({...prev,available:0});
-  hints.delete(prev.id);
- }
- ledger.objects=next;
- if(!projection)for(const room of Expedition.map.allRooms)Expedition.markClockObserved(profile.world.clock,room.id);
- if(ledger.events.length>Expedition.facilityHistoryLimit)ledger.events.splice(0,ledger.events.length-Expedition.facilityHistoryLimit);
- for(const [id,hint] of hints)if(initial||tick-hint.at>=60)hints.delete(id);
-}
-function ecologyReport(){
- if(!adventure?.room)return null;
- const regions=Expedition.vegetationReport(profile.world);
- const canFarm=!battle.result&&!!adventure.states.get(adventure.room)?.cleared;
- return {regions,farms:Expedition.agricultureReport(profile.world),wildlife:Expedition.wildlifeReport(profile.world),economy:Expedition.economyReport(profile.world),supply:Expedition.supplyReport(profile.world,adventure,!!battle.result),residents:Expedition.residentReport(profile.world),settlements:Expedition.settlementReport(profile.world,adventure),room:adventure.room,canFarm,canHarvest:canFarm&&profile.world.materials.wood<999999};
-}
-function resizeFarm(delta){
- if(!ecologyReport()?.canFarm||!Expedition.changeFarmArea(profile.world,adventure.room,delta))return false;
- persistProfile();return true;
-}
-function gatherVegetation(){
- const state=ecologyReport();
- if(!state?.canHarvest)return 0;
- const taken=Expedition.harvestVegetation(profile.world,state.room,3);
- if(taken){feelNotice('植生採取　木材 +'+taken,'#a7df94',60);persistProfile();}
- return taken;
-}
-function visitorLaw(room,action){
- const world=profile.world;
- return Expedition.lawDecision(world,room,Expedition.playerFaction(world),action).allowed||
-  action==='enter'&&room==='hall'&&Expedition.lawDecision(world,room,null,action).allowed;
-}
-function hallMarketOpen(){return !!adventure&&!battle.result&&!!adventure.states.get(Expedition.marketRoom)?.cleared&&visitorLaw(Expedition.marketRoom,'trade')}
-function marketAccess(){return adventure?.room===Expedition.marketRoom&&hallMarketOpen()}
-function shopReport(){return adventure?.room===Expedition.marketRoom?
- {open:marketAccess(),restricted:!visitorLaw(adventure.room,'trade'),...Expedition.marketReport(profile)}:null}
-function shopTrade(side,id,price){
- if(!marketAccess())return 'closed';
- const balance=profile.shards,items=profile.inventory.slice(),stock=profile.world.market.stock.slice(),catalog=profile.gearCatalog;
- if(!Expedition.marketTrade(profile,side,id,price))return 'rejected';
- if(persistProfile())return 'ok';
- // The new save did not land: leave the player's items and shards unchanged.
- profile.shards=balance;profile.inventory=items;profile.world.market.stock=stock;profile.gearCatalog=catalog;
- expeditionUI?.refresh();
- return 'save_failed';
-}
-const lifeMealCost=1000,lifeRestTicks=Expedition.vegetationPeriod,lifeMealHeal=12,lifeRestHeal=20;
-function syncFactionReactions(world=profile.world){
- if(!adventure?.room||adventure.restoringCheckpoint)return;
- const room=adventure.room,owner=Expedition.territoryOwner(world,room);
- if(enemies.some(e=>e.hp>0)){
-  const stance=Expedition.observeFactionReaction(world,'guard:'+room,owner);
-  if(world===profile.world)for(const e of enemies)e.factionStance=stance;
- }
- for(const resident of Expedition.residentReport(world))if(resident.room===room)
-  Expedition.observeFactionReaction(world,'resident:'+resident.id,resident.factionId);
-}
-function atLifestyleHome(room,base=expRoomBase()){
- const world=profile.world,home=world.home;
- return Expedition.ownedBase(world)&&home.room===room&&Math.abs(p.x-base-home.x)<=8&&Math.abs(p.y-home.y)<=4;
-}
-function lifestyleFood(room){
- const stock=profile.world.ecology.regions.find(r=>r.id===room);
- return stock.food*1000+stock.foodCarry;
-}
-function lifestyleReport(){
- if(!adventure||!battle||battle.result)return null;
- const room=adventure.room,clear=adventure.states.get(room)?.cleared===true;
- const here=atLifestyleHome(room),food=lifestyleFood(room);
- const locals=clear?Expedition.residentReport(profile.world)
-  .filter(r=>r.room===room&&r.action!=='evacuate')
-  .map(r=>({id:r.id,name:r.name,job:r.job,action:r.action,displaced:r.displaced,home:r.home,stance:Expedition.factionStance(profile.world,r.factionId),
-   join:!!Expedition.factionJoinOffer(profile.world,r.id)&&visitorLaw(room,'work'),faction:r.faction})):[];
- return {clear,here,food,canEat:clear&&food>=lifeMealCost&&battle.hp<battle.max,canRest:clear&&here&&grounded(),
-  canTrade:marketAccess(),locals};
-}
-function lifestyleAction(kind,id){
- const state=lifestyleReport();
- if(!state?.clear)return {ok:false,message:'区画を安全にしてから利用できます。'};
- if(kind==='join')return saveResidentMembership(id);
- if(kind==='talk'){
-  const resident=state.locals.find(r=>r.id===id);
-  if(!resident)return {ok:false,message:'今は話せる住民がいません。'};
-  const lines={shelter:'まだ様子を見ている。安全なら取引所を開けるよ。',eat:'いま食事中なんだ。地域の食料があると助かるよ。',seek_food:'食料が足りない。配送が戻るといいな。',
-   rest:'ひと休みしてる。急ぎじゃないなら、きみも休んでいけば？',trade:'ホールの取引所では、在庫で値段が変わるよ。',
-   work:'ここの設備は手入れがいる。壊れたら使えなくなるからね。',return:'ようやく戻れた。またここで暮らせそうだ。'};
-  const stance=Expedition.greetResident(profile.world,id);
-  syncFactionReactions();persistProfile();
-  const intro=stance==='friendly'?'仲間なら歓迎するよ。 ':stance==='wary'?'あまり近づかないで。 ':'';
-  return {ok:true,message:resident.name+'：'+intro+(lines[resident.action]||(resident.displaced?'ここに身を寄せているんだ。':'ここで暮らしてるよ。'))};
- }
- return saveLifestyleCare(kind,state);
-}
-function saveLifestyleCare(kind,state){
- const world=profile.world,room=adventure.room,before=battle.hp;
- const meal=kind==='eat';
- if(!meal&&kind!=='rest')return {ok:false,message:'その生活行動はありません。'};
- if(meal&&!state.canEat)return {ok:false,message:'食料が足りないか、HPが満タンです。'};
- if(!meal&&!state.canRest)return {ok:false,message:'足がついた状態で、クリア済みの自分のアジトに戻ってください。'};
- const clock=meal?world.clock:structuredClone(world.clock);
- if(!meal&&!Expedition.advanceClock(clock,room,lifeRestTicks))return {ok:false,message:'これ以上、時間を進められません。'};
- const previousEcology=structuredClone(world.ecology);
- // Dispose of already broken construction before capturing its geometry;
- // no elapsed hours or food costs from this action have been applied yet.
- checkConstruction();
- const staged={...world,clock,ecology:meal?structuredClone(world.ecology):world.ecology};
- if(meal&&Expedition.changeRegionalFood(staged,room,-lifeMealCost)!==-lifeMealCost){
-  world.ecology=previousEcology;return {ok:false,message:'食料が足りません。'};
- }
- const hp=Math.min(battle.max,before+(meal?lifeMealHeal:lifeRestHeal));
- const next={...profile,world:staged};
- recordCheckpoint(next);
- if(!next.checkpoint){world.ecology=previousEcology;return {ok:false,message:'今は利用できません。'};}
- next.checkpoint.hp=hp;
- if(!commitProfileSnapshot(next)){
-  world.ecology=previousEcology;
-  expeditionUI.refresh();return {ok:false,message:'保存できなかったため、時間・食料・HPは変わりません。'};
- }
- Object.assign(world,staged);profile.checkpoint=next.checkpoint;battle.hp=hp;
- // The durable snapshot has the new time but its old subsystem cursors.
- // Settle the elapsed interval only now. An immediate reload processes the
- // same pending interval through ordinary checkpoint maintenance.
- settleCheckpointWorld();
- updateBattleHUD();expeditionUI.refresh();
- return {ok:true,message:(meal?'食事した。':'1時間休んだ。')+' HP +'+(hp-before)};
-}
-function saveResidentMembership(id,fieldCheck=null){
- const refused={ok:false,message:'今は加入できません。'};
- if(!adventure?.room||!battle)return refused;
- const world=profile.world,room=adventure.room;
- const eligible=()=>!battle.result&&adventure.room===room&&adventure.states.get(room)?.cleared&&
-  visitorLaw(room,'work')&&Expedition.factionJoinOffer(world,id)&&Expedition.residentReport(world).some(
-   resident=>resident.id===id&&resident.room===room&&resident.action!=='evacuate')&&(!fieldCheck||fieldCheck());
- if(!eligible())return refused;
- checkpoint(); // Needs or succession may have changed before the save.
- if(!eligible())return refused;
- // Copy only the politics state changed by joining. Do not grant authority
- // or alter live reactions until the primary save accepts the new state.
- const polity={...world.polity,events:world.polity.events.slice(),reactions:{...world.polity.reactions}};
- const next={...profile,world:{...world,polity}};
- const offer=Expedition.factionJoinOffer(world,id);
- if(!Expedition.joinFaction(next.world,id))return refused;
- syncFactionReactions(next.world);
- try{
-  if(saveWarning&&recoveryMessage)throw Error('Preserve unreadable save');
-  writeSave(next);saveWarning=false;
- }catch{
-  saveWarning=true;expeditionUI.refresh();
-  return {ok:false,message:'保存できなかったため、加入は取り消しました。'};
- }
- world.polity=polity;syncFactionReactions();expeditionUI.refresh();
- return {ok:true,message:offer.name+'に所属した。'};
-}
-function organizationReport(){
- if(!adventure?.room)return null;
- const state=Expedition.organizationState(profile.world,adventure.room);
- return {...state,clear:!battle.result&&adventure.states.get(adventure.room)?.cleared===true};
-}
-function changeOrganization(action){
- const state=organizationReport();
- if(!state?.clear||!Expedition.assemblyAction(profile.world,adventure.room,action))return false;
- syncFactionReactions();persistProfile();return true;
-}
-function facilityReport(){
- observeFacility();
- return {polity:Expedition.factionReport(profile.world),organization:organizationReport(),rates:Expedition.facilityRates(profile.world.facility),events:profile.world.facility.events.slice(-6).reverse(),regional:Expedition.regionalHistoryReport(profile.world),clock:Expedition.clockReport(profile.world.clock),climates:Expedition.map.allRooms.map(r=>{const c=Expedition.regionalClimate(r.id,profile.world.clock.ticks);return {room:r.id,...c,climateName:c.name,name:r.name};})};
-}
 function settleCheckpointWorld(){
- settleRemoteWater();
- settleResidentHour();
- observeFacility();
  checkConstruction();
 }
 function recordCheckpoint(next){
@@ -4016,8 +3696,8 @@ function recordCheckpoint(next){
  // Pristine terrain is normally compact. Once visited, keep the new
  // courtyard's footprint with the run so an existing build in that strip
  // is not mistaken for a build from an older, pre-courtyard save.
- const saveCourtyard=adventure.courtyard&&adventure.states.has(adventure.courtyard);
- next.world.terrain=!saveCourtyard&&JSON.stringify(terrain)===adventure.terrainBaseline?null:terrain;
+
+ next.world.terrain=JSON.stringify(terrain)===adventure.terrainBaseline?null:terrain;
  delete next.checkpoint;
  if(!battle||battle.result||battle.hp<=0)return;
  rememberExpeditionSegment();
@@ -4032,14 +3712,14 @@ function recordCheckpoint(next){
   }));
   const room={id,hp,spawnIds:defs.map(e=>e[2]),drops,wall:[...state.wall]};
   if(state.survey)room.survey=state.survey;
-  if(r.defense&&(state.labDefense?.wear||state.labDefense?.stopped))room.labDefense={...state.labDefense};
+
   rooms.push(room);
  }
- next.checkpoint={room:adventure.room,hp:battle.hp,rooms,
-  archiveOpen:adventure.archiveOpen,cacheTaken:adventure.cacheTaken,shortcutOpen:adventure.shortcutOpen,spray:adventure.spray,loot:adventure.loot};
+ next.checkpoint={room:adventure.room,hp:battle.hp,rooms,loot:adventure.loot};
+
  if(Object.keys(adventure.cacheStates).length)next.checkpoint.cacheStates={...adventure.cacheStates};
- const floor=expCurrentUpperFloor();
- if(floor)next.checkpoint.floor=floor.id;
+
+
 }
 function checkpoint(){
  if(!adventure)return;
@@ -4097,9 +3777,9 @@ function resumeRooms(cp){
   }
   expEnter(cp.room);
  }finally{adventure.restoringCheckpoint=false;}
- refreshTerraceChunk();
+
  // Only the actual resumed room can be observed, once its saved HP is in place.
- syncFactionReactions();
+
  const floor=expRoom().floorStops?.find(stop=>stop.id===cp.floor);
  if(floor)landAtExpeditionFloor(floor);
  playerInv=60;
@@ -4345,34 +4025,21 @@ function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused||pl
  swing(2);}
 function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;let v=effectiveTool();b.textContent=(v?.gunblade?'ガンブレード射撃':v?.special==='harpoon'&&adventure?.tether?(adventure.tether.fixed?'アンカー移動':'引き寄せ'):adventure?.grab?'投げる / 射出':v?.special==='flame'?'放射 [G長押し]':v?.action||'攻撃')+(v?.special==='flame'?'':' [G]');}
 function expRoom(){return Expedition.map.allRooms.find(r=>r.id===adventure.room)}
-// The v1 raster stays in its original slots. Plane membership is explicit,
-// not inferred from storage adjacency: optional maps keep their old portals.
-const expeditionPackedGround=ParticleWorldLayout.LEGACY_GRID.groundY;
+// Stage C: one plane covers the whole generated world. The four
+// frame slots are storage segments of a single continuous terrain,
+// so every seam is a plain physical join with no reveal conditions.
+const expeditionPackedGround=112;
 const expeditionPlaneRooms=[
- {id:'station-surface',rooms:['hall','workshop','archive','factory','lab','ruin'],edges:[
-  {mount:true,sign:'← HALL   WORKSHOP →'},
-  // The existing Hall wall discovery is still required. This seam uses
-  // the old opposing rooftops, not a newly generated usable ground passage.
-  {reveal:'archiveOpen',roof:true},
-  // The factory may still be reached through its original Workshop door.
-  // From that side, the physical neighbor stays closed until the Hall
-  // discovery as well; neither direction changes the original supports.
-  {reveal:'archiveOpen',roof:true},
-  // The normal optional route really joins Factory and Lab. The reverse
-  // itinerary goes through Ruin first via its separate entrance instead.
-  {routeVariant:0,roof:true},
-  // Lab and Ruin are neighbors on both existing itineraries.
-  {roof:true}
- ]},
- {id:'trial',rooms:['trial',...Expedition.frontierRooms.map(r=>r.id)],edges:[{mount:true,sign:'FRONTIER →'},...Expedition.frontierRooms.slice(1).map(()=>({}))]}
+ {id:'surface',rooms:Expedition.frontierRooms.map(r=>r.id),edges:Expedition.frontierRooms.slice(1).map(()=>({}))}
 ];
-const expeditionSlots=new Map(Expedition.map.allRooms.map((r,i)=>[r.id,i*ParticleWorldLayout.LEGACY_GRID.roomWidth]));
-const expeditionDepthRoom='frontier8',expeditionDepthStart=expeditionSlots.get(expeditionDepthRoom);
+const expeditionSlots=new Map(Expedition.map.allRooms.map((r,i)=>[r.id,i*Expedition.map.width]));
+const expeditionDepthRoom=null,expeditionDepthStart=Expedition.terrainWidth-Expedition.map.width;
+
 const expeditionRegions=new Map(),expeditionPlanes=new Map();
 const expeditionSpatial=ParticleWorldLayout.createLayout({
  planes:expeditionPlaneRooms.map(plane=>{
   const regions=plane.rooms.map((id,i)=>{
-   const lo=expeditionSlots.get(id),hi=lo+ParticleWorldLayout.LEGACY_GRID.roomWidth;
+   const lo=expeditionSlots.get(id),hi=lo+Expedition.map.width;
    const region={id,lo,hi,plane,i};expeditionRegions.set(id,region);return region;
   });
   const edges=regions.slice(0,-1).map((r,i)=>{
@@ -4426,13 +4093,13 @@ function stationHasPassageMount(id,side){
 }
 function continuousStationMount(i){
  if(!adventure?.stationFrames||cellMaterial(i)!==6)return false;
- const legacyWidth=ParticleWorldLayout.LEGACY_GRID.roomWidth*ParticleWorldLayout.LEGACY_ANCHORS.length,x=i%W;
- if(x>=legacyWidth)return false;
- const cell=ParticleWorldLayout.decodeLegacyCell(x+Math.floor(i/W)*legacyWidth,legacyWidth,expeditionViewHeight);
- if(!cell)return false;
- const side=cell.x<ParticleWorldLayout.LEGACY_GRID.roomWidth/2?-1:1;
- return adventure.stationFrames.get(cell.regionId+':'+side)?.get(i)?.kind==='passageMount';
+ const x=i%W;
+ if(x>=Expedition.terrainWidth)return false;
+ const regionId=Expedition.frontierRooms[Math.floor(x/Expedition.map.width)].id;
+ const side=(x%Expedition.map.width)<Expedition.map.width/2?-1:1;
+ return adventure.stationFrames.get(regionId+':'+side)?.get(i)?.kind==='passageMount';
 }
+
 // Occupancy is an admission rule, not a physics bound. When a visitor's
 // permission changes while straddling the border, retreat remains possible.
 function expeditionOccupancyAllowed(x,y){
@@ -4449,7 +4116,7 @@ function expeditionOccupancyAllowed(x,y){
  const next=covered(x,y);
  if(next.has(null))return false;
  for(const [id,amount] of next){
-  if(id===current.id||!battle.result&&visitorLaw(id,'enter'))continue;
+  if(id===current.id||!battle.result&&true)continue;
   if(amount<=(covered(p.x,p.y).get(id)||0))continue;
   blocked='立入制限';return false;
  }
@@ -4459,7 +4126,7 @@ function completeExpeditionCrossing(){
  const current=expeditionRegions.get(adventure.room);
  if(battle.result||p.x>=current.lo&&p.x+p.w<=current.hi)return;
  const from=expeditionRegionAt(p.x,p.y+p.h-1),to=expeditionRegionAt(p.x+p.w-1,p.y+p.h-1);
- if(!to||to!==from||to===current.id||!visitorLaw(to,'enter'))return;
+ if(!to||to!==from||to===current.id||!true)return;
  const room=Expedition.map.allRooms.find(r=>r.id===to);
  rememberExpeditionSegment();settleRemoteWater();
  invalidateExpeditionLocalContext();selectExpeditionRegion(room);
@@ -4515,28 +4182,6 @@ function expAllClear(){return Expedition.map.rooms.every(r=>adventure.states.get
 function procgenClear(){return !!adventure?.procgen&&Expedition.frontierRooms.slice(0,4).every(r=>adventure.states.get(r.id)?.cleared)}
 // The underpass is ordinary fixed terrain within the original 132 rows.
 // Keep both station frames, the surface route, and the original stone bed.
-const stationUnderpass=Object.freeze({west:286,east:325,capEnd:291,mouthEnd:297,surface:112,bed:131});
-function generateStationUnderpass(){
- const {west,east,capEnd,mouthEnd,surface,bed}=stationUnderpass;
- for(let x=west;x<east;x++)for(let y=surface+1;y<bed;y++)put(x,y,0);
- // The six-cell vent alone is narrower than the actor. Widen it by
- // striking the solid soil lip, without changing the surrounding stone.
- for(let x=west;x<mouthEnd;x++)put(x,surface,x<capEnd?1:0);
-}
-function stationUnderpassPresent(){
- const {surface,bed}=stationUnderpass,edge=expRoomBase({id:'workshop'});
- // Recognize the actual v1 hollow on reload, even if debris or a built
- // piece occupies part of it. No new feature flag in the save format.
- return [edge-6,edge+8].every(x=>[surface+2,bed-2].every(y=>{
-  const i=x+y*W;return !cellMaterial(i)||cellOwner(i)!==0;
- }));
-}
-function inStationUnderpass(){
- const {west,east,surface}=stationUnderpass;
- return adventure.stationUnderpass&&p.y+p.h>surface+1&&p.x+p.w>west&&p.x<east&&
-  (adventure.room==='hall'||adventure.room==='workshop');
-}
-function expNearestDoor(){let r=expRoom(),x=p.x+p.w/2-expRoomBase(r);return Expedition.doors(r,adventure,true).find(d=>Math.abs(x-d.x)<13&&p.y+p.h>=99)}
 function expCurrentUpperFloor(){
  const local=p.x-expRoomBase(),foot=p.y+p.h;
  return expRoom().floorStops?.find(stop=>stop.span&&foot===stop.foot&&
@@ -4616,68 +4261,33 @@ function stepFloorLift(){
  }
  finishFloorTravel(room,trip.target);
 }
-// Read-only guidance. A hidden passage exists on this map only after it
-// exists in the playable door list; admission uses the same check as E.
+// Read-only guidance for the generated world: visited areas, plane
+// seams, and the single extraction point from the plan.
 function expeditionMapInfo(){
  if(!adventure?.room)return null;
  const room=expRoom(),position=Math.max(0,Math.min(Expedition.map.width,Math.round(p.x+p.w/2-expRoomBase(room))));
- const cleared=expAllClear(),upper=expCurrentUpperFloor(),floor=upper?.id??1;
+ const cleared=procgenClear();
  const foot=p.y+p.h,ground=expeditionPackedGround;
- // Name the last meaningful footing, not every pixel during a jump.
- const footingLevel=upper?upper.id+'F':!grounded()?null:
-  foot<=ground-p.h?'高所':foot>=ground+p.h/2?'地下':room.floorStops?'1F':'';
- const doors=Expedition.doors(room,adventure,true);
- const known=new Set([...adventure.states.keys(),...doors.map(d=>d.to)]),seams=[];
+ const footingLevel=!grounded()?null:foot<=ground-p.h?'高所':foot>=ground+p.h/2?'地下':'';
+ const known=new Set(adventure.states.keys()),seams=[];
  for(const edge of expeditionPlane().edges){
   const west=edge.right===room.id,other=west?edge.left:edge.left===room.id?edge.right:null;
-  if(!other||!visitorLaw(other,'enter'))continue;
-  if(edge.roof)known.add(other);
-  // An active boundary is a landmark, not proof of intact terrain or a
-  // route to an exit. Never reveal an unvisited neighbor through this cue.
-  if(!battle.result&&(adventure.states.has(other)||room.frontier!==undefined||other==='frontier0')){
+  if(!other)continue;
+  if(!battle.result&&(adventure.states.has(other)||other==='frontier0')){
    const name=Expedition.map.allRooms.find(r=>r.id===other).name;
-   seams.push((west?'左：':'右：')+name+(edge.roof?'（屋根側）':'（地上側）'));
+   seams.push((west?'左：':'右：')+name+'（地上側）');
   }
  }
  const areas=Expedition.map.allRooms.filter(r=>known.has(r.id)).map(r=>({name:r.name,visited:adventure.states.has(r.id)}));
- const available=r=>Expedition.doors(r,adventure).filter(d=>visitorLaw(d.to,'enter'));
- // One search finds reachable exits; closed service doors and prohibited
- // entrances never appear in it. Prefer the nearer starting door on ties.
- const routes=new Map([[room.id,{steps:0,first:null}]]);
- const queue=[room];
- for(let i=0;i<queue.length;i++){
-  const from=queue[i],path=routes.get(from.id);
-  const edges=available(from);
-  if(i===0)edges.sort((a,b)=>Math.abs(a.x-position)-Math.abs(b.x-position));
-  for(const door of edges){
-   if(routes.has(door.to))continue;
-   routes.set(door.to,{steps:path.steps+1,first:path.first??door});
-   queue.push(Expedition.map.allRooms.find(r=>r.id===door.to));
-  }
- }
- // Until both mandatory areas are clear, don't direct the player deeper
- // into the optional wing. Still mark and explain a local, locked exit.
- const exits=Expedition.map.allRooms.filter(r=>r.extract!==undefined&&routes.has(r.id)&&
-  (r.id==='hall'||r===room||cleared&&known.has(r.id)));
- if(cleared)exits.sort((a,b)=>routes.get(a.id).steps-routes.get(b.id).steps);
- const first=exits.length?routes.get(exits[0].id).first:null;
- const locked=cleared?'':'（必須区画の警備を停止すると解放）';
- const lower=floor>1?'先に1Fへ。':'';
- const near=expNearestDoor();
- const direction=door=>door===near?'目の前の':door.x<position?'左の':door.x>position?'右の':'正面の';
- const route=exits.length?exits.map((exit,i)=>{
-  const door=routes.get(exit.id).first;
-  const label=exit===room&&exit.id==='hall'?'この区画の東端':exit.extractLabel;
-  return (i===0?'帰還口：':'別の帰還口：')+label+locked+'。'+lower+(door?direction(door)+'「'+door.label+'」へ。':'');
- }).join(' '):room.frontier!==undefined?'左へ地続きに戻ると増設試験線。右端にも帰還地点。':'現在の扉からは帰還口に行けません。';
- return {name:room.name,width:Expedition.map.width,position,floor,hasUpper:!!room.floorStops,footingLevel,seams,route,areas,survey:adventure.states.get(room.id).survey??0,
-  doors:doors.map(d=>({x:d.x,label:d.label,allowed:!d.hazard&&visitorLaw(d.to,'enter'),returnRoute:d===first})),
-  stops:(room.floorStops||[]).map(stop=>({x:stop.x,floor:stop.id})),
-  exit:room.extract,exitLabel:room.extractLabel,cleared};
+ const extractX=adventure.procgen?expeditionSlots.get('frontier0')+adventure.procgen.extract.x:null;
+ const here=p.x+p.w/2;
+ const route=extractX===null?'':cleared?'帰還口：'+(Math.abs(extractX-here)<14?'この地点':'抽出地点は'+(extractX<here?'左':'右')+'方向')+'。':'先に生成世界の警備を停止すると帰還口が解放。';
+ return {name:room.name,width:Expedition.map.width,position,floor:1,hasUpper:false,footingLevel,seams,route,areas,survey:adventure.states.get(room.id).survey??0,
+  doors:[],stops:[],exit:undefined,exitLabel:undefined,cleared};
 }
 function invalidateExpeditionLocalContext(){
  shownContext=null;contextNoticeUntil=0;expeditionUI.contextPreview('');
- closeFieldMembership();expeditionUI.closeFieldService();adventure.pendingLift=null;
+ expeditionUI.closeFieldService();adventure.pendingLift=null;
  adventure.latestPickupComparison=null;expeditionUI.clearDropComparison();
 }
 // Enemy definitions for a room: a generated world replaces the static
@@ -4695,10 +4305,10 @@ function selectExpeditionRegion(r){
  if(adventure.room){
   const old=adventure.states.get(adventure.room);old.enemies=enemies;old.drops=adventure.drops;
  }
- adventure.room=r.id;if(adventure.restoringCheckpoint&&frontierPilotNearRoom(r.id))warmFrontierPilot();
- if(!adventure.restoringCheckpoint)refreshTerraceChunk();let state=adventure.states.get(r.id);
+ adventure.room=r.id;
+ let state=adventure.states.get(r.id);
  if(!state){state=buildExpeditionRoomState(r,expRoomEnemyDefs(r));adventure.states.set(r.id,state);}
- enemies=state.enemies;adventure.drops=state.drops;syncFactionReactions();
+ enemies=state.enemies;adventure.drops=state.drops;
  adventure.phase=state.cleared?'explore':'fight';battle.wave=r.depth+1;updateBattleHUD();
 }
 function switchExpeditionRoom(id){
@@ -4723,39 +4333,6 @@ function expEnter(id,arrival=null){
  const base=expRoomBase(r),local=arrival??r.spawn;
  p.x=base+local-Math.floor(p.w/2);p.y=(r.id===expeditionDepthRoom?ground[base+local]:112)-p.h;
  for(let n=0;n<32&&rectOccupied(p.x,p.y);n++)p.y--;cam=Math.max(0,Math.min(W-V,Math.round(p.x+p.w/2-V/2)));snapExpeditionView();
-}
-function cellarTerrain(room){
- const c=room.cellar,base=expRoomBase(room),cells=new Map();
- const write=(x,y,m)=>cells.set(base+x+y*W,m);
- for(let x=c.west;x<=c.east;x++)for(let y=x<c.inside[0]-1?109:c.surface;y<=112;y++)write(x,y,2);
- for(let x=c.inside[0];x<=c.inside[1];x++)for(let y=c.surface+1;y<c.bed;y++)write(x,y,0);
- for(const [left,right] of [c.mouth,c.escape])for(let x=left;x<=right;x++)write(x,c.surface,1);
- for(const x of c.sealFeet)write(x,c.surface,6);
- for(const x of c.liner)for(let y=c.linerTop;y<c.bed;y++)write(x,y,6);
- return cells;
-}
-function generateCellar(room){
- const plan=cellarTerrain(room),base=expRoomBase(room);
- // Old whole-grid snapshots are restored after generation. An older null
- // snapshot still stores construction separately, so never reshape even
- // the underlying ground at an existing home or part in the local strip.
- const {west,east}=room.cellar;
- for(const owned of Expedition.allBases(profile.world))if(owned.home.room===room.id){
-  const {x}=owned.home;
-  if(x+p.w>west&&x<=east)return;
-  if(owned.parts.some(part=>partSite(part).cells.some(i=>i%W-base>=west&&i%W-base<=east)))return;
- }
- for(const [i,m] of plan)put(i%W,Math.floor(i/W),m);
-}
-function cellarPresent(room){
- if(!room?.cellar)return false;
- const base=expRoomBase(room),{liner,linerTop,bed}=room.cellar;
- // Real fixed lining, retained in the terrain snapshot. Old maps with no
- // courtyard do not acquire a replacement hollow or construction menu.
- return liner.some(x=>{
-  for(let y=linerTop;y<bed;y++)if(cellMaterial(base+x+y*W)===6&&cellOwner(base+x+y*W)===0)return true;
-  return false;
- });
 }
 function cellarClearRange(room,[left,right],y0,y1,landing=false){
  const base=expRoomBase(room);
@@ -4822,14 +4399,14 @@ function stationBlueprint(room,side){
  return frame;
 }
 function stationAccess(){
- return !!(adventure&&!battle.result&&adventure.states.get(adventure.room)?.cleared&&visitorLaw(adventure.room,'work')&&
+ return !!(adventure&&!battle.result&&adventure.states.get(adventure.room)?.cleared&&true&&
   Expedition.allBases(profile.world).some(b=>b.home.room===adventure.room&&Expedition.ownedBase(b)));
 }
 function stationPlan(side,kind){
  const cellar=kind==='cellarPlatform'||kind==='cellarSeal';
  if(!stationAccess()||![-1,1].includes(side)||!['column','beam','braceColumn','braceBeam','stair','cellarPlatform','cellarSeal'].includes(kind)||
     kind==='stair'&&(side!==-1||expRoom().stairDeck===undefined)||
-    cellar&&(side!==-1||!cellarPresent(expRoom())))return null;
+    cellar)return null;
  const frame=adventure.stationFrames.get(adventure.room+':'+side);
  if(!frame)return null;
  const target=[...frame].filter(([i,c])=>c.kind===kind).map(([i])=>i),targetSet=new Set(target);
@@ -4896,7 +4473,7 @@ function stationStatus(side,kind){
 }
 function renovateStation(side,kind){
  const plan=stationPlan(side,kind);if(!plan||plan.reason)return false;
- observeFacility();
+
  const {frame,missing,repair,ids,cells,scars,bill}=plan;
  const old=groups.filter(b=>ids.has(b.id)),id=groups.reduce((n,b)=>Math.max(n,b.id),0)+1;
  for(const b of old)if(b.rigid)writeGridScars(b.rigid);
@@ -4915,358 +4492,23 @@ function renovateStation(side,kind){
  groups.push({id,cells:Int32Array.from(list),materials:Uint8Array.from(list,i=>cellMaterial(i)),foundation:[...feet].filter(i=>cells.has(i)&&cellMaterial(i+W)&&cellOwner(i+W)===0),rest:0,vx:0,vy:0,omega:0});
  for(const k of Object.keys(bill))profile.world.materials[k]-=bill[k];
  rebuild(new Set([id]));stackStamp++;stackCache=null;
- const changed=new Set([...missing,...repair]);noteFacilityCells(changed,'renovation','player');
+ const changed=new Set([...missing,...repair]);
  const key=adventure.room+(kind==='stair'?':deck:'+expRoom().stairDeck:':frame:'+side+':'+kind);
- noteFacilityObject(key,'renovation','player',changed.size);
- observeFacility();persistProfile();return true;
+
+ persistProfile();return true;
 }
 function startNextExpedition(){
- profile.world.routeVariant=1-profile.world.routeVariant;
- profile.world.serviceRoute=Expedition.nextServiceRoute(profile.world.serviceRoute);
- profile.world.pipeState=Expedition.freshPipeState(profile.world.serviceRoute);
- profile.world.runEvent=Expedition.rollRunEvent(profile.world.runEvent);
+ profile.world.pipeState=null;
  expeditionInit();
 }
+
 // Permanent first vertical strip; the two ramps make it round-trip without new inputs.
-const terraceProfile=[[0,112],[20,112],[78,148],[132,148],[187,112],[230,82],[258,82],[300,112],[309,112]];
-function generateTerraceTerrain(base){
- let segment=0;
- for(let x=0;x<Expedition.map.width;x++){
-  if(x>terraceProfile[segment+1][0])segment++;
-  const [x0,y0]=terraceProfile[segment],[x1,y1]=terraceProfile[segment+1];
-  const surface=Math.round(y0+(y1-y0)*(x-x0)/(x1-x0));ground[base+x]=surface;
-  for(let y=Math.min(surface,112);y<H;y++){
-   const cap=x>=78&&x<=132||x>=230&&x<=258;
-   put(base+x,y,y<surface?0:cap&&y<surface+3?1:2);
-  }
- }
-}
-// Only the v2 mine payload is streamed. The authored route and the existing
-// dense solver arena keep their original coordinates and representation.
-function prepareTerraceChunk(base){
- if(profile.world.frontierGeneration!==2&&profile.world.frontierGeneration!==3)return;
- const {shaft,chamber,seam,timber}=adventure.terraceAddon=Expedition.generateTerraceAddon(profile.world.frontierSeed);
- const {x0,x1,y0,y1}=Expedition.frontierCaveChunk,width=x1-x0,height=y1-y0;
- const baseline=new Uint8Array(width*height);
- for(let y=y0;y<y1;y++)baseline.set(materialSlice(y*W+x0,y*W+x1),(y-y0)*width);
- const layout=baseline.slice();
- const rect=({x,y,w,h},material)=>{
-  for(let dy=0;dy<h;dy++){
-   const start=base+x-x0+(y+dy-y0)*width;
-   layout.fill(material,start,start+w);
-  }
- };
- rect({x:chamber.x0,y:chamber.ceiling,w:chamber.x1-chamber.x0,h:chamber.floor-chamber.ceiling},0);
- rect({x:shaft.x,y:shaft.roofY+shaft.lip,w:shaft.width,h:chamber.ceiling-(shaft.roofY+shaft.lip)},0);
- // A six-cell opening is visible, but too narrow for the seven-cell actor.
- const lipWidth=shaft.width-6;
- rect({x:shaft.x,y:shaft.roofY,w:lipWidth,h:shaft.lip},1);
- rect({x:shaft.x+lipWidth,y:shaft.roofY,w:shaft.width-lipWidth,h:shaft.lip},0);
- rect(seam,6);rect(timber,4);
- adventure.terraceChunk={resident:false,baseline,archive:Expedition.encodeFrontierCaveCells(layout),
-  x0,x1,y0,y1,width,height,hotWest:expRoomBase(Expedition.frontierRooms[7]),loads:0,evictions:0,retryAt:0,pinned:null,singletons:[]};
-}
-function terraceContains(chunk,i){
- const x=i%W,y=Math.floor(i/W);
- return x>=chunk.x0&&x<chunk.x1&&y>=chunk.y0&&y<chunk.y1;
-}
-function terraceGridIndex(chunk,local){
- return chunk.x0+local%chunk.width+(chunk.y0+Math.floor(local/chunk.width))*W;
-}
-function terraceLocalIndex(chunk,i){
- return i%W-chunk.x0+(Math.floor(i/W)-chunk.y0)*chunk.width;
-}
-function writeTerraceArchive(chunk,archive=null){
- supportedWorld=null;
- // A cold chunk keeps only the ordinary authored rock envelope in the live
- // grid. Its actual cave cells, loose material, and bond state are absent.
- for(let y=chunk.y0;y<chunk.y1;y++){
-  const start=y*W+chunk.x0,end=start+chunk.width;
-  if(archive)fillMaterial(y<112?0:2,start,end);
-  else for(let i=start;i<end;i++)setCellMaterial(i,chunk.baseline[(y-chunk.y0)*chunk.width+i-start]);
-  fillOwner(0,start,end);clearCellDamage(start,end);
- }
- for(const key of bondScars.keys()){
-  if(terraceContains(chunk,Math.floor(key/N))||terraceContains(chunk,key%N))bondScars.delete(key);
- }
- if(archive){
-  for(const [local,n,m] of archive.fixed)for(let j=0;j<n;j++)setCellMaterial(terraceGridIndex(chunk,local+j),m);
-  for(const [local,n,m] of archive.loose)for(let j=0;j<n;j++){
-   const i=terraceGridIndex(chunk,local+j);setCellMaterial(i,m);setCellOwner(i,-1);
-  }
-  for(const [i,d] of chunk.sessionDamage??archive.damage)setCellDamage(terraceGridIndex(chunk,i),d);
-  for(const [i,j,d] of chunk.sessionBonds??archive.bonds)bondScars.set(gridKey(terraceGridIndex(chunk,i),terraceGridIndex(chunk,j)),d);
-  if(archive.loose.length)hasLooseHint=true;
-  // A one-cell body remains the same cell and same rigid state. Allocate a
-  // fresh owner column only in case its old ID was reused while it was cold.
-  const used=new Set(groups.map(b=>b.id));let id=groups.reduce((max,b)=>Math.max(max,b.id),0);
-  for(const [k,record] of (archive.bodies||[]).entries()){
-   const [local,,m]=record.runs[0],i=terraceGridIndex(chunk,local);
-   const b=chunk.singletons[k]??{id:0,cells:Int32Array.of(i),materials:Uint8Array.of(m),foundation:[],rest:0,vx:0,vy:0,omega:0};
-   if(!b.id||used.has(b.id)){while(used.has(++id)){}b.id=id;}
-   used.add(b.id);if(b.rigid)b.rigid.sleepSource=null;
-   setCellMaterial(i,m);setCellOwner(i,b.id);groups.push(b);
-  }
-  chunk.singletons=[];
- }
- // No global rebuild: both archived and envelope fixed cells already have
- // valid ownership. Crossing bonds or larger live bodies prevented eviction.
- stackStamp++;stackCache=null;
-}
-function warmTerraceChunk(){
- const chunk=adventure?.terraceChunk;
- if(!chunk||chunk.resident)return;
- writeTerraceArchive(chunk,chunk.archive);
- chunk.archive=null;chunk.sessionDamage=null;chunk.sessionBonds=null;chunk.resident=true;chunk.pinned=null;chunk.loads++;
-}
-function terraceConstructionNeedsLive(chunk){
- return Expedition.allBases(profile.world).some(b=>{
-  if(b.home.room!==expeditionDepthRoom)return false;
-  const x=expeditionDepthStart+b.home.x;
-  const overlaps=(left,top,w,h)=>left<chunk.x1&&left+w>chunk.x0&&top<chunk.y1&&top+h>chunk.y0;
-  return overlaps(x,b.home.y,7,17)||b.parts.some(part=>{
-   const r=Expedition.partRect(b.home,part);
-   return overlaps(expeditionDepthStart+r.x,r.y,r.w,r.h);
-  });
- });
-}
-function terracePinReason(chunk){
- if(terraceConstructionNeedsLive(chunk))return 'construction';
- // The existing rigid and environmental solvers retain their live state
- // and dependencies. This pilot never freezes a body or a moving liquid.
- const nearby=o=>o.x>=chunk.x0-64&&o.x<chunk.x1+64;
- if(gameRockets.some(o=>o.x>=chunk.hotWest||o.vx>0&&o.x+o.vx*o.life>=chunk.hotWest)||
-  pendingRocketContacts.some(nearby)||adventure.waterDrops?.some(nearby)||adventure.flamePackets?.some(nearby))return 'live-effects';
- return null;
-}
-function captureTerraceChunk(chunk){
- const materials=new Uint8Array(chunk.width*chunk.height),loose=[],fatigue=[],bonds=[],bodies=[],singletons=[],sessionDamage=[],sessionBonds=[],owned=new Map(groups.map(b=>[b.id,b]));
- for(let y=chunk.y0;y<chunk.y1;y++)for(let i=y*W+chunk.x0,end=i+chunk.width;i<end;i++){
-  if(kicks.has(i)||heat.has(i)||molten.has(i)||burning.has(i)||flameAir.has(i)||
-     airDeficit.has(i)||spallMotion.has(i)||crushProgress.has(i))return null;
-  const j=terraceLocalIndex(chunk,i),id=cellOwner(i),m=cellMaterial(i);
-  materials[j]=id===0?m:0;
-  if(id<0){if(j%chunk.width===0)loose.push([j,1,m]);else appendTerrainRun(loose,j,m);}
-  if(id>0){
-   const b=owned.get(id),live=b?.rigid??b;
-   // Wholly-contained free singleton debris can retain its exact object
-   // as sleeping payload. Never collapse larger shapes to loose cells.
-   if(!b||b.cells.length!==1||b.fixture||b.construction||b.foundation?.length||
-      Math.abs(live.vx)>.015||Math.abs(live.vy)>.05||
-      adventure.grab?.bodyId===id||adventure.tether?.bodyId===id||adventure.thrown?.bodyId===id)return null;
-   singletons.push(b);bodies.push({runs:[[j,1,m]],feet:[]});
-  }
-  if(cellDamage(i)>0)sessionDamage.push([j,cellDamage(i)]);
-  const d=Math.round(Math.min(10000,cellDamage(i))*1000)/1000;if(d>0)fatigue.push([j,d]);
- }
- for(const [key,v] of bondScars){
-  const i=Math.floor(key/N),j=key%N,first=terraceContains(chunk,i),second=terraceContains(chunk,j);
-  if(!cellMaterial(i)||!cellMaterial(j)||!(v>0)||!(j-i===W||j-i===1&&j%W!==0))continue;
-  if(first!==second)return null;
-  if(!first)continue;
-  sessionBonds.push([terraceLocalIndex(chunk,i),terraceLocalIndex(chunk,j),v]);
-  const d=Math.round(Math.min(10000,v)*1000)/1000;
-  if(d>0&&cellMaterial(i)&&cellMaterial(j))bonds.push([terraceLocalIndex(chunk,i),terraceLocalIndex(chunk,j),d]);
- }
- bonds.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
- return {archive:{...Expedition.encodeFrontierCaveCells(materials),loose,damage:fatigue,bonds,bodies},singletons,sessionDamage,sessionBonds};
-}
-function refreshTerraceChunk(){
- try{refreshTerracePayload()}finally{refreshTerrainBanks();refreshFrontierPilot()}
-}
-function refreshTerracePayload(){
- const chunk=adventure?.terraceChunk;
- if(!chunk||!adventure.room)return;
- if(adventure.room===expeditionDepthRoom||adventure.room==='frontier7'){warmTerraceChunk();return;}
- if(!chunk.resident)return;
- chunk.retryAt=tick+180;
- const pin=terracePinReason(chunk);
- if(pin){chunk.pinned=pin;return;}
- const data=captureTerraceChunk(chunk);
- if(!data){chunk.pinned='physics-or-boundary';return;}
- if(data.singletons.length){
-  const asleep=new Set(data.singletons);groups=groups.filter(b=>!asleep.has(b));
- }
- writeTerraceArchive(chunk);chunk.archive=data.archive;chunk.singletons=data.singletons;
- chunk.sessionDamage=data.sessionDamage;chunk.sessionBonds=data.sessionBonds;
- chunk.resident=false;chunk.pinned=null;chunk.evictions++;
-}
-function restoreTerraceChunk(terrain,generated){
- const chunk=adventure.terraceChunk;
- if(!chunk){restoreTerrain(terrain,generated);return;}
- if(!terrain){
-  if(terraceConstructionNeedsLive(chunk))warmTerraceChunk();
-  return;
- }
- const split=!terraceConstructionNeedsLive(chunk)&&Expedition.splitFrontierCaveTerrain(terrain);
- if(!split){
-  chunk.archive=null;chunk.resident=true;chunk.pinned='saved-physics';
-  restoreTerrain(terrain,generated);return;
- }
- chunk.archive=split.archive;
- restoreTerrain(split.outside,generated);
- writeTerraceArchive(chunk);
-}
-const frontierPilotRoom='frontier6';
-function frontierPilotContains(p,x,y){return x>=p.x0&&x<p.x1&&y>=p.y0&&y<p.y1}
-function prepareFrontierPilot(base,plan){
- if(plan.cave||!plan.rects.length||Expedition.allBases(profile.world).some(b=>b.home.room===frontierPilotRoom))return null;
- const x0=base+24,x1=base+286,y0=Math.min(...plan.heights,...plan.rects.map(r=>r[1])),y1=112,width=x1-x0;
- if(y0<0||y0>=y1||plan.rects.some(([x,,w])=>x<24||x+w>286))return null;
- const cells=new Uint8Array(width*(y1-y0)),floor=new Uint8Array(width*(expeditionViewHeight-y1));
- floor.fill(2);
- function write(x,y,m){
-  const local=x+base-x0;
-  if(y>=y0&&y<y1)cells[local+(y-y0)*width]=m;
-  else if(y>=y1&&y<expeditionViewHeight)floor[local+(y-y1)*width]=m;
- }
- for(let x=24;x<286;x++)for(let y=plan.heights[x];y<112;y++)write(x,y,2);
- for(const [x,y,w,h,m] of plan.rects)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)write(x+dx,y+dy,m);
- // Only park fixed terrain attached vertically to the retained foundation.
- // A genuinely disconnected cluster must enter the original rigid solver.
- const seen=new Uint8Array(cells.length),queue=[];
- for(let i=cells.length-width;i<cells.length;i++)if(cells[i]){seen[i]=1;queue.push(i);}
- for(let n=0;n<queue.length;n++){
-  const i=queue[n],x=i%width;
-  for(const j of [x?i-1:-1,x<width-1?i+1:-1,i-width,i+width]){
-   if(j>=0&&j<cells.length&&cells[j]&&!seen[j]){seen[j]=1;queue.push(j);}
-  }
- }
- if(!queue.length||cells.some((m,i)=>m&&!seen[i]))return null;
- const runs=[];
- for(let j=0;j<cells.length;j++)if(cells[j])appendTerrainRun(runs,x0+j%width+(y0+(j/width|0))*W,cells[j]);
- const floorRuns=[];
- for(let j=0;j<floor.length;j++)appendTerrainRun(floorRuns,x0+j%width+(y1+(j/width|0))*W,floor[j]);
- return adventure.frontierPilot={x0,x1,y0,y1,runs,floorRuns,resident:false,loads:0,evictions:0,pinned:false,materializedCells:queue.length};
-}
-function warmFrontierPilot(p=adventure?.frontierPilot){
- if(!p||p.resident)return;
- supportedWorld=null;
- p.resident=true;p.loads++;
- const archive=p.archive;
- for(const [i,n,m] of archive?.runs??p.runs)a.fill(m,i,i+n);
- if(archive){
-  for(const b of archive.singletons){
-   const i=b.cells[0];a[i]=b.materials[0];owner[i]=b.id;
-   b.frontierDormant=false;
-  }
-  for(const [i,d] of archive.sessionDamage)setCellDamage(i,d);
-  for(const [i,j,d] of archive.sessionBonds)bondScars.set(gridKey(i,j),d);
-  p.archive=null;
- }
- stackStamp++;stackCache=null;
-}
-function wakeFrontierPilotWrite(i,includeFoundation=true){
- const p=adventure?.frontierPilot;
- if(!p||p.resident||i<p.y0*W||i>=(includeFoundation?expeditionViewHeight:p.y1)*W||!adventure.room)return;
- const x=i%W;
- if(x>=p.x0&&x<p.x1){warmFrontierPilot(p);p.pinned='remote-write';p.retryAt=tick+180;}
-}
-function warmFrontierPilotNear(x,tx,margin){
- const p=adventure?.frontierPilot;
- if(p&&!p.resident&&Math.min(x,tx)<p.x1+margin&&Math.max(x,tx)>=p.x0-margin){
-  warmFrontierPilot(p);
-  if(!frontierPilotNearRoom(adventure.room)){p.pinned='remote-read';p.retryAt=tick+180;}
- }
-}
-function frontierPilotNearRoom(r){return r==='frontier5'||r===frontierPilotRoom||r==='frontier7'}
-function refreshFrontierPilot(){
- const p=adventure?.frontierPilot,r=adventure?.room;
- if(!p||!r)return;
- if(frontierPilotNearRoom(r)){warmFrontierPilot(p);return;}
- if(!p.resident)return;
- p.retryAt=tick+180;
- const touches=i=>i>=p.y0*W&&i<p.y1*W&&i%W>=p.x0&&i%W<p.x1;
- // Keep a one-cell collar around the dormant volume for live bodies, bonds,
- // thermal effects, and the support plane below it.
- const collar=i=>i>=(p.y0-1)*W&&i<(expeditionViewHeight+1)*W&&i%W>=p.x0-1&&i%W<p.x1+1;
- if(dirty){p.pinned='topology';return;}
- if(Expedition.allBases(profile.world).some(b=>b.home.room===frontierPilotRoom)){p.pinned='construction';return;}
- const singletonById=new Map();
- for(const b of groups){
-  if(!(inBodyWindow(b,p.x0-1,p.x1)&&b.cells.some(collar))&&!b.foundation?.some(collar))continue;
-  const i=b.cells[0],r=b.rigid;
-  // A retained group entry reserves its exact ID and round-robin slot. Its
-  // original state object is immutable while parked, rather than rebuilt.
-  if(b.cells.length!==1||!touches(i)||owner[i]!==b.id||a[i]!==b.materials[0]||b.fixture||b.construction||
-     b.foundation?.length||!r||r.current.length!==1||r.current[0].x+r.current[0].y*W!==i||
-     r.rest<6||Math.abs(r.vx)>.015||Math.abs(r.vy)>.05||Math.abs(r.omega)>.0005||r.links.size||
-     !touches(i+W)||!a[i+W]||owner[i+W]!==0||touches(i-W)&&a[i-W]&&owner[i-W]>0||
-     adventure.grab?.bodyId===b.id||adventure.tether?.bodyId===b.id||adventure.thrown?.bodyId===b.id){
-   p.pinned='rigid';return;
-  }
-  singletonById.set(b.id,b);
- }
- for(const field of [heat,burning,molten,crushProgress,kicks,flameAir,airDeficit,spallMotion]){
-  for(const i of field.keys())if(collar(i)){p.pinned='transient';return;}
- }
- const nearby=q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x+48>=p.x0&&q.x-48<p.x1&&q.y+48>=p.y0&&q.y-48<expeditionViewHeight;
- if([...gameRockets,...pendingRocketContacts,...(facility?.waterDrops||[]),...(adventure.waterDrops||[]),...(adventure.flamePackets||[]),...embers].some(nearby)){
-  p.pinned='transient';return;
- }
- for(const [start,n,m] of p.floorRuns)for(let i=start;i<start+n;i++)if(a[i]!==m||owner[i]||cellDamage(i)){
-  p.pinned='foundation';return;
- }
- const sessionBonds=[];
- for(const [key,d] of bondScars){
-  const i=Math.floor(key/N),j=key%N,insideI=touches(i),insideJ=touches(j);
-  if(!insideI&&!insideJ){if(collar(i)||collar(j)){p.pinned='boundary-bond';return;}continue;}
-  if(!insideI||!insideJ||!a[i]||!a[j]||owner[i]||owner[j]||!(j-i===W||j-i===1&&j%W!==0)||!Number.isFinite(d)){
-   p.pinned='boundary-bond';return;
-  }
-  sessionBonds.push([i,j,d]);
- }
- const runs=[],singletons=[],sessionDamage=[],width=p.x1-p.x0,capacity=width*(p.y1-p.y0);
- const seen=new Uint8Array(capacity),queue=new Int32Array(capacity);
- let count=0,tail=0;
- for(let y=p.y0;y<p.y1;y++)for(let x=p.x0;x<p.x1;x++){
-  const i=x+y*W,m=a[i],d=cellDamage(i);
-  const id=owner[i],b=singletonById.get(id);
-  if(id&&(!b||b.cells[0]!==i)||!Number.isFinite(d)||!m&&d){p.pinned='unowned-cell';return;}
-  if(!m)continue;
-  if(!Object.is(d,0))sessionDamage.push([i,d]);
-  if(b){singletons.push(b);continue;}
-  // An outside fixed cell can be supported by a plain (unscarred) edge.
-  // The retained, verified foundation is the only permissible attachment
-  // across a parked boundary; material above or alongside must stay live.
-  if(x===p.x0&&a[i-1]||x===p.x1-1&&a[i+1]||y===p.y0&&a[i-W]){
-   p.pinned='boundary-support';return;
-  }
-  appendTerrainRun(runs,i,m);count++;
-  if(y===p.y1-1&&gridBond(i,i+W)<1){seen[x-p.x0+(y-p.y0)*width]=1;queue[tail++]=i;}
- }
- function enqueue(from,to,local){
-  if(!seen[local]&&a[to]&&owner[to]===0&&gridBond(from,to)<1){seen[local]=1;queue[tail++]=to;}
- }
- // Every parked solid must still be anchored without relying on anything
- // across the cold boundary, including a fragile unseen interior bond.
- for(let head=0;head<tail;head++){
-  const i=queue[head],x=i%W,y=(i/W)|0,k=x-p.x0+(y-p.y0)*width;
-  if(x>p.x0)enqueue(i,i-1,k-1);
-  if(x+1<p.x1)enqueue(i,i+1,k+1);
-  if(y>p.y0)enqueue(i,i-W,k-width);
-  if(y+1<p.y1)enqueue(i,i+W,k+width);
- }
- if(tail!==count){p.pinned='unsupported';return;}
- for(const [i,n] of runs)a.fill(0,i,i+n);
- for(const b of singletons){
-  b.frontierDormant=true;const i=b.cells[0];a[i]=0;owner[i]=0;
- }
- for(const [i] of sessionDamage)setCellDamage(i,0);
- for(const [i,j] of sessionBonds)bondScars.delete(gridKey(i,j));
- const unchanged=!singletons.length&&!sessionDamage.length&&!sessionBonds.length&&p.runs.length===runs.length&&
-  runs.every(([i,n,m],k)=>p.runs[k][0]===i&&p.runs[k][1]===n&&p.runs[k][2]===m);
- p.archive=unchanged?null:{runs,sessionDamage,sessionBonds,singletons,materializedCells:count};
- p.resident=false;p.pinned=false;p.evictions++;
- supportedWorld=null;
- stackStamp++;stackCache=null;
-}
 function generateFrontierTerrain(){
- // Generation 5: a procgen world replaces the first four frontier slots
- // with one generated surface-only region. The plan is rebuilt from
- // the world seed on every load, so the saved terrain delta stays the
+ // The generated plan is the whole world. It is rebuilt from the
+ // world seed on every load, so the saved terrain delta stays the
+ // only record of player changes.
  // only record of player changes, exactly as with the older generators.
- const procgenPlan=profile.world.procgenSeed!=null?Expedition.generateProcgenWorld(profile.world.procgenSeed):null;
+ const procgenPlan=profile.world.seed!=null?Expedition.generateProcgenWorld(profile.world.seed):null;
  if(procgenPlan){
   adventure.procgen=procgenPlan;
   const entries=Expedition.procgenRoomEntries(procgenPlan);
@@ -5305,56 +4547,15 @@ function generateFrontierTerrain(){
   // fiction as the branching frontier's rock anchors).
   adventure.procgenRockSupports=new Set(procgenPlan.supports.map(([sx,sy])=>start+sx+sy*W));
  }
- const branching=!procgenPlan&&profile.world.frontierGeneration===3?Expedition.generateBranchingFrontier(profile.world.frontierSeed):null;
- if(branching){
-  const start=expRoomBase(Expedition.frontierRooms[0]);
-  // Like the existing station frame mounts, support connects to material
-  // outside this 2D slice. Only the actual stone at each mount is fixed;
-  // removing the stone or severing its bonds releases detached pieces.
-  adventure.branchingFrontier=branching;
-  adventure.branchingRockSupports=new Set(branching.anchors.map(({x,y})=>start+x+y*W));
-  for(let x=0;x<branching.width;x++){
-   const surface=branching.heights[x],floor=branching.lower[x];
-   const mouth=x>=branching.west&&x<branching.west+branching.mouthWidth||x>=branching.east&&x<branching.east+branching.mouthWidth;
-   ground[start+x]=mouth?floor:surface;
-   for(let y=surface;y<112;y++){
-    const air=floor&&y<floor&&(mouth||y>=branching.ceiling);
-    put(start+x,y,air?0:2);
-   }
-  }
- }
- for(const room of Expedition.frontierRooms){
-  if(procgenPlan&&room.frontier<4)continue;
-  if(branching&&room.frontier<2)continue;
-  const base=expRoomBase(room);
-  if(room.id===expeditionDepthRoom){generateTerraceTerrain(base);prepareTerraceChunk(base);continue;}
-  const plan=Expedition.generateFrontier(profile.world.frontierSeed,room.frontier);
-  const pilot=room.id===frontierPilotRoom?prepareFrontierPilot(base,plan):null;
-  for(let x=0;x<plan.heights.length;x++){
-   const surface=plan.heights[x];ground[base+x]=surface;
-   for(let y=surface;y<112;y++)if(!pilot||!frontierPilotContains(pilot,base+x,y))put(base+x,y,2,0);
-  }
-  for(const [x,y,w,h,m] of plan.rects)for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++){
-   if(x+dx>=0&&x+dx<310&&y+dy>=0&&y+dy<H&&(!pilot||!frontierPilotContains(pilot,base+x+dx,y+dy)))put(base+x+dx,y+dy,m,0);
-  }
-  if(plan.cave){
-   // The tunnel is supported by continuous side walls and a stone roof.
-   for(let x=152;x<=250;x++)for(let y=113;y<130;y++)put(base+x,y,0);
-   for(let x=152;x<174;x++)put(base+x,112,0);
-   for(let x=230;x<=250;x++)put(base+x,112,0);
-  }
- }
 }
+
+
 function expeditionInit(resume=false){
  const cp=resume===true?profile.checkpoint:null;
- if(!profile.world.runEvent)profile.world.runEvent=Expedition.rollRunEvent(null);
- combatInit(true);adventure={routeVariant:profile.world.routeVariant,serviceRoute:profile.world.serviceRoute,pipeState:profile.world.pipeState,spray:cp?.spray??-1,archiveOpen:!!cp?.archiveOpen,shortcutOpen:!!cp?.shortcutOpen,cacheTaken:!!cp?.cacheTaken,cacheStates:{...cp?.cacheStates},room:null,phase:'fight',launcher:false,drops:[],rewarded:new Set(),states:new Map(),fx:[],loot:cp?.loot??Expedition.freshRunLoot(!!cp)};enemies=[];battle.wave=1;battle.result='';battle.cleared=0;
+
+ combatInit(true);adventure={pipeState:profile.world.pipeState,cacheStates:{...cp?.cacheStates},room:null,phase:'fight',launcher:false,drops:[],rewarded:new Set(),states:new Map(),fx:[],loot:cp?.loot??Expedition.freshRunLoot(!!cp)};enemies=[];battle.wave=1;battle.result='';battle.cleared=0;
  for(let x=0;x<W;x++)for(let y=0;y<112;y++)if(cellMaterial(x+y*W))put(x,y,0);
- for(const room of Expedition.map.allRooms)if(room.cellar)generateCellar(room);
- if(newStationTerrain&&!cp&&!profile.world.terrain){
-  if(!playLab&&globalThis.crypto?.getRandomValues)profile.world.frontierSeed=crypto.getRandomValues(new Uint32Array(1))[0];
-  profile.world.frontierGeneration=Expedition.frontierGenerationCurrent;
- }
+
  generateFrontierTerrain();
  // Stage B: a generated world's pipe state is derived from its
  // plan (seed-decided air lock, full finite source) until the plan
@@ -5398,15 +4599,6 @@ function expeditionInit(resume=false){
    }
   }
  }
- // World pipe line: the tube wall is fixed metal terrain. Its lumen is
- // graph metadata (Expedition.pipeNetworks), never simulated cells.
- for(const net of Expedition.pipeNetworks){
-  const room=Expedition.map.allRooms.find(r=>r.id===net.room);if(!room)continue;
-  const base=expRoomBase(room);
-  for(const edge of net.edges)for(const [x,y,w,h] of edge.cells)
-   for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)
-    if(!cellMaterial(base+x+dx+(y+dy)*W))put(base+x+dx,y+dy,6,0);
- }
  rebuild();
  // Resolve the grid owner after rebuild. A fixture keeps its identity
  // when rigid fragments move or receive new physics group numbers.
@@ -5426,11 +4618,6 @@ function expeditionInit(resume=false){
   }
   for(const [x,material] of room.floorSupports||[])posts.set(expRoomBase(room)+x+111*W,material);
  }
- // The pipe line's floor-standing drain drop anchors its whole body.
- for(const net of Expedition.pipeNetworks){
-  const room=Expedition.map.allRooms.find(r=>r.id===net.room);if(!room)continue;
-  for(const x of net.footX)posts.set(expRoomBase(room)+x+111*W,6);
- }
  if(adventure.procgenPipePosts)for(const i of adventure.procgenPipePosts)posts.set(i,6);
  for(const b of groups){
   const feet=b.cells.filter(i=>cellMaterial(i)===posts.get(i));
@@ -5440,32 +4627,24 @@ function expeditionInit(resume=false){
  const generated=captureTerrain();
  adventure.terrainBaseline=JSON.stringify(generated);
  const savedTerrain=extendTerrain(profile.world.terrain,generated);
- // The canonical legacy loader owns any existing edits and body IDs. No
- // dormant overlay may replace a restored room, even if its seed matches.
- const pilotAfterRestore=adventure.frontierPilot;
- if(savedTerrain)adventure.frontierPilot=null;
- restoreTerraceChunk(savedTerrain,generated);
- if(savedTerrain&&pilotAfterRestore){
-  pilotAfterRestore.resident=true;
-  adventure.frontierPilot=pilotAfterRestore;
- }
+ if(savedTerrain)restoreTerrain(savedTerrain,generated);
  // Leave all loaded worlds alone, including old saves with a null terrain
  // snapshot. The generated cavity is itself a durable v1 fixed-grid delta.
- if(newStationTerrain&&!cp&&!profile.world.terrain&&!Expedition.allBases(profile.world).length)generateStationUnderpass();
+
  newStationTerrain=false;
  restoreConstruction();
- adventure.stationUnderpass=stationUnderpassPresent();
- adventure.courtyard=Expedition.map.allRooms.find(room=>cellarPresent(room))?.id;
+
+
  // A pre-pipe terrain snapshot restores without the tube wall; the graph
  // state still applies, but rupture/hit detection needs the real cells.
- adventure.pipePresent=Expedition.pipeNetworks.some(net=>pipePresentRatio(net)>.5);
+
  adventure.pipePresentProcgen=adventure.procgen?.pipes?procgenPipeRatio()>.5:false;
- initFacilityLedger();
+
  // A generated world pre-creates its region room states so the clear
  // condition and checkpoints cover unvisited rooms too.
  if(adventure.procgen)for(const room of Expedition.frontierRooms.slice(0,4))
   if(!adventure.states.has(room.id))adventure.states.set(room.id,buildExpeditionRoomState(room,adventure.procgenEnemies.get(room.id)??[]));
- if(cp)resumeRooms(cp);else if(adventure.procgen)expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);else expEnter(Expedition.map.rooms[0].id);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
+ if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -5538,7 +4717,7 @@ function safeHomeSite(site){
 // frame is the plan (origin = the first slot's base, width 1240).
 // Everywhere else the frame is the room itself, exactly as before.
 function baseSiteFrame(site){
- if(profile.world.procgenSeed!=null&&Expedition.frontierRooms.slice(0,4).some(r=>r.id===site.room))
+ if(profile.world.seed!=null&&Expedition.frontierRooms.slice(0,4).some(r=>r.id===site.room))
   return {origin:expeditionSlots.get('frontier0'),width:adventure?.procgen?.width??1240};
  const room=Expedition.map.allRooms.find(r=>r.id===site.room);
  return room?{origin:expRoomBase(room),width:Expedition.map.width}:null;
@@ -5584,12 +4763,12 @@ function homeOptions(findFallback=false){
  const here=owned&&home.room===site.room&&home.x===site.x&&home.y===site.y;
  const clear=adventure.states.get(site.room).cleared;
  const reserved=world.outposts.some(b=>b.home.room===site.room);
- const workAllowed=visitorLaw(site.room,'work');
+ const workAllowed=true;
  // Building placement still uses the established 132-row home format.
  const safe=!outOfPlan&&clear&&workAllowed&&site.y+p.h<expeditionViewHeight&&grounded()&&safeBaseSite(site);
  const place=safe&&!here&&!reserved&&(!home||owned);
  const create=safe&&owned&&home.room!==site.room&&!reserved&&world.outposts.length<Expedition.maxOutposts;
- const mayLand=target=>clear&&visitorLaw(target.room,'enter')&&!!adventure.states.get(target.room)?.cleared;
+ const mayLand=target=>clear&&true&&!!adventure.states.get(target.room)?.cleared;
  const allowed=owned&&!here&&mayLand(home);
  const travel=allowed&&safeBaseSite(home),fallback=findFallback&&allowed&&!travel?fallbackHomeSite(home):null;
  const outposts=world.outposts.map(b=>{
@@ -5624,7 +4803,7 @@ function createOutpost(){
 function landAtHomeSite(site){
  const {room,x,y}=site;
  // Plan-frame sites land through the slot that contains them.
- if(profile.world.procgenSeed!=null&&Expedition.frontierRooms.slice(0,4).some(r=>r.id===room)){
+ if(profile.world.seed!=null&&Expedition.frontierRooms.slice(0,4).some(r=>r.id===room)){
   const slot=Expedition.frontierRooms[Math.floor(x/310)];
   expEnter(slot.id,x%310+Math.floor(p.w/2));p.y=y;p.on=true;
   persistProfile();return true;
@@ -5669,13 +4848,13 @@ function checkConstruction(){
  const bases=Expedition.allBases(profile.world),broken=new Set();
  for(const base of bases)for(const part of base.parts)if(!part.damaged&&!intactBody(part))broken.add(part);
  if(!broken.size)return;
- observeFacility();
+
  for(const base of bases)base.parts=base.parts.filter(part=>{
   if(!broken.has(part))return true;
   if(Object.hasOwn(Expedition.utilities,part.kind)){part.damaged=true;return true;}
   return false;
  });
- observeFacility();
+
 }
 function partBlocked(site){
  const {x,y,w,h,room,cells}=site;
@@ -5700,12 +4879,12 @@ function refundPart(part){
 function packPart(part){
  const b=intactBody(part);
  if(!b)return false;
- observeFacility();noteFacilityObject(facilityPartId(profile.world,part),'dismantle','player');
+
  for(const i of b.cells)put(i%W,Math.floor(i/W),0);
  groups=groups.filter(other=>other!==b);
  refundPart(part);
  profile.world.parts=profile.world.parts.filter(p=>p!==part);
- observeFacility();stackCache=null;
+ stackCache=null;
  return true;
 }
 function restoreConstruction(){
@@ -5720,7 +4899,7 @@ function restoreConstruction(){
 function buildOptions(side,kind,material,offset=0,field=false){
  const world=profile.world;
  const state=field?{here:fieldTerrainHome(expRoom()),clear:adventure.states.get(adventure.room)?.cleared,
-  workAllowed:visitorLaw(adventure.room,'work')}:homeOptions();
+  workAllowed:true}:homeOptions();
  if(!state?.workAllowed)return null;
  const furniture=Object.hasOwn(Expedition.placedShapes,kind),utility=Object.hasOwn(Expedition.utilities,kind);
  if(utility)material='metal';
@@ -5756,7 +4935,7 @@ function changePart(side,kind,material,remove,offset=0){
  installPart(part,site);
  profile.world.parts.push(part);
  profile.world.materials[part.material]-=site.cost;
- noteFacilityObject(facilityPartId(profile.world,part),'construction','player');observeFacility();
+
  return true;
 }
 // Field terrain services expose only operations we can save before touching
@@ -5785,7 +4964,7 @@ function fieldBuildCandidate(r,previous=null){
    point('station','station:'+side,x,104,side===-1?'西側の駅舎を補修する':'東側の駅舎を補修する',13,side);
   }
  }
- if(!target||!visitorLaw(r.id,'work')||!safeHomeSite({room:r.id,x:local,y:p.y}))return null;
+ if(!target||!safeHomeSite({room:r.id,x:local,y:p.y}))return null;
  return target;
 }
 const expeditionTerrainCandidate=fieldBuildCandidate;
@@ -5875,32 +5054,25 @@ function applyFieldBuild(target,id,token){
  // part. Leave that existing maintenance to the full menu/checkpoint.
  if(Expedition.allBases(world).some(base=>base.parts.some(part=>!part.damaged&&!intactBody(part))))
   return {ok:false,message:'破損した増築部材は装備・所持品から点検してください。'};
- const ledger={...world.facility,events:world.facility.events.slice()},hints=new Map(adventure.facilityHints);
- observeFacility(false,{ledger,hints});
  const place=live.site==='home',parts=place?[...world.parts,plan.part]:world.parts;
- const next={...profile,world:{...world,materials,parts,facility:ledger}};
+ const next={...profile,world:{...world,materials,parts}};
  const state=adventure.states.get(live.room),priorSurvey=state.survey;
  recordCheckpoint(next);
  const survey=state.survey;state.survey=priorSurvey;
  if(!next.checkpoint)return {ok:false,message:'遠征中の作業だけ保存できます。'};
  let weld=null,changed,key;
  if(place){
-  key=facilityPartId(world,plan.part);
-  hints.set(key,{cause:'construction',actor:'player',quantity:0,at:tick});
-  observeFacility(false,{ledger,hints,newPart:plan});
+  key=plan.part.room+':part:'+plan.part.kind+':'+plan.part.x+':'+plan.part.y;
+
  }else{
   const terrain=next.world.terrain??JSON.parse(adventure.terrainBaseline);
   weld=projectFieldWeld(terrain,plan,old);
   if(!weld)return {ok:false,message:'支持が変わりました。分断箇所は改装メニューで確認できます。'};
   next.world.terrain=JSON.stringify(terrain)===adventure.terrainBaseline?null:terrain;
   changed=new Set([...plan.missing,...plan.repair]);
-  for(const i of changed){
-   const asset=adventure.facilityCells.get(i);
-   if(asset?.cells.has(i))hints.set(asset.id,{cause:'renovation',actor:'player',quantity:0,at:tick});
-  }
   key=live.room+(plan.kind==='stair'?':deck:'+expRoom().stairDeck:':frame:'+plan.side+':'+plan.kind);
   hints.set(key,{cause:'renovation',actor:'player',quantity:changed.size,at:tick});
-  observeFacility(false,{ledger,hints,weld});
+
  }
  if(!Expedition.readSave(JSON.stringify(next)))
   return {ok:false,message:'地形の保存内容を確認できないため、作業を中止しました。'};
@@ -5908,7 +5080,7 @@ function applyFieldBuild(target,id,token){
   expeditionUI.refresh();return {ok:false,message:'保存できなかったため、建材と地形は変わりません。'};
  }
  // Only now alter any physical cell, current bond, support or part record.
- Object.assign(world,next.world);profile.checkpoint=next.checkpoint;adventure.facilityHints=hints;state.survey=survey;
+ Object.assign(world,next.world);profile.checkpoint=next.checkpoint;state.survey=survey;
  if(place){
   installPart(plan.part,plan.site);
   for(const i of plan.site.cells)adventure.facilityBuiltCells.set(i,key);
@@ -5964,14 +5136,14 @@ function repairUtility(side,kind){
  for(const b of owned)for(const i of b.cells)if(cellOwner(i)===b.id)put(i%W,Math.floor(i/W),0);
  groups=groups.filter(b=>b.construction!==part);
  part.damaged=false;profile.world.materials.metal-=site.cost;installPart(part,site);
- noteFacilityObject(facilityPartId(profile.world,part),'repair','player',site.cells.length);observeFacility();return true;
+ return true;
 }
 function discardUtility(side,kind){
  if(!utilityAccess())return false;
  checkConstruction();
  const part=utilityPart(side,kind);if(!part?.damaged)return false;
- noteFacilityObject(facilityPartId(profile.world,part),'dismantle','player');
- profile.world.parts=profile.world.parts.filter(p=>p!==part);observeFacility();return true;
+
+ profile.world.parts=profile.world.parts.filter(p=>p!==part);return true;
 }
 function operateUtility(side,kind){
  if(!utilityAccess())return false;
@@ -6033,15 +5205,17 @@ function coolRemoteWater(point,count,room){
  for(const i of contacts.slice(0,count))waterContactCell(i,false);
 }
 function updateRoomWater(room,detailed,nodes=null){
- const clock=profile.world.clock,pulses=Expedition.takeWaterPulses(clock,room);
+ const clock=profile.world.clock,cursor=clock.water[room]??0;
+ const pulses=cursor>=clock.ticks?0:Math.floor(clock.ticks/4)-Math.floor(cursor/4);
  if(!pulses)return;
+ clock.water[room]=clock.ticks;
  nodes=nodes||utilityNetwork(true,room);
- const state=clock.regions.find(r=>r.id===room),drops=adventure.waterDrops||(adventure.waterDrops=[]);
+ const drops=adventure.waterDrops||(adventure.waterDrops=[]);
  const emitters=[];
  for(const n of nodes){
   if(!n.ok)n.part.damaged=true;
   const tank=utilityWaterSource(n,nodes),point=utilityEmitter(n);
-  if(tank?.water>0&&point)emitters.push({tank,point,room:n.site.room,irrigates:n.ok&&n.part.kind==='outlet',used:0});
+  if(tank?.water>0&&point)emitters.push({tank,point,room:n.site.room,used:0});
  }
  // Shared tank allocation is deterministic, even when multiple outlets
  // draw from it. Bound work by actual available water, not elapsed time.
@@ -6055,26 +5229,25 @@ function updateRoomWater(room,detailed,nodes=null){
   }
   if(!changed)break;
  }
- for(const e of emitters)if(e.irrigates&&e.used)Expedition.irrigateFarm(profile.world,e.room.id,e.used);
  if(!detailed)for(const e of emitters)if(e.used){
-  state.remoteWater=Math.min(Number.MAX_SAFE_INTEGER,state.remoteWater+e.used);
+  (adventure.remoteWater??={})[e.room]=Math.min(Number.MAX_SAFE_INTEGER,(adventure.remoteWater[e.room]||0)+e.used);
   coolRemoteWater(e.point,e.used,e.room);
  }
 }
 function settleRemoteWater(){
  if(!adventure?.room||adventure.restoringCheckpoint)return;
- // Flush before room switches and saves; the persisted cursor prevents
- // replaying already-consumed intervals after loading.
- for(const r of profile.world.clock.regions)updateRoomWater(r.id,r.id===adventure.room);
+ // Flush before room switches and saves; the persisted per-room
+ // cursors prevent replaying already-consumed intervals after loading.
+ for(const r of Expedition.frontierRooms)updateRoomWater(r.id,r.id===adventure.room);
 }
 function stepHomeUtilities(){
  if(adventure.defenseShots)adventure.defenseShots=adventure.defenseShots.filter(s=>s.until>tick);
- const room=adventure.room,clock=profile.world.clock,region=clock.regions.find(r=>r.id===room);
- const due=region&&Math.floor(clock.ticks/4)>Math.floor(region.waterAt/4),defense=tick%4===0&&!battle.result;
+ const room=adventure.room,clock=profile.world.clock;
+ const due=Math.floor(clock.ticks/4)>Math.floor((clock.water[room]??0)/4),defense=tick%4===0&&!battle.result;
  const nodes=due||defense?utilityNetwork(true,room):null;
  updateRoomWater(room,true,nodes);
  if(defense)for(const n of nodes)if(n.part.kind==='turret')fireHomeDefense(n);
- if(clock.ticks%60===0)for(const r of clock.regions)if(r.id!==room)updateRoomWater(r.id,false);
+ if(clock.ticks%60===0)for(const r of Expedition.frontierRooms)if(r.id!==room)updateRoomWater(r.id,false);
  if(adventure.waterDrops?.length)waterRelax(adventure);
 }
 function drawExpeditionLights(){
@@ -6169,7 +5342,7 @@ function upgradeGear(id){
 // or the home flag. Preview reads the live grid without settling construction.
 function expeditionCraftCandidate(r,previous=null){
  if(!r||r.id!==adventure?.room||!battle||battle.result||!adventure.states.get(r.id)?.cleared||
-    enemies.some(e=>e.hp>0)||!visitorLaw(r.id,'work')||!grounded()||vy<0)return null;
+    enemies.some(e=>e.hp>0)||!grounded()||vy<0)return null;
  const home=profile.world;
  if(!Expedition.ownedBase(home)||home.home.room!==r.id)return null;
  const px=p.x+p.w/2,py=p.y+p.h/2,foot=p.y+p.h,base=expRoomBase(r);
@@ -6196,7 +5369,7 @@ function fieldCraftSite(target,servicePause=false){
  return now?.key===target.key&&now.part===target.part?profile.world:null;
 }
 function fieldCraftQuote(target,base,regional){
- const cost=regional?Expedition.regionalRecipe(profile,base):Expedition.recipe(profile,base);
+ const cost=Expedition.recipe(profile,base);
  if(!cost)return null;
  const {wood,metal}=profile.world.materials,used=profile.inventory.length;
  const reason=used>=Expedition.inventoryLimit?'capacity':!Expedition.canPay(profile,cost)?'materials':'';
@@ -6205,7 +5378,7 @@ function fieldCraftQuote(target,base,regional){
 function fieldCraftOffer(target,servicePause=false){
  const site=fieldCraftSite(target,servicePause);
  if(!site)return null;
- const technique=Expedition.regionalCulture(site.home.room)?.technique??'';
+ const technique='';
  const recipes=Object.keys(Expedition.defs).flatMap(base=>{
   const normal=fieldCraftQuote(target,base,false);
   return normal?[{base,name:Expedition.defs[base].name,normal,regional:fieldCraftQuote(target,base,true)}]:[];
@@ -6326,24 +5499,21 @@ function commitFurnitureSalvage(plan){
  const world=profile.world,id=plan.target.id;
  if(!plan.available){battleNotice('建材の空きが足りません。残骸はそのままです。');return false;}
  const {target,parts,wood,metal}=plan;
- const ledgerCopy=()=>({...world.facility,events:world.facility.events.slice()});
- const priorLedger=ledgerCopy(),priorHints=new Map(adventure.facilityHints);
  settleCheckpointWorld();
- const ledger=ledgerCopy(),hints=new Map(adventure.facilityHints),key=target.room+':fixture:'+id;
  hints.set(key,{cause:'salvage',actor:'player',quantity:0,at:tick});
- observeFacility(false,{ledger,hints,fixture:id});
+
  hints.delete(key);
- const next={...profile,world:{...world,removed:[...world.removed,id],facility:ledger,
+ const next={...profile,world:{...world,removed:[...world.removed,id],
   materials:{wood:world.materials.wood+wood,metal:world.materials.metal+metal}}};
  recordCheckpoint(next);
  if(!commitProfileSnapshot(next)){
-  Object.assign(world.facility,priorLedger);adventure.facilityHints=priorHints;
+
   expeditionUI.refresh();battleNotice('保存できなかったため、建材は残骸に残しました。');return false;
  }
  // The save already contains exactly this removal. Never use put() to
  // speculate: it erases heat, fatigue and bond scars as well as geometry.
  Object.assign(world,next.world);profile.checkpoint=next.checkpoint;
- adventure.facilityHints=hints;
+
  for(const b of parts)for(const i of b.cells)put(i%W,Math.floor(i/W),0);
  groups=groups.filter(b=>b.fixture?.id!==id);
  stackCache=null;
@@ -6369,39 +5539,9 @@ function confirmRareDropsLeft(){
  return confirm('未回収のレア以上の装備があります。\n'+remaining.join('\n')+
   '\n\n帰還すると回収できなくなります。放棄して帰還しますか？');
 }
-function expeditionEncounter(){
- const event=Expedition.runEventInfo(profile.world);
- return event?.room===adventure.room?event:null;
-}
-function nearbyExpeditionEncounter(){
- const event=expeditionEncounter();
- return event&&p.y+p.h>=104&&Math.abs(p.x+p.w/2-expRoomBase()-event.x)<14?event:null;
-}
-function interactExpeditionEncounter(event){
- const world=profile.world;
- if(!adventure.states.get(event.room)?.cleared){battleNotice('先に区画の警備装置を停止する。');return;}
- if(!visitorLaw(event.room,'work')){battleNotice('この法域での作業は制限されています。');return;}
- const before={...world.materials},balance=profile.shards;
- const result=Expedition.claimRunEvent(profile);
- if(result!=='ok'){
-  battleNotice(result==='material'?'復旧には金属が1つ必要。':result==='capacity'?'資材・破片の空きが足りない。':'回収済み。');
-  return;
- }
- adventure.loot.eventShards+=event.shards;
- if(!persistProfile()){
-  adventure.loot.eventShards-=event.shards;
-  Object.assign(world.materials,before);profile.shards=balance;world.runEvent.claimed=false;
-  expeditionUI.refresh();battleNotice('保存できないため回収を取り消した。');return;
- }
- const reward=[event.wood?'木材 +'+event.wood:'',event.metal?'金属 +'+event.metal:'',event.shards?'破片 +'+event.shards:''].filter(Boolean).join(' ／ ');
- feelNotice(event.name+'：'+reward,'#f6de99',90);
- expeditionUI.objective(event.name+'：'+reward);
-}
 // --- World pipe line (flood drainage) ---
 // The tube wall is fixed metal terrain placed from the graph blueprint;
 // the lumen, flow and clog state are aggregate metadata only.
-function pipeNet(){return Expedition.pipeNetworkFor(adventure?.serviceRoute?.id)}
-function pipeRoomBase(net){const room=Expedition.map.allRooms.find(r=>r.id===net.room);return room?expRoomBase(room):0}
 function pipeEdgeCells(net,edge){
  const base=pipeRoomBase(net),cells=[];
  for(const [x,y,w,h] of edge.cells)for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)cells.push(base+x+dx+(y+dy)*W);
@@ -6508,73 +5648,7 @@ function procgenFloodPush(){
 }
 function stepPipeNetwork(){
  if(!adventure?.pipeState||tick%4)return;
- if(adventure.procgen?.pipes){stepProcgenPipes();return;}
- const st=adventure.pipeState,net=pipeNet();if(!net)return;
- if(adventure._pipeStateRef!==st){adventure._pipeStateRef=st;adventure._pipeApexSig=undefined;}
- let changed=false;
- if(adventure.room===net.room&&adventure.pipePresent){
-  // Rupture reads the live grid, bounded to the blueprint cells and
-  // only while the player is in the pipe's own room.
-  for(const edge of net.edges){
-   if(st.ruptured.includes(edge.id))continue;
-   const cells=pipeEdgeCells(net,edge);let present=0;
-   for(const i of cells)if(cellMaterial(i)===6)present++;
-   if(present<cells.length*.85){
-    st.ruptured.push(edge.id);changed=true;
-    if(edge.id===net.apexEdge&&st.air>0){st.air=0;battleNotice('配管の頂部が破断し、溜まっていた空気が抜けた。');}
-    else battleNotice('配管が破断した。');
-   }
-  }
-  // A solid hit on the apex (damage without rupture) knocks the air loose.
-  const apex=net.edges.find(e=>e.id===net.apexEdge);
-  if(apex&&st.air>=.5&&!st.ruptured.includes(apex.id)){
-   let sig=0;
-   for(const i of pipeEdgeCells(net,apex)){if(cellMaterial(i)!==6)sig+=2;else if(cellDamage(i)>0)sig++;}
-   if(adventure._pipeApexSig!==undefined&&sig>adventure._pipeApexSig){
-    st.air=0;changed=true;battleNotice('配管を叩いた衝撃で、頂部の空気が抜けた。');
-   }
-   adventure._pipeApexSig=sig;
-  }
- }
- const flow=Expedition.pipeFlow(st),route=adventure.serviceRoute;
- if(route&&!route.restored&&st.flood>0&&flow!=='none'){
-  st.flood=Math.max(0,st.flood-(flow==='full'?.06:.025));
-  if(st.flood===0){route.restored=true;changed=true;battleNotice('排水が進み、近道の水が引いた。');}
- }
- // A charged, ruptured line spills into the workshop room.
- const leaking=st.supplyOpen&&st.ruptured.length>0;
- if(leaking){
-  st.leak=Math.min(1,st.leak+.04);
-  if(adventure.room===net.room){
-   const edge=net.edges.find(e=>st.ruptured.includes(e.id)),drops=adventure.waterDrops||(adventure.waterDrops=[]);
-   if(edge&&drops.length<90){
-    const [x,y,w,h]=edge.cells[0],base=pipeRoomBase(net);
-    for(let k=0;k<3;k++)drops.push(liquidDrop(WATER,base+x+w/2,y+h,(k-1)*.3,.2));
-   }
-  }
- }else if(st.leak>0)st.leak=Math.max(0,st.leak-.01);
- if(changed)persistProfile();
-}
-function interactPipe(target){
- const st=adventure.pipeState,net=Expedition.pipeNetworks.find(n=>n.room===target.room);
- if(!st||!net)return;
- if(target.pipePoint==='supply'){
-  st.supplyOpen=!st.supplyOpen;persistProfile();
-  battleNotice(st.supplyOpen?'元栓を開けた。':'元栓を閉めた。'+(st.ruptured.length?'漏水は止まるが、排水も止まる。':''));
-  return;
- }
- if(st.air>=.5){
-  st.air=0;persistProfile();
-  battleNotice('空気抜きバルブを開けた：∩頂部の空気が抜け、排水が再開した。');
-  feelNotice('エア抜き完了','#8fdef4',80);
-  expeditionBurst(expRoomBase()+net.apexValve.x,net.apexValve.y-6,'#bfe8ff',10);
- }else{
-  const flow=Expedition.pipeFlow(st);
-  battleNotice('排水管：流量は'+(flow==='full'?'正常':flow==='weak'?'弱い（破断あり）':'停止')+
-   '／破断 '+(st.ruptured.length?st.ruptured.join('・'):'なし')+
-   '／元栓 '+(st.supplyOpen?'開':'閉')+
-   '／浸水 '+(st.flood>0?'あり':'なし'));
- }
+ if(adventure.procgen?.pipes)stepProcgenPipes();
 }
 function interactProcgenPipe(target){
  const st=adventure.pipeState,net=adventure.procgen?.pipes;
@@ -6626,60 +5700,6 @@ function interactProcgenPipe(target){
   st.source-=amount;persistProfile();
   battleNotice('給水点で水を汲んだ：拠点タンク +'+amount+'（水源残り '+st.source+'）。');
  }
-}
-function serviceBlock(door){
- if(door.control.id!==adventure.room)return '通常ルートで'+door.control.name+'へ。近道の扉で'+door.action;
- if(!adventure.states.get(adventure.room).cleared)return '先に区画の警備装置を停止';
- if(!visitorLaw(adventure.room,'work'))return 'この法域での作業は制限されています';
- return '';
-}
-// Keep ordinary arrivals and round trips to an intact courtyard exact.
-// An opened shaft can remove the new street under this one old tunnel.
-function courtyardServiceLanding(door){
- if(door.direction!=='近道'||!adventure.serviceRoute?.restored||door.to!==adventure.courtyard)return;
- const room=Expedition.map.allRooms.find(r=>r.id===door.to),c=room?.cellar;
- if(!c||door.arrival<c.escape[0]||door.arrival>c.escape[1])return;
- const base=expRoomBase(room),origin=door.arrival-Math.floor(p.w/2),wx=base+origin;
- // A solid lid or any old support should still use the normal arrival.
- if(rectOccupied(wx,112-p.h)||groundAt(wx,112))return;
- function groundAt(x,y){for(let dx=0;dx<p.w;dx++)if(solidAt(x+dx,y))return true;return false;}
- function reachesDoor(x,y){
-  const center=x+p.w/2;
-  if(Math.abs(center-door.x)>=11||solidAt(base+door.x,104))return false;
-  return lineClear(base+center,y+p.h/2,base+door.x,104);
- }
- for(let d=0;d<=14;d++)for(const x of d?[origin-d,origin+d]:[origin]){
-  for(let foot=c.surface-1;foot<=112;foot++){
-   const site={room:room.id,x,y:foot-p.h};
-   if(!safeHomeSite(site))continue;
-   if(reachesDoor(x,site.y))return site;
-   // A body-width landing can sit one normal walking cell further back
-   // from the lip than the action radius. Keep the return reachable.
-   const nearer=x+Math.sign(door.x-x-p.w/2);
-   if(reachesDoor(nearer,site.y)&&!rectOccupied(base+nearer,site.y)&&
-      stableLedgeFooting(base+nearer,foot,p.w,false))return site;
-  }
- }
- const entrance={room:room.id,x:room.spawn-Math.floor(p.w/2),y:112-p.h};
- return safeHomeSite(entrance)?entrance:null;
-}
-function restoreServiceRoute(door){
- const reason=serviceBlock(door);
- if(reason){battleNotice(door.hazard+'：'+reason);return;}
- // The flood pump is a pipe action now: pressurizing the drain line
- // pushes the apex air out and empties the tunnel at once.
- const pipeBefore=adventure.serviceRoute.id==='flood'&&adventure.pipeState?
-  {air:adventure.pipeState.air,flood:adventure.pipeState.flood}:null;
- adventure.serviceRoute.restored=true;
- if(pipeBefore){adventure.pipeState.air=0;adventure.pipeState.flood=0;}
- if(!persistProfile()){
-  adventure.serviceRoute.restored=false;
-  if(pipeBefore){adventure.pipeState.air=pipeBefore.air;adventure.pipeState.flood=pipeBefore.flood;}
-  expeditionUI.refresh();battleNotice('保存できないため復旧を取り消した。');return;
- }
- expeditionBurst(expRoomBase()+door.x,93,door.color,12);
- const message=door.hazard+'を解消。もう一度調べると近道を通れる。';
- battleNotice(message);expeditionUI.objective(message);
 }
 const returnRewardShards=10;
 const returnSuccessMessage=()=>`遠征成功！ 帰還報酬 +${returnRewardShards}破片。`;
@@ -6784,92 +5804,12 @@ function contextFightBusy(){
  return !!(activeSwing||chargeTicks>=0||keys.hit||keys.dash||dash||playerStun||
   adventure.parryUntil>tick||adventure.fireUntil>tick||adventure.aiming||counterActive()||flameActive());
 }
-// Nagi is the hall's existing resident and station representative. Do
-// not create an extra resident, move a displaced one, or invent a successor.
-const representativeSite={room:'hall',id:'hall.trader',x:218,foot:112};
-function stationRepresentative(r){
- const {room,id,foot}=representativeSite;
- if(r.id!==room||battle?.result||!adventure.states.get(room)?.cleared||
-    profile.world.polity.leaders.station!==id)return null;
- const x=expRoomBase(r)+representativeSite.x;
- if(!solidAt(x,foot))return null;
- for(let y=foot-14;y<foot;y++)if(solidAt(x,y))return null;
- const resident=Expedition.residentReport(profile.world).find(p=>p.id===id&&p.room===room&&p.action!=='evacuate');
- return resident?{resident,x,foot}:null;
-}
-function expeditionRepresentativeCandidate(r,previous){
- const key=r.id+':representative:'+representativeSite.id,x=expRoomBase(r)+representativeSite.x;
- if(r.id!==representativeSite.room||Math.abs(x-(p.x+p.w/2))>=14||Math.abs(p.y+p.h-representativeSite.foot)>4||
-    !grounded()||!contextPointVisible(x,representativeSite.foot-8,14,previous?.key===key))return null;
- const actor=stationRepresentative(r);
- if(!actor)return null;
- const offer=Expedition.factionJoinOffer(profile.world,actor.resident.id);
- if(!offer)return null; // No redundant prompt once already a member.
- const allowed=visitorLaw(r.id,'work');
- return {key,room:r.id,kind:'representative',action:'interact',actor,offer,allowed,
-  label:allowed?actor.resident.name+'と話す':actor.resident.name+'：法域により加入不可'};
-}
-function fieldMembershipValid(pending){
- if(!adventure||!pending||gamePaused||battle.result||adventure.room!==pending.room||
-    adventure.traverse||adventure.pendingLift||contextFightBusy()||enemies.some(e=>e.hp>0))return false;
- const now=expeditionRepresentativeCandidate(expRoom(),pending);
- return !!(now?.allowed&&now.key===pending.key&&now.offer.id===pending.offer.id);
-}
-function closeFieldMembership(){
- if(!adventure?.fieldMembership)return false;
- adventure.fieldMembership=null;expeditionUI.fieldConversation(null);
- return true;
-}
-function finishFieldMembership(accept){
- const pending=adventure?.fieldMembership;
- if(!pending)return;
- closeFieldMembership();
- if(accept){
-  const result=saveResidentMembership(pending.actor.resident.id,()=>fieldMembershipValid(pending));
-  battleNotice(result.message);
- }
- refreshExpeditionContext();updateBattleHUD();
-}
 function expeditionInteractionTarget(r,previous){
  const base=expRoomBase(r),foot=p.y+p.h;
  const point=(kind,id,x,y,range,label,data={})=>{
   const key=r.id+':'+kind+':'+id;
   return contextPointVisible(base+x,y,range,previous?.key===key)?{key,room:r.id,kind,action:'interact',label,...data}:null;
  };
- if(foot>=99)for(const door of Expedition.doors(r,adventure,true)){
-  const choice=point('door',door.x+':'+door.to,door.x,104,13,'',{door});
-  if(!choice)continue;
-  const permitted=visitorLaw(door.to,'enter'),blocked=!permitted?'立入制限':door.hazard?serviceBlock(door):'';
-  choice.label=blocked||door.action||door.label+'へ移動';
-  return choice;
- }
- const floor=expNearestFloorStop();
- if(floor){
-  const choice=point('floor',floor.id,floor.x,floor.foot-7,11,adventure.pendingLift?'昇降機を取り消す':floorAccessLabel(r)+'で移動',{floor});
-  if(choice)return choice;
- }
- const encounter=expeditionEncounter();
- if(encounter&&foot>=104){
-  const choice=point('encounter',encounter.id,encounter.x,103,14,
-   !adventure.states.get(r.id).cleared?'先に警備装置を停止':!visitorLaw(r.id,'work')?'作業制限':encounter.action,{encounter});
-  if(choice)return choice;
- }
- if(foot>=99&&r.sprinkler){
-  const choice=point('sprinkler','fixture',r.sprinkler.x,104,15,adventure.spray<0?'散水する':adventure.spray?'散水中':'散水タンクは空です');
-  if(choice)return choice;
- }
- const pipeHere=Expedition.pipeNetworks.find(n=>n.room===r.id);
- if(foot>=99&&pipeHere&&adventure.pipeState){
-  const st=adventure.pipeState,px=p.x+p.w/2-base;
-  const pts=[
-   {id:'apex',pt:pipeHere.apexValve,range:15,label:st.air>=.5?'配管を調べる：∩頂部にエアロック（排水停止中）':st.ruptured.includes(pipeHere.apexEdge)?'配管を調べる：頂部が破断している':'配管を調べる：排水管'},
-   {id:'supply',pt:pipeHere.supplyValve,range:13,label:st.supplyOpen?'元栓を閉める':'元栓を開ける'}
-  ].sort((a,b)=>Math.abs(px-a.pt.x)-Math.abs(px-b.pt.x));
-  for(const c of pts){
-   const choice=point('pipe',c.id,c.pt.x,c.pt.y,c.range,c.label,{pipePoint:c.id});
-   if(choice)return choice;
-  }
- }
  if(adventure.procgen?.pipes&&adventure.pipeState){
   const st=adventure.pipeState,net=adventure.procgen.pipes,origin=expeditionSlots.get('frontier0'),px=p.x+p.w/2-origin;
   const pts=[
@@ -6887,8 +5827,8 @@ function expeditionInteractionTarget(r,previous){
  if(foot>=99&&adventure.procgen&&r.id===Expedition.frontierRooms[Math.floor(adventure.procgen.extract.x/310)].id&&foot<=116)
   return point('exit','return',adventure.procgen.extract.x%310,104,14,
    procgenClear()?'帰還する':'先に生成世界の警備を停止');
- if(foot>=99&&r.extract!==undefined&&!inStationUnderpass())return point('exit','return',r.extract,104,r.extractRadius??14,
-  expAllClear()?'帰還する':'先に旅客ホール・保守工房の警備を停止');
+
+
  return null;
 }
 function expeditionDropCandidate(r,previous){
@@ -6914,27 +5854,11 @@ function expeditionFurnitureCandidate(r,previous){
   fixtureId:fixture.id,label:fixture.name+'の建材を回収'};
 }
 // The existing hall market has a counter apart from the representative.
-const fieldMarketLocalX=190,fieldMarketFoot=112;
-function fieldMarketSite(room){
- if(room.id!==Expedition.marketRoom||battle.result||!adventure.states.get(room.id)?.cleared)return null;
- const x=expRoomBase(room)+fieldMarketLocalX,y=fieldMarketFoot-8;
- return settledFooting(x,fieldMarketFoot)&&!solidAt(x,y)?{x,y}:null;
-}
-function fieldMarketCandidate(room,previous=null){
- if(!marketAccess())return null;
- const key=room.id+':field:market',site=fieldMarketSite(room);
- if(!site||Math.abs(p.y+p.h-fieldMarketFoot)>4||!grounded()||
-    !contextPointVisible(site.x,site.y,14,previous?.key===key))return null;
- return {key,room:room.id,kind:'fieldService',service:'market',action:'interact',label:'取引所を開く'};
-}
 function fieldServiceSelected(target){
  if(!adventure?.room||target?.kind!=='fieldService'||target.room!==adventure.room||
     battle.result||adventure.traverse||adventure.pendingLift||contextFightBusy()||enemies.some(e=>e.hp>0))return false;
  const current=expeditionContextAction(target);
  return current?.kind==='fieldService'&&current.key===target.key&&current.service===target.service;
-}
-function fieldShopTrade(target,side,id,price){
- return target?.service==='market'&&fieldServiceSelected(target)?shopTrade(side,id,price):'unavailable';
 }
 function fieldServiceOffer(target){
  if(!fieldServiceSelected(target))return null;
@@ -6948,37 +5872,6 @@ function applyFieldService(target,id,token){
   if(target.service==='terrain')return applyFieldBuild(target,id,token);
  }
  return {ok:false,message:'対象から離れたか、利用できる対象が変わりました。'};
-}
-function expeditionCareCandidate(r,previous){
- const world=profile.world,home=world.home;
- if(!Expedition.ownedBase(world)||home.room!==r.id||battle.hp>=battle.max||
-    !adventure.states.get(r.id)?.cleared||enemies.some(e=>e.hp>0))return null;
- const base=expRoomBase(r),frame=baseSiteFrame(home),px=p.x+p.w/2;
- if(Math.abs(px-(frame.origin+home.x))>84||!grounded())return null;
- let nearest=null,best=Infinity;
- for(const part of world.parts){
-  if(part.kind!=='crate'&&part.kind!=='bench')continue;
-  const meal=part.kind==='crate';
-  if(!meal&&!atLifestyleHome(r.id,base))continue;
-  const site=partSite(part),left=site.wx,right=left+site.w;
-  if((px>=left&&px<right)||Math.abs(p.y+p.h-(site.y+site.h))>4)continue;
-  const x=px<left?left-1:right,y=site.y-1,distance=Math.abs(px-x);
-  const key=r.id+':care:'+home.x+':'+home.y+':'+part.side+':'+part.kind+':'+part.offset;
-  if(distance>=best||!contextPointVisible(x,y,11,previous?.key===key))continue;
-  const body=intactBody(part);
-  if(!body||body.cells.some(i=>burning.has(i)||heat.get(i)>.35||flameAir.get(i)>.35))continue;
-  nearest={key,room:r.id,kind:'care',action:'interact',care:meal?'eat':'rest',ahead:(x-px)*p.dir>0,
-   label:meal?lifestyleFood(r.id)>=lifeMealCost?'荷箱から食事（食料1）':'荷箱：食料が足りません':'ベンチで休む（1時間）'};
-  best=distance;
- }
- return nearest&&visitorLaw(r.id,'work')&&safeBaseSite({room:home.room,x:p.x-frame.origin,y:p.y})?nearest:null;
-}
-function interactExpeditionCare(target){
- const live=expeditionContextAction(target);
- if(live?.kind!=='care'||live.key!==target.key||adventure.traverse||adventure.pendingLift||adventure.fieldMembership||contextFightBusy())return;
- const result=lifestyleAction(live.care);
- battleNotice(result.message);
- if(result.ok)feelNotice(result.message,'#aedeb0',90);
 }
 function expeditionContextAction(previous=null){
  if(!adventure?.room)return null;
@@ -6997,23 +5890,12 @@ function expeditionContextAction(previous=null){
  if(adventure.traverse)return simple('traversing','block','段差を越えています');
  const ledge=!contextFightBusy()&&!adventure.pendingLift&&expeditionLedge();
  if(ledge)return {...simple('ledge','traverse','段差を越える'),key:r.id+':ledge:'+ledge.x+':'+ledge.y,ledge};
- if(fieldMembershipValid(adventure.fieldMembership))return simple('conversation','block','会話中');
- const representative=expeditionRepresentativeCandidate(r,previous);
- if(representative)return contextFightBusy()||enemies.some(e=>e.hp>0)?simple('busy','block','戦闘が終わってから'):representative;
- const commercial=fieldMarketCandidate(r,previous)||expeditionCraftCandidate(r,previous);
- const terrain=commercial?null:expeditionTerrainCandidate(r,previous);
- const service=commercial||terrain;
- const care=!service||terrain?.site==='home'?expeditionCareCandidate(r,previous):null;
- // Near the same flag, facing an actual bed/food prop with the flag
- // behind you is distinct from facing the marker to open construction.
- const careSelected=care&&(!service||(care.ahead&&
-  (expRoomBase(r)+profile.world.home.x-p.x)*p.dir<0));
- if(service&&!careSelected)return contextFightBusy()||enemies.some(e=>e.hp>0)?simple('busy','block','戦闘が終わってから'):service;
- if(careSelected)return contextFightBusy()||adventure.pendingLift?simple('busy','block','攻撃・防御などが終わってから'):care;
+ const service=expeditionCraftCandidate(r,previous)||expeditionTerrainCandidate(r,previous);
+ if(service)return contextFightBusy()||enemies.some(e=>e.hp>0)?simple('busy','block','戦闘が終わってから'):service;
  return simple('jump','jump','ジャンプ');
 }
 function refreshExpeditionContext(candidate=expeditionContextAction(shownContext)){
- if(adventure?.fieldMembership&&candidate?.kind!=='conversation')closeFieldMembership();
+
  shownContext=candidate;
  expeditionUI.contextPreview(candidate?(tick<contextNoticeUntil?'対象が変わりました。もう一度：':'')+candidate.label:'');
  return candidate;
@@ -7036,37 +5918,13 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
  if(!adventure||expeditionUI.paused()||target?.action!=='interact')return;
  if(target.kind==='drop'){collectDrop(target.drop,true);return;}
  if(target.kind==='furniture'){recoverFurniture(target.fixtureId,true);return;}
- if(target.kind==='care'){interactExpeditionCare(target);return;}
+
  if(target.kind==='replay'){persistProfile();startNextExpedition();return;}
- if(target.kind==='representative'){
-  if(!fieldMembershipValid(target)){battleNotice(target.allowed?'今は加入できません。':'法域により今は加入できません。');return;}
-  adventure.fieldMembership=target;
-  expeditionUI.fieldConversation(target.actor.resident.name+'：'+target.offer.name+'に入りますか？');
-  return;
- }
  if(target.kind==='fieldService'){
   if(fieldServiceSelected(target))expeditionUI.openFieldService(target);
   else battleNotice('今はこの場所を利用できません。');
   return;
  }
- const r=expRoom(),door=target.door;
- if(door){
-  if(!visitorLaw(door.to,'enter')){battleNotice('この法域への立ち入りは制限されています。');return;}
-  if(door.hazard){restoreServiceRoute(door);return;}
-  const landing=courtyardServiceLanding(door);
-  if(landing===null){battleNotice('近道の到着側に安全な足場がない。通常ルートを使ってください。');return;}
-  if(landing){landAtHomeSite(landing);return;}
-  expEnter(door.to,door.arrival);persistProfile();return;
- }
- if(target?.floor){requestFloorTravel(r,target.floor);return;}
- if(target?.encounter){interactExpeditionEncounter(target.encounter);return;}
- if(target?.kind==='sprinkler'){
-  if(ExpeditionEnvironment.activate(adventure)){
-   feelNotice('散水開始','#83daff',60);persistProfile();
-  }else battleNotice(adventure.spray?'散水中':'散水タンクは空です');
-  return;
- }
- if(target?.kind==='pipe'){interactPipe(target);return;}
  if(target?.kind==='procgenPipe'){interactProcgenPipe(target);return;}
  if(target?.kind==='exit'){
   if(adventure.procgen?procgenClear():expAllClear()){
@@ -7079,7 +5937,7 @@ function expeditionInteract(target=expeditionContextAction(shownContext)){
    expeditionUI.previewDrop(null);expeditionUI.objective(returnSuccessMessage());expeditionUI.result(expeditionResult(adventure.procgen?{extractLabel:'生成世界の帰還地点'}:r));
   }
   else battleNotice(adventure.procgen?'生成世界の警備装置を停止してから帰還':'旅客ホール・保守工房の警備装置を停止してから帰還');
- }else battleNotice('扉・階段口・出口の前で「アクション」');
+ }else battleNotice('帰還地点の前で「アクション」');
  updateBattleHUD();
 }
 function inSpray(i,x,r){
@@ -7088,30 +5946,6 @@ function inSpray(i,x,r){
 }
 // The workshop and the hall share thermal fields. The tank belongs to the
 // workshop even when another room owns the active enemies and HUD.
-const sprinklerRoom=Expedition.map.allRooms.find(room=>room.sprinkler);
-const sprinklerActions={
- isHot(x,r){
-  for(const i of burning.keys())if(inSpray(i,x,r))return true;
-  for(const [i,t] of flameAir)if(t>.35&&inSpray(i,x,r))return true;
-  return false;
- },
- cool(x,r){
-  for(const d of adventure.waterDrops||[])if(d.m===OIL&&inSpray(dropCell(d),x,r))quenchOil(d);
-  for(const field of [burning,flameAir,heat]){
-   for(const i of field.keys())if(inSpray(i,x,r)){if(cellMaterial(i))waterContactCell(i,adventure.room===sprinklerRoom.id);else coolCell(i,adventure.room===sprinklerRoom.id);}
-  }
- },
- announce(message){if(adventure.room===sprinklerRoom.id)feelNotice(message,'#8fdef4',70)}
-};
-function settleResidentHour(){
- const world=profile.world,ended=!!battle.result,priorHour=world.supply.hour;
- Expedition.settleSupply(world,adventure,ended);
- const residents=Expedition.settleResidents(world,adventure,ended);
- const succession=Expedition.settleLeadership(world,adventure,ended);
- const assembly=Expedition.settleAssembly(world,ended);
- if(world.supply.hour>priorHour&&hallMarketOpen())Expedition.recordHallOffer(profile);
- if(residents||succession||assembly)syncFactionReactions();
-}
 function refreshDropComparison(critical){
  if(critical||battle.result){expeditionUI.previewDrop(null);return;}
  const px=p.x+p.w/2,py=p.y+p.h/2;
@@ -7135,114 +5969,9 @@ function refreshDropComparison(critical){
 }
 // One lab-only arcade encounter. Keep the original invading machine slot
 // (and all of its ordinary player combat) rather than introduce a new enemy.
-function labDefenseSite(room){
- if(!room?.defense)return null;
- const {x,y,invader}=room.defense;
- return {x:x+expRoomBase(room),y,invader};
-}
-function labDefenseMounted(site){
- return settledFooting(site.x,112)&&!solidAt(site.x,site.y)&&!solidAt(site.x,site.y+2);
-}
-function commitLabDefense(room,enemy,state){
- // Persist the source and the original slot's resulting HP together. No
- // combat state changes if the primary write fails; normal room saves use
- // this same checkpoint format once the event is committed.
- const next={...profile,world:{...profile.world}},survey=state.survey;
- recordCheckpoint(next);
- state.survey=survey;
- const saved=next.checkpoint?.rooms.find(r=>r.id===room.id);
- if(!saved)return false;
- const result={wear:state.labDefense?.wear||0,stopped:true};
- saved.hp[enemy.spawnIndex]=0;saved.labDefense=result;
- if(!commitProfileSnapshot(next))return false;
- state.labDefense=result;profile.checkpoint=next.checkpoint;profile.world.terrain=next.world.terrain;
- return true;
-}
-function stepLabDefense(room){
- if(!room.defense||battle.result||adventure.restoringCheckpoint)return;
- const state=adventure.states.get(room.id),site=labDefenseSite(room);
- const enemy=enemies.find(e=>e.spawnId===site.invader&&e.hp>0);
- if(!enemy){if(adventure.labPulse?.wind)adventure.labPulse.wind=null;return}
- if(state.labDefense?.stopped||(state.labDefense?.wear||0)>=room.defense.integrity)return;
- const x=enemy.x+enemy.w*.5,y=enemy.y+enemy.h*.5;
- let pulse=adventure.labPulse;
- if(!labDefenseMounted(site)||Math.hypot(x-site.x,y-site.y)>35||
-    !lineClear(site.x,site.y,x,y)){
-  // A wall, lost mounting floor or moving out of the bay cancels the tell.
-  // Come back into range to start a new full warning, not a hidden hit.
-  if(pulse?.wind)pulse.wind=null;
-  return;
- }
- if(!pulse)pulse=adventure.labPulse={ready:tick+28,reply:false,wind:null,flash:null};
- if(pulse.ready>tick)return;
- if(!pulse.wind){
-  if(pulse.reply&&(enemy.state==='stun'||ExpeditionCombat.postureBroken(enemy,tick)))return;
-  pulse.wind={start:tick,end:tick+(pulse.reply?24:38)};
-  return;
- }
- if(pulse.wind.end>tick)return;
- pulse.wind=null;pulse.ready=tick+24;
- if(pulse.reply&&(enemy.state==='stun'||ExpeditionCombat.postureBroken(enemy,tick)))return;
- if(pulse.reply){
-  const wear=(state.labDefense?.wear||0)+1;
-  state.labDefense={wear,stopped:false};pulse.reply=false;
-  pulse.flash={x,y,until:tick+12,reply:true};
-  if(strongFeel)expeditionBurst(site.x,site.y,'#ffab78',5);
-  return;
- }
- const damage=Math.min(enemy.hp,Math.ceil(enemy.max/3));
- if(damage===enemy.hp&&!commitLabDefense(room,enemy,state)){
-  battleNotice('防衛装置：保存できなかったため停止を保留');return;
- }
- const prior=enemy.hp;
- enemy.hp-=damage;enemy.flash=7;
- enemy.hpTrail=Math.max(enemy.hpTrail??prior,prior);enemy.hpWait=12;
- // Damage is real, but the player gets neither hit combo nor an attributed
- // defeat. The ordinary ragdoll still enters the existing collision solver.
- addDamageLabel(enemy.id,{x,y:y-9,n:damage,t:28,color:'#8ce8da'});
- pulse.flash={x,y,until:tick+12,reply:false};
- if(strongFeel)expeditionBurst(x,y,'#8ce8da',7);
- if(enemy.hp)pulse.reply=true;
- else{
-  defeatEnemy(enemy,{x,y,vx:enemy.vx,vy:enemy.vy},false);
-  expeditionUI.refresh();
- }
-}
-function drawLabDefense(room){
- const site=labDefenseSite(room);if(!site)return;
- const x=Math.round(site.x-cam),y=site.y,integrity=room.defense.integrity;
- if(x<-13||x>V+13)return;
- const state=adventure.states.get(room.id)?.labDefense,pulse=adventure.labPulse;
- const ended=!!state?.stopped,wear=state?.wear||0,mounted=labDefenseMounted(site);
- const lamp=ended?'#a3e7bc':!mounted||wear>=integrity?'#67747c':pulse?.wind?(pulse.reply?'#ffc087':'#b8fff1'):'#5ca699';
- g.save();
- g.fillStyle='#202f3d';g.fillRect(x-6,y-3,13,8);g.fillRect(x-2,y+5,5,6);g.fillRect(x-5,y+10,11,1);
- g.fillStyle=lamp;g.fillRect(x-3,y-2,7,3);
- for(let i=0;i<integrity;i++){g.fillStyle=i<integrity-wear?'#8fc5b6':'#7a5550';g.fillRect(x-4+i*3,y+2,2,2)}
- const wind=pulse?.wind,enemy=enemies.find(e=>e.hp&&e.spawnId===site.invader);
- if(wind&&enemy){
-  const target=pulse.reply?enemy.x+enemy.w*.5-cam:x,top=pulse.reply?enemy.y-6:y-7;
-  g.fillStyle='#273944';g.fillRect(target-6,top,12,2);
-  g.fillStyle=lamp;g.fillRect(target-6,top,Math.ceil(12*(tick-wind.start)/(wind.end-wind.start)),2);
- }
- const flash=pulse?.flash;
- if(flash?.until>tick){
-  g.strokeStyle=flash.reply?'#ffb988':'#9af2e0';g.lineWidth=1;
-  g.beginPath();g.moveTo(x,y);g.lineTo(flash.x-cam,flash.y);g.stroke();
- }
- g.font='7px sans-serif';g.textAlign='center';g.fillStyle=lamp;
- g.fillText(ended?'防衛完了':'防衛装置',x,y-11);
- g.restore();
-}
 function expeditionStep(){
  if(!adventure)return;stepExpeditionEffects();stepHomeUtilities();stepPipeNetwork();procgenFloodPush();stepFloorLift();if(!battle.result)rememberExpeditionSegment();
- if(profile.world.clock.ticks%Expedition.vegetationPeriod===0)settleResidentHour();
- if(!battle.result&&sprinklerRoom&&adventure.spray!==0&&adventure.states.has(sprinklerRoom.id)){
-  // Off-screen actors stay paused along with other room-local combat.
-  const present=adventure.room===sprinklerRoom.id;
-  ExpeditionEnvironment.step(adventure,sprinklerRoom.sprinkler,expRoomBase(sprinklerRoom),
-   present?enemies:[],sprinklerActions);
- }
+
  // Environmental heat uses the same cell temperatures as visible terrain fire.
  if(!battle.result)for(let e of enemies)if(e.hp>0){e.flameHeat=Math.max(0,(e.flameHeat||0)-.012);let hot=0;if(tick%12===0){for(let x=e.x;x<e.x+e.w;x++)for(let y=e.y;y<e.y+e.h;y++){let i=Math.floor(x)+Math.floor(y)*W;hot=Math.max(hot,heat.get(i)||0,flameAir.get(i)||0);}if(hot>.35)e.burnUntil=Math.max(e.burnUntil||0,tick+35);if(e.burnUntil>tick){let n=5;e.hp=Math.max(0,e.hp-n);e.flash=4;addDamageLabel(e.id,{x:e.x,y:e.y,n,t:24,color:'#ffc27b'});if(!e.hp)defeatEnemy(e,{vx:e.vx,vy:e.vy});}}}
  if(adventure.room==='lab')stepLabDefense(expRoom());
@@ -7255,10 +5984,10 @@ function expeditionStep(){
   battleNotice(state.labDefense?.stopped?'防衛装置が侵入機を停止（報酬なし）':'区画クリア！');
  }
  const candidate=refreshExpeditionContext();
- let r=expRoom(),near=candidate?.door,floor=candidate?.floor,encounter=candidate?.encounter,exitNear=candidate?.kind==='exit',message=battle.result==='lose'?'倒れた… 回収済み装備は保持。':battle.result==='win'?returnSuccessMessage():r.name+'（'+(r.depth?'奥':'手前')+'） / '+(near?near.label+'：'+(visitorLaw(near.to,'enter')?'調べると'+near.direction:'立入制限'):(adventure.procgen?procgenClear():expAllClear())?'必須区画クリア：ミニマップで帰還口を確認':adventure.phase==='fight'?'警備装置を停止する。':r.description);
+ let r=expRoom(),near=candidate?.door,floor=candidate?.floor,encounter=candidate?.encounter,exitNear=candidate?.kind==='exit',message=battle.result==='lose'?'倒れた… 回収済み装備は保持。':battle.result==='win'?returnSuccessMessage():r.name+'（'+(r.depth?'奥':'手前')+'） / '+(near?near.label+'：'+(true?'調べると'+near.direction:'立入制限'):(adventure.procgen?procgenClear():expAllClear())?'必須区画クリア：ミニマップで帰還口を確認':adventure.phase==='fight'?'警備装置を停止する。':r.description);
  if(!battle.result){
   const local=p.x+p.w/2-expRoomBase(r);
-  if(near?.hazard&&visitorLaw(near.to,'enter'))message=near.label+'：'+(serviceBlock(near)||'「アクション」で'+near.action);
+
   if(!near&&r.floorStops){
    const level=expCurrentUpperFloor()?.id??1;
    if(adventure.pendingLift)message=r.name+' / 昇降機の扉を閉めています。乗り口から離れると中止。';
@@ -7267,15 +5996,12 @@ function expeditionStep(){
   }
   const gate=r.passage;
   if(!near&&gate&&!adventure[gate.flag]&&Math.abs(local-gate.x)<30)message=gate.hint;
-  if(candidate?.kind==='sprinkler')
-   message=adventure.spray<0?'「アクション」で散水。水たまりの警備装置を一時停止。':
-    adventure.spray?'散水中。作業台付近の炎を消火。':'散水タンクは空です。';
   if(expCacheDef(r)&&!near)message=cacheGuidance(r,local);
   if(!near&&!floor&&!encounter&&!exitNear&&p.y+p.h<=78){
    const roof=expeditionPlane().edges.find(edge=>edge.roof&&Math.abs(edge.x-p.x-p.w/2)<38&&
     (edge.left===r.id||edge.right===r.id));
    const other=roof&&(roof.left===r.id?roof.right:roof.left);
-   if(other&&visitorLaw(other,'enter')){
+   if(other&&true){
     const destination=Expedition.map.allRooms.find(room=>room.id===other);
     message=r.name+' / 屋根の隙間を跳ぶと'+destination.name+'へ。';
    }
@@ -7288,10 +6014,6 @@ function expeditionStep(){
   if(!near&&!floor&&!encounter&&adventure.phase==='explore'&&adventure.courtyard===r.id&&r.cellar&&
      local>=r.cellar.west-3&&local<=r.cellar.east+3)
    message=p.y>r.cellar.surface?'地下室：通れる口の真下でジャンプ。':'外庭：土を攻撃で掘る。右の穴は予備口。';
-  if(inStationUnderpass())message='床下通路：ホール側の開口部でジャンプすると地上へ。';
-  else if(adventure.stationUnderpass&&r.id==='hall'&&!exitNear&&!near&&p.y+p.h<=113&&
-     Math.abs(local-stationUnderpass.west)<18&&solidAt(stationUnderpass.capEnd-1,stationUnderpass.surface))
-   message='床下点検口：土の縁を攻撃して通れる幅に広げる。';
   if(exitNear)message=r.extractLabel+'：'+(expAllClear()?'「アクション」で帰還':'旅客ホール・保守工房の警備装置を停止してから帰還');
   if(encounter&&!near&&!floor)message=encounter.name+'：'+(adventure.states.get(r.id).cleared?'「アクション」で'+encounter.action:'先に警備装置を停止');
  }
@@ -7369,19 +6091,7 @@ function drawExpeditionEffects(){
 function drawExpedition(){
  if(!adventure)return;
  ExpeditionView.drawExpedition({g,adventure,cam,V,W,a,tick,p,gunblade,toolShapes,room:expRoom(),
-  base:expRoomBase(),near:shownContext?.door,nearFloor:shownContext?.floor,encounter:expeditionEncounter(),encounterNear:shownContext?.encounter,liftBusy:!!adventure.pendingLift,cleared:expAllClear()});
- const counter=fieldMarketSite(expRoom());
- if(counter&&counter.x>=cam-20&&counter.x<=cam+V+20){
-  const x=counter.x-cam,y=counter.y;
-  g.save();g.font='7px sans-serif';g.textAlign='center';
-  g.fillStyle='#273e43';g.fillRect(x-15,y-13,30,11);g.fillRect(x-1,y-2,2,10);
-  g.fillStyle=shownContext?.service==='market'?'#ffe6a4':'#a3dad5';g.fillText('取引所',x,y-5);g.restore();
- }
- const local=representativeSite.x+expRoomBase()-cam;
- if(local>=-10&&local<V+10){
-  const actor=stationRepresentative(expRoom());
-  if(actor)ExpeditionView.drawRepresentative(g,local,actor.foot,actor.resident.name);
- }
+  base:expRoomBase(),near:shownContext?.door,nearFloor:shownContext?.floor,encounter:null,encounterNear:shownContext?.encounter,liftBusy:!!adventure.pendingLift,cleared:expAllClear()});
  const shaft=adventure.room===expeditionDepthRoom?adventure.terraceAddon?.shaft:null;
  if(shaft&&p.y+p.h<=shaft.roofY+2){
   const x=expeditionDepthStart+shaft.x+shaft.width/2;
@@ -7391,30 +6101,7 @@ function drawExpedition(){
    g.fillRect(x-cam-1,shaft.roofY-7,2,3);g.restore();
   }
  }
- drawLabDefense(expRoom());drawHomeUtilities();drawGameWater(adventure);
- if(adventure.stationUnderpass&&adventure.room==='hall'&&Math.abs(p.x-stationUnderpass.west)<28&&!inStationUnderpass()){
-  g.save();g.font='7px sans-serif';g.textAlign='center';g.fillStyle='#ffe6a4';
-  g.fillText('床下点検口',stationUnderpass.west+6-cam,104);g.restore();
- }
-}
-function drawRegionalVegetation(){
- const room=adventure.room,base=expRoomBase(),soil=profile.world.ecology.regions.find(r=>r.id===room);
- const points=Expedition.vegetationPoints(profile.world,room);
- g.save();
- for(const [x,y] of points){
-  const xx=base+x,i=xx+y*W;
-  if(xx<cam||xx>=cam+V||!openFlameCell(i))continue;
-  g.fillStyle=(flameAir.get(i)||0)>=.22?'#e79754':soil.soilDamage>8?'#878b49':'#669b60';
-  g.fillRect(xx-cam,y,1,2);
- }
- if(soil.ash){
-  const region=Expedition.vegetationPoints(profile.world,room,16);
-  g.fillStyle='#88817a';
-  for(let n=0;n<Math.min(soil.ash,region.length);n++){
-   const x=base+region[n][0];if(openFlameCell(x+111*W))g.fillRect(x-cam,111,1,1);
-  }
- }
- g.restore();
+ drawHomeUtilities();drawGameWater(adventure);
 }
 function drawExpeditionBackdrop(top=expViewYPixel){
  if(!adventure)return;
@@ -7462,7 +6149,7 @@ function drawExpeditionBackdrop(top=expViewYPixel){
    g.fillStyle='#e5bd86';g.fillText(dir===1?'坑道 ↘':'↙ 坑道',x,y-21);g.restore();
   }
  }
- drawRegionalVegetation();
+
  adventure.utilityDrawNodes=utilityNetwork(true,adventure.room);
  drawUtilityConnections();
  for(const base of Expedition.allBases(profile.world)){
@@ -7479,7 +6166,7 @@ function drawExpeditionBackdrop(top=expViewYPixel){
 }
 
 function initExpeditionUI(){
- expeditionUI=createExpeditionUI({save:profile,demoLab:playLab,storage:gameStorage,mapInfo:expeditionMapInfo,changeOrganization,lifestyleReport,lifestyleAction,shopReport,shopTrade,fieldShopTrade,fieldServiceOffer,applyFieldService,ecologyReport,gatherVegetation,resizeFarm,facilityReport,homeOptions,placeHome,travelHome,createOutpost,visitOutpost,stationAccess,stationStatus,renovateStation,buildOptions,changePart,stationHasStairs:()=>adventure?.room&&expRoom().stairDeck!==undefined,stationHasCellar:()=>adventure?.room&&cellarPresent(expRoom()),utilityStatus,repairUtility,discardUtility,operateUtility,toggleUtilitySection,workshopReady,craftGear,upgradeGear,salvageOffer,recoverFurniture,importProfile,recovery:()=>recoveryMessage,weaponVisual:base=>base==='blade'?gunblade:toolShapes[Expedition.defs[base]?.tool],persist:persistProfile,storageError:()=>saveWarning,start:()=>playLab?resetPlayLab():openPrimaryDemo('adventure',startNextExpedition),bindContext:button=>bindInputButton(button,'context'),finishFieldMembership,equipment:applyEquipment,pause:paused=>{gamePaused=paused||playLab&&labPaused;suspendGameInput();syncExpeditionAudio()},keyboardBindingRows,bindKeyboard,resetKeyboard,touchMode:touchMovement.enabled,setTouchMode:touchMovement.set,cancelTouchLayoutInputs,canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
+ expeditionUI=createExpeditionUI({save:profile,demoLab:playLab,storage:gameStorage,mapInfo:expeditionMapInfo,fieldServiceOffer,applyFieldService,homeOptions,placeHome,travelHome,createOutpost,visitOutpost,stationAccess,stationStatus,renovateStation,buildOptions,changePart,stationHasStairs:()=>adventure?.room&&expRoom().stairDeck!==undefined,stationHasCellar:()=>false,utilityStatus,repairUtility,discardUtility,operateUtility,toggleUtilitySection,workshopReady,craftGear,upgradeGear,salvageOffer,recoverFurniture,importProfile,recovery:()=>recoveryMessage,weaponVisual:base=>base==='blade'?gunblade:toolShapes[Expedition.defs[base]?.tool],persist:persistProfile,storageError:()=>saveWarning,start:()=>playLab?resetPlayLab():openPrimaryDemo('adventure',startNextExpedition),bindContext:button=>bindInputButton(button,'context'),finishFieldMembership:()=>{},equipment:applyEquipment,pause:paused=>{gamePaused=paused||playLab&&labPaused;suspendGameInput();syncExpeditionAudio()},keyboardBindingRows,bindKeyboard,resetKeyboard,touchMode:touchMovement.enabled,setTouchMode:touchMovement.set,cancelTouchLayoutInputs,canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
  const launcher=document.createElement('button');launcher.id='expeditionLauncher';launcher.type='button';launcher.onclick=toggleExpeditionLauncher;launcher.onpointerdown=e=>{if(adventure&&effectiveTool()?.special==='flame'){e.preventDefault();launcher.setPointerCapture(e.pointerId);setFlameInput('G',true);}};launcher.onpointerup=launcher.onpointercancel=launcher.onlostpointercapture=()=>{if(adventure)setFlameInput('G',false);};const weaponAssist=document.createElement('details'),weaponSummary=document.createElement('summary');weaponSummary.textContent='武器の補助操作';weaponSummary.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});weaponAssist.append(weaponSummary,launcher);document.getElementById('expeditionBar').append(weaponAssist);const flameAimPanel=document.createElement('div');flameAimPanel.id='flameAimPanel';flameAimPanel.hidden=true;flameAimPanel.innerHTML='<label for="flameAngleInput">照準 <output id="flameAngleValue">0°</output></label><input type="range" id="flameAngleInput" min="-90" max="90" step="1" value="0" aria-label="火炎放射の照準"><button type="button" id="flameAuto">自動</button><small id="aimHelp">Z/X：上下　Q：自動</small>';document.getElementById('expeditionBar').append(flameAimPanel);document.getElementById('flameAngleInput').oninput=e=>setRangedAim(Number(e.target.value)*Math.PI/180);document.getElementById('flameAuto').onclick=()=>setRangedAim(null);syncExpeditionLauncher();syncFlameAim();
  const button=document.createElement('button');button.id='adventureDemo';button.textContent='ゲームプレイ（破壊・戦闘）';button.onclick=()=>openPrimaryDemo('adventure',()=>expeditionInit(true));document.getElementById('demoNav').prepend(button);const lab=document.createElement('button');lab.id='playLabDemo';lab.textContent='現象ラボ';
  lab.setAttribute('aria-pressed',String(playLab));lab.onclick=()=>openPrimaryDemo('play-lab',()=>{});
@@ -7508,8 +6195,8 @@ function resetPlayLab(){
  labStorage.clear();labWind=null;labPaused=false;
  for(const key of Object.keys(profile))delete profile[key];
  Object.assign(profile,Expedition.fresh());
- profile.world.frontierSeed=123456789;
- profile.world.frontierGeneration=Expedition.frontierGenerationCurrent;
+
+
  profile.world.materials={wood:160,metal:160};profile.shards=50;
  profile.inventory=Expedition.weaponKeys.filter(base=>base!=='blade').map(base=>({id:'lab-'+base,base,rarity:0,level:1,affixes:[]}));
  gamePaused=false;newStationTerrain=true;expeditionInit();
@@ -7592,10 +6279,7 @@ function labApply(kind,x,y,enemy,m,size){
  else if(kind==='cool'){extinguishAt(x,y);result='周辺を消火しました。';}
  else if(kind==='cut'){cutLine(x-3,y-2,x+3,y+2,2);rebuild();result='切断しました。';}
  else if(kind==='blast'){queueRocketContact(x,y,1,0);result='衝撃を加えました。';}
- else if(kind==='spray'){
-  if(!expRoom().sprinkler)return '自動散水は保守工房にあります。';
-  result=ExpeditionEnvironment.activate(adventure)?'自動散水を起動しました。':'散水中か、水切れです。';
- }
+
  drawWithCamera(1,0);return result;
 }
 function labVisit(id,arrival=null){
@@ -7614,9 +6298,14 @@ function labPreset(id){
   labSolid(107,104,4,12,8);igniteAt(108,104);igniteAt(115,104);
   return '木が燃えます。「水を流す」「消火」を重ねられます。';
  }
- if(id==='sprinkler'){labVisit('workshop');clearLabEnemies();ExpeditionEnvironment.activate(adventure);return '止まる前に作業台を加熱し、水と熱が接触する位置を試してください。';}
+
  if(id==='utilities'){
-  p.x=92;p.y=96;
+  // Give the lab facility a level, unobstructed construction lane.
+  for(let x=40;x<160;x++){
+   for(let y=50;y<112;y++)put(x,y,0);
+   for(let y=112;y<H;y++)put(x,y,2,0);
+  }
+  rebuild();p.x=92;p.y=96;
   if(!placeHome())return '施設は「装備・所持品」から旗を置いて組み立てられます。';
   for(const [side,kind,offset] of [[1,'tank',3],[1,'pipe',23],[1,'outlet',41],[-1,'generator',0],[-1,'cable',18],[-1,'lamp',24]])changePart(side,kind,'metal',false,offset);
   operateUtility(1,'outlet');return '給水と照明を稼働。配管やケーブルを壊すと漏水・消灯します。';
@@ -7665,32 +6354,7 @@ function labPreset(id){
   const e=enemies.at(-1);if(e){e.state='wind';e.timer=26;e.attackDir=-1;e.dir=-1;}
   refreshExpeditionContext();return '敵の赤い予告に合わせて「アクション」。本編と同じパリィです。';
  }
- if(['outage','flood','tunnel-fire'].includes(id)){
-  const hazard=id==='tunnel-fire'?'fire':id;
-  adventure.serviceRoute=profile.world.serviceRoute={id:hazard,restored:false};
-  adventure.pipeState=profile.world.pipeState=Expedition.freshPipeState(profile.world.serviceRoute);
-  for(const r of Expedition.map.allRooms){
-   const door=Expedition.doors(r,adventure,true).find(d=>d.hazard&&d.control.id===r.id);
-   if(!door)continue;
-   labVisit(r.id,door.x);clearLabEnemies();
-   return door.hazard+'：アクションで「'+door.action+'」。もう一度押すと近道を通れます。';
-  }
- }
- if(id==='run-event'){
-  profile.world.runEvent=Expedition.rollRunEvent(null,()=>.3);
-  const event=Expedition.runEventInfo(profile.world);
-  labVisit(event.room,event.x);clearLabEnemies();
-  return '目の前の'+event.name+'をアクションで調べ、通常の復旧と報酬を確認できます。';
- }
- if(id==='extract'){
-  labVisit('workshop');clearLabEnemies();
-  labVisit('hall',Expedition.map.rooms[0].extract);clearLabEnemies();
-  return 'アクションで帰還すると、本編と同じ実績と回収品の画面が出ます。';
- }
- if(id==='defense')return labVisit('lab');
- if(id==='ridge')return labVisit('frontier0');
- if(id==='terrace')return labVisit('frontier8');
- if(id==='field')return labVisit('workshop');
+
  return '自由実験室です。敵・粒子・環境を組み合わせられます。';
 }
 function mountPlayLab(){
@@ -7704,7 +6368,7 @@ function mountPlayLab(){
   pause:value=>{labPaused=value;gamePaused=value||expeditionUI.paused();suspendGameInput();syncExpeditionAudio();},
   wind:value=>{labWind=value===''?null:Number(value);return '風向を変更しました。煙・炎・水滴に反映されます。';},
   clock:()=>{const clock=profile.world.clock;Expedition.advanceClock(clock,adventure.room,60*Expedition.worldTicksPerMinute);
-   Expedition.settleEcology(profile.world);settleRemoteWater();updateBattleHUD();drawWithCamera(1,0);
+   settleRemoteWater();updateBattleHUD();drawWithCamera(1,0);
    return '本編時刻：'+Expedition.worldTime(clock.ticks).label;},
   weapon:key=>{profile.equipped.weapon=key==='blade'?null:'lab-'+key;applyEquipment();refreshExpeditionContext();return Expedition.defs[key].name+'に変更しました。';}
  });
@@ -7811,7 +6475,7 @@ function updateParryHUD(){
  if(windowRatio!==parryWindowRatio){parryWindowRatio=windowRatio;parryWindowFill.style.transform='scaleX('+windowRatio+')'}
  if(recoveryRatio!==parryRecoveryRatio){parryRecoveryRatio=recoveryRatio;parryRecoveryFill.style.transform='scaleX('+recoveryRatio+')'}
 }
-function clearExpeditionInput(){if(!adventure)return;clearBurstChain();closeFieldMembership();adventure.traverse=null;adventure.moveTap=null;adventure.attackHold=null;adventure.aiming=false;adventure.shotQueued=0;adventure.parryUntil=0;adventure.flameF=adventure.flameG=adventure.flameP=false;chargeUI();updateParryHUD();}
+function clearExpeditionInput(){if(!adventure)return;clearBurstChain();adventure.traverse=null;adventure.moveTap=null;adventure.attackHold=null;adventure.aiming=false;adventure.shotQueued=0;adventure.parryUntil=0;adventure.flameF=adventure.flameG=adventure.flameP=false;chargeUI();updateParryHUD();}
 function expeditionParry(){if(!canExpeditionParry())return false;cancelPlayerAttack();dash=0;recoil=0;let dir=(keys.right?1:0)-(keys.left?1:0);if(dir)p.dir=dir;adventure.fireUntil=0;adventure.parryUntil=tick+parryWindowTicks;adventure.parryRecoveryTicks=parryRechargeTicks;adventure.parryReady=tick+adventure.parryRecoveryTicks;expeditionBurst(p.x+p.w/2+p.dir*7,p.y+8,'#8de8fa',8);swingSound(1,6);updateBattleHUD();return true;}
 function updateBattleHUD(){if(!battle)return;const clockHUD=document.getElementById('worldClockHUD');clockHUD.hidden=!adventure;
  if(adventure){const minute=Math.floor(profile.world.clock.ticks/Expedition.worldTicksPerMinute);
@@ -8971,15 +7635,7 @@ function exposedFuel(i){return !!burnTicks[cellMaterial(i)]&&cellOwner(i)>=0&&ne
 // Not a physical combustion or ventilation model.
 function oxygenAt(i){return openFlameCell(i)?1-(airDeficit.get(i)||0):0}
 function fuelOxygen(i){let air=environmentNeighbors(i).filter(openFlameCell);return air.length?air.reduce((sum,j)=>sum+oxygenAt(j),0)/air.length:0}
-function climateAt(x){
- if(!adventure)return null;
- const minute=Math.floor(profile.world.clock.ticks/Expedition.worldTicksPerMinute);
- if(adventure.climateMinute!==minute){
-  adventure.climateMinute=minute;
-  adventure.climateByDepth=Expedition.map.allRooms.map(r=>Expedition.regionalClimate(r.id,profile.world.clock.ticks));
- }
- return adventure.climateByDepth[Math.floor(x/Expedition.map.width)]||null;
-}
+function climateAt(x){return null}
 function sameEnvironment(x,y){
  return !adventure||Math.floor(x/Expedition.map.width)===Math.floor(y/Expedition.map.width);
 }
@@ -9139,24 +7795,6 @@ function smokePuff(x,y,vx,vy,size,life){
 }
 // Real flame-field contact, not destruction of furniture, consumes the
 // visible vegetation stock. Existing off-screen heat is also sampled.
-function burnVegetationStep(){
- if(!adventure||tick%6!==0||!flameAir.size)return;
- for(const room of Expedition.map.allRooms){
-  const base=expRoomBase(room),points=Expedition.vegetationPoints(profile.world,room.id);
-  let hot=0;
-  for(const [x,y] of points){
-   const i=base+x+y*W;
-   if(openFlameCell(i)&&(flameAir.get(i)||0)>=.22)hot++;
-  }
-  if(!hot)continue;
-  const lost=Expedition.burnVegetation(profile.world,room.id,Math.max(1,Math.floor(hot/4)));
-  if(lost&&room.id===adventure.room){
-   const [x,y]=points[points.length-1];
-   smokePuff(base+x+.5,y-.5,0,-.5,1.2,32);
-   feelNotice('植生焼失 '+lost+' / 土壌に灰','#efad72',35);
-  }
- }
-}
 function burnStep(){
  if(tick%6!==0)return;
  let finished=[];
@@ -9217,7 +7855,7 @@ function advanceShock(x,y,feedbackStarted,wave){
   let d=Math.sqrt(near.d2),n=d||1,ux=near.dx/n,uy=near.dy/n;if(!ux&&!uy){ux=1;uy=0}
   let strength=1-d/radius;
   let result=localShockFracture(graph,b,near.i,11000*strength*R*R,ux,uy);
-  if(adventure)noteFacilityCells(source,'explosion','unknown');
+  if(adventure)
   if(result.cracked>(loudest?.count||0))loudest={count:result.cracked,m:cellMaterial(near.i),x:near.i%W,y:(near.i/W)|0};
   targets.push({id:b.id,source,strength,cracked:result.cracked});broken+=result.cracked;
  }
@@ -9486,7 +8124,7 @@ function drawLiquid(ink=g){
 }
 function thermalStep(){
  if(steamFX.length)stepSteam();
- if(tool===11&&aim&&tick%6===0)heatAt(aim.x,aim.y);updateHeat();liquidStep();burnStep();burnVegetationStep();if(tick%6===0||(!burning.size&&heatColumns.size))refreshUpdraft();
+ if(tool===11&&aim&&tick%6===0)heatAt(aim.x,aim.y);updateHeat();liquidStep();burnStep();if(tick%6===0||(!burning.size&&heatColumns.size))refreshUpdraft();
  for(let e of embers){e.vx+=Math.sin(e.x*.8+tick*.17)*.012;e.vx+=(localWind(e.x,e.y)*.85-e.vx)*.035;e.x+=e.vx;e.y+=e.vy;e.t--}
  for(let e of sparkFX){if(e.physicalLight){let nx=e.x+e.vx,ny=e.y+e.vy,steps=Math.max(1,Math.ceil(Math.hypot(e.vx,e.vy)/.5));for(let k=1;k<=steps;k++){let x=e.x+(nx-e.x)*k/steps,y=e.y+(ny-e.y)*k/steps,ix=Math.floor(x),iy=Math.floor(y);if(!inside(ix,iy)||!openFlameCell(ix+iy*W)){e.t=0;break}}if(e.t>0){e.x=nx;e.y=ny}}else{e.x+=e.vx;e.y+=e.vy}e.vx*=.96;e.vy=e.vy*.96+.065;e.t--}
  const smokeOccupied=(x,y)=>inside(Math.floor(x),Math.floor(y))&&solidAt(Math.floor(x),Math.floor(y));
@@ -9750,7 +8388,7 @@ function pressControl(source,k){
   if(!k)return;
   contextSources.add(source);
  }
- if(k==='hit'||k==='dash'||k==='jump'||k==='traverse')closeFieldMembership();
+
  if(k==='interact'||k==='block'||k==='traverse'){
   controlSources.set(source,k);
   if(target?.action==='interact'){
@@ -10038,10 +8676,10 @@ c.onpointercancel=c.onlostpointercapture=e=>{if(adventure&&adventure.flamePointe
 function sim(){if(pendingTopology)return;tick++;if(adventure?.room){
  Expedition.advanceClock(profile.world.clock,adventure.room);
  if(tick%180===0&&terrainBanks?.needsRetirement())refreshTerrainBanks();
- const pilot=adventure.frontierPilot;
- if(pilot?.resident&&pilot.pinned&&pilot.pinned!=='construction'&&tick>=pilot.retryAt&&!frontierPilotNearRoom(adventure.room))refreshFrontierPilot();
- const chunk=adventure.terraceChunk;
- if(chunk?.resident&&adventure.room!==expeditionDepthRoom&&adventure.room!=='frontier7'&&tick>=chunk.retryAt)refreshTerraceChunk();
+
+
+
+
  }let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit||effectiveTool()?.special==='chain')adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod||activeSwing?.chainSword){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();let burstDrive=adventure?burstChainDrive(d):null;
  if(burstDrive!==null)d=0;
  let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let chaseDrive=burstDrive!==null?burstDrive:adventure?burstFollowDrive(d):null;let stepDrive=chaseDrive!==null?chaseDrive:sw?.authored&&!sw.recover?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s,!!burstDrive)){xrem=0;if(burstDrive)stallBurstChain();else if(chaseDrive!==null&&adventure)adventure.burstFollow=null;break}if(burstDrive&&adventure.burstChain)adventure.burstChain.stalls=0;xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
@@ -10068,7 +8706,7 @@ function finishContacts(wasGrounded,fallSpeed,wasDash,swung=false){
  finishPhysics();
 }
 function finishPhysics(){
- if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(adventure&&tick%60===0)observeFacility()}
+ if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();}
 // Render moving bodies from continuous local coordinates, while the collision grid
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha,batch=null){
@@ -10135,8 +8773,7 @@ function drawOfficeGrid(smoothIds,elasticState){
  }
 }
 function draw(alpha=1){if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return inBodyWindow(b,cam-12,cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
- courtBase=court?expRoomBase(court):0,underpass=adventure?.stationUnderpass&&expeditionPlane().lo===0&&
- cam<stationUnderpass.east&&cam+V>stationUnderpass.west?stationUnderpass:null;if(facility?.officeFloors)drawOfficeGrid(smoothIds,elasticState);else for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033),caveTerrain=!!adventure?.terraceAddon&&wx>=expeditionDepthStart;for(let y=top;y<bottom;y++){let i=wx+y*W,k=(x+y*V)*4;
+ courtBase=court?expRoomBase(court):0,underpass=null;if(facility?.officeFloors)drawOfficeGrid(smoothIds,elasticState);else for(let x=0;x<V;x++){let wx=x+cam,mountain=83-16*Math.sin(wx*.016)-9*Math.cos(wx*.033),caveTerrain=false;for(let y=top;y<bottom;y++){let i=wx+y*W,k=(x+y*V)*4;
  const materialHere=i<a.length?a[i]:cellMaterial(i),ownerHere=i<owner.length?owner[i]:cellOwner(i);
  const underground=caveTerrain&&y>=ground[wx];
  if(adventure&&!underground&&(y<112||wx>=expeditionDepthStart)&&(!materialHere||smoothIds.has(ownerHere))){buf[k+3]=0;continue}

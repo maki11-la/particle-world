@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const M=require('../expedition.js');
 const L=require('../world-layout.js');
-const {createLayout,decodeLegacyCell,LEGACY_REGION_IDS,LEGACY_GRID,LEGACY_ANCHORS,MAX_SOLVER_CELLS}=L;
+const {createLayout,MAX_SOLVER_CELLS}=L;
 const box=(x0,y0,x1,y1)=>({x0,y0,x1,y1});
 const xy=(planeId,x,y)=>({planeId,x,y});
 const part=(id,planeId,x,y,...bounds)=>({id,planeId,anchor:{x,y},bounds});
@@ -108,21 +108,6 @@ assert.deepEqual(copy.toWorld('west',0,0),xy('surface',-20,-16));
 assert.throws(()=>{copy.regions[0].bounds[0].x0=4},TypeError);
 assert.throws(()=>{copy.planes[0].id='corrupt'},TypeError);
 
-assert.deepEqual(LEGACY_REGION_IDS,M.map.allRooms.slice(0,LEGACY_REGION_IDS.length).map(r=>r.id));
-assert.deepEqual(LEGACY_ANCHORS.map(a=>a.packedX),[0,310,620,930,1240,1550,1860]);
-assert.deepEqual(LEGACY_GRID,{roomWidth:M.map.width,height:132,groundY:112,minRooms:3});
-for(const slots of [3,4,5,6,7]){
- const width=slots*310;
- for(let i=0;i<width;i++){
-  assert.deepEqual(decodeLegacyCell(76*width+i,width,132),{regionId:LEGACY_REGION_IDS[Math.floor(i/310)],x:i%310,y:76});
- }
- assert.deepEqual(decodeLegacyCell(width*132-1,width,132),{regionId:LEGACY_REGION_IDS[slots-1],x:309,y:131});
- assert.equal(decodeLegacyCell(width*132,width,132),null);
-}
-for(const width of [0,620,931,2480,NaN])assert.equal(decodeLegacyCell(0,width,132),null);
-assert.equal(decodeLegacyCell(0,2170,133),null);
-assert.equal(decodeLegacyCell(-1,2170,132),null);
-
 // Geometry companion to the disposable native solver proof: explicit test
 // placements for Hall -> Workshop -> Factory, never a production default.
 // The browser proof walked both seams and fell when real support was removed.
@@ -139,13 +124,11 @@ for(const [left,right,x] of [['hall','workshop',310],['workshop','factory',620]]
  assert.equal(terrain.indexOf(after)-terrain.indexOf(before),1);
  assert.equal(terrain.indexOf(xy('fixture',x,18))-terrain.indexOf(xy('fixture',x,17)),930);
 }
-const hall=M.map.rooms[0],factory=M.map.allRooms.find(r=>r.id==='factory');
-assert.deepEqual(proof.toWorld(hall.id,hall.spawn,112),xy('fixture',28,0));
-assert.deepEqual(proof.toWorld(factory.id,factory.floorStops[1].x,factory.floorStops[1].foot),xy('fixture',716,-44));
-assert.deepEqual(decodeLegacyCell(68*2170+930+96,2170,132),{regionId:'factory',x:96,y:68});
+assert.deepEqual(proof.toWorld('hall',28,112),xy('fixture',28,0));
+assert.deepEqual(proof.toWorld('factory',96,68),xy('fixture',716,-44));
 
 const sandbox={window:{}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../world-layout.js'),'utf8'),sandbox);
 assert.equal(typeof sandbox.window.ParticleWorldLayout.createLayout,'function');
 assert.deepEqual(Object.keys(sandbox.window),['ParticleWorldLayout'],'script tag exports only its standalone API');
-console.log('PASS MAP-017 pure layout: explicit signed planes/regions, separate legacy anchors, finite storage roundtrip, immutable validation, three-region geometry and browser export');
+console.log('PASS MAP-017 pure layout: explicit signed planes/regions, finite storage roundtrip, immutable validation, three-region geometry and browser export');

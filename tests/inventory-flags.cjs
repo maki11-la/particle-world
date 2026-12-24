@@ -4,7 +4,7 @@ const {harness}=require('./harness.cjs');
 const gear={id:'target',base:'coat',level:2,rarity:1,affixes:[]};
 const read=s=>m.readSave(JSON.stringify(s));
 const s=m.fresh();
-s.world.home={room:'hall',x:92,y:96};
+s.world.home={room:'frontier0',x:92,y:96};
 s.shards=25;
 s.inventory=[{...gear},{...gear,id:'twin'}];
 assert.deepEqual(read(s),s,'legacy items do not acquire extra fields');

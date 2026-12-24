@@ -12,23 +12,6 @@
  // sensible allocation size. The layout module never allocates a grid.
  const MAX_SOLVER_CELLS=Math.floor(Math.sqrt(Number.MAX_SAFE_INTEGER+1));
 
- // Interpret old packed coordinates only. They are not plane placement,
- // compass order, current zone membership, or an authorization to move it.
- const LEGACY_GRID=Object.freeze({roomWidth:310,height:132,groundY:112,minRooms:3});
- const LEGACY_REGION_IDS=Object.freeze(['hall','workshop','archive','factory','lab','ruin','trial']);
- const LEGACY_ANCHORS=Object.freeze(LEGACY_REGION_IDS.map((regionId,slot)=>Object.freeze({
-  regionId,slot,packedX:slot*LEGACY_GRID.roomWidth
- })));
-
- function decodeLegacyCell(index,width,height){
-  const {roomWidth,minRooms}=LEGACY_GRID;
-  if(!int(index)||!int(width)||height!==LEGACY_GRID.height||width%roomWidth!==0||
-     width<minRooms*roomWidth||width>LEGACY_REGION_IDS.length*roomWidth||
-     index<0||index>=width*height)return null;
-  const packedX=index%width,anchor=LEGACY_ANCHORS[Math.floor(packedX/roomWidth)];
-  return {regionId:anchor.regionId,x:packedX-anchor.packedX,y:Math.floor(index/width)};
- }
-
  function readBounds(raw,label){
   if(!record(raw))throw new TypeError(label+' needs bounds');
   const {x0,y0,x1,y1}=raw;
@@ -122,6 +105,6 @@
   });
  }
 
- const api=Object.freeze({LEGACY_GRID,LEGACY_REGION_IDS,LEGACY_ANCHORS,MAX_SOLVER_CELLS,decodeLegacyCell,createLayout});
+ const api=Object.freeze({MAX_SOLVER_CELLS,createLayout});
  if(typeof module!=='undefined')module.exports=api;else root.ParticleWorldLayout=api;
 })(typeof window==='undefined'?globalThis:window);

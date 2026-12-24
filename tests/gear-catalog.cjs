@@ -7,13 +7,13 @@ const bases=s=>m.catalogReport(s).entries.map(i=>i.base);
 {
  const legacy=m.fresh();delete legacy.gearCatalog;
  legacy.inventory=[gear('coat1','coat'),gear('coat2','coat')];
- legacy.world.home={room:'hall',x:90,y:96};
+ legacy.world.home={room:'frontier0',x:90,y:96};
  legacy.world.storage=[gear('stash1','shotgun')];
  legacy.world.outposts=[
-  {home:{room:'workshop',x:90,y:96},homeOwner:'player',parts:[],storage:[gear('stash2','blade')]},
-  {home:{room:'factory',x:90,y:96},homeOwner:'security',parts:[],storage:[gear('npc-stash','powerFist')]}
+  {home:{room:'frontier1',x:400,y:96},homeOwner:'player',parts:[],storage:[gear('stash2','blade')]},
+  {home:{room:'frontier2',x:710,y:96},homeOwner:'security',parts:[],storage:[gear('npc-stash','powerFist')]}
  ];
- legacy.checkpoint={room:'hall',hp:100,rooms:[{id:'hall',hp:[0,50],drops:[{x:120,item:gear('drop','flamethrower')}]}]};
+ legacy.checkpoint={room:'frontier0',hp:100,rooms:[{id:'frontier0',hp:[0,50],drops:[{x:120,item:gear('drop','flamethrower')}]}]};
  const migrated=read(legacy);
  assert.ok(migrated);
  assert.deepEqual(migrated.gearCatalog,['coat','shotgun','blade']);
@@ -25,7 +25,7 @@ const bases=s=>m.catalogReport(s).entries.map(i=>i.base);
  const s=m.fresh();
  assert.equal(m.craft(s,'harpoon'),false);
  assert.deepEqual(bases(s),[],'failed craft does not discover gear');
- s.world.home={room:'hall',x:90,y:96};s.world.materials={wood:10,metal:10};s.level=4;
+ s.world.home={room:'frontier0',x:90,y:96};s.world.materials={wood:10,metal:10};s.level=4;
  assert.ok(m.craft(s,'harpoon'));
  assert.ok(m.craft(s,'harpoon'));
  const row=m.catalogReport(s).entries[0];

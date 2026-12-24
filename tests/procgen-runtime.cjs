@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { harness } = require('./harness.cjs');
 const Expedition = require('../expedition.js');
-const key = 'particle-world-expedition-v1';
 const SEED = 20261220;
+const key = 'particle-world-expedition-v2-seed-' + SEED;
 const plan = Expedition.generateProcgenWorld(SEED);
 const node = id => plan.nodes.find(n => n.id === id);
 const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.id)[0];
@@ -18,14 +18,14 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
  page.on('pageerror', e => errs.push(e.message));
  const run = s => page.evaluate(s => window.__test.run(s), s);
  const fixture = Expedition.fresh();
- fixture.world.procgenSeed = SEED;
+ fixture.world.seed = SEED;
  try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(({ key, fixture }) => {
    window.requestAnimationFrame = () => 0; Math.random = () => .4;
    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(fixture));
   }, { key, fixture });
-  await page.goto(h.url + '/?scene=adventure');
+  await page.goto(h.url + '/?scene=adventure&seed=' + SEED);
   await run(`window.qaProcgen=()=>({room:adventure.room,wx:p.x,cx:p.x+p.w/2-base0,
     foot:p.y+p.h,on:grounded(),result:battle.result,hp:battle.hp,
     plan:adventure.procgen?JSON.stringify(adventure.procgen):null});
@@ -193,7 +193,7 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
   // 5. Reload: the seed and plan are identical.
   await page.reload();
   await run(`window.base0=expeditionSlots.get('frontier0');
-   window.qaProcgen=()=>({room:adventure.room,foot:p.y+p.h,plan:adventure.procgen?JSON.stringify(adventure.procgen):null,seed:profile.world.procgenSeed});`);
+   window.qaProcgen=()=>({room:adventure.room,foot:p.y+p.h,plan:adventure.procgen?JSON.stringify(adventure.procgen):null,seed:profile.world.seed});`);
   const after = await run('qaProcgen()');
   assert.equal(after.seed, SEED);
   assert.equal(after.plan, planJson, 'same seed regenerates the identical plan');

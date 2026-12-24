@@ -14,7 +14,7 @@ const original=make('reroll');
  s.inventory=[item,locked,favorite,unique,common];
  s.world.materials={wood:12,metal:14};s.shards=9;
  assert.equal(m.rerollQuote(s,item.id,0).reason,'base');
- s.world.home={room:'hall',x:190,y:96};
+ s.world.home={room:'frontier0',x:190,y:96};
  s.world.storage=[stock];
  const quote=(id,index=0)=>m.rerollQuote(s,id,index);
  const reject=(id,index=0)=>{

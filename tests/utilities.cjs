@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 const M=require('../expedition.js');
-const s=M.fresh();s.world.home={room:'hall',x:92,y:96};
+const s=M.fresh();s.world.home={room:'frontier0',x:92,y:96};
 s.world.parts=[{side:1,kind:'tank',material:'metal',offset:3,water:41,damaged:false},{side:-1,kind:'cable',material:'metal',offset:18,damaged:true}];
 assert.deepEqual(M.readSave(JSON.stringify(s)),s);
 s.world.parts[0].water=61;assert.equal(M.readSave(JSON.stringify(s)),null);

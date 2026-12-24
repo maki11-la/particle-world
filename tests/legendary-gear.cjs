@@ -14,7 +14,7 @@ const kit=(id,base='blade',rarity=0)=>({id,base,rarity,level:1,affixes:[]});
  assert.equal(legendary.affixes.length,2,'legendary level multiplier but no extra affix stacking');
  assert.ok([0,.54,.88,.999].every(r=>m.roll(8,()=>r).base!==relic),'unique not in RNG pool');
  const s=m.fresh();
- s.world.home={room:'hall',x:92,y:96};s.world.materials={wood:10,metal:10};
+ s.world.home={room:'frontier0',x:92,y:96};s.world.materials={wood:10,metal:10};
  assert.equal(m.craft(s,relic),false,'source-only unique');
  s.inventory=Array.from({length:m.inventoryLimit},(_,i)=>kit('full'+i));
  const full=JSON.stringify(s);

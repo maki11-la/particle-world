@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const E=require('../expedition.js');
 const {harness}=require('./harness.cjs');
-const capture=process.env.CAPTURE_PREFIX,key='particle-world-expedition-v1';
+const capture=process.env.CAPTURE_PREFIX,key='particle-world-expedition-v2-seed-'+0x9e3779b9;
 const fixture=E.fresh();fixture.shards=123456;
 (async()=>{
  const h=await harness(),ctx=await h.browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[];
@@ -73,26 +73,9 @@ const fixture=E.fresh();fixture.shards=123456;
   assert.ok(await run('g.getImageData(48,43,12,12).data.some((v,i)=>i%4!==3&&v>20)'),
    'preset renders before the next animation callback');
   await shot('utilities');
-  await select('Preset','sprinkler');await click('実験を開く');
-  assert.deepEqual(await run('[adventure.room,adventure.spray]'),['workshop',180]);
-  await run('for(let i=0;i<20;i++)sim();draw()');
-  assert.ok(await run('adventure.spray>0&&adventure.spray<180'));
-  await shot('sprinkler');
-  for(const [preset,hazard] of [['outage','outage'],['flood','flood'],['tunnel-fire','fire']]){
-   await select('Preset',preset);await click('実験を開く');
-   assert.deepEqual(await run('[adventure.serviceRoute.id,adventure.serviceRoute.restored]'),[hazard,false]);
-   await p.keyboard.press('KeyE');
-   assert.equal(await run('adventure.serviceRoute.restored'),true,'ordinary interaction restores '+hazard);
-  }
-  await select('Preset','run-event');await click('実験を開く');
-  await p.keyboard.press('KeyE');
-  assert.equal(await run('profile.world.runEvent.claimed'),true,'normal event action');
-  await select('Preset','extract');await click('実験を開く');
-  await p.keyboard.press('KeyE');
-  assert.equal(await run('battle.result'),'win','normal expedition settlement');
-  await select('Preset','ridge');await click('実験を開く');
-  assert.equal(await run('adventure.room'),'frontier0');
-  assert.ok(await run('!!adventure.branchingFrontier'));
+  await select('Room','frontier1');
+  assert.equal(await run('adventure.room'),'frontier1');
+  assert.ok(await run('!!adventure.procgen'));
   await select('Wind','-1.1');assert.equal(await run('localWind(p.x,p.y)'),-1.1);
   const time=await run('profile.world.clock.ticks');
   await click('時刻を1時間進める');
@@ -104,7 +87,7 @@ const fixture=E.fresh();fixture.shards=123456;
   assert.deepEqual(await p.evaluate(()=>window.realLabStorage()),before);
   assert.deepEqual(await p.evaluate(()=>window.storageOps),[]);
   await p.reload();
-  assert.deepEqual(await run('[adventure.room,enemies.length,profile.shards]'),['hall',0,50]);
+  assert.deepEqual(await run('[adventure.room,enemies.length,profile.shards]'),['frontier0',0,50]);
   assert.deepEqual(await p.evaluate(()=>window.realLabStorage()),before);
   await p.locator('#adventureDemo').tap();
   await p.waitForURL(/scene=adventure/);
@@ -116,6 +99,6 @@ const fixture=E.fresh();fixture.shards=123456;
   assert.equal(await run('profile.shards'),50);
   assert.deepEqual(await p.evaluate(()=>window.realLabStorage()),afterCampaign,'entering lab by nav does not change the campaign snapshot');
   assert.deepEqual(errors,[]);
-  console.log('PASS real touch spawns and deployment entry; live native enemy, sand, water, preset fire/sprinkler/utilities/ridge, all service routes, event, extraction, clock and wind; isolated campaign, backup and settings');
+  console.log('PASS real touch spawns and deployment entry; live native enemy, sand, water, preset fire/utilities, generated room travel, clock and wind; isolated campaign, backup and settings');
  } finally {await ctx.close();await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

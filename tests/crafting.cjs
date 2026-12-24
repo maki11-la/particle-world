@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 const m=require('../expedition.js');
-const s=m.fresh();s.world.home={room:'hall',x:190,y:96};s.world.materials={wood:10,metal:10};
+const s=m.fresh();s.world.home={room:'frontier0',x:190,y:96};s.world.materials={wood:10,metal:10};
 assert.equal(m.craft(s,'invalid'),false);assert.ok(m.craft(s,'powerFist'));let item=s.inventory[0];
 assert.equal(item.base,'powerFist');assert.deepEqual(s.world.materials,{wood:9,metal:7});
 assert.ok(m.upgrade(s,item.id));assert.equal(item.level,2);assert.deepEqual(s.world.materials,{wood:8,metal:6});

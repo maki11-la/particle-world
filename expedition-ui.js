@@ -88,7 +88,7 @@ function mountFirstExpeditionGuide(parent,profile,storage){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=91abab6cfb05570a';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=d3afb7acafdf9bd9';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -302,13 +302,11 @@ window.createExpeditionUI=function(api){
  }
  function closeFieldService(){if(panel==='field')close();}
  function activeFieldService(target){return modal.open&&panel==='field'&&fieldTarget===target;}
- const fieldServiceTitles={market:'現地の取引',craft:'現地の製作',terrain:'現地の建築・補修'};
+ const fieldServiceTitles={craft:'現地の製作',terrain:'現地の建築・補修'};
  function renderFieldService(){
   const target=fieldTarget,el=$('panelContent');
   el.replaceChildren();
-  if(target?.service==='market')marketPanel(el,renderFieldService,(side,id,price)=>
-   activeFieldService(target)?api.fieldShopTrade(target,side,id,price):'unavailable');
-  else if(target)fieldOptionsPanel(el,target);
+  if(target)fieldOptionsPanel(el,target);
  }
  function fieldOptionsPanel(el,target){
   const offer=api.fieldServiceOffer(target);
@@ -738,178 +736,6 @@ window.createExpeditionUI=function(api){
  const moveReasons={danger:'危険',shortage:'食料不足',return:'元の居住地が回復'};
  const supplyLabels={locked:'停止：連絡路が未開通',unsafe:'停止：通行の安全を確保できていない',supplied:'待機：配送先に十分な在庫',no_stock:'停止：出荷元の食料が不足',partial:'減便：出荷元の食料が不足',running:'運行中'};
  const foodUnits=n=>(n/1000).toLocaleString('ja-JP',{maximumFractionDigits:3});
- function residentPanel(parent,residents,settlements){
-  if(!residents?.length)return;
-  const section=node('details');section.setAttribute('aria-label','住民の暮らし');
-  section.append(node('summary','','住民の暮らし'));
-  const acts={shelter:'身を隠す',eat:'食事',seek_food:'食料を探す',rest:'休息',trade:'店番',work:'整備',evacuate:'避難',return:'帰還',barred:'法域により仕事不可'};
-  for(const s of settlements||[]){
-   section.append(node('small','',s.name+'：住民 '+s.population+'、受け入れ '+s.refugees+'、定住 '+s.settled+(s.returned?'、帰還後の定住 '+s.returned:'')));
-  }
-  for(const resident of residents){
-   const person=node('section','homePanel');person.setAttribute('aria-label',resident.name);
-   const place=M.map.allRooms.find(r=>r.id===resident.room).name;
-   person.append(node('strong','',resident.name+' ・ '+resident.job),
-    node('small','',resident.faction+' / '+place+'・'+(resident.displaced?(resident.settled?'移転先に定住':'避難先'):resident.home)),
-    node('small','','行動：'+acts[resident.action]+' ｜ 空腹 '+resident.hunger+' / 疲労 '+resident.fatigue),
-    node('small','','職場 '+(resident.displaced?'避難先の手伝い':resident.workplace)+' ｜ 累計 '+resident.workHours+'時間'));
-   if(resident.lastMove)person.append(node('small','','直近の転居：'+moveReasons[resident.lastMove]+' ｜ 累計 '+resident.moves+'回'));
-   const portrait=node('button','',resident.name+'の立ち絵');portrait.type='button';
-   portrait.onclick=()=>{
-    if(!residentPortraits.has(resident.id)){
-     const image=node('div');image.style.maxWidth='140px';
-     createCharacterPortrait(image)(resident.portrait);
-     image.querySelector('canvas').setAttribute('aria-label',resident.name+'の立ち絵');
-     image.querySelector('canvas').style.cssText='max-width:100%;height:auto';
-     residentPortraits.set(resident.id,image);
-    }
-    person.append(residentPortraits.get(resident.id));portrait.remove();
-   };
-   person.append(portrait);section.append(person);
-  }
-  parent.append(section);
- }
- function ecologyPanel(el){
-  const state=api.ecologyReport();if(!state)return;
-  const panel=node('section','homePanel');
-  panel.append(node('strong','','植生・自然資源'),node('small','','地域ごとの木質資源。少量の焼失は灰で肥沃度を上げ、連続焼失は土地を劣化させます。土壌はゲーム内1時間ごとに回復します。'));
-  for(const r of state.regions){
-   panel.append(node('small','',r.name+'：'+r.vegetation+' '+r.biomass+'/'+r.capacity+'（再生 '+r.regrowth+'/時）'+(r.room===state.room?'　現在地':'')));
-   panel.append(node('small','','肥沃度 '+r.fertility+' / 灰 '+r.ash+' / 劣化 '+r.soilDamage+' / 累計焼失 '+r.burned));
-  }
-  const current=state.regions.find(r=>r.room===state.room),gather=node('button','','植生から木材を採取（最大3）');
-  gather.disabled=!state.canHarvest||!current?.biomass;
-  gather.onclick=()=>{if(api.gatherVegetation())pack()};
-  panel.append(gather);
-  if(!state.canHarvest)panel.append(node('small','','区画クリア後、建材に空きがあると採取できます。'));
-  panel.append(node('strong','','動物・食物連鎖'),node('small','','ゲーム内1日ごとに植生を食べる小動物と捕食動物の個体数を更新。餌不足で減少し、十分な餌があれば繁殖します。'));
-  for(const w of state.wildlife){
-   const r=state.regions.find(r=>r.room===w.room);
-   panel.append(node('small','',r.name+'：小動物 '+w.prey+'/'+w.preyMax+' / 捕食動物 '+w.predators+'/'+w.predatorMax+' / 餌の植生 '+w.biomass));
-  }
-  panel.append(node('strong','','農業・食料在庫'),node('small','','農地面積・水分・気温・肥沃度・施設稼働率から毎時生産。正常な散水口からの給水で水分が増えます。'));
-  for(const f of state.farms){
-   const r=state.regions.find(r=>r.room===f.room);
-   panel.append(node('small','',r.name+'：食料 '+f.food+' / 生産 '+(f.rate/1000).toFixed(2)+'/時 / 農地 '+f.area+'/'+f.maxArea));
-   panel.append(node('small','','水分 '+f.moisture+'% / 温度適性 '+f.temperature+'% / 肥沃度 '+f.fertility+' / 施設 '+f.facility+'%'));
-  }
-  panel.append(node('strong','','地域経済・食料需給'),node('small','','食料を拠点がゲーム内1日ごとに消費。累計不足は満たせなかった食料量です。需要は拠点別の暫定値。'));
-  for(const e of state.economy){
-   panel.append(node('small','',e.name+'：在庫 '+foodUnits(e.foodMilli)+' / 予想日産 '+foodUnits(e.dailyProduction)+' / 日量需要 '+foodUnits(e.dailyDemand)+' / 累計不足 '+foodUnits(e.shortage)));
-  }
-  const supply=state.supply;
-  if(supply){
-   const name=supply.unlocked?'旅客ホール → 旧遺失物庫':'連絡路未確立';
-   panel.append(node('strong','','食料配送'),node('small','',name+' ｜ '+supplyLabels[supply.status]));
-   if(supply.unlocked)panel.append(node('small','','配送先在庫 '+foodUnits(supply.target)+' / 目標 '+foodUnits(supply.desired)+' ・ 不足 '+foodUnits(supply.gap)));
-   panel.append(node('small','','前回 '+foodUnits(supply.last)+' / 累計 '+foodUnits(supply.total)+'　開通した安全な通路で1時間ごとに最大2。停止中の便は繰り越しません。'));
-  }
-  residentPanel(panel,state.residents,state.settlements);
-  const farm=state.farms.find(f=>f.room===state.room),row=node('div','buildRow');
-  const plus=node('button','','農地を拡張（木材1）'),minus=node('button','','農地を縮小');
-  plus.disabled=!state.canFarm||farm.area>=farm.maxArea||s.world.materials.wood<1;
-  minus.disabled=!state.canFarm||farm.area<=0;
-  plus.onclick=()=>{if(api.resizeFarm(1))pack()};minus.onclick=()=>{if(api.resizeFarm(-1))pack()};
-  row.append(plus,minus);panel.append(row);
-  el.append(panel);
- }
- function factionPanel(parent,report,organization){
-  if(!report)return;
-  const section=node('details');section.setAttribute('aria-label','地域の勢力');
-  const names=Object.fromEntries(report.factions.map(f=>[f.id,f.name]));
-  const relations={cooperate:'協力',neutral:'中立',hostile:'敵対'};
-  section.append(node('summary','','地域の勢力'),node('small','',report.relation.between.map(id=>names[id]).join(' と ')+'：'+relations[report.relation.state]+'（'+report.relation.value+'）'));
-  section.append(node('small','','所属：'+(names[report.affiliation]||'なし')));
-  const mood={friendly:'友好',neutral:'中立',wary:'警戒'};
-  for(const event of report.history.slice().reverse()){
-   section.append(node('small','',event.kind==='join'?'所属：'+names[event.faction]:'反応：'+names[event.faction]+'（'+mood[event.stance]+'）'));
-  }
-  for(const f of report.factions){
-   const entry=node('section','homePanel');entry.setAttribute('aria-label',f.name);
-   entry.append(node('strong','',f.name),node('small','','指導者 '+f.leader+' ｜ '+f.government),node('small','','政策：'+f.policy),
-    node('small','','支配地域：'+(f.territories.join('、')||'なし')),node('small','','評判 '+(report.reputation[f.id]??0)),
-    node('small','','統治力 '+f.governance+' ／ 警備力 '+f.security+' ／ 食料経済 '+f.economy));
-   section.append(entry);
-  }
-  if(organization){
-   const area=node('section','homePanel');area.setAttribute('aria-label','探索者の自治会');
-   const active=organization.current,flag={founded:'結成済み',independent:'独立',disputed:'対立中'};
-   area.append(node('strong','','探索者の自治会'),node('small','','状態：'+(active?flag[active.status]:'未結成')));
-   if(organization.clear){
-    for(const [kind,label,allowed] of [['found','自治会を結成',organization.canFound],['independent','独立を宣言',organization.canIndepend],['dissolve','自治会を解散',organization.canDissolve]]){
-     if(kind==='found'&&active||kind==='independent'&&active?.status!=='founded'||kind==='dissolve'&&!active)continue;
-     const b=node('button','',label);b.type='button';b.disabled=!allowed;
-     b.onclick=()=>{if(api.changeOrganization(kind)){const reopened=section.open;pack();const details=parent.querySelector('details[aria-label="地域の勢力"]');if(details)details.open=reopened;}};
-     area.append(b);
-    }
-   }
-   area.append(node('small','','結成は自分の安全な拠点で。独立には1時間経過と食料在庫4以上が必要。'));
-   section.append(area);
-  }
-  const historyLabels={found:'結成',independent:'独立',conflict:'対立',peace:'対立解消',dissolve:'解散・消滅'};
-  for(const event of (report.organizationHistory||[]).slice().reverse()){
-   const room=M.map.allRooms.find(r=>r.id===event.room);
-   section.append(node('small','','自治会の履歴：'+room.name+'・'+historyLabels[event.kind]));
-  }
-  for(const event of report.succession||[]){
-   section.append(node('small','',names[event.faction]+'：'+event.fromName+'の死亡後、'+event.toName+'が継承（'+event.policyName+'）'));
-  }
-  for(const t of report.territories){
-   if(!t.owner)section.append(node('small','',t.name+'：中立'));
-   section.append(node('small','',t.name+'の法域：'+t.law+' ｜ 来訪者の通行 '+(t.visitorEntry?'可':'不可')+' ・ 取引 '+(t.visitorTrade?'可':'不可')+' ・ 作業 '+(t.visitorWork?'可':'不可')));
-   const local=M.regionalCulture(t.room);
-   if(local)section.append(node('small','',t.name+'：'+local.culture+' ｜ '+local.technique+'（得意 '+slots[local.specialty]+'、選好 '+slots[local.preferred]+'）'));
-  }
-  section.append(node('small','','数値は地域の稼働率・食料在庫・所属住民を反映した指標です。'));
-  parent.append(section);
- }
- function facilityPanel(el){
-  const report=api.facilityReport();if(!report)return;
-  factionPanel(el,report.polity,report.organization);
-  const panel=node('section','homePanel');
-  const clock=report.clock;
-  panel.append(node('strong','','世界時計　'+clock.time.label+'　'+(clock.time.phase==='day'?'昼':'夜')));
-  const duration=t=>{const m=Math.floor(t/M.worldTicksPerMinute);return Math.floor(m/60)+'時間'+m%60+'分'};
-  for(const r of clock.regions){
-   panel.append(node('small','',r.name+'：滞在 '+duration(r.local)+' / 不在 '+duration(r.away)+' / 最終現地更新 '+(r.local?M.worldTime(r.lastLocal).label:'未滞在')+' / 最終集計 '+M.worldTime(r.lastObserved).label+' / 遠隔給水処理 '+M.worldTime(r.waterAt).label+' / 遠隔排水 '+r.remoteWater+'単位'));
-  }
-  panel.append(node('small','','ゲーム内1分＝60更新。停止中・終了中は進みません。不在区画の水は粒子を生成せず集計・排水。再訪や保存時に未処理分を反映します。'));
-  panel.append(node('strong','','地域の気候'));
-  for(const c of report.climates){
-   const room=M.map.allRooms.find(r=>r.id===c.room);
-   panel.append(node('small','',room.name+'：'+c.climateName+' / '+c.temperature+'℃ / 湿度 '+Math.round(c.humidity*100)+'% / '+(c.wind>=0?'東向き':'西向き')+' '+Math.abs(c.wind).toFixed(2)));
-  }
-  panel.append(node('small','','温度・湿度・通風はゲーム内の環境係数。炎・酸素・煙・放熱・水接触に反映します。'));
-  panel.append(node('strong','','地域の施設稼働率'));
-  for(const r of report.rates){
-   panel.append(node('small','',r.name+'　'+Math.round(r.rate*100)+'%（'+r.available+'/'+r.total+' セル）'));
-  }
-  panel.append(node('small','','構造・家具・設置部材の利用可能な物理セルから算出。経済活動そのものではありません。'));
-  const labels={damage:'損傷',repair:'修理',recovery:'復旧',install:'設置',remove:'撤去'},causes={impact:'衝撃',explosion:'爆発',fire:'火災',collapse_or_displacement:'崩落・移動',renovation:'改装',repair:'修理',salvage:'回収',construction:'建築',dismantle:'解体',unknown:'不明'};
-  const roomName=id=>M.map.allRooms.find(r=>r.id===id).name;
-  const atLabel=at=>at==null?'時刻不明':M.worldTime(at).label;
-  const route=e=>roomName(e.from)+' → '+roomName(e.to);
-  const history=[
-   ...report.events.map(e=>({at:e.at,text:roomName(e.room)+'：'+e.name+' '+labels[e.kind]+' '+e.quantity+'セル / '+causes[e.cause]+' / '+(e.actor==='player'?'自分':e.actor==='environment'?'環境':'行為者不明')})),
-   ...report.regional.freight.slice(-4).map(e=>({...e,text:'食料配送：'+route(e)+' ｜ 実移送 '+foodUnits(e.amount)+' ｜ '+supplyLabels[e.status]})),
-   ...report.regional.residents.slice(-4).map(e=>({...e,text:e.name+'の'+(e.reason==='return'?'帰還':'転居')+'：'+route(e)+' ｜ '+moveReasons[e.reason]}))
-  ].sort((a,b)=>(b.at??-1)-(a.at??-1));
-  if(history.length||report.regional.market.length)panel.append(node('strong','','最近の世界変化'));
-  for(const e of history){
-   const line=node('small','',atLabel(e.at)+' '+e.text);
-   if(e.id)line.dataset.historyId=e.id;
-   panel.append(line);
-  }
-  if(report.regional.market.length){
-   panel.append(node('strong','','取引所の提示価格（記録時点）'));
-   for(const e of report.regional.market.slice(-4).reverse()){
-    const line=node('small','',atLabel(e.at)+' '+roomName(e.room)+'：'+M.defs[e.base].name+' ｜ '+(e.price===null?'基準品の店頭在庫なし':'提示 '+e.price+'破片'));
-    line.dataset.historyId=e.id;panel.append(line);
-   }
-   panel.append(node('small','','成約額ではありません。食料や店の在庫など、複数の要因を反映します。'));
-  }
-  el.append(panel);
- }
  function homePanel(el){
   const state=api.homeOptions(true);
   if(!state)return;
@@ -965,76 +791,10 @@ window.createExpeditionUI=function(api){
   }
   stationPanel(panel);
   el.append(panel);
-  ecologyPanel(el);
-  facilityPanel(el);
+
+
  }
  let marketMessage='';
- function marketPanel(el,redraw=pack,trade=api.shopTrade){
-  const state=api.shopReport?.();if(!state)return;
-  const section=node('section','homePanel');section.id='marketPanel';section.setAttribute('aria-label','旅客ホールの取引所');
-  section.append(node('strong','','旅客ホールの取引所'));
-  if(!state.open){section.append(node('small','',state.restricted?'法域により現在は取引できません。':'旅客ホールの敵を倒すと取引できます。'));el.append(section);return;}
-  section.append(node('small','','残高 '+state.balance+'破片 ・ 店の在庫 '+state.buy.length+'/'+state.limit),
-   node('small','','地域の食料が不足し、店の在庫が減ると値上がりします。装備中の品は売れません。'),
-   node('small','','地域の選好：'+slots[state.preferred]+'には通常より高い値段が付きます。'));
-  const regions={full_inventory:'所持品が満杯',shards:'破片が不足',equipped:'装備中',full_market:'店の在庫が満杯',full_shards:'破片の上限'};
-  for(const [side,offers,label,verb] of [['buy',state.buy,'買う品','購入'],['sell',state.sell,'売る品','売却']]){
-   const line=node('div','buildRow'),select=node('select'),button=node('button','',verb);
-   button.type='button';select.setAttribute('aria-label',label);
-   select.append(new Option(offers.length?label+'を選ぶ':(side==='buy'?'売り切れ':'売る品がありません'),''));
-   for(const [i,o] of offers.entries())select.append(new Option(name(o.item)+' Lv.'+o.item.level+' ('+rarityNames[o.item.rarity]+') '+o.price+'破片'+(o.reason?' / '+regions[o.reason]:''),String(i+1)));
-   const selected=()=>offers[Number(select.value)-1];
-   const compare=panel==='field'?node('small','fieldMarketComparison'):null;
-   const sync=()=>{
-    const o=selected();button.disabled=!o||!!o.reason;button.textContent=o?verb+'（'+o.price+'破片）':verb;
-    if(!compare)return;
-    compare.hidden=!o;
-    if(!o)return;
-    const current=s.inventory.find(item=>item.id===s.equipped[M.defs[o.item.base].slot]);
-    const chosen=values(o.item),worn=values(current);
-    const differences=Object.keys(labels).flatMap(k=>{
-     const n=chosen[k]||0,delta=n-(worn[k]||0);
-     return n||side==='buy'&&delta?[labels[k]+' '+n+(side==='buy'&&delta?'（'+(delta>0?'+':'')+delta+'）':'')]:[];
-    });
-    compare.textContent=(side==='buy'?name(current)+'との比較：':name(o.item)+'：')+(differences.join(' / ')||'能力補正なし');
-   };
-   select.onchange=sync;sync();
-   button.onclick=()=>{
-    const o=selected();if(!o||o.reason||!button.isConnected)return;
-    const result=trade(side,o.item.id,o.price);
-    marketMessage=result==='ok'?name(o.item)+'を'+verb+'しました。':result==='save_failed'?'保存できなかったため、取引を取り消しました。':
-     result==='unavailable'?'ここでは取引できません。取引所で開き直してください。':'取引できませんでした。価格と在庫を確認してください。';
-    redraw();
-   };
-   line.append(select,button);section.append(line);if(compare)section.append(compare);
-  }
-  const message=node('div','',marketMessage);message.setAttribute('role','status');section.append(message);el.append(section);
- }
- let lifestyleMessage='';
- function lifestylePanel(el){
-  const state=api.lifestyleReport?.();if(!state)return;
-  const panel=node('section','homePanel');panel.setAttribute('aria-label','生活の行動');
-  panel.append(node('strong','','生活の行動'),node('small','','どれも任意。食事や休息をしなくても遠征できます。'));
-  if(!state.clear){panel.append(node('small','','区画が安全になると利用できます。'));el.append(panel);return;}
-  const result=node('p','',lifestyleMessage);result.setAttribute('role','status');
-  const act=(label,kind,enabled,id)=>{const b=node('button','',label);b.type='button';b.disabled=!enabled;
-   b.onclick=()=>{lifestyleMessage=api.lifestyleAction(kind,id).message;pack()};return b;};
-  const row=node('div','buildRow');
-  row.append(act('食事（食料1 / HP最大12回復）','eat',state.canEat),
-   act('アジトで休息（1時間 / HP最大20回復）','rest',state.canRest));
-  panel.append(row);
-  if(!state.here)panel.append(node('small','','休息は自分のアジトの旗の近くでできます。'));
-  for(const resident of state.locals){
-   panel.append(act(resident.name+'と話す','talk',true,resident.id));
-   if(resident.join)panel.append(act(resident.faction+'に所属する','join',true,resident.id));
-  }
-  if(state.canTrade){
-   const trade=node('button','','取引所を見る');trade.type='button';
-   trade.onclick=()=>{const shop=$('marketPanel');shop.scrollIntoView({block:'nearest'});shop.querySelector('select')?.focus()};
-   panel.append(trade);
-  }
-  panel.append(result);el.append(panel);
- }
  function bulkSalvagePanel(result){
   const section=node('section','gearBulk'),preview=node('div','gearBulkPreview'),status=node('small','gearHint',result);
   const show=node('button','','一括分解の確認');
@@ -1151,8 +911,8 @@ window.createExpeditionUI=function(api){
  function pack(bulkResult=''){
   const el=$('panelContent');el.replaceChildren();const st=M.stats(s);
   const top=node('div','gearTop');top.append(node('span','','Lv.'+s.level+'　所持 '+s.inventory.length+'/'+M.inventoryLimit+'　破片 '+s.shards),node('span','gearTotals','攻撃 +'+st.damage+'　防御 +'+st.armor+'　HP +'+st.health));el.append(top,skillTreePanel(),gearCatalogPanel());
-  lifestylePanel(el);
-  marketPanel(el);
+
+
   const sets=M.gearSetReport(s);el.append(gearSetPanel(sets));
   const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs,bulkSalvagePanel(bulkResult));
   const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
