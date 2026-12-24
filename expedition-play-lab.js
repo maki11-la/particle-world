@@ -24,7 +24,7 @@ const presets=[
 ];
 const tools=[
  ['play','通常操作（配置しない）'],['enemy','敵を出す'],['material','粒子・素材を置く'],
- ['water','水を流す'],['fire','着火'],['heat','加熱'],['cool','消火'],
+ ['water','水を流す'],['fire','着火'],['heat','加熱'],['cool','消火'],['freeze','強冷却（水を凍らせる）'],
  ['cut','切断'],['blast','衝撃を加える'],['spray','自動散水を起動（保守工房）'],
 ];
 function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,weapon,weapons,where,applyPreset,wind,clock}){

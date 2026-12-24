@@ -1406,6 +1406,8 @@ function allBases(world){return [world,...(world.outposts||[])].filter(b=>b.home
 function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
 const legacyTerrainWidth=map.width*15,legacyTerrainHeight=132;
 const terrainWidth=map.width*map.allRooms.length,terrainHeight=164,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
+// Liquid drops are transient. Only ice (11) joins the original solid IDs.
+function terrainMaterial(m){return m<=7||m===11}
 function readTerrain(data,bases,removed){
  if(data==null)return null;
  if(!data||data.version!==1||!Number.isInteger(data.width))return false;
@@ -1425,7 +1427,7 @@ function readTerrain(data,bases,removed){
   for(const r of list){
    if(!Array.isArray(r)||r.length!==3||!r.every(Number.isSafeInteger))return false;
    const [i,n,m]=r;
-   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||m>7)return false;
+   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||!terrainMaterial(m))return false;
    last=i+n-1;
    for(let j=i;j<=last;j++){if(mask[j])return false;mask[j]=flag===1?1:m+1;}
   }
@@ -1473,7 +1475,7 @@ function encodeFrontierCaveCells(materials){
  const archive=emptyFrontierCaveArchive();
  for(let i=0;i<caveSize;){
   const row=Math.floor(i/caveW),end=(row+1)*caveW,base=row+caveY0>=terrainDatumY?2:0,m=materials[i];
-  if(m>7)return null;
+  if(!terrainMaterial(m))return null;
   let j=i+1;
   while(j<end&&materials[j]===m)j++;
   if(m!==base)archive.fixed.push([i,j-i,m]);
@@ -1542,7 +1544,7 @@ function validFrontierCaveArchive(archive){
   for(const entry of runs){
    if(!Array.isArray(entry)||entry.length!==3||!entry.every(Number.isSafeInteger))return false;
    const [i,n,m]=entry;
-   if(i<end||i<0||n<1||i+n>caveSize||i%caveW+n>caveW||m<min||m>7)return false;
+   if(i<end||i<0||n<1||i+n>caveSize||i%caveW+n>caveW||m<min||!terrainMaterial(m))return false;
    // The implicit datum is a fallback, not an explicit fixed override.
    // Loose cells can be captured over it when the runtime supplies zero
    // fixed-RLE under them (as standard captureTerrain does).
@@ -1555,7 +1557,7 @@ function validFrontierCaveArchive(archive){
  for(const b of archive.bodies){
   if(!archiveSingleton(b))return false;
   const [[i,,m]]=b.runs;
-  if(!Number.isSafeInteger(i)||i<0||i>=caveSize||i<=lastBody||a[i]||!Number.isSafeInteger(m)||m<1||m>7)return false;
+  if(!Number.isSafeInteger(i)||i<0||i>=caveSize||i<=lastBody||a[i]||!Number.isSafeInteger(m)||m<1||!terrainMaterial(m))return false;
   a[i]=m;lastBody=i;
  }
  const exists=i=>Number.isInteger(i)&&i>=0&&i<caveSize&&!!a[i];

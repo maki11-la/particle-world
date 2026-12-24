@@ -24,7 +24,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=43695011adf203d0"></script><script src="expedition-view.js?v=c71dfaa5bfb4736d"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=83a64bf726b95063"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=081d202eb343ab88"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="expedition.js?v=d729b7cecab9c4eb"></script><script src="world-layout.js?v=ce5d20b984521649"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=a2d876a16974189c"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=afaa985171a4f7fd"></script><script src="expedition-view.js?v=50e594ab4b6b8826"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=83a64bf726b95063"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="expedition.js?v=95784eb366643564"></script><script src="world-layout.js?v=ce5d20b984521649"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=a2d876a16974189c"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -70,13 +70,23 @@ function clearCellDamage(start=0,end=N){if(damageTiles)damageTiles.clear(start,e
 function damageBacking(){
  return damageTiles?damageTiles.backing():{mode:'dense',activeTiles:0,activeCells:null,tileBytes:0,indexBytes:0,bytes:denseDamage.byteLength,denseEquivalentBytes:denseDamage.byteLength};
 }
-const kicks=new Map(),resistance=[0,2,9,0,2,1,17,3];
-const mass=[0,1.6,4.5,.7,.9,1.6,7.8,1.1],colors=[[0,0,0],[121,87,57],[105,115,120],[222,185,113],[157,106,60],[100,142,72],[177,197,212],[64,151,125]];
+// IDs 0–7 are already saved. Water has never occupied a solid material slot.
+const WATER='water',OIL=8,LAVA=9,ACID=10,ICE=11;
+const liquids={
+ [WATER]:{density:1,viscosity:.055,temperature:0,drag:.996,fill:'#3185a0',edge:'#69afb9',highlight:'#d4f4ed'},
+ [OIL]:{density:.72,viscosity:.095,temperature:0,drag:.94,fill:'#91521a',edge:'#e89d32',highlight:'#ffe491'},
+ [LAVA]:{density:2.7,viscosity:.24,temperature:1,drag:.83,fill:'#ef3615',edge:'#ff8220',highlight:'#fff386'},
+ [ACID]:{density:1.1,viscosity:.067,temperature:0,drag:.994,fill:'#66be27',edge:'#c1ef42',highlight:'#f1ffaf'}
+};
+const kicks=new Map(),resistance=[0,2,9,0,2,1,17,3,0,0,0,3];
+const mass=[0,1.6,4.5,.7,.9,1.6,7.8,1.1,liquids[OIL].density,liquids[LAVA].density,liquids[ACID].density,.92];
+const colors=[[0,0,0],[121,87,57],[105,115,120],[222,185,113],[157,106,60],[100,142,72],[177,197,212],[64,151,125],
+ [145,82,26],[239,54,21],[102,190,39],[138,217,247]];
 // Expedition-only material patterns, sampled in original cell coordinates.
-// Four small cached tiles; no extra simulation cells or world-size buffers.
+// Small cached tiles; no extra simulation cells or world-size buffers.
 const materialSurfaceTiles=(()=>{
  const tiles=[];
- for(const m of [1,2,4,6]){
+ for(const m of [1,2,4,6,ICE]){
   const tile=new Int8Array(32*24);
   for(let y=0;y<24;y++)for(let x=0;x<32;x++){
    let noise=((x*17+y*29+x*y*11)&7)-3, shade;
@@ -96,6 +106,9 @@ const materialSurfaceTiles=(()=>{
     shade=row===7?-26:row===0?15:row===2||row===5?-11+noise:noise;
     if(row>0&&row<7&&curve===5)shade=-24;
     if(row>0&&row<7&&curve===4)shade=17;
+   }else if(m===ICE){
+    const glint=(x+y*2)&7;
+    shade=glint===0?42:glint===1?18:noise*3-6;
    }else{
     const row=y%12,col=x%16;
     shade=row===11||col===15?-28:row===0||col===0?14:row===10||col===14?-10:noise;
@@ -1184,11 +1197,11 @@ function gridBond(u,v){return bondScars.get(gridKey(u,v))||0}
 function clearBondCell(i){for(let d of [-1,1,-W,W]){let j=i+d;if(j>=0&&j<N)bondScars.delete(gridKey(i,j))}}
 function neighborIndices(i){let x=i%W,y=(i/W)|0;return [x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1].filter(n=>n>=0)}
 // Strength values are game-scaled: compression is harder to fail than tension or shear.
-const bondMaterial={1:[3,7,3,.65],2:[9,26,7,.9],3:[1,2,1,.25],4:[5,13,4,.78],5:[2,4,2,.4],6:[22,45,17,.95],7:[12,20,14,.30]};
+const bondMaterial={1:[3,7,3,.65],2:[9,26,7,.9],3:[1,2,1,.25],4:[5,13,4,.78],5:[2,4,2,.4],6:[22,45,17,.95],7:[12,20,14,.30],[ICE]:[3,9,3,.8]};
 // Fictional normalized game heat; not physical temperature or engineering data.
-const heatSoftening=[0,.42,.52,0,.78,.80,.72,.84],heatFlow=[0,.075,.10,0,.055,.065,.16,.055];
+const heatSoftening=[0,.42,.52,0,.78,.80,.72,.84,0,0,0,.95],heatFlow=[0,.075,.10,0,.055,.065,.16,.055,.08,.18,.09,.12];
 // Fictional game-scale thermal properties.
-const expansion=[0,.012,.022,0,.028,.018,.042,.065],meltPoint={2:.96,6:.90,7:.76};
+const expansion=[0,.012,.022,0,.028,.018,.042,.065,0,0,0,.016],meltPoint={2:.96,6:.90,7:.76,[ICE]:.26};
 const heatPalette=Array.from({length:101},(_,i)=>{let t=i/100,stops=[[0,[100,30,25]],[.30,[175,39,28]],[.55,[245,81,26]],[.78,[255,169,45]],[1,[255,244,174]]],j=1;while(j<stops.length-1&&t>stops[j][0])j++;let [a,c]=stops[j-1],[b,d]=stops[j],f=(t-a)/(b-a);return c.map((v,k)=>Math.round(v+(d[k]-v)*f))});
 function hotRGB(t){return heatPalette[Math.max(0,Math.min(100,Math.round(t*100)))]}
 function heatValue(c){return c.part?0:(c.heat??heat.get(c.x+c.y*W)??0)}
@@ -3205,6 +3218,10 @@ function gameWaterFree(x,y){
  if(adventure?.room&&(x<expRoomBase()||x>=expRoomBase()+Expedition.map.width))return false;
  return x>=0&&x<(facility?.roomWidth||W)&&y>=0&&y<H&&!cellMaterial(x+y*W);
 }
+function liquidDrop(m,x,y,vx=0,vy=0){
+ return {m,x,y,vx,vy,t:liquids[m].temperature};
+}
+function dropCell(p){return Math.floor(p.x)+Math.floor(p.y)*W}
 // Local double-density relaxation (game-scale position-based liquid).
 // Compact spatial buckets keep neighbour work proportional to active water.
 function waterPairs(ds,radius,fn){
@@ -3238,7 +3255,7 @@ function waterMove(p,dx,dy,impulses=null){
  function contact(x,y,vx,vy){
   if(!inside(x,y)||!sameEnvironment(Math.floor(p.x),x))return;
   const i=x+y*W;
-  if((burning.size||heat.size||flameAir.size)&&cellMaterial(i))waterContactCell(i);
+  if((p.m??WATER)===WATER&&(burning.size||heat.size||flameAir.size)&&cellMaterial(i))waterContactCell(i);
   if(!impulses)return;
   let id=cellOwner(i);if(id<=0)return;let q=impulses.get(id)||{x:0,y:0};q.x+=vx;q.y+=vy;impulses.set(id,q)}
  for(let k=0;k<n;k++){
@@ -3252,6 +3269,8 @@ function waterRelax(world){
  let radius=2.35,impulses=new Map(),substeps=2,dt=1/substeps;
  // A newly occupied cell can displace liquid, not delete it.
  for(let p of ds){
+  p.m??=WATER;
+  p.t??=liquids[p.m].temperature;
   p.px=p.x;p.py=p.y;
   if(!gameWaterFree(Math.floor(p.x),Math.floor(p.y))){
    let x=Math.floor(p.x),y=Math.floor(p.y),found=false;
@@ -3264,7 +3283,8 @@ function waterRelax(world){
  for(let step=0;step<substeps;step++){
   // Pairwise symmetric viscosity, local pressure and near pressure.
   waterPairs(ds,radius,(p,q,w,nx,ny)=>{
-   let u=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny,f=.055*w*u;
+   const a=liquids[p.m],b=liquids[q.m];
+   let u=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny,f=(a.viscosity+b.viscosity)*.5*w*u;
    p.vx+=f*nx;p.vy+=f*ny;q.vx-=f*nx;q.vy-=f*ny;
   });
   for(let p of ds){
@@ -3288,8 +3308,9 @@ function waterRelax(world){
   }
   for(let p of ds){
    let vx=(p.x-p.ox)/dt,vy=(p.y-p.oy)/dt;
-   p.vx=Math.max(-3.4*R,Math.min(3.4*R,vx))*.996;
-   p.vy=Math.max(-3.4*R,Math.min(3.4*R,vy))*.996;
+   const drag=liquids[p.m].drag;
+   p.vx=Math.max(-3.4*R,Math.min(3.4*R,vx))*drag;
+   p.vy=Math.max(-3.4*R,Math.min(3.4*R,vy))*drag;
    if(p.hitX)p.vx*=.75;if(p.hitY&&p.vy>0)p.vy=0;
   }
  }
@@ -3309,7 +3330,7 @@ function gameWaterStep(){
     if(!outlet.fed&&(pipe.residualUsed.get(port.i)||0)>=3)continue;
     if(!gameWaterFree(Math.floor(x),Math.floor(y)))continue;
     let spread=(random()-.5)*(outlet.kind==='wide'?.55:outlet.kind==='tear'?.30:.08),speed=R*((outlet.kind==='wide'?.8:1.2)+random()*.4);
-    world.waterDrops.push({x,y,vx:dx*speed-dy*spread*R,vy:dy*speed+dx*spread*R});
+    world.waterDrops.push(liquidDrop(WATER,x,y,dx*speed-dy*spread*R,dy*speed+dx*spread*R));
     world.waterRemaining--;if(!outlet.fed)pipe.residualUsed.set(port.i,(pipe.residualUsed.get(port.i)||0)+1);
    }
   }
@@ -3329,8 +3350,19 @@ function drawGameWater(world=facility){
  g.drawImage(waterRenderCache.canvas,0,top);
 }
 function renderGameWater(target,world=facility,batch=null){
+ const drops=world.waterDrops;
+ if(!drops.some(p=>p.m&&p.m!==WATER)){
+  renderLiquidSurface(target,world,batch,drops,liquids[WATER]);return;
+ }
+ // Separate density fields keep an oil film visible on top of the water.
+ for(const m of [WATER,LAVA,ACID,OIL]){
+  const ds=drops.filter(p=>(p.m??WATER)===m);
+  if(ds.length)renderLiquidSurface(target,world,batch,ds,liquids[m]);
+ }
+}
+function renderLiquidSurface(target,world,batch,ds,style){
  const g=target;
- let ds=world.waterDrops;if(!ds.length)return;
+ if(!ds.length)return;
  // Reconstruct a continuous free surface from the particle density field.
  // A compact marching-triangle contour is clipped to the actual solid grid.
  let field=new Map(),cells=new Set(),stride=V+4,iso=.43;
@@ -3372,10 +3404,10 @@ function renderGameWater(target,world=facility,batch=null){
   if(cuts.length===2)edges.push(cuts);
  }
  g.save();
- g.fillStyle='#3185a0';g.lineWidth=.35*R;g.strokeStyle='#69afb9';g.lineCap='round';
+ g.fillStyle=style.fill;g.lineWidth=.35*R;g.strokeStyle=style.edge;g.lineCap='round';
  if(batch){
   batch.begin(V,60*R,officeViewY(),R>1?2:1);
-  batch.fillStyle='#3185a0';batch.globalAlpha=.73;
+  batch.fillStyle=style.fill;batch.globalAlpha=.73;
  }
  const outlines=batch?[]:null;
  for(const region of regions){
@@ -3402,7 +3434,7 @@ function renderGameWater(target,world=facility,batch=null){
   g.stroke();
   // Only fluid with more density below the contour has a free surface.
   // Contact against a ceiling/side wall must not turn into fake white foam.
-  g.globalAlpha=.83;g.strokeStyle='#d4f4ed';g.lineWidth=.48*R;g.beginPath();
+  g.globalAlpha=.83;g.strokeStyle=style.highlight;g.lineWidth=.48*R;g.beginPath();
   for(const [a,b] of edges){
    const x=Math.round((a[0]+b[0])*.5),y=Math.round((a[1]+b[1])*.5);
    if(y<=0||y>=H-1||x<0||x>=V||Math.abs(a[0]-b[0])<Math.abs(a[1]-b[1])*.80)continue;
@@ -3410,11 +3442,11 @@ function renderGameWater(target,world=facility,batch=null){
    if((field.get(k+stride)||0)<(field.get(k-stride)||0)+.11||cellMaterial(x+cam+(y-1)*W))continue;
    g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);
   }
-  g.stroke();g.strokeStyle='#69afb9';g.lineWidth=.35*R;
+  g.stroke();g.strokeStyle=style.edge;g.lineWidth=.35*R;
  }
  // Short interior streaks follow the existing velocity. Only real
  // fast/contact droplets get a wake, and neither end may lie in solid matter.
- g.strokeStyle='#d6f6e9';g.globalAlpha=.63;g.lineWidth=.48*R;g.beginPath();
+ g.strokeStyle=style===liquids[WATER]?'#d6f6e9':style.highlight;g.globalAlpha=.63;g.lineWidth=.48*R;g.beginPath();
  let streaks=0;
  for(const p of ds){
   if(streaks>=96)break;
@@ -6019,7 +6051,7 @@ function updateRoomWater(room,detailed,nodes=null){
   for(const e of emitters){
    if(e.tank.water<=0||detailed&&drops.length>=96)continue;
    e.tank.water--;e.used++;changed=true;
-   if(detailed)drops.push({...e.point,vx:.65,vy:.15});
+   if(detailed)drops.push(liquidDrop(WATER,e.point.x,e.point.y,.65,.15));
   }
   if(!changed)break;
  }
@@ -6452,7 +6484,7 @@ function stepProcgenPipes(){
   const edge=net.edges.find(e=>st.ruptured.includes(e.id)),drops=adventure.waterDrops||(adventure.waterDrops=[]);
   if(edge&&drops.length<90){
    const [x,y,w,h]=edge.cells[0],origin=expeditionSlots.get('frontier0');
-   for(let k=0;k<3;k++)drops.push({x:origin+x+w/2,y:y+h,vx:(k-1)*.3,vy:.2});
+   for(let k=0;k<3;k++)drops.push(liquidDrop(WATER,origin+x+w/2,y+h,(k-1)*.3,.2));
   }
  }else if(st.leak>0)st.leak=Math.max(0,st.leak-.01);
  if(changed)persistProfile();
@@ -6517,7 +6549,7 @@ function stepPipeNetwork(){
    const edge=net.edges.find(e=>st.ruptured.includes(e.id)),drops=adventure.waterDrops||(adventure.waterDrops=[]);
    if(edge&&drops.length<90){
     const [x,y,w,h]=edge.cells[0],base=pipeRoomBase(net);
-    for(let k=0;k<3;k++)drops.push({x:base+x+w/2,y:y+h,vx:(k-1)*.3,vy:.2});
+    for(let k=0;k<3;k++)drops.push(liquidDrop(WATER,base+x+w/2,y+h,(k-1)*.3,.2));
    }
   }
  }else if(st.leak>0)st.leak=Math.max(0,st.leak-.01);
@@ -7064,6 +7096,7 @@ const sprinklerActions={
   return false;
  },
  cool(x,r){
+  for(const d of adventure.waterDrops||[])if(d.m===OIL&&inSpray(dropCell(d),x,r))quenchOil(d);
   for(const field of [burning,flameAir,heat]){
    for(const i of field.keys())if(inSpray(i,x,r)){if(cellMaterial(i))waterContactCell(i,adventure.room===sprinklerRoom.id);else coolCell(i,adventure.room===sprinklerRoom.id);}
   }
@@ -7490,16 +7523,29 @@ function clearLabEnemies(){
  refreshExpeditionContext();updateBattleHUD();
  return 'この区画の敵を消しました。配置を続けられます。';
 }
+// Give new solids an actual body before the scoped connectivity pass.
+// That pass splits disconnected cells without visiting unrelated terrain.
+function addSolidBody(cells,m){
+ let id=1;for(const b of groups)id=Math.max(id,b.id+1);
+ for(const i of cells)put(i%W,Math.floor(i/W),m,id);
+ groups.push({id,cells:Int32Array.from(cells),materials:new Uint8Array(cells.length).fill(m),
+  foundation:[],rest:0,vx:0,vy:0,omega:0});
+ return id;
+}
 function labSolid(x,y,m,width,height=width,floor=false){
- let id=1,count=0;for(const group of groups)id=Math.max(id,group.id+1);
+ const cells=[],loose=m===3||m===1;
  const bounds=officeBounds();
  for(let yy=0;yy<height;yy++)for(let xx=0;xx<width;xx++){
   const atX=x+xx,atY=y+yy;
   if(atX<bounds.lo||atX>=bounds.hi||!inside(atX,atY)||body(atX,atY)||cellMaterial(atX+atY*W))continue;
-  put(atX,atY,m,floor?0:m===3||m===1?-1:id);count++;
+  cells.push(atX+atY*W);
+  if(floor||loose)put(atX,atY,m,floor?0:-1);
  }
- if(count){if(m!==3&&m!==1)rebuild(new Set([id]));refreshExpeditionContext();}
- return count;
+ if(cells.length){
+  if(!floor&&!loose)rebuild(new Set([addSolidBody(cells,m)]));
+  refreshExpeditionContext();
+ }
+ return cells.length;
 }
 function labEnemy(kind,x,y){
  const k=enemyKinds[kind],r=expRoom(),lo=expRoomBase(r),hi=lo+Expedition.map.width;
@@ -7514,22 +7560,34 @@ function labEnemy(kind,x,y){
  refreshExpeditionContext();updateBattleHUD();
  return labEnemies.find(entry=>entry[0]===kind)[1]+'を出しました。';
 }
-function labWater(x,y){
+function labWater(x,y,m=WATER,size=4){
  const ds=adventure.waterDrops||(adventure.waterDrops=[]);let added=0;
- for(let d=0;d<16&&ds.length<96;d++){
-  const px=x+(d%6-3)*.73,py=y-Math.floor(d/6)*.68;
+ for(let d=0;d<size*size&&ds.length<96;d++){
+  const px=m===WATER ? x+(d%6-3)*.73+.4 : x+.5+d%size-(size-1)/2;
+  const py=m===WATER ? y-Math.floor(d/6)*.68+.4 : y+.5-Math.floor(d/size);
   if(!gameWaterFree(Math.floor(px),Math.floor(py)))continue;
-  ds.push({x:px+.4,y:py+.4,vx:(d%5-2)*.14,vy:.38+(d%3)*.10});added++;
+  ds.push(m===WATER ? liquidDrop(m,px,py,(d%5-2)*.14,.38+(d%3)*.10) : liquidDrop(m,px,py));
+  added++;
  }
+ if(added)waterRenderCache=null;
  return added;
 }
 function labApply(kind,x,y,enemy,m,size){
  const lo=expRoomBase();if(x<lo||x>=lo+Expedition.map.width||!inside(x,y))return '今いる区画の画面内を選んでください。';
  let result='';
  if(kind==='enemy')result=labEnemy(enemy,x,y);
+ else if(kind==='material'&&liquids[m]){
+  const count=labWater(x,y,m,size);
+  result=count?count+' 粒子を流しました。':'空き場所または液体の上限を確認してください。';
+ }
  else if(kind==='material')result=labSolid(x-Math.floor(size/2),y-Math.floor(size/2),m,size)+' 粒子を置きました。';
  else if(kind==='water')result=labWater(x,y)?'水を流しました。':'水の通る空き、または水滴の上限を確認してください。';
- else if(kind==='fire'){igniteAt(x,y);result='着火を試しました。木や葉の端を選ぶと燃えます。';}
+ else if(kind==='fire'){igniteAt(x,y);result='油、木や葉の表面に着火を試みました。';}
+ else if(kind==='freeze'){
+  let count=0;
+  for(const d of adventure.waterDrops||[])if((d.m??WATER)===WATER&&Math.hypot(d.x-x,d.y-y)<=6){d.t=-1;count++}
+  result=count?'水を強く冷やしました。':'水のある場所を選んでください。';
+ }
  else if(kind==='heat'){heatAt(x,y);result='加熱しました。';}
  else if(kind==='cool'){extinguishAt(x,y);result='周辺を消火しました。';}
  else if(kind==='cut'){cutLine(x-3,y-2,x+3,y+2,2);rebuild();result='切断しました。';}
@@ -7638,7 +7696,7 @@ function labPreset(id){
 function mountPlayLab(){
  document.body.classList.add('play-lab');
  ExpeditionPlayLab.build({canvas:c,rooms:Expedition.map.allRooms.map(r=>[r.id,r.name]),
-  enemies:labEnemies,materials:[[1,'土'],[2,'石'],[3,'砂'],[4,'木'],[5,'葉'],[6,'鉄'],[7,'ゴム']],
+  enemies:labEnemies,materials:[[1,'土'],[2,'石'],[3,'砂'],[4,'木'],[5,'葉'],[6,'鉄'],[7,'ゴム'],[OIL,'油'],[LAVA,'溶岩'],[ACID,'酸'],[ICE,'氷']],
   weapons:Expedition.weaponKeys.map(k=>[k,Expedition.defs[k].name]),where:()=>adventure.room,
   visit:labVisit,reset:()=>{resetPlayLab();drawWithCamera(1,0);},clear:()=>{const result=clearLabEnemies();drawWithCamera(1,0);return result;},
   applyPreset:id=>{const result=labPreset(id);drawWithCamera(1,0);return result;},
@@ -8409,7 +8467,7 @@ function revalidateHeld(force=0,cut=null){
 }
 // Structural load: a cross-section must carry the mass and bending moment on its
 // unsupported side. The strength is supplied by actual adjacent material cells.
-const loadStrength={1:{compression:55,bending:180},2:{compression:170,bending:410},3:{compression:12,bending:18},4:{compression:110,bending:650},5:{compression:16,bending:65},6:{compression:390,bending:1800},7:{compression:80,bending:240}};
+const loadStrength={1:{compression:55,bending:180},2:{compression:170,bending:410},3:{compression:12,bending:18},4:{compression:110,bending:650},5:{compression:16,bending:65},6:{compression:390,bending:1800},7:{compression:80,bending:240},[ICE]:{compression:65,bending:145}};
 function weakestSection(cells,supports,linkFactor=()=>1,extraLoad=()=>0){
  if(cells.length<3||cells.length>5000*R*R||!supports.length)return null;
  const numeric=!!facility?.unified,key=(x,y)=>numeric?x+y*(W+2):x+','+y,map=new Map(cells.map(c=>[key(c.x,c.y),c]));let best=null;
@@ -8749,7 +8807,160 @@ function crushContacts(loads){
 // Stylized game reactions: fire is a sparse state on exposed fuel cells.
 // Numbers below are simulation tuning values, not real material or explosive properties.
 // Stylized game-only ignition and flame animation. Values are dimensionless.
-const burnTicks={4:32,5:12,7:38},ignitionHeat={4:.46,5:.32,7:.60};
+const burnTicks={4:32,5:12,7:38,[OIL]:9,[LAVA]:0,[ACID]:0,[ICE]:0};
+const ignitionHeat={4:.46,5:.32,7:.60,[OIL]:.22,[LAVA]:Infinity,[ACID]:Infinity,[ICE]:Infinity};
+// Index by source, then contact material or thermal state. product and
+// other replace the respective reactants: omitted = keep, 0 = consume.
+// Heat and burn are rates per thermal step, in the existing game units.
+const dissolve={product:0,other:0,gas:'acid'},ignite={heat:1};
+const materialReactions={
+ [OIL]:{hot:{burn:1}},
+ [LAVA]:{
+  [WATER]:{product:2,other:0,gas:'steam'},[ICE]:{product:2,other:WATER},
+  4:ignite,5:ignite,[OIL]:ignite,solid:{heat:heatFlow[LAVA],limit:.75}
+ },
+ [ACID]:{1:dissolve,2:dissolve,4:dissolve,[WATER]:{product:0}},
+ [ICE]:{hot:{product:WATER}},
+ [WATER]:{cold:{below:-.7,product:ICE},[OIL]:{separate:true,heat:-1}}
+};
+function heatLiquidAt(x,y,r){
+ let count=0;
+ for(const d of (adventure||facility)?.waterDrops||[]){
+  if(burnTicks[d.m]&&Math.hypot(d.x-x-.5,d.y-y-.5)<=r){d.t=1;count++}
+ }
+ return count;
+}
+function quenchOil(d){
+ const i=dropCell(d);
+ if(d.burn>0){
+  emitVapor(i);
+  for(const j of environmentNeighbors(i))flameAir.delete(j);
+ }
+ d.burn=0;d.t=0;d.wet=5;
+ flameAir.delete(i);
+}
+function replaceSolid(i,product,world){
+ const x=i%W,y=Math.floor(i/W);
+ if(cellOwner(i)>=0)dirty=true;
+ put(x,y,0);
+ if(product){
+  (world.waterDrops??=[]).push(liquidDrop(product,x+.5,y+.5));
+  waterRenderCache=null;
+ }
+}
+function burnLiquid(d,i,near,rule,flames){
+ if(d.wet>0){d.wet--;return}
+ let t=d.t??liquids[d.m].temperature;
+ for(const j of [i,...near]){
+  t=Math.max(t,heat.get(j)||0,flameAir.get(j)||0,molten.get(j)?.t||0,burning.has(j)?1:0);
+ }
+ if(t<ignitionHeat[d.m])return;
+ const rate=fireRate(i,true);
+ if(rate<.05){d.t=0;d.burn=0;return}
+ d.t=1;d.burn=(d.burn||0)+rule.burn*Math.sqrt(rate);
+ airDeficit.set(i,Math.min(1,(airDeficit.get(i)||0)+.14*rate));
+ flames.set(i,Math.max(flames.get(i)||0,rate));
+ if(fxRandom(i)>.76)smokePuff(d.x,d.y,0,-.5,1.2,30);
+ if(d.burn>=burnTicks[d.m])d.spent=true;
+}
+// Called by updateHeat every sixth tick. The existing water bins find
+// contacting pairs. Only the four neighbours of active drops are sampled.
+function materialReactionStep(world){
+ const ds=world?.waterDrops;
+ if(!ds?.length)return;
+ let reactive=false,cold=false;
+ for(const d of ds){
+  if((d.m??WATER)!==WATER){reactive=true;break}
+  if(d.t<0)cold=true;
+ }
+ if(!reactive&&!cold)return;
+ const solids=new Map(),reserved=new Set(),pairs=[],swapped=new Set(),flames=new Map();
+ const transformDrop=(d,m)=>{
+  if(m===0){d.spent=true;return true}
+  if(liquids[m]){
+   ds.push(liquidDrop(m,d.x,d.y,d.vx,d.vy));d.spent=true;return true;
+  }
+  const i=dropCell(d),free=j=>!reserved.has(j)&&!molten.has(j)&&inside(j%W,Math.floor(j/W))&&
+   !cellMaterial(j)&&!body(j%W,Math.floor(j/W));
+  const j=free(i)?i:environmentNeighbors(i).find(free);
+  if(j===undefined)return false;
+  if(!solids.has(m))solids.set(m,[]);
+  solids.get(m).push(j);reserved.add(j);d.spent=true;
+  return true;
+ };
+ // The target is either a solid cell index, a second liquid drop, or
+ // absent for a state transition. Reserve room before consuming anything.
+ function react(a,b,rule){
+  const cell=typeof b==='number';
+  if(a.spent||b?.spent)return;
+  if(rule.product!==undefined&&!transformDrop(a,rule.product))return;
+  if(rule.other!==undefined){
+   if(cell)replaceSolid(b,rule.other,world);
+   else transformDrop(b,rule.other);
+  }
+  if(rule.gas)emitVapor(cell?b:dropCell(a),rule.gas==='acid');
+  if(rule.heat>0){
+   const before=cell?heat.get(b)||0:b.t??liquids[b.m].temperature;
+   const transfer=Math.min(a.t??liquids[a.m].temperature,rule.limit??1,before+rule.heat);
+   if(cell)addHeat(b,transfer);
+   else b.t=Math.max(before,transfer);
+  }else if(rule.heat<0){
+   if(cell)coolCell(b);
+   else if(b.t>0||b.burn){
+    b.t=Math.max(0,b.t+rule.heat);
+    if(b.t<ignitionHeat[b.m])quenchOil(b);
+   }
+  }
+  // Exchange adjacent parcels once per pass when the denser one is
+  // trapped on top. The velocity field remains in place.
+  if(rule.separate&&!swapped.has(a)&&!swapped.has(b)&&
+     (a.y-b.y)*(liquids[a.m??WATER].density-liquids[b.m??WATER].density)<0){
+   swapped.add(a);swapped.add(b);
+   for(const key of ['x','y','vx','vy']){const v=a[key];a[key]=b[key];b[key]=v}
+  }
+ }
+ // Dilution and cooling take priority over corrosion and ignition. Never
+ // consume one particle twice, or process freshly melted water in this pass.
+ const count=ds.length;
+ if(reactive&&count>1)waterPairs(ds,2.35,(a,b,w,nx,ny,distance)=>{
+  const am=a.m??WATER,bm=b.m??WATER;
+  if(am===bm||distance>1.55||!sameEnvironment(Math.floor(a.x),Math.floor(b.x)))return;
+  const rule=materialReactions[am][bm]||materialReactions[bm][am];
+  if(!rule)return;
+  const ax=Math.floor(a.x),ay=Math.floor(a.y),bx=Math.floor(b.x),by=Math.floor(b.y);
+  if(Math.abs(ax-bx)>1||Math.abs(ay-by)>1)return;
+  if(ax!==bx&&ay!==by&&(get(ax,by)||get(bx,ay)))return;
+  if(!materialReactions[am][bm])[a,b]=[b,a];
+  pairs.push([a,b,rule]);
+ });
+ // Do not append products or move parcels while the spatial bins are in use.
+ for(const [a,b,rule] of pairs)if(rule.product!==undefined)react(a,b,rule);
+ for(const [a,b,rule] of pairs)if(rule.product===undefined)react(a,b,rule);
+ for(let k=0;k<count;k++){
+  const d=ds[k];if(d.spent)continue;
+  const m=d.m??WATER,rules=materialReactions[m];
+  if(rules.cold){
+   if(d.t<=rules.cold.below)react(d,null,rules.cold);
+   continue;
+  }
+  const i=dropCell(d),near=environmentNeighbors(i);
+  if(rules.hot?.burn){burnLiquid(d,i,near,rules.hot,flames);continue}
+  // A phase change takes priority over ongoing heat transfer.
+  const contact=near.find(j=>rules[cellMaterial(j)]?.product!==undefined);
+  if(contact!==undefined){react(d,contact,rules[cellMaterial(contact)]);continue}
+  for(const j of near){
+   const solid=cellMaterial(j);if(!solid)continue;
+   const rule=rules[solid]||rules.solid;
+   if(rule)react(d,j,rule);
+  }
+ }
+ // Publish together so ignition cannot race down a whole row in one tick.
+ for(const [i,rate] of flames)flameAir.set(i,Math.max(flameAir.get(i)||0,rate));
+ for(const [m,cells] of solids){addSolidBody(cells,m);dirty=true}
+ let write=0;
+ for(const d of ds)if(!d.spent)ds[write++]=d;
+ if(write!==ds.length){ds.length=write;waterRenderCache=null}
+}
 let wind=0,showOxygen=false;
 document.getElementById('wind').onchange=e=>{wind=Number(e.target.value)};
 document.getElementById('oxygenToggle').onclick=()=>{showOxygen=!showOxygen;document.getElementById('oxygenToggle').textContent='酸素表示 '+(showOxygen?'ON':'OFF')};
@@ -8775,7 +8986,10 @@ function environmentNeighbors(i){
  const neighbors=neighborIndices(i);
  return adventure?neighbors.filter(j=>sameEnvironment(i%W,j%W)):neighbors;
 }
-function fireRate(i){return Math.max(0,Math.min(1,(fuelOxygen(i)-.22)/.65))*(climateAt(i%W)?.combustion??1)}
+function fireRate(i,liquid=false){
+ const oxygen=liquid?oxygenAt(i):fuelOxygen(i);
+ return Math.max(0,Math.min(1,(oxygen-.22)/.65))*(climateAt(i%W)?.combustion??1)
+}
 function localWind(x,y){
  let xx=Math.floor(x),yy=Math.floor(y),flow=(playLab?labWind:null)??climateAt(xx)?.wind??wind,dir=Math.sign(flow);
  if(!dir||!inside(xx,yy)||!openFlameCell(xx+yy*W))return 0;
@@ -8839,6 +9053,7 @@ function flameSurfaceHeat(){
 }
 function igniteAt(x,y){
  x=Math.floor(x);y=Math.floor(y);let changed=0,r=3*R;
+ changed+=heatLiquidAt(x,y,r);
  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
   let xx=x+dx,yy=y+dy;if(dx*dx+dy*dy>r*r||!inside(xx,yy))continue;
   let i=xx+yy*W;if(exposedFuel(i)&&fireRate(i)>.08&&!burning.has(i)){burning.set(i,{m:cellMaterial(i),age:0});addHeat(i,1);changed++}
@@ -8855,10 +9070,12 @@ function coolCell(i,showSteam=true){
  const hot=burning.has(i)||(flameAir.get(i)||0)>.35||(heat.get(i)||0)>.45;
  burning.delete(i);flameAir.delete(i);
  if(heat.get(i)>.08)heat.set(i,.08);
- if(!showSteam||!hot||steamFX.length>=64)return;
+ if(showSteam&&hot)emitVapor(i);
+}
+function emitVapor(i,acid=false){
  for(let j=0;j<3&&steamFX.length<64;j++){
   const seed=grainVariation(i+tick*13+j*37),life=Math.round((20+seed*14)*(climateAt(i%W)?.steamLife??1));
-  steamFX.push({x:i%W+.5,y:Math.floor(i/W),vx:(seed-.5)*.6*R,vy:-(.35+.16*j)*R,t:life,life});
+  steamFX.push({x:i%W+.5,y:Math.floor(i/W),vx:(seed-.5)*.6*R,vy:-(.35+.16*j)*R,t:life,life,acid});
  }
 }
 // Swept gas contact: a wall stops the attempted axis movement. Gas emitted
@@ -8886,15 +9103,23 @@ function stepSteam(){
 }
 function drawSteam(){
  if(!steamFX.length)return;
- g.save();g.fillStyle='#e0f8ff';
+ g.save();
  for(const v of steamFX){
   const age=1-v.t/v.life;
+  if(v.acid){
+   g.globalAlpha=.85*(1-age);g.strokeStyle='#dcff83';g.lineWidth=.44*R;
+   g.beginPath();g.arc(v.x-cam,v.y,(.5+age)*R,0,Math.PI*2);g.stroke();continue;
+  }
+  g.fillStyle='#e0f8ff';
   g.globalAlpha=.42*(1-age);
   g.beginPath();g.arc(v.x-cam,v.y,(.65+age*2.2)*R,0,Math.PI*2);g.fill();
  }
  g.restore();
 }
 function extinguishAt(x,y){
+ for(const d of (adventure||facility)?.waterDrops||[]){
+  if(d.m===OIL&&Math.hypot(d.x-x,d.y-y)<=9*R)quenchOil(d);
+ }
  for(const field of [burning,flameAir,heat]){
   for(const i of field.keys())if(Math.hypot(i%W-x,Math.floor(i/W)-y)<=9*R)coolCell(i);
  }
@@ -8944,7 +9169,7 @@ function burnStep(){
  }
  for(let i of finished){
   if(!burning.has(i))continue;
-  if(adventure)noteFacilityCells([i],'fire','unknown');
+  if(adventure?.facilityAssets)noteFacilityCells([i],'fire','unknown');
   let m=cellMaterial(i),x=i%W,y=(i/W)|0;
   emitDust(x+.5,y+.5,m,(random()-.5)*1.3,-1.6-random()*1.3);dust[dust.length-1].ash=true;
   put(x,y,0);dirty=true;
@@ -9183,6 +9408,7 @@ function drawThermal(){
 function addHeat(i,t){if(cellMaterial(i)&&cellOwner(i)>=0)heat.set(i,Math.min(1,Math.max(heat.get(i)||0,t)));if(molten.has(i))molten.get(i).t=Math.max(molten.get(i).t,t)}
 function heatAt(x,y){
  x=Math.floor(x);y=Math.floor(y);let n=0,r=4*R;
+ n+=heatLiquidAt(x,y,r);
  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
   if(dx*dx+dy*dy>r*r||!inside(x+dx,y+dy))continue;let i=x+dx+(y+dy)*W;
   if((cellMaterial(i)&&cellOwner(i)>=0)||molten.has(i)){addHeat(i,1);n++}
@@ -9191,6 +9417,7 @@ function heatAt(x,y){
 }
 function updateHeat(){
  if(tick%6!==0)return;
+ materialReactionStep(adventure||facility);
  if(airDeficit.size||burning.size)oxygenStep();
  if(!heat.size&&!burning.size&&!molten.size&&!flameAir.size)return;
  flameFieldStep();flameSurfaceHeat();
@@ -9226,6 +9453,12 @@ function thermalStrain(){
 function meltStep(){
  for(let [i,t] of [...heat]){
   let m=cellMaterial(i);if(!meltPoint[m]||t<meltPoint[m]||cellOwner(i)<0||molten.has(i))continue;
+  const rule=materialReactions[m]?.hot;
+  if(rule&&liquids[rule.product]){
+   const world=adventure||facility;
+   if(world)replaceSolid(i,rule.product,world);
+   continue;
+  }
   molten.set(i,{m,t,side:fxRandom(i)>.5?1:-1});put(i%W,(i/W)|0,0);dirty=true;
  }
 }
@@ -9877,7 +10110,7 @@ function drawContinuousBodies(bodies,alpha,batch=null){
 }
 function drawOfficeGrid(smoothIds,elasticState){
  let f=facility,packed=new Uint32Array(buf.buffer,buf.byteOffset,buf.byteLength/4),top=officeViewY(),bottom=top+60*R,background=0xff332d27,groundColor=0xff625b53;
- if(!f._palette){f._palette=Array.from({length:f.props.length+1},(_,j)=>Array.from({length:8},(_,m)=>matteColor(m,j-1)));f._pipeRGB=new Map();for(let pipe of f.pipes||[])for(let cell of pipe.shell)f._pipeRGB.set(cell.i,pipe.componentByCell?.get(cell.i));}
+ if(!f._palette){f._palette=Array.from({length:f.props.length+1},(_,j)=>Array.from({length:colors.length},(_,m)=>matteColor(m,j-1)));f._pipeRGB=new Map();for(let pipe of f.pipes||[])for(let cell of pipe.shell)f._pipeRGB.set(cell.i,pipe.componentByCell?.get(cell.i));}
  // Mark only visible moving owners. Reuse the mask while their IDs fit.
  let moving=smoothIds.size,mask=f._moving;
  if(moving){
