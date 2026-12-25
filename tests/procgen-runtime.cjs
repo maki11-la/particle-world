@@ -201,6 +201,12 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
   const after = await run('qaProcgen()');
   assert.equal(after.seed, SEED);
   assert.equal(after.plan, planJson, 'same seed regenerates the identical plan');
+  // Exercise the retained firearm after generating a fresh world.
+  await run("profile.equipped.weapon=null;applyEquipment();battle.result='';gamePaused=false;p.dir=1");
+  await page.keyboard.press('KeyG');
+  await run('for(let i=0;i<8;i++)sim()');
+  assert.ok(await run('adventure.fireDone'), 'gunblade really discharges in generated terrain');
+  assert.equal(await page.locator('#fieldConversation').count(),0,'retired membership UI removed');
   assert.deepEqual(errs, []);
   console.log('PROCGEN RUNTIME OK');
  } finally { await h.close(); }

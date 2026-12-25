@@ -88,7 +88,7 @@ function mountFirstExpeditionGuide(parent,profile,storage){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=d3afb7acafdf9bd9';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=ea92a048fd4b0f4c';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -101,29 +101,10 @@ window.createExpeditionUI=function(api){
  const contextHint=document.createElement('span');
  contextHint.id='contextPreview';contextHint.hidden=true;frame.append(contextHint);
  context.setAttribute('aria-describedby',contextHint.id);
- const conversation=node('div');conversation.id='fieldConversation';conversation.hidden=true;
- conversation.setAttribute('role','group');conversation.setAttribute('aria-labelledby','fieldQuestion');
- const question=node('p'),choices=node('div'),decline=node('button','','今はしない'),accept=node('button','','加入する');
- question.id='fieldQuestion';decline.type=accept.type='button';
- for(const [button,decision] of [[decline,false],[accept,true]]){
-  button.addEventListener('keydown',e=>{
-   if(e.code==='Space'||e.code==='Enter'){e.stopPropagation();if(e.repeat)e.preventDefault();}
-  });
-  button.onclick=()=>api.finishFieldMembership(decision);
- }
- choices.append(decline,accept);conversation.append(question,choices);frame.append(conversation);
  function contextPreview(text){
   if(contextHint.textContent!==text)contextHint.textContent=text;
-  const hidden=!text||!conversation.hidden;
+  const hidden=!text;
   if(contextHint.hidden!==hidden)contextHint.hidden=hidden;
- }
- function fieldConversation(text){
-  if(text){question.textContent=text;conversation.hidden=false;contextHint.hidden=true;decline.focus({preventScroll:true});}
-  else if(!conversation.hidden){
-   if(conversation.contains(document.activeElement))context.focus({preventScroll:true});
-   conversation.hidden=true;
-   contextHint.hidden=!contextHint.textContent;
-  }
  }
  context.setAttribute('aria-label','状況アクション：跳ぶ・防御・調べる');
  const actions=directJump.parentElement,touchRow=actions.closest('.row');
@@ -464,7 +445,6 @@ window.createExpeditionUI=function(api){
   if(e.repeat){e.preventDefault();return}
   if(modal.open||document.querySelector('dialog[open]')||document.body.classList.contains('demo-character'))return;
   e.preventDefault();
-  if(!conversation.hidden){api.finishFieldMembership(false);return;}
   open('pause');
  });
  $('packOpen').onclick=()=>open('pack');$('replay').onclick=()=>api.start();
@@ -1068,7 +1048,7 @@ window.createExpeditionUI=function(api){
   draw(s.appearance);
  }
  function refresh(){let status=$('characterSave');if(status)status.textContent=api.storageError?.()?'保存できません。画面を移動すると編集内容が失われます。':'外見を自動保存済み（このブラウザ）';$('progression').textContent=`Lv.${s.level} · XP ${s.xp}/5 · 破片 ${s.shards} · 遠征成功 ${s.runs}`;renderObjective()}
- function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(active)firstGuide.sync();if(!active){fieldConversation(null);contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
+ function mode(active){bar.hidden=context.hidden=!active;directJump.hidden=directDash.hidden=active;document.body.classList.toggle('expedition',active);if(active)firstGuide.sync();if(!active){contextPreview('');result(null);clearDropComparison();if(modal.open)close()}refresh()}
  function characterMode(){const screen=document.createElement('section');screen.id='characterScreen';screen.innerHTML='<h1>キャラクタークリエイト</h1><p class="characterHelp">遠征に出る探索者の外見を選びます。</p><div id="standaloneEditor"></div><p id="characterSave" class="characterSave" role="status"></p><button id="characterPlay" class="characterPlay">ゲームプレイへ</button>';document.querySelector('main').append(screen);editor($('standaloneEditor'));$('characterPlay').onclick=()=>api.start();refresh()}
- return {mode:active=>{mode(active);applyTouchLayout(active)},refresh,result,contextPreview,fieldConversation,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,openFieldService,closeFieldService,paused:()=>modal.open};
+ return {mode:active=>{mode(active);applyTouchLayout(active)},refresh,result,contextPreview,previewDrop,clearDropComparison,characterMode,objective:text=>{lastObjective=text;renderObjective()},open,openFieldService,closeFieldService,paused:()=>modal.open};
 };

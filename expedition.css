@@ -227,11 +227,6 @@ html.gameExpanded body main{
 #contextPreview{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;box-sizing:border-box;padding:3px 7px;border:1px solid #85b5bc;border-radius:4px;background:#14252af5;color:#f4f1d9;font-size:clamp(11px,2.9vw,14px);line-height:1.35;text-align:center;pointer-events:none}
 #contextPreview[hidden]{display:none}
 
-#fieldConversation{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);z-index:1;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;padding:5px 8px;background:#14252af5;color:#f4f1d9;border:1px solid #85b5bc;border-radius:5px;text-align:center;font-size:clamp(12px,3vw,15px)}
-#fieldConversation[hidden]{display:none}
-#fieldConversation p{margin:0 0 4px}
-#fieldConversation>div{display:flex;gap:6px;justify-content:center}
-#fieldConversation button{min-height:44px}
 
 #expeditionDialog.fieldServiceMenu{width:min(94vw,470px)}
 #expeditionDialog.fieldServiceMenu #panelClose{min-height:44px}
