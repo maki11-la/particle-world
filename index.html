@@ -2191,7 +2191,7 @@ function advanceSwing(){
   let t=k/steps,prev=(k-1)/steps,pose=mixPose(old,next,t),before=mixPose(old,next,prev);
   let origin={x:prevO.x+(o.x-prevO.x)*t,y:prevO.y+(o.y-prevO.y)*t},prior={x:prevO.x+(o.x-prevO.x)*prev,y:prevO.y+(o.y-prevO.y)*prev};
   // Independent actor and material contacts share the same motion.
-  if((battle||facility)&&!hammer){s.pose=pose;s.origin=origin;if(!s.authored||GunbladeBodyMotion.striking(s,s.age+t)){traceSwing(s);if(adventure)expeditionWallSweep(s);if(battle)combatSweep(s,before,prior,steps);if(facility)facilitySweep(s,before,prior,steps);combatTerrainContact(s,before,prior,steps);}continue}
+  if((battle||facility)&&!hammer){s.pose=pose;s.origin=origin;if(!s.authored||GunbladeBodyMotion.striking(s,s.age+t)){traceSwing(s);if(battle)combatSweep(s,before,prior,steps);if(facility)facilitySweep(s,before,prior,steps);combatTerrainContact(s,before,prior,steps);}continue}
   if(hammer){
    let hits=buildingHammerHits(s,pose,origin,before,prior,steps);
    if(hits.length){
@@ -2224,7 +2224,7 @@ function advanceSwing(){
  }
  if(battle)flushSweptTerrain(s);
  s.pose=next;s.origin=o;s.age+=rate;
- if(s.age>=s.duration){finishSwing(s,false);if(!s.hit&&!s.facilityHit&&!s.cacheOpened){let msg=s.actorBlocked?'障害物で遮られた':s.wallTouched?'奥のパネルに接触':s.terrainTouched?'地形に接触':s.seen.size?'粒子を押しのけた':'空振り（間合い外）';document.getElementById('toolResult').textContent=(s.v?s.v.name:'素手')+'：'+msg;if(battle)feelNotice(msg,'#a9bac2',32)}}
+ if(s.age>=s.duration){finishSwing(s,false);if(!s.hit&&!s.facilityHit&&!s.cacheOpened){let msg=s.actorBlocked?'障害物で遮られた':s.terrainTouched?'地形に接触':s.seen.size?'粒子を押しのけた':'空振り（間合い外）';document.getElementById('toolResult').textContent=(s.v?s.v.name:'素手')+'：'+msg;if(battle)feelNotice(msg,'#a9bac2',32)}}
 }
 function displaceAlongSweep(hit){for(let q of hit.loose||[])kickCell(q.i,Math.min(4,1.2+q.cost*3),p.dir,1.25)}
 function sweepNote(hit){return (hit.loose?.length?'｜手前 '+hit.loose.length+'粒子を押しのけた':'')+(hit.blocked?'｜粒子層で減速':'')}
@@ -3823,7 +3823,7 @@ function chainSwordSweepSegment(s,i,before,after){
  const c=s.chainSword;
  s.segmentIndex=i;s.pixels=c.sections[i].pixels;s.actorCells=null;
  s.origin=after.start;s.pose=after.pose;
- expeditionWallSweep(s);combatSweep(s,before.pose,before.start,1);
+ combatSweep(s,before.pose,before.start,1);
  collectSweptTerrain(s,before.pose,before.start,1);
 }
 function startChainSword(){
@@ -5902,35 +5902,10 @@ function expeditionStep(){
   refreshDropComparison(!!boss||pulseWarning);
  }
 }
-// The rear decorative surface is an independent, persistent arcade tile layer.
-// It never occupies player collision cells; particles are bounded visual debris.
+// Generated backdrop is draw-only: only physical cells and actors receive hits.
+// Bounded visual debris is used for real combat and terrain impacts.
 function expeditionBurst(x,y,color,count=8){
  if(!adventure)return;for(let k=0;k<count&&adventure.fx.length<100;k++){let a=k*2.399963+tick*.13,f=grainVariation(tick*73+k*19+Math.round(x));adventure.fx.push({x,y,vx:Math.cos(a)*(.5+f*1.9),vy:Math.sin(a)*(.5+f*1.9)-.25,t:14+Math.round(f*10),color,size:f>.6?1.5:.8})}
-}
-function rearTileAt(x,y){
- let r=expRoom(),base=expRoomBase(r),lx=x-base;
- if(lx<0||lx>=Expedition.map.width||y<24||y>=92||r.doors.some(d=>Math.abs(lx-d.x)<13&&y>=68))return null;
- let tx=Math.floor(lx/10),ty=Math.floor((y-24)/9);return {key:tx+':'+ty,x:base+tx*10,y:24+ty*9,w:10,h:Math.min(9,92-(24+ty*9))};
-}
-function damageRearTile(x,y,source){
- let tile=rearTileAt(x,y);if(!tile)return false;let state=adventure.states.get(adventure.room),hp=state.wall.get(tile.key)??2;
- if(hp<=0||source.wallHits?.has(tile.key))return false;
- if(!source.wallHits)source.wallHits=new Set();if(!source.fullWeaponSweep&&source.wallHits.size>=5)return false;source.wallHits.add(tile.key);
- hp=Math.max(0,hp-1);state.wall.set(tile.key,hp);source.wallTouched=true;
- const gate=expRoom().passage;
- if(!hp&&gate&&!adventure[gate.flag]&&tile.y>=78&&tile.x===expRoomBase()+gate.x-5){
-  adventure[gate.flag]=true;
-  feelNotice(gate.label+'を発見！',gate.color,110);
-  persistProfile();
- }
- const cx=tile.x+tile.w/2,cy=tile.y+tile.h/2;
- const material=ExpeditionView.wallMaterial(expRoom(),cx-expRoomBase(),cy);
- ExpeditionView.fracture(adventure.fx,material,cx,cy,tick,hp?2:7);
- return true;
-}
-function expeditionWallSweep(s){
- s.fullWeaponSweep=true;
- for(let c of actorStrikeCells(s)){let q=posePoint(s,c,s.pose,s.origin),tile=rearTileAt(q.x,q.y);if(!tile||s.wallHits?.has(tile.key))continue;if(!solidAt(Math.round(q.x),Math.round(q.y))&&lineClear(s.origin.x,s.origin.y,q.x,q.y))damageRearTile(q.x,q.y,s);}
 }
 function stepExpeditionEffects(){
  stepWeaponSpecials();

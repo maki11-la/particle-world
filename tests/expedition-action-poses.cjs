@@ -27,7 +27,7 @@ const capture=process.env.CAPTURE_PREFIX,baseline=!!process.env.SOURCE_REV;
     const tx=JSON.stringify(profile),left=stackStamp;characterJoints();characterJoints();
     return {
      tick,dir:q.dir,prep:s?.prepAge??null,prepCap:s?.prep??null,age:s?.age??null,recover:s?.recover??null,
-     hit:!!s?.hit,counter:counterActive(),guard:adventure.parryUntil>tick,
+     hit:!!s?.hit,backgroundHits:adventure.states.get(adventure.room).wall.size,counter:counterActive(),guard:adventure.parryUntil>tick,
      charge:chargeTicks,ground:grounded(),
      hp:battle.hp,target:poseTarget.hp,x:round(p.x),y:round(p.y),
      hand:[round(q.hand.x),round(q.hand.y)],follows:point.x===q.hand.x&&point.y===q.hand.y,
@@ -57,6 +57,7 @@ const capture=process.env.CAPTURE_PREFIX,baseline=!!process.env.SOURCE_REV;
     if(row.hit)await shot(label+'-hit');
     if(row.recover)await shot(label+'-recover');
    }
+   assert.ok(frames.every(x=>x.backgroundHits===0),label+' ignores invisible backdrop tiles');
    assert.ok(frames.some(x=>x.hit&&x.target<200),label+' real hit');
    assert.ok(frames.some(x=>x.recover),label+' recovery');
    assert.ok(frames.every(x=>x.held&&x.follows&&x.appearance),label+' no frozen/shifted weapon hand or state mutation');

@@ -48,6 +48,8 @@ const DEFAULT_SEED = 0x9e3779b9;
   assert.equal(await run('adventure.room'), 'frontier0');
   const planJson123 = await run('JSON.stringify(adventure.procgen)');
   assert.deepEqual(JSON.parse(planJson123), JSON.parse(JSON.stringify(plan123)));
+  const backdrop = await run(`(()=>{const x=expeditionSlots.get('frontier0')+adventure.procgen.start.x;return {air:solidAt(x,80),actor:rectOccupied(x,76),floor:solidAt(x,112)}})()`);
+  assert.deepEqual(backdrop,{air:false,actor:false,floor:true},'draw-only backdrop never blocks actors; actual ground remains solid');
   assert.equal(await stored(legacyKey), legacyRaw, 'v1 save untouched by v2 boot');
   const slot123 = await storedEventually(slotKey(123));
   assert.ok(slot123, 'v2 slot was written');
