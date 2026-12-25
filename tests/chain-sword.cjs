@@ -5,7 +5,8 @@ function seed(){
  const p=M.fresh(),id='chain-sword-test';
  p.inventory=[{id,base:'chainBlade',rarity:0,level:1,affixes:[]}];
  p.equipped.weapon=id;
- p.checkpoint={room:'hall',hp:100,rooms:[{id:'hall',hp:[32,0],wall:[],drops:[]}]};
+ p.world.seed=10;
+ p.checkpoint={room:'frontier0',hp:100,rooms:[{id:'frontier0',hp:[32],wall:[],drops:[]}]};
  A.ok(M.readSave(JSON.stringify(p)));return p;
 }
 (async()=>{
@@ -26,8 +27,8 @@ function seed(){
    const go=source=>page.evaluate(source=>__test.run(source),source);
    if(manual&&!old){
     await page.goto(h.url+'/seed-ordinary');
-    await page.evaluate(p=>localStorage.setItem('particle-world-expedition-v1',JSON.stringify(p)),seed());
-    await page.goto(h.url+'/?scene=adventure');
+    await page.evaluate(p=>localStorage.setItem('particle-world-expedition-v2-seed-10',JSON.stringify(p)),seed());
+    await page.goto(h.url+'/?scene=adventure&seed=10');
     A.equal(await go('playLab'),false);
     const left=mode==='left';
     await go(`(()=>{

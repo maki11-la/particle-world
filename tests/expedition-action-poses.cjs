@@ -8,11 +8,12 @@ const capture=process.env.CAPTURE_PREFIX,baseline=!!process.env.SOURCE_REV;
  p.on('pageerror',e=>errors.push(e.message));
  try{
   await p.addInitScript(()=>{Math.random=()=>.4;window.requestAnimationFrame=()=>0});
-  await p.goto(h.url+'/?scene=adventure');
+  await p.goto(h.url+'/?scene=adventure&seed=10');
   await run(`(()=>{
    window.poseFixture=(base,dir=1,parry=false)=>{
     expeditionInit();profile.inventory=[{id:'motion-test',base,level:1,rarity:0,affixes:[]}];
     profile.equipped.weapon='motion-test';applyEquipment();cam=0;
+    for(let x=55;x<175;x++){for(let y=40;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();
     p.x=parry?73:dir>0?96:112;p.y=96;p.dir=dir;playerInv=playerStun=0;
     const e=enemies[0];enemies=[e];window.poseTarget=e;
     Object.assign(e,{x:parry?84:p.x+dir*18,y:112-e.h,hp:200,max:200,

@@ -5,7 +5,8 @@ function seed(){
  const profile=M.fresh(),id='campaign-burst-regression';
  profile.inventory=[{id,base:'powerFist',rarity:0,level:1,affixes:[]}];
  profile.equipped.weapon=id;
- profile.checkpoint={room:'hall',hp:100,rooms:[{id:'hall',hp:[32,0],wall:[],drops:[]}]};
+ profile.world.seed=10;
+ profile.checkpoint={room:'frontier0',hp:100,rooms:[{id:'frontier0',hp:[32],wall:[],drops:[]}]};
  A.ok(M.readSave(JSON.stringify(profile)));return profile;
 }
 (async()=>{
@@ -26,8 +27,8 @@ function seed(){
    const code=source=>page.evaluate(source=>window.__test.run(source),source);
    if(scenario==='campaign'||manual){
     await page.goto(h.url+'/blanked-room');
-    await page.evaluate(profile=>localStorage.setItem('particle-world-expedition-v1',JSON.stringify(profile)),seed());
-    await page.goto(h.url+'/?scene=adventure');
+    await page.evaluate(profile=>localStorage.setItem('particle-world-expedition-v2-seed-10',JSON.stringify(profile)),seed());
+    await page.goto(h.url+'/?scene=adventure&seed=10');
     A.equal(await code('playLab'),false);
     await code(`(()=>{
       for(let x=69;x<147;x++){for(let y=83;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();
