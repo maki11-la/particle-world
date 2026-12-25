@@ -995,6 +995,7 @@ const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',s
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
 const inventoryLimit=120;
+const shardLimit=999999;
 const runLootLimit=inventoryLimit;
 function freshRunLoot(partial=false){return {items:[],overflowShards:0,cacheShards:0,eventShards:0,partial}}
 function readRunLoot(data){

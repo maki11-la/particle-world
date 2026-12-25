@@ -79,3 +79,15 @@ Active replacement coverage: procgen-world (256 seeds), procgen-entry (v2 reset 
 - frontier-upper-singleton-retirement.cjs
 - frontier-upper-thermal-retirement.cjs
 - world-pipes.cjs
+
+## Additional fixed-map-only contracts
+
+Legacy rear-wall state, workshop sprinkler, regional observation ledger, and hard-coded traversal/seam routes are not v2 features. Generated navigation is covered by procgen-world, procgen-runtime, and procgen-entry; current material/utility and save tests remain active.
+
+- wall-save.cjs
+- sprinkler.cjs
+- main-seam-travel.cjs
+- minimap-seam-hints.cjs
+- frontier-touch.cjs
+- guard-restore.cjs
+- continuous-plane-runtime.cjs

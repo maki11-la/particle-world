@@ -5,51 +5,41 @@ const {harness}=require('./harness.cjs');
  const h=await harness(),p=h.page,run=code=>p.evaluate(code=>window.__test.run(code),code),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  try{
-  await p.setViewportSize(process.env.DESKTOP?{width:1280,height:800}:{width:390,height:844});
   await p.addInitScript(()=>{Math.random=()=>.4;window.requestAnimationFrame=()=>0});
-  await p.goto(h.url+'/?scene=adventure');
-  await run('p.x=8;p.dir=1;cam=0;draw()');
-  await run(`window.measureLights=()=>{
-   const shader=ExpeditionView.drawOccludedLights,stat=()=>[tick,rngState,stackStamp,JSON.stringify(profile),p.x,p.y];
-   const prior=JSON.stringify(stat());let probes=0;
-   ExpeditionView.drawOccludedLights=(ctx,key,lights,cam,stamp,occludes,reduced)=>
-    shader(ctx,key,lights.filter(l=>l.kind==='ceiling'),cam,stamp,(...p)=>{probes++;return occludes(...p)},reduced);
-   const read=()=>[...g.getImageData(29,74,10,21).data];
-   try{
-    draw();const lit=read(),firstProbes=probes;
-    draw();const cache=probes-firstProbes;
-    ExpeditionView.drawOccludedLights=()=>{};
-    draw();const base=read();
-    const gains=base.filter((_,i)=>i%4===0).map((v,i)=>lit[i*4]-v);
-    return {max:Math.max(...gains),mean:gains.reduce((a,b)=>a+b,0)/gains.length,cache,probes,roof:!!get(33,62),unchanged:JSON.stringify(stat())===prior};
-   }finally{ExpeditionView.drawOccludedLights=shader;draw();}
-  }`);
-  const blocked=await run('measureLights()');
-  if(process.env.CAPTURE_PREFIX)await p.screenshot({path:process.env.CAPTURE_PREFIX+'-blocked.png'});
-  for(let i=0;i<12;i++)await p.keyboard.press('KeyZ');
-  for(let i=0;i<12;i++){
-   // Test holds position after recoil; normal shots alone remove the roof.
-   await run('p.x=8;p.dir=1;vy=recoil=xrem=yrem=0');
-   await p.keyboard.press('KeyG');
-   await run('(()=>{const now=performance.now;let clock=0;performance.now=()=>++clock*.05;try{for(let k=0;k<24;k++)sim()}finally{performance.now=now}})()');
-  }
-  const clear=await run('measureLights()');
-  if(process.env.CAPTURE_PREFIX)await p.screenshot({path:process.env.CAPTURE_PREFIX+'-opened.png'});
-  assert.ok(blocked.roof&&!clear.roof,'regular gunblade shots open the actual hall roof');
-  assert.ok(blocked.unchanged&&clear.unchanged,'drawing changes neither save, time nor geometry stamp');
-  assert.ok(blocked.mean<2,'solid roof casts a shadow on the real scene: '+JSON.stringify(blocked));
-  assert.ok(clear.mean>blocked.mean+.65&&clear.max>blocked.max+12,'breaking the cover admits light in the actual canvas: '+JSON.stringify(clear));
-  assert.equal(clear.cache,0,'same-frame draw reuses all occlusion polygons');
-  assert.ok(clear.probes<=13000,'bounded ceiling visibility sampling');
+  await p.goto(h.url+'/?scene=adventure&seed=10');
+  const result=await run(`(()=>{
+   // A controlled local wall uses the live terrain grid, not the retired hall.
+   for(let x=12;x<100;x++)for(let y=12;y<105;y++)put(x,y,0);
+   for(let x=12;x<100;x++)put(x,48,2,0);
+   rebuild();
+   const canvas=document.createElement('canvas');canvas.width=112;canvas.height=112;
+   const ctx=canvas.getContext('2d'),key={},lights=[{kind:'ceiling',x:56,y:24,radius:70,lo:0,hi:112}];
+   const state=()=>JSON.stringify([tick,rngState,stackStamp,profile,p.x,p.y]);
+   const measure=()=>{
+    const before=state();let probes=0;
+    const drawLight=()=>{ctx.clearRect(0,0,112,112);ExpeditionView.drawOccludedLights(ctx,key,lights,0,stackStamp,(x,y)=>{probes++;return !!get(x,y)},false)};
+    drawLight();const first=probes;drawLight();
+    return {alpha:ctx.getImageData(56,68,1,1).data[3],probes:first,cache:probes-first,unchanged:before===state()};
+   };
+   const blocked=measure();
+   for(let x=12;x<100;x++)put(x,48,0);
+   rebuild();
+   const clear=measure();
+   return {blocked,clear};
+  })()`);
+  assert.ok(result.blocked.unchanged&&result.clear.unchanged,'rendering must not mutate state');
+  assert.equal(result.blocked.alpha,0,'solid terrain blocks light');
+  assert.ok(result.clear.alpha>12,'removing cover admits light: '+JSON.stringify(result));
+  assert.equal(result.clear.cache,0,'same-stamp light reuses occlusion polygons');
+  assert.ok(result.clear.probes>0&&result.clear.probes<=13000,'geometry changes invalidate cache, with bounded sampling');
   const flame=await run(`(()=>{
-   expEnter('workshop');
-   const x=expRoomBase()+146,y=106;put(x,y,4,0);igniteAt(x,y);
+   const x=56,y=65;put(x,y,4,0);igniteAt(x,y);cam=0;p.x=40;p.y=65;
    const drawLights=ExpeditionView.drawOccludedLights;let count=0;
-   ExpeditionView.drawOccludedLights=(...args)=>{count=args[2].filter(l=>l.kind==='flame').length;return drawLights(...args)};
+   ExpeditionView.drawOccludedLights=(...args)=>{count+=args[2].filter(l=>l.kind==='flame').length;return drawLights(...args)};
    try{draw();return {count,burning:burning.has(x+y*W)}}finally{ExpeditionView.drawOccludedLights=drawLights;}
   })()`);
   assert.deepEqual(flame,{count:1,burning:true});
   assert.deepEqual(errors,[]);
-  console.log('PASS expedition lighting',JSON.stringify({blocked,clear}));
+  console.log('PASS expedition lighting',JSON.stringify(result));
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
