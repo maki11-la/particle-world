@@ -1,0 +1,81 @@
+# v2.0.0 fixed-world retirement
+
+Task: MAP-PROCGEN-CUTOVER (PR #160). The user approved removal of incomplete fixed-region simulation and society systems. Their source had already been removed in the generated-world cutover; this change retires the obsolete test contracts only. Git history retains the old tests.
+
+Active replacement coverage: procgen-world (256 seeds), procgen-entry (v2 reset and persistence), procgen-runtime (continuous traversal and extraction), procgen-pipes (generated utility network), model, playthrough, material-reactions/material-reactions-play, perf-swing and retained gameplay regression tests. Mixed gameplay tests are not removed simply because they currently fail.
+
+## Retired regional simulation and society
+
+- world-clock.cjs
+- remote-regions.cjs
+- facility-ledger.cjs
+- climate.cjs
+- vegetation.cjs
+- soil.cjs
+- agriculture.cjs
+- wildlife.cjs
+- economy.cjs
+- economy-ui.cjs
+- market.cjs
+- logistics.cjs
+- residents.cjs
+- settlements.cjs
+- lifestyle.cjs
+- factions.cjs
+- jurisdiction.cjs
+- reputation.cjs
+- succession.cjs
+- organization.cjs
+- regional-culture.cjs
+- field-membership.cjs
+- field-market.cjs
+- regional-journey.cjs
+- succession-field-audit.cjs
+- ecology-replay.cjs
+
+## Retired fixed-map locations and route contracts
+
+- archive.cjs
+- factory.cjs
+- expansion.cjs
+- floors.cjs
+- lift.cjs
+- trial-course.cjs
+- wing-layout.cjs
+- run-events.cjs
+- shortcut.cjs
+- service-routes.cjs
+- extraction-routes.cjs
+- ruin-stairs.cjs
+- ruin-cellar.cjs
+- lab-defense.cjs
+- continuous-archive-roof.cjs
+- continuous-underpass.cjs
+- continuous-factory-roof.cjs
+- continuous-lab-ruin.cjs
+- map018-roof-combat.cjs
+- map018-lab-ruin-combat.cjs
+- map018-single-journey.cjs
+- map023-east-touch.cjs
+- frontier-world.cjs
+- frontier-legacy-save.cjs
+- frontier-generation-runtime.cjs
+- frontier-vertical-actions.cjs
+- frontier-vertical-return.cjs
+- vertical-save-model.cjs
+- vertical-save-runtime.cjs
+- map025-save-model.cjs
+- map025-save-reload.cjs
+- map027-branching-runtime.cjs
+- map026-cave-save-model.cjs
+- map026-cave-save-runtime.cjs
+- map026-west-underlay-parity.cjs
+- map026-upper-save-equivalence.cjs
+- map026-upper-edited-topology.cjs
+- map026-upper-singleton-save.cjs
+- frontier-lower-terrain-banks-runtime.cjs
+- frontier-stream-runtime.cjs
+- frontier-upper-pilot-runtime.cjs
+- frontier-upper-singleton-retirement.cjs
+- frontier-upper-thermal-retirement.cjs
+- world-pipes.cjs

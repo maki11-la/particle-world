@@ -65,3 +65,12 @@ for(const change of [{version:1},{seed:-1},{seed:0x100000000},{seed:1.5},{remove
  assert.equal(read({...land,world:{...land.world,...change}}),null);
 }
 console.log('PASS v2 world data, legacy rejection, generated enemy identity and invalid references');
+
+// v2 retains the clock, not the retired regional simulation.
+const timed=m.fresh(),clock=timed.world.clock;
+assert.equal(m.advanceClock(clock,"frontier0",3600),true);
+assert.equal(m.worldTime(clock.ticks).label,"Day 1 09:00");
+assert.equal(m.advanceClock(clock,"frontier1",-1),false);
+assert.deepEqual(read(timed).world.clock,clock);
+for(const api of ["regionalClimate","vegetationReport","agricultureReport","wildlifeReport","markClockObserved","takeWaterPulses"])assert.equal(m[api],undefined,api+" retired");
+console.log("PASS retained world clock and retired regional APIs");
