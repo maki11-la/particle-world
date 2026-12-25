@@ -10,12 +10,12 @@ const {weaponVariants}=require('../expedition.js');
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   const results={};
   for(const base of ['blade',...weaponVariants.map(w=>w.key)]){
    // Standard equip path plus a single, imminent, high-HP opponent.
    const label=await run(`(()=>{
-    expeditionInit();profile.inventory=[{id:'return-test',base:'${base}',level:1,rarity:0,affixes:[]}];
+    expeditionInit();for(let x=48;x<150;x++){for(let y=70;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();profile.inventory=[{id:'return-test',base:'${base}',level:1,rarity:0,affixes:[]}];
     profile.equipped.weapon='return-test';applyEquipment();
     p.x=73;p.y=96;p.dir=1;playerInv=playerStun=0;
     const e=enemies[0];enemies=[e];
@@ -30,22 +30,17 @@ const {weaponVariants}=require('../expedition.js');
     const step=n=>{for(let i=0;i<n;i++){tick++;combatStep();drawFighter();}};
     step(2);
     const protectedHP=battle.hp===hp,delay=adventure.parryReady-tick,hit=e.hp<200&&counterActive();
-    const ground=e.impactWall,follow=adventure.burstFollow?.enemy===e&&adventure.burstFollow.waiting;
+    const ground=e.impactWall;
     step(2);const contact=displayedPose().pose;
     step(4);const recoil=displayedPose().pose;
     const dx=e.x-x,dy=e.y-y;
     step(8);
-    return {hit,protectedHP,delay,ground,follow:!!follow,dx,dy,still:p.x===px,
+    return {hit,protectedHP,delay,ground,dx,dy,still:p.x===px,
       reset:!counterActive()&&canExpeditionParry(),pose:[contact.angle,recoil.angle,recoil.lean],
       projectiles:gameRockets.length+pendingRocketContacts.length};
    })()`);
    assert.ok(result.hit&&result.protectedHP&&result.delay===14&&result.reset&&result.still,base+JSON.stringify(result));
    assert.equal(result.projectiles,0);
-   assert.equal(result.follow,base==='powerFist');
-   if(base==='powerFist'){
-    await page.keyboard.press('f');
-    assert.ok(await run('activeSwing && adventure.burstFollow && !adventure.burstFollow.waiting'),'the next attack opts into pursuit');
-   }
    results[base]=result;
   }
   const returns=Object.values(results);
@@ -56,7 +51,7 @@ const {weaponVariants}=require('../expedition.js');
   assert.ok(results.shotgun.dx>results.blade.dx&&results.shotgun.dy>results.blade.dy,'low, horizontal push');
   // Same hammer return, mirrored with a broken floor: no canned slam hit.
   await run(`(()=>{
-   expeditionInit();profile.inventory=[{id:'floor-test',base:'boostHammer',level:1,rarity:0,affixes:[]}];
+   expeditionInit();for(let x=48;x<150;x++){for(let y=70;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();profile.inventory=[{id:'floor-test',base:'boostHammer',level:1,rarity:0,affixes:[]}];
    profile.equipped.weapon='floor-test';applyEquipment();
    p.x=95;p.y=96;p.dir=-1;playerInv=playerStun=0;
    for(let x=62;x<94;x++)for(let y=112;y<128;y++)put(x,y,0);
@@ -72,6 +67,6 @@ const {weaponVariants}=require('../expedition.js');
   })()`);
   assert.ok(pit.every(Boolean),'mirror, slip into the hole and keep the same guard side: '+pit);
   assert.deepEqual(errors,[]);
-  console.log('PASS: E/touch automatic returns, distinct recoil, floor contact, lift, pull and optional chase',Object.fromEntries(Object.entries(results).map(([key,r])=>[key,[r.dx,r.dy]])));
+  console.log('PASS: E/touch automatic returns, distinct recoil, floor contact, lift, pull',Object.fromEntries(Object.entries(results).map(([key,r])=>[key,[r.dx,r.dy]])));
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

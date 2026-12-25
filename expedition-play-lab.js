@@ -8,7 +8,6 @@ const presets=[
  ['utilities','配管・電源・増築','設置済みの配管、照明、発電機と建築を壊す／直す'],
  ['chain-sword','チェーンブレード：節剣','攻撃を1回押すと節が開いてしなり、手元で直剣に戻る'],
  ['chain-sword-cover','チェーンブレード：遮蔽','鉄の壁に止められる節と、手前の折り返しを比較する'],
- ['burst-chain','バーストアーム：追撃','攻撃が当たったら、同じボタンをもう一度。移動して同じ敵を追撃する'],
  ['ledge-mantle','パルクール：段差を上る','段差の前で状況ボタン（E）。手をついて上がる'],
  ['parry','パリィ・体勢・反撃','眼前の敵とパリィタイミングを確認する'],
 ];
@@ -39,7 +38,7 @@ function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,wea
  const start=button('実験を開く',()=>{
   stopped=false;pause(false);stop.textContent='一時停止';
   kind.select.value='play';updateTool();
-  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value==='burst-chain'?'powerFist':load.select.value.startsWith('chain-sword')?'chainBlade':'blade';windControl.select.value='';setup.open=false;
+  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value.startsWith('chain-sword')?'chainBlade':'blade';windControl.select.value='';setup.open=false;
  });
  load.select.addEventListener('change',()=>{instructions.textContent=presets.find(p=>p[0]===load.select.value)[2];});
  room.select.addEventListener('change',()=>{notice(visit(room.select.value));});

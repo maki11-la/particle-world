@@ -2,11 +2,11 @@
 const A=require('node:assert/strict');
 const {harness}=require('./harness.cjs');
 const M=require('../expedition.js');
-const key='particle-world-expedition-v1';
+const key='particle-world-expedition-v2-seed-10';
 function seed(weapon,enemy=false){
  const s=M.fresh(),id='audit-'+weapon;
  s.inventory=[{id,base:weapon,rarity:0,level:1,affixes:[]}];s.equipped.weapon=id;
- s.checkpoint={room:'hall',hp:100,rooms:[{id:'hall',hp:enemy?[32,0]:[0,0],drops:[],wall:[]}]};
+ s.world.seed=10;s.checkpoint={room:'frontier0',hp:100,rooms:[{id:'frontier0',hp:enemy?[32]:[0],drops:[],wall:[]}]};
  A.ok(M.readSave(JSON.stringify(s)));return s;
 }
 (async()=>{
@@ -19,9 +19,9 @@ function seed(weapon,enemy=false){
  async function set(weapon,{test='none',air=false,dir=1,enemy=false}={}){
   await page.goto(h.url+'/__stock_fixture__');
   await page.evaluate(([k,v])=>{localStorage.clear();localStorage.setItem(k,JSON.stringify(v));},[key,seed(weapon,enemy)]);
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   return js(`(()=>{
-   for(let x=21;x<=282;x++)for(let y=64;y<112;y++)if(a[x+y*W])put(x,y,0);
+   for(let x=21;x<=282;x++){for(let y=64;y<112;y++)if(a[x+y*W])put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}
    p.x=112;p.y=${air?79:96};p.dir=${dir};vy=xrem=yrem=recoil=0;cam=40;snapExpeditionView();
    const mode=${JSON.stringify(test)},sign=p.dir,tx=n=>p.x+n*sign;
    const id=groups.reduce((n,b)=>Math.max(n,b.id),0)+1;
@@ -35,7 +35,7 @@ function seed(weapon,enemy=false){
    if(mode==='shot')column(tx(51),70,112,6,0);
    rebuild();
    if(mode==='moveAnchor'||mode==='grab'||mode==='floatingFixed')watch=owner[tx(mode==='grab'?31:mode==='floatingFixed'?48:45)+(mode==='grab'?104:100)*W];
-   if(${enemy}){const e=enemies[0];e.x=150;e.y=96;e.dir=-1;e.hp=e.max=140;e.state='recover';e.timer=9999;}
+   if(${enemy}){const e=enemies[0];e.x=140;e.y=112-e.h;e.dir=-1;e.hp=e.max=140;e.state='recover';e.timer=9999;}
    window.trace={swing:[],dispatch:[],hit:[]};
    const oldSwing=swing,oldDispatch=dispatchProjectile,oldImpact=projectileImpact;
    swing=function(charge){const before=activeSwing;const r=oldSwing(charge);if(activeSwing&&activeSwing!==before)trace.swing.push({tick,charge:activeSwing.charge,kind:activeSwing.v?.kind,profile:activeSwing.profile});return r;};
@@ -52,7 +52,6 @@ function seed(weapon,enemy=false){
      held:held?(held.bodyId||held.enemy?.spawnId):null,thrown:adventure.thrown?.bodyId??null,
      body:b?{id:b.id,x:bodyCenter(b).x,y:bodyCenter(b).y,vx:b.rigid?.vx??b.vx,vy:b.rigid?.vy??b.vy}:null,
      enemy:enemy?{x:enemy.x,hp:enemy.hp,vx:enemy.vx}:null,
-     follow:adventure.burstFollow?{target:adventure.burstFollow.enemy.spawnId,waiting:adventure.burstFollow.waiting}:null,
      packets:adventure.flamePackets?.length??0,burn:burning.size,hot:heat.size,water:flameAir.size,watchY};
    };
    return observeWeapon();
@@ -128,13 +127,10 @@ function seed(weapon,enemy=false){
   A.ok(fire.shotgun.shotDx<fire.blade.shotDx&&fire.powerFist.shotDx<fire.shotgun.shotDx);
   out.firearms=fire;
   const arm=await set('powerFist',{enemy:true});
-  await press('KeyG');const flight=await step(11);
-  const clipped=find(flight,r=>r.follow?.waiting);
-  A.ok(clipped&&clipped.enemy.hp<arm.enemy.hp&&clipped.enemy.vx>2);
-  const beforePunch=await obs();A.ok(beforePunch.follow?.waiting);
-  await press('KeyF');const chased=(await step(8)).at(-1);
-  A.ok(chased.x>beforePunch.x+8,JSON.stringify({beforePunch,chased}));
-  out.armFollow={knockX:clipped.enemy.vx,markedTarget:clipped.follow.target,followDx:chased.x-beforePunch.x};
+  await press('KeyG');const flight=await step(22);
+  const clipped=find(flight,r=>r.enemy.hp<arm.enemy.hp&&r.enemy.vx>2);
+  A.ok(clipped,'burst projectile still damages and launches the enemy: '+JSON.stringify({enemy:flight.map(r=>r.enemy),trace:await js('trace')}));
+  out.armImpact={knockX:clipped.enemy.vx};
 
   const chain={};
   for(const key of ['KeyF','KeyG']){

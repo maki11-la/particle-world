@@ -91,3 +91,7 @@ Legacy rear-wall state, workshop sprinkler, regional observation ledger, and har
 - frontier-touch.cjs
 - guard-restore.cjs
 - continuous-plane-runtime.cjs
+
+## Retired combat feature
+
+- burst-arm-chain.cjs: automatic pursuit after melee, projectile, or parry removed by request. Normal attacks and knockback remain covered by burst-arm-attack.cjs.

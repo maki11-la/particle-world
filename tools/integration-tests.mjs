@@ -5,12 +5,12 @@ const rig='tools/weapon-motion-rig/';
 const groups=[
  {files:['chain-sword-motion.js','chain-sword-physics.js',...['CHAIN-SWORD.md','ChainWhip.blend','chain_swing.py','chain_sword.py','check-chain-sword.cjs','emit-chain-sword.cjs'].map(f=>rig+f),'tests/chain-sword.cjs','tests/chain-sword-physics.cjs'],
   tests:[rig+'check-chain-sword.cjs','tests/chain-sword-physics.cjs','tests/chain-sword.cjs']},
- {files:['burst-arm-motion.js',...['BURST-ARM.md','burst_arm.py','emit-burst-runtime.cjs'].map(f=>rig+f),'tests/burst-arm-chain.cjs'],
-  tests:['tests/burst-arm-chain.cjs','tests/expedition-action-poses.cjs']},
+ {files:['burst-arm-motion.js',...['BURST-ARM.md','burst_arm.py','emit-burst-runtime.cjs'].map(f=>rig+f),'tests/burst-arm-attack.cjs'],
+  tests:['tests/burst-arm-attack.cjs','tests/expedition-action-poses.cjs']},
  {files:['parkour-vault-motion.js',rig+'MANTLE.md',rig+'mantle.py','tests/mantle-motion.cjs'],
   tests:['tests/mantle-motion.cjs','tests/terrain-traverse.cjs']},
  {files:['gunblade-body-motion.js'],tests:['tests/expedition-action-poses.cjs','tests/combat-posture.cjs']},
- {files:['expedition-combat.js'],tests:['tests/combat-cues.cjs','tests/combat-damage-labels.cjs','tests/combat-parry-hud.cjs','tests/combat-posture.cjs','tests/continuous-combat-flow.cjs','tests/chain-sword.cjs','tests/burst-arm-chain.cjs','tests/movement-combat-collapse.cjs','tests/elite-encounter.cjs','tests/parry-returns.cjs']},
+ {files:['expedition-combat.js'],tests:['tests/combat-cues.cjs','tests/combat-damage-labels.cjs','tests/combat-parry-hud.cjs','tests/combat-posture.cjs','tests/continuous-combat-flow.cjs','tests/chain-sword.cjs','tests/burst-arm-attack.cjs','tests/movement-combat-collapse.cjs','tests/elite-encounter.cjs','tests/parry-returns.cjs']},
  {files:['tools/integration-tests.mjs','tools/worker-coordination.mjs','tests/worker-coordination.test.mjs','AGENTS.md'],tests:['tests/worker-coordination.test.mjs']}
 ];
 export function integrationTests(paths, forceFull=false){

@@ -20,3 +20,5 @@ node tools/weapon-motion-rig/emit-burst-runtime.cjs blender-body-poses.json burs
 Blenderの素体は通常のX/Z点編集と同じ。4フェーズに `strike / pursuit / followup / recover` のマーカー。各フェーズ25フレームは編集用の物差しで、ゲーム内で同じ長さに固定しない。本編側は実際のアクション状態から各フェーズの進み具合（0～1）を渡す。ゲーム制御側が決める手先の位置、判定の角度・位置、追走、地形への接触、実際の命中や攻撃可能時間は触らない。Blender内の道具軸と対象位置は比較用で、命中検証ではない。
 
 実装で利用するのは約4KBの身体姿勢モジュールだけ。Blender本体・元動画・スクリーンショット等はゲーム側に含めない。
+
+**Current runtime:** automatic pursuit was retired. Only strike/recover are used; pursuit/followup source clips are historical and not selected by gameplay.
