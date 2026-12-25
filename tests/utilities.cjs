@@ -9,7 +9,7 @@ s.world.parts[0].water=41;s.world.parts[0].material='wood';assert.equal(M.readSa
 (async()=>{const h=await harness(),page=h.page,errors=[];page.on('pageerror',e=>errors.push(e.message));const run=code=>page.evaluate(code=>window.__test.run(code),code);
 try{
  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure');
- await run("gamePaused=true;for(const e of enemies)defeatEnemy(e);expeditionStep();p.x=92;p.y=96;if(!placeHome())throw Error('home');profile.world.materials={wood:40,metal:80};profile.shards=5;");
+ await run("gamePaused=true;for(const e of enemies)defeatEnemy(e);expeditionStep();for(let x=20;x<180;x++){for(let y=65;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();p.x=92;p.y=96;if(!placeHome())throw Error('home');profile.world.materials={wood:40,metal:80};profile.shards=5;");
  await page.locator('#packOpen').click();
  await page.getByLabel('設備の距離',{exact:true}).selectOption('3');
  await page.getByRole('button',{name:'設備を設置（金属 5）',exact:true}).click();

@@ -109,23 +109,23 @@ assert.throws(()=>{copy.regions[0].bounds[0].x0=4},TypeError);
 assert.throws(()=>{copy.planes[0].id='corrupt'},TypeError);
 
 // Geometry companion to the disposable native solver proof: explicit test
-// placements for Hall -> Workshop -> Factory, never a production default.
+// placements for three synthetic regions, never a production default.
 // The browser proof walked both seams and fell when real support was removed.
 const proof=createLayout({planes:[{id:'fixture',bounds:box(0,-112,930,20)}],
  regions:[
-  part('hall','fixture',0,-112,box(0,-112,310,20)),
-  part('workshop','fixture',310,-112,box(310,-112,620,20)),
-  part('factory','fixture',620,-112,box(620,-112,930,20))
+  part('westFixture','fixture',0,-112,box(0,-112,310,20)),
+  part('centerFixture','fixture',310,-112,box(310,-112,620,20)),
+  part('eastFixture','fixture',620,-112,box(620,-112,930,20))
  ]});
 const terrain=proof.createWindow('fixture',proof.planes[0].bounds);
-for(const [left,right,x] of [['hall','workshop',310],['workshop','factory',620]]){
+for(const [left,right,x] of [['westFixture','centerFixture',310],['centerFixture','eastFixture',620]]){
  const before=xy('fixture',x-1,-70),after=xy('fixture',x,-70);
  assert.deepEqual([proof.regionAt(before),proof.regionAt(after)],[left,right]);
  assert.equal(terrain.indexOf(after)-terrain.indexOf(before),1);
  assert.equal(terrain.indexOf(xy('fixture',x,18))-terrain.indexOf(xy('fixture',x,17)),930);
 }
-assert.deepEqual(proof.toWorld('hall',28,112),xy('fixture',28,0));
-assert.deepEqual(proof.toWorld('factory',96,68),xy('fixture',716,-44));
+assert.deepEqual(proof.toWorld('westFixture',28,112),xy('fixture',28,0));
+assert.deepEqual(proof.toWorld('eastFixture',96,68),xy('fixture',716,-44));
 
 const sandbox={window:{}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../world-layout.js'),'utf8'),sandbox);

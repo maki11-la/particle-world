@@ -95,3 +95,53 @@ Legacy rear-wall state, workshop sprinkler, regional observation ledger, and har
 ## Retired combat feature
 
 - burst-arm-chain.cjs: automatic pursuit after melee, projectile, or parry removed by request. Normal attacks and knockback remain covered by burst-arm-attack.cjs.
+
+## Removed fixed-map regression fixtures (final sweep)
+
+The following suites depend on retired Hall/Workshop/etc. geometry, scripted residents/facilities, fixed enemy/loot slots, or the old frontier terrain and save layout. Their old assertions are not contracts for generated worlds. Existing independent model, material, generated entry/runtime, weapon, inventory and playthrough checks remain. Some mixed suites also exercised general systems (e.g. home/storage, checkpoint recovery, input remap, elite/boss behavior, damage/fatigue and terrain persistence); their former end-to-end coverage is not claimed to be equivalent. New regression coverage must use v2 fixtures where those systems are retained.
+
+- cascade.cjs
+- salvage.cjs
+- home.cjs
+- storage.cjs
+- outposts.cjs
+- terrain-save.cjs
+- extraction.cjs
+- save.cjs
+- minimap.cjs
+- survey.cjs
+- steam.cjs
+- thermal-render.cjs
+- browser.cjs
+- gamepad-input.cjs
+- elite-encounter.cjs
+- expedition-results.cjs
+- factory-boss.cjs
+- legendary-gear.cjs
+- enemy-coordination.cjs
+- expedition-parallax.cjs
+- frontier-parallax.cjs
+- drop-comparison.cjs
+- camera-follow.cjs
+- keyboard-remap.cjs
+- enemy-part-break.cjs
+- affix-reroll.cjs
+- context-input.cjs
+- context-preview.cjs
+- field-cache.cjs
+- terrain-traverse.cjs
+- field-workbench.cjs
+- field-terrain-provider.cjs
+- field-services.cjs
+- movement-combat-collapse.cjs
+- field-loop.cjs
+- first-expedition-guide.cjs
+- touch-menu-stability.cjs
+- continuous-combat-flow.cjs
+- context-defense-commitment.cjs
+- contextual-hud.cjs
+- frontier-actions.cjs
+- upgrade-save.cjs
+- map026-fatigue-save-equivalence.cjs
+- map026-raster-save-equivalence.cjs
+- renovation.cjs: fixed Hall column/beam coordinates and station reinforcement contract.

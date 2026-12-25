@@ -568,14 +568,6 @@ window.createExpeditionUI=function(api){
   make.disabled=s.inventory.length>=M.inventoryLimit||!M.canPay(s,recipe);
   make.onclick=()=>{if(api.craftGear(craftBase)){persist();pack()}};
   const craftRow=node('div','buildRow');craftRow.append(select,make);panel.append(craftRow);
-  const local=M.regionalRecipe(s,craftBase);
-  if(local){
-   const technique=M.regionalCulture(s.world.home.room).technique;
-   const localMake=node('button','','特産製作（'+costText(local)+'）');
-   localMake.disabled=s.inventory.length>=M.inventoryLimit||!M.canPay(s,local);
-   localMake.onclick=()=>{if(api.craftGear(craftBase,true)){persist();pack()}};
-   const line=node('div','buildRow');line.append(localMake,node('small','',technique+'で材料を1節約。同じ装備ができます。'));panel.append(line);
-  }
   const items=s.inventory.filter(i=>i.level<99),upgradeSelect=node('select');upgradeSelect.setAttribute('aria-label','強化する装備');
   if(!items.some(i=>i.id===upgradeId))upgradeId=items[0]?.id||'';
   for(const i of items)upgradeSelect.add(new Option(name(i)+' Lv.'+i.level,i.id,false,i.id===upgradeId));

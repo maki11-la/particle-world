@@ -384,3 +384,5 @@ P0 は根幹、P1 は統合、P2 は拡張。再開メモの順を優先する�
 - [x] UI-013 P1　画面の状況案内や遠征結果の高さが変わっても、押しているタッチ操作のメニューボタンが別の操作にすり替わらないようにする。390px・保存警告・回転・状況アクションを再現して検証する。 — 案内・遠征結果の高さが変わっても上側のメニューボタンを動かさない。390pxでベンチを壊した瞬間の装備タップがミニマップに誤着弾する問題を修正。320/390pxと横画面で回転、スクロール、保存警告、状況アクションを実機相当のタッチで検証。[タッチメニュー試験](tests/touch-menu-stability.cjs)。
 
 - [x] CBT-015-RETIRE: Remove Burst Arm automatic pursuit and pursuit-only UI/preset. Preserve normal attacks, knockback and parry counter. Targeted browser checks: burst-arm-attack, expedition-action-poses, play-lab, release-consistency, procgen-entry passed.
+
+- [x] MAP-V2-TEST-RETIRE: Retire 45 remaining fixed-map integration fixtures. Keep independent generated-world and shared-mechanic tests; explicit coverage gaps recorded in tests/RETIRED_V1.md.

@@ -10,7 +10,7 @@ assert.deepEqual(m.readSave(JSON.stringify(s)),s);
 s.world.parts=[{side:1,kind:'workbench',material:'wood',offset:49}];assert.equal(m.readSave(JSON.stringify(s)),null);
 (async()=>{const h=await harness(),p=h.page,errors=[];p.on('pageerror',e=>errors.push(e.message));const run=code=>p.evaluate(code=>window.__test.run(code),code);
 try{await p.setViewportSize({width:390,height:844});await p.goto(h.url+'/?scene=adventure');
-await run("gamePaused=true;for(const e of enemies)defeatEnemy(e);expeditionStep();window.siteFound=false;for(let x=180;x<200;x++){p.x=x;p.y=96;if(homeOptions()?.place){placeHome();siteFound=true;break}}if(!siteFound)throw Error('home');profile.world.materials={wood:40,metal:40}");
+await run("gamePaused=true;for(const e of enemies)defeatEnemy(e);expeditionStep();for(let x=120;x<270;x++){for(let y=65;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();window.siteFound=false;for(let x=180;x<200;x++){p.x=x;p.y=96;if(homeOptions()?.place){placeHome();siteFound=true;break}}if(!siteFound)throw Error('home');profile.world.materials={wood:40,metal:40}");
 assert.equal(await run("craftGear('blade')"),false);
 const spot=await run("(()=>{for(let side of [1,-1])for(let offset=0;offset<=48;offset++){let o=buildOptions(side,'workbench','wood',offset);if(o&&!o.reason)return {side,offset,cost:o.site.cost}}return null})()");
 assert.ok(spot,'valid furniture site');console.log('site',spot);

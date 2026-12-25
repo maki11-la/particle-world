@@ -21,7 +21,7 @@ const {harness}=require('./harness.cjs');
    ];
    profile.equipped={weapon:null,armor:'coat-rare-low',charm:null};
    profile.shards=0;
-   return {inventory:JSON.stringify(profile.inventory),saved:localStorage.getItem('particle-world-expedition-v1')};
+   return {inventory:JSON.stringify(profile.inventory),saved:localStorage.getItem(saveKey)};
   })()`);
   await h.page.locator('#packOpen').click();
   await h.page.getByRole('button',{name:'防具',exact:true}).click();
@@ -79,7 +79,7 @@ const {harness}=require('./harness.cjs');
   const heights=await h.page.locator('.gearFilters select').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
   assert.deepEqual(heights.map(height=>height>=40),[true,true],'sort and filter controls are touch sized');
 
-  const after=await run(`[JSON.stringify(profile.inventory),localStorage.getItem('particle-world-expedition-v1'),profile.inventory.length]`);
+  const after=await run(`[JSON.stringify(profile.inventory),localStorage.getItem(saveKey),profile.inventory.length]`);
   assert.equal(after[0],before.inventory,'sorting and filtering never reorder or mutate the owned inventory');
   assert.equal(after[1],before.saved,'sorting and filtering never write save data');
   assert.equal(after[2],5,'the owned item count is unchanged');
