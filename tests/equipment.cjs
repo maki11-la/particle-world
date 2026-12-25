@@ -31,7 +31,8 @@ const {harness} = require('./harness.cjs');
   const damage=await run(`(()=>{
    const coat=profile.inventory.find(i=>i.id===profile.equipped.armor);
    coat.level=19;applyEquipment();
-   return [false,true].flatMap(guard=>enemies.map(e=>{
+   const actors=['scout','gunner'].map(kind=>({...enemyKinds[kind],kind}));
+   return [false,true].flatMap(guard=>actors.map(e=>{
     keys.dash=guard;playerInv=0;playerStun=0;adventure.parryUntil=0;
     p.dir=1;e.x=p.x+16;e.attackDir=-1;
     const before=battle.hp;hurtPlayer(e);return before-battle.hp;
