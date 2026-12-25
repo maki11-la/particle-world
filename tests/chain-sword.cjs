@@ -5,7 +5,8 @@ function seed(){
  const p=M.fresh(),id='chain-sword-test';
  p.inventory=[{id,base:'chainBlade',rarity:0,level:1,affixes:[]}];
  p.equipped.weapon=id;
- p.checkpoint={room:'hall',hp:100,rooms:[{id:'hall',hp:[32,0],wall:[],drops:[]}]};
+ p.world.seed=10;
+ p.checkpoint={room:'frontier0',hp:100,rooms:[{id:'frontier0',hp:[32],wall:[],drops:[]}]};
  A.ok(M.readSave(JSON.stringify(p)));return p;
 }
 (async()=>{
@@ -26,8 +27,8 @@ function seed(){
    const go=source=>page.evaluate(source=>__test.run(source),source);
    if(manual&&!old){
     await page.goto(h.url+'/seed-ordinary');
-    await page.evaluate(p=>localStorage.setItem('particle-world-expedition-v1',JSON.stringify(p)),seed());
-    await page.goto(h.url+'/?scene=adventure');
+    await page.evaluate(p=>localStorage.setItem('particle-world-expedition-v2-seed-10',JSON.stringify(p)),seed());
+    await page.goto(h.url+'/?scene=adventure&seed=10');
     A.equal(await go('playLab'),false);
     const left=mode==='left';
     await go(`(()=>{
@@ -73,7 +74,8 @@ function seed(){
      let visibleMax=-Infinity,visibleMin=Infinity,throughFloor=false;
      for(const [i,part] of f.parts.entries())for(const pixel of c.sections[i].pixels){
       const q=posePoint(s,pixel,part.pose,part.start),x=Math.round(q.x),y=Math.round(q.y);
-      visibleMax=Math.max(visibleMax,x);visibleMin=Math.min(visibleMin,x);throughFloor||=x>=101&&y>=112;
+      visibleMax=Math.max(visibleMax,x);visibleMin=Math.min(visibleMin,x);// Test intact fixed foundation, not cells already excavated by the blade.
+      throughFloor||=x>=101&&x<W&&y>=112&&y<H&&cellMaterial(x+y*W)===2&&cellOwner(x+y*W)===0;
      }
      return {phase:f.phase,t:f.t,hand:[f.hand.x,f.hand.y],spread:f.spread,angles:f.parts.map(p=>p.pose.angle),
       starts:f.parts.map(p=>[p.start.x,p.start.y]),ends:f.parts.map(p=>[p.end.x,p.end.y]),gaps,visibleMax,visibleMin,throughFloor,blocked:c.block??null};
@@ -183,7 +185,7 @@ function seed(){
     A.ok(shape.every(f=>f.shape.visibleMin>=69),'the blade does not cross a wall behind the player');
    }else if(mode==='floor'){
     A.ok(shape.some(f=>f.shape.blocked?.y===112),'real foundation face at the high side stops the blade');
-    A.ok(shape.every(f=>!f.shape.throughFloor),'no cutting pixels through the raised foundation');
+    A.ok(shape.every(f=>!f.shape.throughFloor),'no cutting pixels inside intact fixed foundation');
     A.ok(surfaces.some(s=>s.color===2),'real terrain contact received by the material solver');
    }else{
 

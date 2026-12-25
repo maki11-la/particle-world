@@ -29,243 +29,27 @@ const gearSets=[
  {id:'furnace',name:'炉心整備シリーズ',pieces:['boostHammer','charm'],bonus:{damage:2}}
 ];
 const retiredWeapons=new Set(['maul','lance','axe','dagger','sabre','claymore','rapier','halberd','mace','scythe','pike']);
+// Stage C: the generated world is the only world. The four frame
+// entries below are the 310-wide storage slots of the generated plan
+// (width 1240); their terrain, enemies and caches always come from
+// generateProcgenWorld(seed), never from authored definitions.
 const map={
- name:'旧環状線・第七中継所',story:'閉鎖された地下交通施設。表側は旅客ホール、奥側は保守工房。無人の警備装置が残る。',
+ name:'生成ワールド',story:'シードから生成される地上の連続地形。拠点・配管・抽出地点は生成ルールで配置される。',
  width:310,
- rooms:[
-  {id:'hall',name:'旅客ホール',depth:0,description:'旧改札・待合区画。奥へ続く保守扉が二つある。',theme:'station',palette:['#15232c','#314552','#59717b','#c6a66d'],spawn:28,doors:[{x:76,to:'workshop',arrival:76,label:'保守通路・西',direction:'奥へ'},{x:245,to:'workshop',arrival:245,label:'保守通路・東',direction:'奥へ'}],extract:289,extractLabel:'旅客ホール東端',
-   passage:{flag:'archiveOpen',hint:'壁にひびが入っている。金色の印に向かって通常攻撃。',color:'#ffda84',x:135,to:'archive',arrival:60,label:'旧遺失物庫',direction:'倉庫へ'},
-   // Hall mezzanine and storage box. Each tier has its own bonds.
-   upperDeck:[
-    [[11,62,28,3,4],[12,65,3,11,4],[35,65,3,11,4]],
-    [[18,53,14,2,4],[18,55,2,5,4],[30,55,2,5,4],[18,60,14,2,4]]
-   ],
-   objects:[{id:'hall.bench',type:'bench',x:40,name:'待合ベンチ'},{id:'hall.case',type:'crate',x:167,name:'手荷物箱'},{id:'hall.upper-case',type:'crate',x:167,raise:5,name:'積まれた手荷物箱'}],
-   enemies:[['scout',117,'hall.west'],['gunner',211,'hall.east']]},
-  {id:'workshop',name:'保守工房',depth:1,description:'電力設備・部品庫・作業台。旅客ホールの奥に広がる。',theme:'industrial',palette:['#211f29','#433a45','#736069','#d2a66c'],spawn:76,doors:[{x:76,to:'hall',arrival:76,label:'保守通路・西',direction:'手前へ'},{x:245,to:'hall',arrival:245,label:'保守通路・東',direction:'手前へ'},{x:285,to:'factory',arrival:28,label:'旧組立工場',direction:'工場へ'}],
-   sprinkler:{x:156,radius:25},
-   passage:{flag:'shortcutOpen',hint:'青い通風口に向かって通常攻撃。ホール東端への近道が開く。',
-    color:'#87f2ed',x:115,to:'hall',arrival:273,label:'東端への近道',direction:'東端へ'},
-   objects:[{id:'workshop.parts',type:'crate',x:45,name:'部品箱'},{id:'workshop.bench',type:'workbench',x:146,name:'作業台'},{id:'workshop.tools',type:'crate',x:151,raise:6,name:'作業台上の部品箱'},{id:'workshop.cabinet',type:'cabinet',x:211,name:'工具棚'}],
-   enemies:[['charger',119,'workshop.west'],['guard',189,'workshop.mid'],['shield',270,'workshop.east']]}
- ]
+ rooms:[]
 };
-// Optional areas do not affect the extraction requirement in map.rooms.
-const archive={
- id:'archive',name:'旧遺失物庫',depth:2,theme:'archive',spawn:60,
- description:'中央に固有品の保管箱。攻撃で開き、落ちた報酬に触れて回収する。',
- palette:['#1b2027','#443e39','#846e50','#ffcf86'],
- doors:[{x:60,to:'hall',arrival:135,label:'旧改札',direction:'戻る'}],
- cache:{x:152,shards:6,relic:archiveRelic,name:'固有品の保管箱'},enemies:[],
- objects:[{id:'archive.records',type:'cabinet',x:89,name:'書類棚'},{id:'archive.case',type:'crate',x:210,name:'古い荷箱'}]
-};
-const factory={
- id:'factory',name:'旧組立工場',depth:3,theme:'factory',spawn:28,
- description:'荷物用昇降機で架台の上へ行ける。搬送路の東側に大型警備機「組立重機」がいる。',
- floorAccess:'lift',
- floorStops:[{id:1,x:96,foot:112},{id:2,x:96,foot:68,span:[89,107]}],
- floorSupports:[[72,6],[73,6],[74,6],[127,6],[128,6],[129,6]],
- palette:['#172725','#2a4942','#578174','#edcf75'],
- doors:[{x:28,to:'workshop',arrival:285,label:'保守工房',direction:'工房へ'},{x:273,to:'lab',arrival:29,label:'旧環境研究所',direction:'研究所へ'}],
- upperDeck:[
-  [[71,68,62,3,6],[72,71,3,41,6],[127,71,3,41,6]],
-  [[78,63,11,5,4],[108,64,13,4,4]]
- ],
- objects:[{id:'factory.rack',type:'cabinet',x:153,name:'組立部品棚'},{id:'factory.pallet',type:'crate',x:229,name:'未出荷の荷箱'}],
- // Preserve the original guard checkpoint slot, including cleared saves.
- enemies:[['boss',192,'factory.east']]
-};
-const lab={
- id:'lab',name:'旧環境研究所',depth:4,theme:'lab',spawn:29,
- description:'観測槽と天井下の計測台が残る。東西の連絡扉から隣の区画へ進める。',
- palette:['#131f34','#2b4568','#65a5c3','#a9eeff'],
- doors:[{x:29,to:'factory',arrival:273,label:'旧組立工場',direction:'工場へ'},{x:274,to:'ruin',arrival:31,label:'崩落した旧庁舎',direction:'廃ビルへ'}],
- upperDeck:[
-  [[93,78,28,2,6],[93,80,2,32,6],[119,80,2,32,6],[97,70,20,8,7]],
-  [[145,63,44,2,4],[146,65,2,47,6],[185,65,2,47,6]]
- ],
- cache:{x:63,shards:2,name:'補給箱'},
- defense:{x:172,y:101,invader:'lab.mid',integrity:3},
- objects:[{id:'lab.instrument',type:'workbench',x:195,name:'計測機器の作業台'},{id:'lab.samples',type:'cabinet',x:218,name:'試料保管庫'}],
- enemies:[['gunner',158,'lab.mid']]
-};
-// Local floor contacts of the stair flight. The original 2F landing
-// keeps its own separate body and supports, including in old saves.
-const ruinLegacyLanding=[[143,72,31,4,2],[148,76,4,36,2]];
-const ruinLanding=[...ruinLegacyLanding,[146,109,8,3,2]];
-const ruinStairFeet=[67,68,69,70,71,72,73,74,75,77,78,79,
- 100,101,102,103,104,105,106,107,136,137,138,139,140,141,142,143,146,147,148,149,150,151,152,153];
-// One local exposed courtyard. Its real soil surface rises to 106;
- // the existing grid and the rest of the ruin keep their original heights.
-const ruinCellar={
- west:38,east:66,surface:106,bed:130,inside:[44,65],mouth:[46,53],escape:[55,65],
- landing:{x:67,y:90},liner:[43,66],linerTop:120,
- platform:[[44,124,9,1,4],[44,125,2,5,4]],platformFeet:[44,45],
- seal:[[43,105,12,1,4]],sealFeet:[43,44,45]
-};
-const ruin={
- id:'ruin',name:'崩落した旧庁舎',depth:5,theme:'ruin',spawn:31,
- description:'外壁の抜けた廃ビル。非常階段があり、東側をエリート警備機が巡回している。',
- floorAccess:'emergency',
- floorStops:[{id:1,x:124,foot:112},{id:2,x:158,foot:72,span:[143,174]}],
- stairDeck:0,stairLanding:ruinLanding,legacyUpperLanding:ruinLegacyLanding,cellar:ruinCellar,
- floorSupports:ruinStairFeet.map(x=>[x,2]),
- palette:['#302723','#57483d','#a18363','#ffd895'],
- doors:[{x:31,to:'lab',arrival:274,label:'旧環境研究所',direction:'研究所へ'},{x:267,to:'trial',arrival:31,label:'増設試験線',direction:'試験線へ'}],
- upperDeck:[
-  // The first tread is a regular walking step; the original risers use
-  // the context climb. The bridge and upper landing are independent:
-  // real broad footings share their loads instead of crushing narrow feet.
-  [[67,106,9,6,2],[76,99,18,3,2],[77,101,3,11,2],
-   [84,91,19,3,2],[92,83,19,3,2],[99,76,12,3,2],[102,79,4,33,2],
-   [111,76,32,3,2],[139,79,4,33,2],[100,109,8,3,2],[136,109,8,3,2]],
-  [...ruinLanding,[190,80,22,4,2],[203,84,4,28,2]]
- ],
- objects:[{id:'ruin.desk',type:'bench',x:165,name:'窓口の古い机'},{id:'ruin.box',type:'crate',x:248,name:'残された保管箱'}],
- // Keep the original scout slot. v1 checkpoints reuse its HP and reward
- // record, including saves made before the elite replaced it.
- enemies:[['elite',213,'ruin.east']]
-};
-// The optional test track has a traversable floor and isolated, short
-// hurdles. These constraints reserve a launch, clearance and landing for
-// every jump. Destruction can later alter the track like any other area.
-const trialEntry=31,trialReturn=282,trialSeed=0x394a17;
-function validateTrialCourse(rects){
- if(!Array.isArray(rects)||rects.length>5)return false;
- if(rects.some(r=>!Array.isArray(r)||r.length!==5||!r.every(Number.isInteger)))return false;
- let pad=trialEntry;
- for(const [x,y,w,h,m] of [...rects].sort((a,b)=>a[0]-b[0])){
-  if(x-pad<24||w<5||w>11||h<3||h>7||y+h!==112||![2,4,6].includes(m))return false;
-  pad=x+w;
- }
- return trialReturn-pad>=24;
-}
-function generateTrialCourse(seed){
- let value=seed>>>0;
- const pick=limit=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return (value>>>16)%limit;};
- const course=[72,118,164,210].map(bay=>{
-  const x=bay+pick(8),w=5+pick(7),h=3+pick(5);
-  return [x,112-h,w,h,[2,4,6][pick(3)]];
- });
- if(!validateTrialCourse(course))throw Error('Invalid trial track');
- return course;
-}
-const trial={
- id:'trial',name:'増設試験線',depth:6,theme:'trial',spawn:trialEntry,
- description:'障害物を越えた先に非常口と戻り口がある。さらに右へ進むと広い開拓地へ続く。',
- // The clear gap beyond the last obstacle leaves room for both the
- // emergency exit and the salvage encounter at x=253.
- extract:233,extractRadius:6,extractLabel:'試験線の非常口',
- palette:['#262135','#483858','#806b99','#e3cdff'],
- doors:[{x:trialEntry,to:'ruin',arrival:267,label:'旧庁舎への入口',direction:'入口へ戻る'},
-  {x:trialReturn,to:'ruin',arrival:273,label:'試験線の戻り口',direction:'旧庁舎へ帰る'}],
- upperDeck:generateTrialCourse(trialSeed).map(rect=>[rect]),objects:[],enemies:[]
-};
-// Stable appended slots preserve v1 region coordinates and IDs.
-const frontierSeed=0x54d19a27,frontierGenerationCurrent=3;
 const frontierTypes=[
  ['荒野の入口','grassland',['#293e4a','#769496','#536d52','#d7d2a1']],
  ['根の森','forest',['#192f34','#5c8067','#354e3d','#b3c78e']],
  ['錆の集落','settlement',['#493e41','#ad8970','#715953','#eac291']],
- ['断層地帯','cliffs',['#3b4658','#99a8a9','#637078','#e0d4ad']],
- ['水の低地','wetland',['#223e47','#759d9c','#416e6c','#bee4cd']],
- ['旧採掘区','mine',['#36353e','#82746e','#55505b','#deb28c']],
- ['砂礫の平原','desert',['#56443d','#c6a77b','#8a6d54','#f4dca6']],
- ['風の台地','plateau',['#303c50','#8493b1','#566779','#cedde7']],
- ['段丘の採掘跡','terrace',['#263039','#636575','#6b5b51','#e1c395']]
+ ['断層地帯','cliffs',['#3b4658','#99a8a9','#637078','#e0d4ad']]
 ];
 const frontierRooms=frontierTypes.map(([name,biome,palette],i)=>({
- id:'frontier'+i,name,depth:7+i,theme:'frontier',biome,frontier:i,palette,spawn:28,
- description:i===8?'地下の採掘跡と高台を、地続きの坂で往復できる。':'地続きの未開拓地。地形・資源・廃構造物はワールドシードから生成される。',
- doors:[],objects:[],enemies:[],
- ...(i>=7?{extract:i===8?303:280,extractLabel:name+'の帰還地点'}:{})
+ id:'frontier'+i,name,depth:i,theme:'frontier',biome,frontier:i,palette,spawn:28,
+ description:'生成ワールドの地形区間。地形・敵・宝箱はワールドシードから生成される。',
+ doors:[],objects:[],enemies:[]
 }));
-map.allRooms=[...map.rooms,archive,factory,lab,ruin,trial,...frontierRooms];
-// Pure, order-independent generation. Segments are internal storage, not rooms
-// that require doors. The flat margins and gradual slopes permit walking.
-function generateFrontier(seed,index){
- if(!Number.isInteger(index)||index<0||index>=frontierRooms.length)throw RangeError('frontier index');
- let v=(seed^Math.imul(index+1,0x9e3779b9))>>>0;
- const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
- const biome=frontierRooms[index].biome,heights=Array(310).fill(112),rects=[];
- // The vertical proof area uses authored collision terraces in the runtime.
- if(biome==='terrace')return {heights,rects,cave:false,biome};
- const amp=[7,10,4,19,4,10,12,16][index],peaks=Array.from({length:6},()=>pick(amp+1));
- for(let x=24;x<286;x++){
-  const t=(x-24)/262*5,k=Math.min(4,Math.floor(t)),f=t-k;
-  const margin=Math.min(1,(x-24)/20,(286-x)/20);
-  heights[x]=112-Math.round((peaks[k]*(1-f)+peaks[k+1]*f)*margin);
- }
- // Open shafts and an actual subterranean tunnel (only on suitable terrain).
- const cave=index===1||index===3||index===5||index===7;
- if(cave){
-  for(let x=152;x<=250;x++)heights[x]=112;
-  // Keep the transitions climbable; the cavity is below the surface.
-  for(let x=132;x<152;x++)heights[x]=Math.round(heights[132]+(112-heights[132])*(x-132)/20);
-  for(let x=251;x<271;x++)heights[x]=Math.round(112+(heights[271]-112)*(x-251)/20);
- }
- // Deterministic natural pillars, wooden trees, mine supports and abandoned
- // buildings are real cells, not background art. Leave an open route beneath.
- for(let n=0;n<4;n++){
-  const x=38+n*61+pick(12),y=heights[x];
-  if(cave&&x>=138&&x<260)continue;
-  if(biome==='forest'||biome==='grassland'||biome==='wetland'){
-   const h=12+pick(15);
-   rects.push([x,y-h,3,h,4],[x-6,y-h-5,15,7,5]);
-  }else if(biome==='settlement'||biome==='mine'){
-   const w=23+pick(11),h=15+pick(11),floor=Math.min(...heights.slice(x,x+w));
-   rects.push([x,floor-h,3,y-floor+h,6],[x+w-3,floor-h,3,heights[x+w-1]-floor+h,6],
-    [x,floor-h,w,3,biome==='mine'?4:2]);
-  }else{
-   const h=4+pick(7);rects.push([x,y-h,5+pick(7),h+2,2]);
-  }
-  // Exposed mineral seams can be struck with the existing weapons.
-  rects.push([x+10,heights[x+10]+1,5+pick(4),3,6]);
- }
- return {heights,rects,cave,biome};
-}
-// Generation 3: one terrain envelope spans two former storage regions.
-// A walkable high route and a lower route share two open mouths. Storage
-// boundaries are not generation boundaries. Older seeds keep v1/v2 geometry.
-function generateBranchingFrontier(seed){
- if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw RangeError("frontier seed");
- const width=620,heights=Array(width).fill(112),lower=Array(width).fill(0);
- let v=(seed^0x29c4b8d1)>>>0;
- const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
- const west=84+pick(12),east=510+pick(12),mouthWidth=32;
- const nodes=[[0,112],[24,112],[west,91],[west+mouthWidth,87],[west+68,72+pick(7)],
-  [230,73+pick(8)],[310,73+pick(8)],[400,73+pick(8)],[east-35,83],
-  [east,87],[east+mouthWidth,91],[590,112],[619,112]];
- let k=0;
- for(let x=0;x<width;x++){
-  while(k<nodes.length-2&&x>nodes[k+1][0])k++;
-  const [a,y]=nodes[k],[b,z]=nodes[k+1];
-  heights[x]=Math.round(y+(z-y)*(x-a)/(b-a));
-  if(x>=west&&x<east+mouthWidth){
-   const entry=x<west+mouthWidth,exit=x>=east;
-   // The mouths are open from above, with inclined floors. The tunnel
-   // is wide enough for the existing 7 x 16 actor and crosses x=310.
-   const floor=entry?92+Math.min(20,x-west):exit?112-Math.max(0,x-east-(mouthWidth-21)):112;
-   lower[x]=floor;
-  }
- }
- // Rear rock supports represent the thickness of the cliff beyond this slice.
- const anchors=[west+mouthWidth+16,230,310,400,east-16].map(x=>({x,y:91}));
- return {width,heights,lower,west,east,mouthWidth,ceiling:94,anchors};
-}
-
-// Generation 2 adds this small, seeded section in the ninth frontier only.
-// The old generator and original layout remain the source for v1 worlds.
-function generateTerraceAddon(seed){
- if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw RangeError('frontier seed');
- let v=(seed^0xc26bc25d)>>>0;
- const pick=n=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return (v>>>8)%n;};
- const shaft={x:245+pick(3),width:12,roofY:82,lip:1};
- const chamber={x0:236+pick(3),x1:265+pick(2),ceiling:89+pick(3),floor:110+pick(3)};
- const seam={x:chamber.x0+1+pick(3),y:chamber.floor,w:4+pick(2),h:2};
- const timber={x:chamber.x1-3,y:chamber.ceiling,w:2,h:chamber.floor-chamber.ceiling};
- return {shaft,chamber,seam,timber};
-}
+map.allRooms=[...frontierRooms];
 // Generation 5 (procgen v2): a surface-only world whose space graph is
 // genuinely generated from the seed, following docs/WORLD_SPEC.md as
 // decided on 2026-12-22. There are no layers, rooms, doors, sealed
@@ -1141,102 +925,7 @@ function procgenRoomEntries(plan){
  }
  return {enemiesByRoom,cachesByRoom};
 }
-// One optional encounter per expedition. Definitions, not saved data,
-// control positions and rewards. The saved flag prevents re-claiming.
-const runEvents=Object.freeze({
- supply:Object.freeze({id:'supply',room:'factory',x:183,name:'落とされた補給箱',action:'建材を回収',wood:4,metal:2,shards:0,cost:0}),
- signal:Object.freeze({id:'signal',room:'lab',x:242,name:'故障した通信端末',action:'金属1で復旧（破片+7）',wood:0,metal:0,shards:7,cost:1}),
- records:Object.freeze({id:'records',room:'ruin',x:232,name:'瓦礫の調査記録',action:'調査記録を回収（破片+5）',wood:0,metal:0,shards:5,cost:0}),
- salvage:Object.freeze({id:'salvage',room:'trial',x:253,name:'未回収の点検部材',action:'交換部材を回収',wood:2,metal:4,shards:0,cost:0})
-});
-function rollRunEvent(previous,rng=Math.random){
- const eligible=Object.keys(runEvents).filter(id=>id!==previous?.id);
- const sample=Number(rng());
- const slot=Math.max(0,Math.min(eligible.length-1,Math.floor((Number.isFinite(sample)?sample:0)*eligible.length)));
- return {id:eligible[slot],claimed:false};
-}
-function runEventInfo(world){
- const state=world.runEvent;
- return state&&!state.claimed&&Object.hasOwn(runEvents,state.id)?runEvents[state.id]:null;
-}
-function claimRunEvent(profile){
- const world=profile.world,event=runEventInfo(world),materials=world.materials;
- if(!event)return 'claimed';
- if(materials.metal<event.cost)return 'material';
- if(materials.wood+event.wood>999999||materials.metal-event.cost+event.metal>999999||
-    profile.shards+event.shards>shardLimit)return 'capacity';
- materials.wood+=event.wood;materials.metal+=event.metal-event.cost;profile.shards+=event.shards;
- world.runEvent.claimed=true;
- return 'ok';
-}
-function readRunEvent(data){
- if(data===undefined||data===null)return null;
- if(!data||typeof data.id!=='string'||!Object.hasOwn(runEvents,data.id)||typeof data.claimed!=='boolean')return false;
- return {id:data.id,claimed:data.claimed};
-}
-// World extensions only append to this stable order; older saves may contain a prefix.
-const firstRegionCount=3,mapSurveyColumns=10;
-function validRegionRoster(ids){
- const known=new Set(ids);
- return ids.length>=firstRegionCount&&ids.length<=map.allRooms.length&&known.size===ids.length&&
-  map.allRooms.slice(0,ids.length).every(r=>known.has(r.id));
-}
-// Fictional regional climate. The same coefficients apply to present and
-// absent rooms. They are game-scale modifiers, not engineering values.
-const climates=Object.freeze({
- hall:Object.freeze({name:'通風',temperature:18,humidity:.45,wind:.65,ventilation:.8}),
- workshop:Object.freeze({name:'乾燥・暖気',temperature:26,humidity:.30,wind:-.32,ventilation:.48}),
- archive:Object.freeze({name:'冷涼・多湿',temperature:12,humidity:.80,wind:.08,ventilation:.12}),
- factory:Object.freeze({name:'乾燥・強い排気',temperature:21,humidity:.24,wind:.82,ventilation:.88}),
- lab:Object.freeze({name:'冷房跡・弱い気流',temperature:15,humidity:.67,wind:-.14,ventilation:.31}),
- ruin:Object.freeze({name:'外気・吹き抜け',temperature:17,humidity:.51,wind:.95,ventilation:.98}),
- trial:Object.freeze({name:'静穏・弱い換気',temperature:20,humidity:.33,wind:.11,ventilation:.37}),
- ...Object.fromEntries(frontierRooms.map((r,i)=>[r.id,Object.freeze({name:r.name,temperature:[18,16,20,12,15,17,28,11,13][i],humidity:[.5,.75,.4,.3,.9,.4,.15,.45,.48][i],wind:.7,ventilation:1})]))
-});
-function regionalClimate(room,ticks=0){
- if(!Object.hasOwn(climates,room))return null;
- const c=climates[room];
- const day=worldTime(ticks).phase==='day',temperature=c.temperature+(day?1:-2);
- return {...c,temperature,cooling:Math.max(.65,Math.min(1.4,1+(20-temperature)*.025)),combustion:1-c.humidity*.22,dispersion:.7+c.ventilation*.6,steamLife: .8+c.humidity*.4};
-}
-// The alternate expedition changes the optional wing's traversal order,
-// not its grid coordinates. Terrain deltas, home bases, and furniture IDs
-// therefore remain associated with the same physical room across runs.
-const alternateWing=Object.freeze({
- factory:[factory.doors[0],{x:273,to:'ruin',arrival:31,label:'崩落した旧庁舎',direction:'廃ビルへ'}],
- ruin:[{x:31,to:'factory',arrival:273,label:'旧組立工場',direction:'工場へ'},{x:267,to:'lab',arrival:29,label:'旧環境研究所',direction:'研究所へ'}],
- lab:[{x:29,to:'ruin',arrival:267,label:'崩落した旧庁舎',direction:'廃ビルへ'},{x:274,to:'trial',arrival:31,label:'増設試験線',direction:'試験線へ'}],
- trial:[{x:trialEntry,to:'lab',arrival:274,label:'研究所への入口',direction:'入口へ戻る'},
-  {x:trialReturn,to:'lab',arrival:274,label:'試験線の戻り口',direction:'研究所へ帰る'}]
-});
-// These service tunnels bypass one or two stops, never the mandatory
-// rooms. x=59 leaves both the western entrance and the lift usable.
-// The fire controls are on the far side: take the ordinary route first.
-function serviceTunnel(control,other,hazard,action,color){
- const ends={};
- for(const [from,to] of [[control,other],[other,control]]){
-  const open={x:59,to:to.id,arrival:59,label:to.name+'への近道',direction:'近道'};
-  ends[from.id]={open,closed:{...open,label:open.label+'（'+hazard+'）',hazard,action,color,control}};
- }
- return ends;
-}
-const serviceTunnels=[false,true].map(reverse=>{
- const mid=reverse?ruin:lab,far=reverse?lab:ruin;
- return {
-  outage:serviceTunnel(factory,trial,'停電','予備電源を入れる','#ffda75'),
-  flood:serviceTunnel(mid,trial,'浸水','排水ポンプを始動','#78ceff'),
-  fire:serviceTunnel(far,factory,'火災','消火設備を作動','#ff906a')
- };
-});
-function nextServiceRoute(previous){
- const cycle=Object.keys(serviceTunnels[0]);
- return {id:cycle[(cycle.indexOf(previous?.id)+1)%cycle.length],restored:false};
-}
-function readServiceRoute(data){
- if(data===undefined)return nextServiceRoute();
- if(!data||typeof data.id!=='string'||!Object.hasOwn(serviceTunnels[0],data.id)||typeof data.restored!=='boolean')return null;
- return {id:data.id,restored:data.restored};
-}
+const mapSurveyColumns=10;
 // World-side pipe infrastructure: one drainage line whose physical run
 // crosses the workshop ceiling. The graph is metadata (nodes/edges with
 // shape and state); the tube wall is ordinary metal terrain in the
@@ -1246,54 +935,26 @@ function readServiceRoute(data){
 // bled at the apex valve, knocked loose, or pushed out by the pump.
 // Cell rects are workshop-local [x,y,w,h]; valve points are room-local
 // interaction spots below the tube, clear of the solid cells.
-const pipeNetworks=[{
- id:'floodDrain',route:'flood',room:'workshop',
- supplyValve:{x:127,y:103},apexValve:{x:134,y:100},apexTop:{x:154,y:68},apexEdge:'apex',
- // The fall leg drops straight to a floor grate in the central
- // workshop; nothing is placed in the eastern workshop, whose floor
- // and airspace belong to the archive roof route.
- footX:[166,167,168],
- edges:[
-  {id:'feed',shape:'run',cells:[[126,86,15,3],[126,89,3,5]]},
-  {id:'rise',shape:'riser',cells:[[140,77,3,12]]},
-  {id:'apex',shape:'cap',cells:[[140,74,29,3],[150,77,2,29]]},
-  {id:'fall',shape:'riser',cells:[[166,77,3,35]]},
-  {id:'drain',shape:'run',cells:[[169,109,9,3]]}
- ]
-}];
-function pipeNetworkFor(routeId){return pipeNetworks.find(n=>n.route===routeId)??null}
-// Stage B: generated worlds add a supply line ('supply' edge) fed by a
-// finite world-side source; the state then carries `source` (units left,
-// 0..procgenSupplyCapacity). Legacy states have no 'supply' edge and no
-// source field, and keep their exact old shape.
 const procgenSupplyCapacity=240,procgenPumpCost=30;
-const pipeEdgeIds=new Set([...pipeNetworks.flatMap(n=>n.edges.map(e=>e.id)),'supply']);
+const pipeEdgeIds=new Set(['supply','feed','rise','apex','fall','drain']);
 // Sparse world state for the pipe line. Only meaningful while the flood
 // route is active; defaults re-form the air lock on a fresh flood run.
-function freshPipeState(route){
- const flood=route?.id==='flood'&&!route.restored;
- return {version:1,air:flood?1:0,supplyOpen:true,ruptured:[],flood:flood?1:0,leak:0};
-}
 // Initial pipe state for a generated world, derived from its plan: a
 // seed-decided air lock starts with the drain low point fully flooded.
 function freshProcgenPipeState(plan){
  const locked=!!plan?.pipes?.airLock;
  return {version:1,air:locked?1:0,supplyOpen:true,ruptured:[],flood:locked?1:0,leak:0,source:procgenSupplyCapacity};
 }
-function readPipeState(data,route){
- if(data===undefined)return freshPipeState(route);
+function readPipeState(data){
+ if(data===undefined||data===null)return null;
  const edgeIds=pipeEdgeIds;
  if(!data||data.version!==1||typeof data.supplyOpen!=='boolean'||
     ![data.air,data.flood,data.leak].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)||
     !Array.isArray(data.ruptured)||data.ruptured.length>edgeIds.size||
     new Set(data.ruptured).size!==data.ruptured.length||
     data.ruptured.some(id=>!edgeIds.has(id)))return null;
- const state={version:1,air:data.air,supplyOpen:data.supplyOpen,ruptured:data.ruptured.slice(),flood:data.flood,leak:data.leak};
- if(data.source!==undefined){
-  if(!Number.isInteger(data.source)||data.source<0||data.source>procgenSupplyCapacity)return null;
-  state.source=data.source;
- }
- return state;
+ if(!Number.isInteger(data.source)||data.source<0||data.source>procgenSupplyCapacity)return null;
+ return {version:1,air:data.air,supplyOpen:data.supplyOpen,ruptured:data.ruptured.slice(),flood:data.flood,leak:data.leak,source:data.source};
 }
 // Coarse flow only, by design: no pressure simulation. The shutoff valve
 // or an air lock stops the line; a rupture weakens it and leaks. An empty
@@ -1303,16 +964,6 @@ function pipeFlow(state){
  if(state.source!==undefined&&state.source<=0)return 'none';
  if(state.air>=.5)return 'none';
  return state.ruptured.length?'weak':'full';
-}
-// Navigation and residents only see open routes. Renderers and interaction
-// also need the closed door, with a stable identity for hover highlighting.
-function doors(room,run,includeClosed=false){
- const variant=run?.routeVariant===1?1:0;
- const normal=variant?(alternateWing[room.id]??room.doors):room.doors;
- const service=run?.serviceRoute;
- const end=service&&serviceTunnels[variant][service.id]?.[room.id];
- if(end&&(service.restored||includeClosed))return [...normal,service.restored?end.open:end.closed];
- return room.passage&&run?.[room.passage.flag]?[...normal,room.passage]:normal;
 }
 // One set of rects creates both visible and collidable material.
 const furniture={
@@ -1344,6 +995,7 @@ const presets=[{...appearance},{...appearance,sex:1,hair:1,hairColor:'#ddd3bd',s
 const number=(v,lo,hi,fallback)=>typeof v==='number'&&Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):fallback;
 let sequence=0;
 const inventoryLimit=120;
+const shardLimit=999999;
 const runLootLimit=inventoryLimit;
 function freshRunLoot(partial=false){return {items:[],overflowShards:0,cacheShards:0,eventShards:0,partial}}
 function readRunLoot(data){
@@ -1404,7 +1056,7 @@ function readParts(home,parts=[],frameWidth=map.width){
 const playerOwner='player',owners=new Set([playerOwner,'security']);
 function allBases(world){return [world,...(world.outposts||[])].filter(b=>b.home);}
 function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
-const legacyTerrainWidth=map.width*15,legacyTerrainHeight=132;
+
 const terrainWidth=map.width*map.allRooms.length,terrainHeight=164,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
 // Liquid drops are transient. Only ice (11) joins the original solid IDs.
 function terrainMaterial(m){return m<=7||m===11}
@@ -1414,8 +1066,8 @@ function readTerrain(data,bases,removed){
  const {width,height}=data;
  // The old formats used 132-row rasters whose widths grew in full region
  // steps. The vertical format is written only at its complete new size.
- const legacy=height===legacyTerrainHeight&&width>=firstRegionCount*map.width&&width<=legacyTerrainWidth&&width%map.width===0;
- if(!legacy&&(width!==terrainWidth||height!==terrainHeight))return false;
+ if(width!==terrainWidth||height!==terrainHeight)return false;
+
  const terrainSize=width*height;
  const savedRooms=new Set(map.allRooms.slice(0,width/map.width).map(r=>r.id));
  const occupied=new Uint8Array(terrainSize),fixed=new Uint8Array(terrainSize);
@@ -1459,1081 +1111,55 @@ function readTerrain(data,bases,removed){
  }
  return data;
 }
-// Finite v2 terrace pilot. Cold records are in-memory only: the ordinary v1
-// save remains authoritative, with no version bump or second persisted copy.
-const frontierCaveChunk=Object.freeze({key:'frontier8:235:80',x0:map.width*15+235,x1:map.width*15+273,y0:80,y1:119});
-const {x0:caveX0,x1:caveX1,y0:caveY0,y1:caveY1}=frontierCaveChunk;
-const caveW=caveX1-caveX0,caveSize=caveW*(caveY1-caveY0),terrainDatumY=112;
-const caveContains=i=>i>=caveY0*terrainWidth&&i<caveY1*terrainWidth&&i%terrainWidth>=caveX0&&i%terrainWidth<caveX1;
-const caveLocal=i=>(Math.floor(i/terrainWidth)-caveY0)*caveW+i%terrainWidth-caveX0;
-const caveWorld=i=>(Math.floor(i/caveW)+caveY0)*terrainWidth+i%caveW+caveX0;
-function emptyFrontierCaveArchive(){
- return {version:1,key:frontierCaveChunk.key,fixed:[],loose:[],bodies:[],damage:[],bonds:[]};
-}
-function encodeFrontierCaveCells(materials){
- if(!(materials instanceof Uint8Array)||materials.length!==caveSize)return null;
- const archive=emptyFrontierCaveArchive();
- for(let i=0;i<caveSize;){
-  const row=Math.floor(i/caveW),end=(row+1)*caveW,base=row+caveY0>=terrainDatumY?2:0,m=materials[i];
-  if(!terrainMaterial(m))return null;
-  let j=i+1;
-  while(j<end&&materials[j]===m)j++;
-  if(m!==base)archive.fixed.push([i,j-i,m]);
-  i=j;
- }
- return archive;
-}
-// Call once per eviction or archive save, not per cell or per tick. Work
-// in run lengths and copy only the cells crossing the pilot rectangle.
-function archiveSingleton(body){
- return !!body&&Object.keys(body).every(k=>k==='runs'||k==='feet')&&
-  Array.isArray(body.feet)&&!body.feet.length&&Array.isArray(body.runs)&&body.runs.length===1&&
-  Array.isArray(body.runs[0])&&body.runs[0].length===3&&body.runs[0][1]===1;
-}
-function splitFrontierCaveTerrain(terrain){
- if(!terrain||terrain.version!==1||terrain.width!==terrainWidth||terrain.height!==terrainHeight||
-    !['fixed','loose','bodies','damage','bonds'].every(k=>Array.isArray(terrain[k])))return null;
- const archive=emptyFrontierCaveArchive(),outside={...terrain,fixed:[],loose:[],bodies:[],damage:[],bonds:[]};
- // Keep anchored and crossing rigid bodies resident. Only one-cell
- // free debris can be represented without a topology transition.
- const overlap=(start,end,visit)=>{
-  const y=Math.max(caveY0,Math.floor(start/terrainWidth)),last=Math.min(caveY1-1,Math.floor((end-1)/terrainWidth));
-  for(let row=y;row<=last;row++){
-   const a=Math.max(start,row*terrainWidth+caveX0),b=Math.min(end,row*terrainWidth+caveX1);
-   if(a<b&&visit(a,b)===false)return false;
-  }
-  return true;
- };
- for(const body of terrain.bodies){
-  if(!Array.isArray(body?.runs))return null;
-  if(!body.runs.some(([i,n])=>!overlap(i,i+n,()=>false))){outside.bodies.push(body);continue;}
-  if(!archiveSingleton(body))return null;
-  const [[i,,m]]=body.runs;
-  archive.bodies.push({runs:[[caveLocal(i),1,m]],feet:[]});
- }
- archive.bodies.sort((a,b)=>a.runs[0][0]-b.runs[0][0]);
- for(const k of ['fixed','loose']){
-  for(const [i,n,m] of terrain[k]){
-   let p=i;
-   overlap(i,i+n,(a,b)=>{
-    if(p<a)outside[k].push([p,a-p,m]);
-    archive[k].push([caveLocal(a),b-a,m]);p=b;
-   });
-   if(p<i+n)outside[k].push([p,i+n-p,m]);
-  }
- }
- for(const [i,d] of terrain.damage)
-  if(caveContains(i))archive.damage.push([caveLocal(i),d]);else outside.damage.push([i,d]);
- for(const [i,j,d] of terrain.bonds){
-  const a=caveContains(i),b=caveContains(j);
-  if(a!==b)return null;
-  if(a)archive.bonds.push([caveLocal(i),caveLocal(j),d]);else outside.bonds.push([i,j,d]);
- }
- // Historical readers accept a few noncanonical combinations, such as
- // loose material on an implicit datum. Keep those saves resident instead
- // of producing an archive that could not be written back.
- return validFrontierCaveArchive(archive)?{outside,archive}:null;
-}
-function validFrontierCaveArchive(archive){
- if(!archive||archive.version!==1||archive.key!==frontierCaveChunk.key)return false;
- const a=Uint8Array.from({length:caveSize},(_,i)=>Math.floor(i/caveW)+caveY0>=terrainDatumY?2:0);
- for(const kind of ['fixed','loose']){
-  const runs=archive[kind],min=kind==='fixed'?0:1;
-  if(!Array.isArray(runs)||runs.length>caveSize)return false;
-  let end=0;
-  for(const entry of runs){
-   if(!Array.isArray(entry)||entry.length!==3||!entry.every(Number.isSafeInteger))return false;
-   const [i,n,m]=entry;
-   if(i<end||i<0||n<1||i+n>caveSize||i%caveW+n>caveW||m<min||!terrainMaterial(m))return false;
-   // The implicit datum is a fallback, not an explicit fixed override.
-   // Loose cells can be captured over it when the runtime supplies zero
-   // fixed-RLE under them (as standard captureTerrain does).
-   if(kind==='loose')for(let j=i;j<i+n;j++)if(a[j])return false;
-   a.fill(m,i,i+n);end=i+n;
-  }
- }
- if(!Array.isArray(archive.bodies)||archive.bodies.length>caveSize)return false;
- let lastBody=-1;
- for(const b of archive.bodies){
-  if(!archiveSingleton(b))return false;
-  const [[i,,m]]=b.runs;
-  if(!Number.isSafeInteger(i)||i<0||i>=caveSize||i<=lastBody||a[i]||!Number.isSafeInteger(m)||m<1||!terrainMaterial(m))return false;
-  a[i]=m;lastBody=i;
- }
- const exists=i=>Number.isInteger(i)&&i>=0&&i<caveSize&&!!a[i];
- const amount=v=>Number.isFinite(v)&&v>0&&v<=10000;
- if(!Array.isArray(archive.damage)||archive.damage.length>caveSize||
-    !Array.isArray(archive.bonds)||archive.bonds.length>2*caveSize)return false;
- let previous=-1;
- for(const entry of archive.damage){
-  if(!Array.isArray(entry)||entry.length!==2||!exists(entry[0])||entry[0]<=previous||!amount(entry[1]))return false;
-  previous=entry[0];
- }
- previous=-1;
- for(const entry of archive.bonds){
-  if(!Array.isArray(entry)||entry.length!==3)return false;
-  const [i,j,d]=entry,k=i*caveSize+j;
-  if(!exists(i)||!exists(j)||k<=previous||!(j-i===caveW||j-i===1&&j%caveW!==0)||!amount(d))return false;
-  previous=k;
- }
- return true;
-}
-function mergeFrontierCaveTerrain(live,archive){
- if(!validFrontierCaveArchive(archive))return null;
- // Live cells may contain sealed-placeholder values while cold. Remove
- // only those runs. A new cross-boundary body or scar fails the merge.
- const split=splitFrontierCaveTerrain(live);
- if(!split||split.archive.bodies.length)return null;
- const {outside}=split;
- const sorted=(a,b)=>a[0]-b[0];
- for(const k of ['fixed','loose']){
-  const runs=[...outside[k],...archive[k].map(([i,n,m])=>[caveWorld(i),n,m])].sort(sorted),joined=[];
-  for(const [i,n,m] of runs){
-   const last=joined.at(-1);
-   if(last&&last[0]+last[1]===i&&last[2]===m)last[1]+=n;
-   else joined.push([i,n,m]);
-  }
-  outside[k]=joined;
- }
- if(archive.bodies.length){
-  outside.bodies.push(...archive.bodies.map(({runs:[[i,n,m]]})=>({runs:[[caveWorld(i),n,m]],feet:[]})));
-  outside.bodies.sort((a,b)=>a.runs[0][0]-b.runs[0][0]);
- }
- outside.damage.push(...archive.damage.map(([i,d])=>[caveWorld(i),d]));outside.damage.sort(sorted);
- outside.bonds.push(...archive.bonds.map(([i,j,d])=>[caveWorld(i),caveWorld(j),d]));
- outside.bonds.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
- return outside;
-}
 // One simulation step is one world tick. Calendar conversion is independent
 // of the frame rate and the combat tick, which resets on each expedition.
 const worldTicksPerMinute=60,worldStartMinute=480,worldTickLimit=Number.MAX_SAFE_INTEGER-worldStartMinute*worldTicksPerMinute;
-function freshClock(){
- return {version:1,ticks:0,regions:map.allRooms.map(r=>({id:r.id,local:0,lastLocal:0,lastObserved:0,waterAt:0,remoteWater:0}))};
-}
+// Stage C: the world clock is a plain tick counter. The per-region
+// simulation ledger (observation/water pulses per room) belonged to
+// the deleted room-roster systems; the generated world's water runs
+// on the pipe step, not on clock regions.
+function freshClock(){return {version:2,ticks:0,water:{}}}
 function readClock(data){
  if(data===undefined)return freshClock();
- if(!data||data.version!==1||!Number.isSafeInteger(data.ticks)||data.ticks<0||data.ticks>worldTickLimit||!Array.isArray(data.regions)||!validRegionRoster(data.regions.map(r=>r?.id)))return null;
- const ticks=data.ticks,regions=[],seen=new Set();
- for(const r of data.regions){
-  if(!r||!map.allRooms.some(m=>m.id===r.id)||seen.has(r.id)||![r.local,r.lastLocal,r.lastObserved].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=ticks)||r.lastLocal<r.local||(!r.local&&r.lastLocal))return null;
-  const waterAt=r.waterAt??ticks,remoteWater=r.remoteWater??0;
-  if(!Number.isSafeInteger(waterAt)||waterAt<0||waterAt>ticks||!Number.isSafeInteger(remoteWater)||remoteWater<0)return null;
-  regions.push({id:r.id,local:r.local,lastLocal:r.lastLocal,lastObserved:r.lastObserved,waterAt,remoteWater});seen.add(r.id);
+ if(!data||data.version!==2||!Number.isSafeInteger(data.ticks)||data.ticks<0||data.ticks>worldTickLimit)return null;
+ const water={};
+ if(data.water!==undefined){
+  if(!data.water||typeof data.water!=='object'||Array.isArray(data.water))return null;
+  for(const [room,at] of Object.entries(data.water)){
+   if(!frontierRooms.some(r=>r.id===room)||!Number.isSafeInteger(at)||at<0||at>data.ticks)return null;
+   water[room]=at;
+  }
  }
- let sum=0;
- for(const r of regions){if(r.local>ticks-sum)return null;sum+=r.local;}
- if(sum!==ticks)return null;
- return {version:1,ticks,regions:map.allRooms.map(m=>regions.find(r=>r.id===m.id)??{id:m.id,local:0,lastLocal:0,lastObserved:0,waterAt:ticks,remoteWater:0})};
+ return {version:2,ticks:data.ticks,water};
 }
 function advanceClock(clock,room,steps=1){
- const r=clock.regions.find(r=>r.id===room);
- if(!r||!Number.isSafeInteger(steps)||steps<0||steps>worldTickLimit-clock.ticks)return false;
- if(steps){clock.ticks+=steps;r.local+=steps;r.lastLocal=clock.ticks;}
- return true;
-}
-// Observation is not a claim that an absent region ran full physics.
-function markClockObserved(clock,room){
- const r=clock.regions.find(r=>r.id===room);if(!r)return false;
- r.lastObserved=clock.ticks;return true;
+ if(!Number.isSafeInteger(steps)||steps<0||steps>worldTickLimit-clock.ticks)return false;
+ clock.ticks+=steps;return true;
 }
 function worldTime(ticks){
  const minutes=worldStartMinute+Math.floor(ticks/worldTicksPerMinute);
  const day=1+Math.floor(minutes/1440),hour=Math.floor(minutes%1440/60),minute=minutes%60;
  return {day,hour,minute,phase:hour>=6&&hour<18?'day':'night',label:'Day '+day+' '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')};
 }
-// Consume each elapsed water pulse once, independently of render frames.
-function takeWaterPulses(clock,room){
- const r=clock.regions.find(r=>r.id===room);
- if(!r||r.waterAt>=clock.ticks)return 0;
- const n=Math.floor(clock.ticks/4)-Math.floor(r.waterAt/4);
- r.waterAt=clock.ticks;return n;
-}
-function clockReport(clock){
- return {ticks:clock.ticks,time:worldTime(clock.ticks),regions:clock.regions.map(r=>({...r,name:map.allRooms.find(m=>m.id===r.id).name,away:clock.ticks-r.local,sinceLocal:clock.ticks-r.lastLocal,sinceObserved:clock.ticks-r.lastObserved}))};
-}
-const facilityHistoryLimit=128,facilityObjectLimit=160;
-const facilityKinds=new Set(['damage','repair','recovery','install','remove']);
-const facilityCauses=new Set(['impact','explosion','fire','collapse_or_displacement','renovation','repair','salvage','construction','dismantle','unknown']);
-const facilityActors=new Set(['player','environment','unknown']);
-function freshFacility(){return {version:1,next:1,objects:[],events:[]};}
-function readFacility(data,clockTicks){
- if(data===undefined)return freshFacility();
- if(!data||data.version!==1||!Number.isSafeInteger(data.next)||data.next<1||!Array.isArray(data.objects)||data.objects.length>facilityObjectLimit||!Array.isArray(data.events)||data.events.length>facilityHistoryLimit)return null;
- const roomIds=new Set(map.allRooms.map(r=>r.id)),seen=new Set();
- const identity=o=>o&&roomIds.has(o.room)&&typeof o.id==='string'&&o.id.length<=100&&o.id.startsWith(o.room+':')&&/^[a-zA-Z0-9_.:-]+$/.test(o.id)&&typeof o.name==='string'&&o.name.length>0&&o.name.length<=80;
- const amount=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
- const objects=[];
- for(const o of data.objects){
-  if(!identity(o)||seen.has(o.id)||!amount(o.total,terrainSize)||!o.total||!amount(o.available,o.total))return null;
-  seen.add(o.id);objects.push({id:o.id,room:o.room,name:o.name,total:o.total,available:o.available});
- }
- let previous=0,previousAt=0;const events=[];
- for(const e of data.events){
-  if(!identity(e)||!Number.isSafeInteger(e.seq)||e.seq<=previous||e.seq>=data.next||!facilityKinds.has(e.kind)||!facilityCauses.has(e.cause)||!facilityActors.has(e.actor)||
-     !amount(e.total,terrainSize)||!e.total||!amount(e.before,e.total)||!amount(e.after,e.total)||!amount(e.quantity,e.total)||!e.quantity||
-     (e.kind==='damage'&&e.after>=e.before)||(e.kind==='recovery'&&e.after<=e.before)||(e.kind==='repair'&&e.after<e.before)||
-     (e.kind==='install'&&e.before!==0)||(e.kind==='remove'&&e.after!==0))return null;
-  const at=e.at??null;
-  if(at!==null&&(!amount(at,clockTicks)||at<previousAt))return null;
-  if(at!==null)previousAt=at;
-  previous=e.seq;events.push({seq:e.seq,id:e.id,room:e.room,name:e.name,kind:e.kind,cause:e.cause,actor:e.actor,quantity:e.quantity,before:e.before,after:e.after,total:e.total,at});
-
- }
- return {version:1,next:data.next,objects,events};
-}
-function facilityRates(data){
- return map.allRooms.map(r=>{
-  const assets=data.objects.filter(o=>o.room===r.id);
-  const total=assets.reduce((n,o)=>n+o.total,0),available=assets.reduce((n,o)=>n+o.available,0);
-  return {room:r.id,name:r.name,assets:assets.length,total,available,rate:total?available/total:1};
- });
-}
-// Regional renewable woody biomass. A persistent seed bank permits recovery
-// from zero; mineral resources remain separate and are not renewable here.
-// ration is the daily milli-food demand of one player-owned base (home or
-// outpost) in that region. Residents are not modelled yet; LIFE-001 can make
-// this demand depend on the actual population without changing the stock.
-const habitats=Object.freeze({
- hall:Object.freeze({name:'根・低木',capacity:32,initial:18,x:195,farm:8,farmMax:16,prey:4,preyMax:8,predators:1,predatorMax:2,ration:4000}),
- workshop:Object.freeze({name:'耐乾性低木',capacity:12,initial:5,x:96,farm:4,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
- archive:Object.freeze({name:'湿地性木本・根',capacity:48,initial:24,x:190,farm:12,farmMax:24,prey:6,preyMax:12,predators:2,predatorMax:3,ration:5000}),
- factory:Object.freeze({name:'架台下の草',capacity:8,initial:3,x:100,farm:0,farmMax:4,prey:1,preyMax:3,predators:0,predatorMax:1,ration:2500}),
- lab:Object.freeze({name:'槽に残った苔',capacity:14,initial:4,x:131,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2500}),
- ruin:Object.freeze({name:'床の割れ目の低木',capacity:28,initial:9,x:226,farm:0,farmMax:8,prey:2,preyMax:4,predators:0,predatorMax:1,ration:3000}),
- trial:Object.freeze({name:'縁の草',capacity:6,initial:1,x:259,farm:0,farmMax:4,prey:0,preyMax:2,predators:0,predatorMax:1,ration:2000}),
- ...Object.fromEntries(frontierRooms.map((r,i)=>[r.id,Object.freeze({name:r.name+'の植生',capacity:24,initial:12,x:126,farm:0,farmMax:12,prey:2,preyMax:6,predators:0,predatorMax:2,ration:3000})]))
-});
-const vegetationPeriod=60*worldTicksPerMinute;
-function freshEcology(at=0){
- return {version:1,at,regions:map.allRooms.map(r=>({id:r.id,biomass:habitats[r.id].initial,ash:0,soilDamage:0,burnLoad:0,burned:0,farmArea:habitats[r.id].farm,irrigation:0,food:0,foodCarry:0,shortage:0,prey:habitats[r.id].prey,predators:habitats[r.id].predators}))};
-}
-function readEcology(data,ticks){
- if(data===undefined)return freshEcology(ticks);
- if(!data||data.version!==1||!Number.isSafeInteger(data.at)||data.at<0||data.at>ticks||!Array.isArray(data.regions)||!validRegionRoster(data.regions.map(r=>r?.id)))return null;
- const seen=new Set(),regions=[];
- for(const r of data.regions){
-  if(!r||!Object.hasOwn(habitats,r.id)||seen.has(r.id)||!Number.isSafeInteger(r.biomass)||r.biomass<0||r.biomass>habitats[r.id].capacity)return null;
-  const ash=r.ash??0,soilDamage=r.soilDamage??0,burnLoad=r.burnLoad??0,burned=r.burned??0;
-  if(![[ash,20],[soilDamage,25],[burnLoad,habitats[r.id].capacity],[burned,Number.MAX_SAFE_INTEGER]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
-  const farmArea=r.farmArea??habitats[r.id].farm,irrigation=r.irrigation??0,food=r.food??0,foodCarry=r.foodCarry??0,shortage=r.shortage??0;
-  if(![[farmArea,habitats[r.id].farmMax],[irrigation,60],[food,foodLimit],[foodCarry,999],[shortage,shortageLimit]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max)||food===foodLimit&&foodCarry)return null;
-  const prey=r.prey??habitats[r.id].prey,predators=r.predators??habitats[r.id].predators;
-  if(![[prey,habitats[r.id].preyMax],[predators,habitats[r.id].predatorMax]].every(([v,max])=>Number.isSafeInteger(v)&&v>=0&&v<=max))return null;
-  seen.add(r.id);regions.push({id:r.id,biomass:r.biomass,ash,soilDamage,burnLoad,burned,farmArea,irrigation,food,foodCarry,shortage,prey,predators});
- }
- const defaults=freshEcology(data.at);
- return {version:1,at:data.at,regions:defaults.regions.map(r=>regions.find(v=>v.id===r.id)??r)};
-}
-// A single bounded stock mutation is used for growth and extraction.
-// LAND-002 can use the same mutation for fire loss.
-function changeVegetation(ecology,room,delta){
- const r=ecology.regions.find(v=>v.id===room);
- if(!r||!Number.isSafeInteger(delta))return 0;
- const next=r.biomass+Math.max(-r.biomass,Math.min(habitats[room].capacity-r.biomass,delta));
- const change=next-r.biomass;r.biomass=next;return change;
-}
-function vegetationRate(room){
- // A fixed reference climate gives exact batch/split equivalence.
- // Dynamic soil moisture and temperature growth belong to LAND-003.
- const c=regionalClimate(room,0);
- return Math.max(1,Math.round(c.humidity*3*Math.max(.3,1-Math.abs(c.temperature-20)/30)));
-}
-// Game-scale soil: moderate ash is a short-lived nutrient bonus. Repeated
-// burning beyond the local tolerance incurs longer-lasting degradation.
-function soilFertility(r){return Math.max(0,Math.min(140,100+2*r.ash-4*r.soilDamage));}
-function soilGrowth(r){
- const base=vegetationRate(r.id),f=soilFertility(r);
- return f<60?0:f<90?Math.max(1,Math.floor(base/2)):f>=106?base+1:base;
-}
-function burnVegetation(world,room,amount){
- if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(amount)||amount<=0)return 0;
- settleEcology(world);
- const r=world.ecology.regions.find(v=>v.id===room);
- const loss=Math.abs(changeVegetation(world.ecology,room,-amount));
- if(!loss)return 0;
- const tolerance=Math.max(2,Math.floor(habitats[room].capacity/4));
- const excess=Math.min(loss,Math.max(0,r.burnLoad+loss-tolerance));
- r.ash=Math.min(20,r.ash+loss);
- r.soilDamage=Math.min(25,r.soilDamage+excess*3);
- r.burnLoad=Math.min(habitats[room].capacity,r.burnLoad+loss);
- r.burned=Math.min(Number.MAX_SAFE_INTEGER,r.burned+loss);
- return loss;
-}
-// Nonblocking root/leaf display and fire probes use the very same cells.
-// The regional biomass is the authoritative stock; no duplicate solid grid.
-function vegetationPoints(world,room,amount=null){
- const h=habitats[room],r=world.ecology.regions.find(v=>v.id===room);
- if(!r||!h)return [];
- const points=[];
- for(let n=0;n<Math.min(h.capacity,amount??r.biomass);n++){
-  const col=n%16,row=Math.floor(n/16);
-  points.push([h.x-8+col,110-row*3-(col%3)]);
- }
- return points;
-}
-// Food uses integer milli-units internally, so a small farm does not
-// lose fractional production when time is split across multiple saves.
-const foodLimit=999999;
-function farmYield(r,climate,facility){
- const moisture=Math.min(100,Math.round(climate.humidity*100)+r.irrigation);
- const temperature=Math.max(0,100-5*Math.abs(climate.temperature-22));
- const fertility=soilFertility(r);
- return {moisture,temperature,fertility,facility,rate:Math.floor(r.farmArea*moisture*temperature*fertility*facility/100000)};
-}
-function addFood(r,hours,rate){
- if(!hours||!rate||r.food===foodLimit)return;
- const remaining=(foodLimit-r.food)*1000-r.foodCarry;
- const added=Math.min(remaining,Math.min(hours,Math.ceil(remaining/rate))*rate);
- const total=r.foodCarry+added;
- r.food+=Math.floor(total/1000);r.foodCarry=total%1000;
-}
-// Production and consumption share one bounded regional stock. Internally a
-// region keeps whole food plus a 0..999 milli-unit remainder, so splitting an
-// interval across saves never loses or re-creates fractions.
-const shortageLimit=foodLimit*1000;
-function foodMilli(r){return r.food*1000+r.foodCarry;}
-function setFoodMilli(r,milli){
- const v=Math.max(0,Math.min(shortageLimit,Math.floor(milli)));
- r.food=Math.floor(v/1000);r.foodCarry=v%1000;return v;
-}
-function addFoodMilli(r,delta){
- if(!Number.isSafeInteger(delta)||delta<=0)return 0;
- const before=foodMilli(r),after=setFoodMilli(r,before+delta);
- return after-before;
-}
-function takeFoodMilli(r,delta){
- if(!Number.isSafeInteger(delta)||delta<=0)return 0;
- const before=foodMilli(r),after=setFoodMilli(r,before-delta);
- return before-after;
-}
-function baseCount(world,room){
- let bases=0;
- for(const b of allBases(world))if(b.home.room===room&&ownedBase(b))bases++;
- return bases;
-}
-// One owned base eats one regional ration per 24 elapsed hours. Residents are
-// not modelled yet, so LIFE-001 can replace this fixed demand with population.
-function regionalDemand(world,room){
- const h=habitats[room];
- return h?h.ration*baseCount(world,room):0;
-}
-function consumeDailyFood(world,r){
- const demand=regionalDemand(world,r.id);
- if(!demand)return 0;
- const eaten=takeFoodMilli(r,demand),deficit=demand-eaten;
- if(deficit)r.shortage=Math.min(shortageLimit,r.shortage+deficit);
- return eaten;
-}
-function dayHours(hour,hours){
- let day=12*Math.floor(hours/24);
- for(let k=0;k<hours%24;k++)if(worldTime((hour+k)*vegetationPeriod).phase==='day')day++;
- return day;
-}
-function addFoodHours(r,hour,hours,dayRate,nightRate){
- const day=dayHours(hour,hours);
- addFood(r,day,dayRate);addFood(r,hours-day,nightRate);
-}
-// With a fixed day/night production pair and a fixed daily demand, the bounded
-// stock path is deterministic. Closed form keeps a billion-hour gap cheap while
-// matching hourly settlement exactly, including the crossing day's shortage.
-function settleFoodDays(r,days,dayRate,nightRate,demand){
- if(days<=0)return;
- const production=12*(dayRate+nightRate),stock=foodMilli(r);
- if(!demand){addFoodMilli(r,days*production);return;}
- let next=stock,short=0;
- if(production>=demand){
-  const target=Math.max(0,shortageLimit-demand),step=production-demand;
-  next=step>0?Math.min(target,stock+days*step):Math.min(stock,target);
- }else{
-  const decline=demand-production,quiet=Math.floor(stock/decline);
-  if(days<=quiet)next=stock-days*decline;
-  else{const rest=stock-quiet*decline;short=(days-quiet)*decline-rest;next=0;}
- }
- setFoodMilli(r,next);
- if(short)r.shortage=Math.min(shortageLimit,r.shortage+short);
-}
-function irrigateFarm(world,room,units){
- if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(units)||units<=0)return 0;
- settleEcology(world);
- const r=world.ecology.regions.find(v=>v.id===room),before=r.irrigation;
- r.irrigation=Math.min(60,before+Math.min(30,units)*2);
- return r.irrigation-before;
-}
-function changeFarmArea(world,room,delta){
- if(!Object.hasOwn(habitats,room)||![-1,1].includes(delta))return false;
- settleEcology(world);
- const r=world.ecology.regions.find(v=>v.id===room),next=r.farmArea+delta;
- if(next<0||next>habitats[room].farmMax||delta>0&&world.materials.wood<1)return false;
- if(delta>0)world.materials.wood--;
- r.farmArea=next;return true;
-}
-function agricultureReport(world){
- settleEcology(world);
- const rates=facilityRates(world.facility);
- return world.ecology.regions.map(r=>({
-  room:r.id,area:r.farmArea,maxArea:habitats[r.id].farmMax,food:r.food,irrigation:r.irrigation,
-  ...farmYield(r,regionalClimate(r.id,world.clock.ticks),Math.round(rates.find(v=>v.room===r.id).rate*100))
- }));
-}
-// Read-only regional economy view for a later UI: the same stock fields that
-// production writes, not a second inventory. Production is gross per day at
-// the reference day/night climate; demand is the owned-base ration.
-function economyReport(world){
- settleEcology(world);
- const rates=facilityRates(world.facility);
- return world.ecology.regions.map(r=>{
-  const facility=Math.round(rates.find(v=>v.room===r.id).rate*100);
-  const dayRate=farmYield(r,regionalClimate(r.id,0),facility).rate;
-  const nightRate=farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate;
-  return {room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,bases:baseCount(world,r.id),
-   food:r.food,foodCarry:r.foodCarry,foodMilli:foodMilli(r),shortage:r.shortage,shortageLimit,
-   dailyDemand:regionalDemand(world,r.id),dayRate,nightRate,dailyProduction:12*(dayRate+nightRate),facility};
- });
-}
-// Single bounded stock mutation for later trading or explicit transfers.
-// Positive adds, negative removes; both clamp, so stock is never duplicated.
-function changeRegionalFood(world,room,deltaMilli){
- if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(deltaMilli)||!deltaMilli)return 0;
- settleEcology(world);
- const r=world.ecology.regions.find(v=>v.id===room);
- return deltaMilli>0?addFoodMilli(r,deltaMilli):-takeFoodMilli(r,-deltaMilli);
-}
-// One daily food-chain transition. Only animals which found food
-// survive. Grazing uses the same biomass stock as harvest and fire.
-const wildlifeHours=24;
-function wildlifeDay(ecology,r){
- const h=habitats[r.id],fed=Math.min(r.prey,r.biomass);
- changeVegetation(ecology,r.id,-fed);
- const kills=Math.min(r.predators,fed),survivors=fed-kills;
- const births=Math.min(Math.floor(survivors/2),Math.floor(r.biomass/2),h.preyMax-survivors);
- r.prey=survivors+births;
- r.predators=Math.min(h.predatorMax,kills+(kills>0&&survivors>=4*(kills+1)?1:0));
-}
-// For neutral soil, between daily wildlife events vegetation grows at a
-// fixed rate. Detect cycles in the small integer state space instead of
-// replaying arbitrary years. Return gross growth, not net of grazing.
-function growWithWildlife(ecology,r,hour,hours){
- const rate=vegetationRate(r.id),cap=habitats[r.id].capacity;
- let grown=0;
- const grow=n=>{grown+=changeVegetation(ecology,r.id,Math.min(cap,n*rate));};
- if(!r.prey&&!r.predators){grow(hours);return grown;}
- const first=wildlifeHours-hour%wildlifeHours;
- if(hours<first){grow(hours);return grown;}
- grow(first);wildlifeDay(ecology,r);hours-=first;
- let days=Math.floor(hours/wildlifeHours),done=0;
- const seen=new Map();
- while(done<days){
-  if(!r.prey&&!r.predators){grow((days-done)*wildlifeHours);break;}
-  const key=r.biomass+':'+r.prey+':'+r.predators,prev=seen.get(key);
-  if(prev){
-   const span=done-prev.done,cycles=Math.floor((days-done)/span);
-   if(cycles){grown+=(grown-prev.grown)*cycles;done+=span*cycles;continue;}
-  }else seen.set(key,{done,grown});
-  grow(wildlifeHours);wildlifeDay(ecology,r);done++;
- }
- grow(hours%wildlifeHours);return grown;
-}
-function wildlifeReport(world){
- settleEcology(world);
- return world.ecology.regions.map(r=>({room:r.id,prey:r.prey,preyMax:habitats[r.id].preyMax,predators:r.predators,predatorMax:habitats[r.id].predatorMax,biomass:r.biomass}));
-}
-function settleEcology(world){
- const ecology=world.ecology,ticks=world.clock.ticks;
- if(ticks<=ecology.at)return 0;
- const startHour=Math.floor(ecology.at/vegetationPeriod),pulses=Math.floor(ticks/vegetationPeriod)-startHour;
- ecology.at=ticks;
- if(!pulses)return 0;
- let grown=0;
- const rates=facilityRates(world.facility);
- for(const r of ecology.regions){
-  let left=pulses,hour=startHour;
-  const facility=Math.round(rates.find(v=>v.room===r.id).rate*100);
-  // Soil and irrigation are bounded transients. After recovery, the
-  // fixed 24-hour climate cycle allows exact batched production.
-  while(left&&(r.ash||r.soilDamage||r.burnLoad||r.irrigation)){
-   addFood(r,1,farmYield(r,regionalClimate(r.id,hour*vegetationPeriod),facility).rate);
-   grown+=changeVegetation(ecology,r.id,soilGrowth(r));left--;hour++;
-   if(hour%wildlifeHours===0){wildlifeDay(ecology,r);consumeDailyFood(world,r);}
-   r.ash=Math.max(0,r.ash-1);r.soilDamage=Math.max(0,r.soilDamage-1);r.burnLoad=Math.max(0,r.burnLoad-1);
-   r.irrigation=Math.max(0,r.irrigation-4);
-  }
-  if(left){
-   const dayRate=farmYield(r,regionalClimate(r.id,0),facility).rate,nightRate=farmYield(r,regionalClimate(r.id,600*worldTicksPerMinute),facility).rate;
-   const demand=regionalDemand(world,r.id);
-   if(!demand){
-    const day=dayHours(hour,left);
-    addFood(r,day,dayRate);addFood(r,left-day,nightRate);
-   }else{
-    let rest=left,h=hour,lead=wildlifeHours-h%wildlifeHours;
-    if(rest<lead)addFoodHours(r,h,rest,dayRate,nightRate);
-    else{
-     addFoodHours(r,h,lead,dayRate,nightRate);h+=lead;rest-=lead;consumeDailyFood(world,r);
-     const days=Math.floor(rest/wildlifeHours);
-     if(days){settleFoodDays(r,days,dayRate,nightRate,demand);rest-=days*wildlifeHours;h+=days*wildlifeHours;}
-     if(rest)addFoodHours(r,h,rest,dayRate,nightRate);
-    }
-   }
-   grown+=growWithWildlife(ecology,r,hour,left);
-  }
- }
- return grown;
-}
-function harvestVegetation(world,room,amount=3){
- if(!Object.hasOwn(habitats,room)||!Number.isSafeInteger(amount)||amount<=0)return 0;
- settleEcology(world);
- const quantity=Math.min(amount,999999-world.materials.wood);
- const taken=Math.abs(changeVegetation(world.ecology,room,-quantity));
- world.materials.wood+=taken;return taken;
-}
-function vegetationReport(world){
- settleEcology(world);
- return world.ecology.regions.map(r=>({room:r.id,name:map.allRooms.find(m=>m.id===r.id).name,vegetation:habitats[r.id].name,biomass:r.biomass,capacity:habitats[r.id].capacity,regrowth:soilGrowth(r),ash:r.ash,soilDamage:r.soilDamage,burnLoad:r.burnLoad,burned:r.burned,fertility:soilFertility(r)}));
-}
-// One merchant in the cleared entrance hall. Items keep their identity as
-// they move between the merchant and the player's inventory.
-const marketRoom='hall',marketLimit=12,shardLimit=999999;
-const regionalTech=Object.freeze({
- hall:Object.freeze({culture:'旅人への保護',technique:'繊維仕立て',specialty:'armor',discount:'wood',preferred:'armor'}),
- workshop:Object.freeze({culture:'修理と再利用',technique:'設備の精密加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
- archive:Object.freeze({culture:'遺物の保全',technique:'遺物の細工',specialty:'charm',discount:'metal',preferred:'charm'}),
- factory:Object.freeze({culture:'部品の規格化',technique:'架台と金物の加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
- lab:Object.freeze({culture:'記録の継承',technique:'計器の微細加工',specialty:'charm',discount:'metal',preferred:'charm'}),
- ruin:Object.freeze({culture:'居住跡の再利用',technique:'防護材の補修',specialty:'armor',discount:'wood',preferred:'armor'}),
- trial:Object.freeze({culture:'試験の積み重ね',technique:'交換用の部材加工',specialty:'weapon',discount:'metal',preferred:'weapon'}),
- ...Object.fromEntries(frontierRooms.map(r=>[r.id,Object.freeze({culture:'開拓地',technique:'現地資源加工',specialty:'weapon',discount:'metal',preferred:'weapon'})]))
-});
-function regionalCulture(room){return Object.hasOwn(regionalTech,room)?regionalTech[room]:null;}
-function regionalRecipe(s,base){
- const normal=recipe(s,base),region=regionalCulture(s.world.home?.room);
- if(!ownedBase(s.world)||!normal||!region||defs[base].slot!==region.specialty)return null;
- return {...normal,[region.discount]:normal[region.discount]-1};
-}
-function freshMarket(){
- return {stock:['coat','charm','chainBlade'].map((base,n)=>({id:'market-hall-'+n,base,rarity:0,level:1,affixes:[]}))};
-}
-function readMarket(data){
- if(data===undefined)return freshMarket();
- if(!data||!Array.isArray(data.stock)||data.stock.length>marketLimit)return null;
- const market={inventory:[],shards:0};
- restoreItems(market,data.stock);
- if(market.inventory.length!==data.stock.length||market.inventory.some(i=>!i.id.trim()))return null;
- return {stock:market.inventory};
-}
-function marketQuote(s,item,side){
- const region=s.world.ecology.regions.find(r=>r.id===marketRoom);
- const supply=foodMilli(region),demand=4000+regionalDemand(s.world,marketRoom);
- const scarcity=Math.max(-2,Math.min(8,Math.floor((demand*2-supply)/Math.max(1000,Math.ceil(demand/4)))));
- const preference=defs[item.base].slot===regionalCulture(marketRoom).preferred?2:0;
- const base=6+2*item.rarity+Math.floor((item.level-1)/4)+preference;
- const ask=Math.max(3,base+scarcity+Math.max(0,4-s.world.market.stock.length)*2);
- return side==='buy'?ask:Math.floor(ask/2);
-}
-function marketReport(s){
- const stock=s.world.market.stock,equipped=new Set(Object.values(s.equipped));
- const offer=(item,side)=>{
-  const price=marketQuote(s,item,side);
-  const reason=side==='buy'?(s.inventory.length>=inventoryLimit?'full_inventory':s.shards<price?'shards':''):
-   equipped.has(item.id)?'equipped':stock.length>=marketLimit?'full_market':s.shards>shardLimit-price?'full_shards':'';
-  return {item,price,reason};
- };
- return {balance:s.shards,limit:marketLimit,preferred:regionalCulture(marketRoom).preferred,buy:stock.map(i=>offer(i,'buy')),sell:s.inventory.map(i=>offer(i,'sell'))};
-}
-function marketTrade(s,side,id,expectedPrice){
- if(!['buy','sell'].includes(side)||typeof id!=='string'||!Number.isSafeInteger(expectedPrice)||expectedPrice<1)return false;
- const stock=s.world.market.stock,buy=side==='buy',from=buy?stock:s.inventory,to=buy?s.inventory:stock;
- const at=from.findIndex(i=>i.id===id);
- if(at<0||to.some(i=>i.id===id))return false;
- const item=from[at],price=marketQuote(s,item,side);
- if(price!==expectedPrice||
-    (buy?(to.length>=inventoryLimit||s.shards<price):
-     (to.length>=marketLimit||s.shards>shardLimit-price||Object.values(s.equipped).includes(id))))return false;
- from.splice(at,1);to.push(item);s.shards+=buy?-price:price;
- if(buy)discoverGear(s,item.base);
- return true;
-}
-// The first freight route reuses the same hidden doorway as the player.
-// One bounded transfer per simulated hour; missed departures are not queued.
-const supplyFrom='hall',supplyTo='archive',supplyPerHour=2000;
-function freshSupply(ticks=0){return {hour:Math.floor(ticks/vegetationPeriod),total:0,last:0}}
-function readSupply(data,ticks){
- if(data===undefined)return freshSupply(ticks);
- const limit=Math.floor(ticks/vegetationPeriod);
- if(!data||![data.hour,data.total,data.last].every(v=>Number.isSafeInteger(v)&&v>=0)||
-    data.hour>limit||data.last>supplyPerHour||data.last>data.total||data.total>data.hour*supplyPerHour)return null;
- return {hour:data.hour,total:data.total,last:data.last};
-}
-function supplyState(world,run,ended=false){
- const from=world.ecology.regions.find(r=>r.id===supplyFrom),to=world.ecology.regions.find(r=>r.id===supplyTo);
- const origin=map.allRooms.find(r=>r.id===supplyFrom),destination=map.allRooms.find(r=>r.id===supplyTo);
- const unlocked=!!run&&doors(origin,run).some(d=>d.to===supplyTo)&&doors(destination,run).some(d=>d.to===supplyFrom);
- const secure=origin.enemies.length===0||run?.states.get(supplyFrom)?.cleared===true;
- const safeArrival=destination.enemies.length===0||run?.states.get(supplyTo)?.cleared===true;
- const source=foodMilli(from),target=foodMilli(to),reserve=Math.max(4000,regionalDemand(world,supplyFrom))+(policyFor(world,territoryOwner(world,supplyFrom))==='ration'?2000:0);
- const desired=Math.max(4000,regionalDemand(world,supplyTo)),gap=Math.max(0,desired-target);
- const open=unlocked&&!ended&&secure&&safeArrival;
- const capacity=Math.min(supplyPerHour,gap,Math.max(0,source-reserve));
- const status=!unlocked?'locked':!open?'unsafe':!gap?'supplied':!capacity?'no_stock':capacity<Math.min(gap,supplyPerHour)?'partial':'running';
- return {from,to,unlocked,open,status,desired,gap,source,target,capacity,total:world.supply.total,last:world.supply.last};
-}
-function supplyReport(world,run,ended=false){
- const {from,to,...report}=supplyState(world,run,ended);
- return report;
-}
-function settleSupply(world,run,ended=false){
- // Production and local rations settle before a shipment can use surplus.
- settleEcology(world);
- const hour=Math.floor(world.clock.ticks/vegetationPeriod);
- if(hour<=world.supply.hour)return 0;
- // A closed or missed hour is consumed, never paid again after reopening.
- world.supply.hour=hour;
- const state=supplyState(world,run,ended),amount=state.open?state.capacity:0;
- world.supply.last=amount;
- let sent=0;
- if(amount){
-  const taken=takeFoodMilli(state.from,amount);
-  sent=addFoodMilli(state.to,taken);
-  if(sent<taken)addFoodMilli(state.from,taken-sent);
-  world.supply.total=Math.min(Number.MAX_SAFE_INTEGER-sent,world.supply.total)+sent;
- }
- const freight=world.regionalHistory.freight,prior=freight.at(-1);
- // A route not yet revealed in play leaves no named history entry.
- if(run&&!ended&&(state.unlocked||prior)&&(prior?.status!==state.status||prior?.amount!==sent))
-  appendRegionalHistory(freight,{at:world.clock.ticks,status:state.status,amount:sent});
- return amount;
-}
-// Residents have stable identities and share the explorer appearance data.
-const residentDefinitions=[
- {id:'hall.trader',name:'ナギ',faction:'駅の共同体',factionId:'station',job:'商人',dayAction:'trade',room:'hall',home:'旧改札横の居室',workplace:'取引所',portrait:{...presets[0]}},
- {id:'workshop.technician',name:'イオ',faction:'保守班',factionId:'maintenance',job:'整備士',dayAction:'work',room:'workshop',home:'設備棟の居室',workplace:'保守の作業台',portrait:{...presets[2]}}
-];
-const residentActions=['shelter','eat','seek_food','rest','trade','work','evacuate','return','barred'],residentMeal=500;
-const refugeFood=2000,refugePressure=2,refugeStable=3;
-const movedReasons=['danger','shortage','return'];
-function initialResidence(d){return {room:d.room,pressure:0,stable:0,moves:0,lastMove:null};}
-function freshResidents(ticks=0){
- return {hour:Math.floor(ticks/vegetationPeriod),people:residentDefinitions.map(d=>({id:d.id,hunger:16,fatigue:0,workHours:0,action:'shelter',...initialResidence(d)}))};
-}
-function readResidents(data,ticks){
- if(data===undefined)return freshResidents(ticks);
- const hour=Math.floor(ticks/vegetationPeriod);
- if(!data||!Number.isSafeInteger(data.hour)||data.hour<0||data.hour>hour||
-    !Array.isArray(data.people)||data.people.length!==residentDefinitions.length)return null;
- const seen=new Set(),people=[];
- for(const d of residentDefinitions){
-  const r=data.people.find(p=>p?.id===d.id);
-  if(!r||seen.has(r.id)||!residentActions.includes(r.action)||
-     ![r.hunger,r.fatigue].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=100)||
-     !Number.isSafeInteger(r.workHours)||r.workHours<0||r.workHours>data.hour)return null;
-  const room=r.room===undefined?d.room:r.room,pressure=r.pressure??0,stable=r.stable??0,moves=r.moves??0,lastMove=r.lastMove??null;
-  if(!map.allRooms.some(v=>v.id===room)||
-     !Number.isSafeInteger(pressure)||pressure<0||pressure>refugePressure||
-     !Number.isSafeInteger(stable)||stable<0||stable>refugeStable||
-     !Number.isSafeInteger(moves)||moves<0||moves>data.hour||
-     (moves===0?(lastMove!==null||room!==d.room):!movedReasons.includes(lastMove)))return null;
-  seen.add(r.id);people.push({id:r.id,hunger:r.hunger,fatigue:r.fatigue,workHours:r.workHours,action:r.action,room,pressure,stable,moves,lastMove});
- }
- return {hour:data.hour,people};
-}
-function residentReport(world){
- return residentDefinitions.map((definition,i)=>{
-  const resident=world.residents.people[i];
-  return {...definition,...resident,homeRoom:definition.room,displaced:resident.room!==definition.room,settled:resident.stable>=refugeStable};
- }).filter(r=>residentAvailable(world,r.id));
-}
-function settlementReport(world,run){
- const residents=residentReport(world);
- return map.allRooms.filter(r=>r.id!=='archive'||run?.archiveOpen||residents.some(p=>p.room===r.id)).map(room=>{
-  const present=residents.filter(r=>r.room===room.id);
-  return {room:room.id,name:room.name,population:present.length,refugees:present.filter(r=>r.displaced).length,
-   settled:present.filter(r=>r.settled).length,returned:present.filter(r=>!r.displaced&&r.settled&&r.lastMove==='return').length};
- });
-}
-function settleResidents(world,run,ended=false){
- const hour=Math.floor(world.clock.ticks/vegetationPeriod),state=world.residents,elapsed=hour-state.hour;
- if(elapsed<=0)return 0;
- // When synthetic time skips an interval, needs can accumulate, but only
- // the current decision consumes food or records a work hour.
- state.hour=hour;if(!run||ended)return 0;
- const light=worldTime(world.clock.ticks).hour,day=light>=6&&light<18;
- const rates=facilityRates(world.facility);
- const area=id=>world.ecology.regions.find(v=>v.id===id);
- const safe=id=>{
-  const room=map.allRooms.find(v=>v.id===id);
-  return (room.enemies.length===0||run.states.get(id)?.cleared===true)&&rates.find(v=>v.room===id).rate>=.25;
- };
- const candidates=(id,faction)=>[...new Set(doors(map.allRooms.find(v=>v.id===id),run).map(door=>door.to))]
-  .filter(target=>lawDecision(world,target,faction,'enter').allowed);
- const viable=id=>safe(id)&&foodMilli(area(id))>=refugeFood;
- for(let i=0;i<residentDefinitions.length;i++){
-  const d=residentDefinitions[i],r=state.people[i];if(!residentAvailable(world,r.id))continue;
-  const local=area(r.room);
-  r.hunger=Math.min(100,r.hunger+12*Math.min(9,elapsed));
-  r.fatigue=Math.min(100,r.fatigue+8*Math.min(13,elapsed));
-  const hazard=!safe(r.room),shortage=r.hunger>=36&&foodMilli(local)<residentMeal;
-  const pressure=hazard||shortage;
-  // Only observed hours count toward displacement or settlement. A large
-  // time jump cannot teleport a person through a closed door.
-  r.pressure=pressure?Math.min(refugePressure,r.pressure+1):0;
-  r.stable=viable(r.room)?Math.min(refugeStable,r.stable+1):0;
-  let destination=null,reason=null;
-  if(r.pressure>=refugePressure){
-   destination=candidates(r.room,d.factionId).find(viable)??null;
-   if(destination)reason=hazard?'danger':'shortage';
-  }else if(r.room!==d.room&&r.stable>=refugeStable&&viable(d.room)&&candidates(r.room,d.factionId).includes(d.room)){
-   destination=d.room;reason='return';
-  }
-  if(destination){
-   appendRegionalHistory(world.regionalHistory.residents,{at:world.clock.ticks,resident:r.id,from:r.room,to:destination,move:r.moves+1,reason});
-   r.room=destination;r.moves++;r.lastMove=reason;r.pressure=0;r.stable=0;
-   r.action=reason==='return'?'return':'evacuate';continue;
-  }
-  if(hazard){r.action='shelter';r.fatigue=Math.max(0,r.fatigue-8);continue;}
-  if(r.hunger>=36){
-   if(foodMilli(local)>=residentMeal){
-    takeFoodMilli(local,residentMeal);r.hunger-=36;r.action='eat';
-   }else r.action='seek_food';
-   continue;
-  }
-  if(r.fatigue>=40||!day){r.action='rest';r.fatigue=Math.max(0,r.fatigue-32);continue;}
-  const job=r.room===d.room?d.dayAction:'work';
-  if(!lawDecision(world,r.room,d.factionId,job).allowed){r.action='barred';continue;}
-  r.action=job;r.workHours++;
- }
- return state.people.length;
-}
-// Bounded, optional observations. These records are not inputs to any simulation.
-const regionalHistoryLimit=8,freightStatuses=['locked','unsafe','supplied','no_stock','partial','running'];
-const observedCoat='market-hall-0';
-function freshRegionalHistory(){return {freight:[],market:[],residents:[]};}
-function appendRegionalHistory(list,entry){
- if(list.length>=regionalHistoryLimit)list.shift();
- list.push(entry);
-}
-function recordHallOffer(s){
- const w=s.world,list=w.regionalHistory.market,prior=list.at(-1),at=w.clock.ticks;
- // Use the same quote as the store, for one unchanged representative item.
- const item=w.market.stock.find(i=>i.id===observedCoat&&i.base==='coat'&&i.rarity===0&&i.level===1&&!i.affixes.length);
- const price=item?marketQuote(s,item,'buy'):null;
- if(prior?.price===price||!prior&&price===null||prior&&Math.floor(prior.at/vegetationPeriod)>=Math.floor(at/vegetationPeriod))return;
- appendRegionalHistory(list,{at,price});
-}
-function readRegionalHistory(data,ticks,supply,residents){
- const bounded=(list,limit,entry)=>{
-  // Bad/missing optional history never invalidates otherwise good progress.
-  if(!Array.isArray(list)||list.length>regionalHistoryLimit)return [];
-  const checked=[];
-  for(const raw of list){
-   if(!raw||!Number.isSafeInteger(raw.at)||raw.at<0||raw.at>ticks||
-      Math.floor(raw.at/vegetationPeriod)>limit||raw.at<(checked.at(-1)?.at??0))return [];
-   const value=entry(raw,checked);
-   if(!value)return [];
-   checked.push(value);
-  }
-  return checked;
- };
- const newHour=(at,prior)=>!prior||Math.floor(at/vegetationPeriod)>Math.floor(prior.at/vegetationPeriod);
- return {
-  freight:bounded(data?.freight,supply.hour,({at,status,amount},rows)=>{
-   const prior=rows.at(-1);
-   if(!newHour(at,prior)||!freightStatuses.includes(status)||!Number.isSafeInteger(amount)||
-      amount<0||amount>supplyPerHour||(amount>0)!==['partial','running'].includes(status)||
-      prior?.status===status&&prior.amount===amount)return null;
-   return {at,status,amount};
-  }),
-  market:bounded(data?.market,supply.hour,({at,price},rows)=>{
-   const prior=rows.at(-1);
-   if(!newHour(at,prior)||price!==null&&(!Number.isSafeInteger(price)||price<3||price>shardLimit)||prior?.price===price)return null;
-   return {at,price};
-  }),
-  residents:bounded(data?.residents,residents.hour,({at,resident,from,to,move,reason},rows)=>{
-   const person=residents.people.find(r=>r.id===resident);
-   if(!person||!Object.hasOwn(habitats,from)||!Object.hasOwn(habitats,to)||from===to||
-      !Number.isSafeInteger(move)||move<1||move>person.moves||!movedReasons.includes(reason)||
-      rows.some(r=>r.resident===resident&&(r.move>=move||!newHour(at,r))))return null;
-   return {at,resident,from,to,move,reason};
-  })
- };
-}
-function regionalHistoryReport(world){
- const {freight,market,residents}=world.regionalHistory;
- return {
-  freight:freight.map(e=>({...e,id:'freight:'+supplyFrom+':'+supplyTo+':'+Math.floor(e.at/vegetationPeriod),from:supplyFrom,to:supplyTo})),
-  market:market.map(e=>({...e,id:'market:'+observedCoat+':'+Math.floor(e.at/vegetationPeriod),room:marketRoom,base:'coat'})),
-  residents:residents.map(e=>({...e,id:'move:'+e.resident+':'+e.move,name:residentDefinitions.find(r=>r.id===e.resident).name}))
- };
-}
-// Stable faction and jurisdiction IDs. Rules for entry, changes of owner
-// and leader succession are deliberately separate from this reporting layer.
-const factionDefinitions=[
- {id:'station',name:'駅の共同体',government:'住民の話し合い',leader:'hall.trader',guardBase:24},
- {id:'maintenance',name:'保守班',government:'整備責任者の指揮',leader:'workshop.technician',guardBase:40}
-];
-const factionIds=new Set(factionDefinitions.map(f=>f.id)),residentIds=new Set(residentDefinitions.map(r=>r.id));
-const successionHours=6,policyNames={standard:'通常',ration:'備蓄・配給優先',security:'警戒優先',recovery:'復興・協力優先'};
-const successors={
- station:{ration:{id:'station.quartermaster',name:'備蓄係ユキ'},security:{id:'station.warden',name:'警備係レン'},recovery:{id:'station.delegate',name:'代表ミナ'}},
- maintenance:{ration:{id:'maintenance.quartermaster',name:'配給係シオ'},security:{id:'maintenance.warden',name:'警備係ソラ'},recovery:{id:'maintenance.delegate',name:'調整役ハル'}}
-};
-function freshLeadership(ticks=0){
- return {hour:Math.floor(ticks/vegetationPeriod),pressure:Object.fromEntries(factionDefinitions.map(f=>[f.id,0])),records:[]};
-}
-function policyFor(world,faction){
- return world.polity.leadership.records.find(r=>r.faction===faction)?.policy||'standard';
-}
-function residentAvailable(world,id){
- return !world.polity.leadership.records.some(r=>r.previous===id);
-}
-function leaderName(id){
- for(const group of Object.values(successors))for(const officer of Object.values(group))if(officer.id===id)return officer.name;
- return residentDefinitions.find(r=>r.id===id)?.name??'不明';
-}
-function readLeadership(data,ticks){
- if(data===undefined)return freshLeadership(ticks);
- const hour=Math.floor(ticks/vegetationPeriod);
- if(!data||!Number.isSafeInteger(data.hour)||data.hour<0||data.hour>hour||!data.pressure||
-    ![...factionIds].every(k=>Number.isSafeInteger(data.pressure[k])&&data.pressure[k]>=0&&data.pressure[k]<=successionHours)||
-    Object.keys(data.pressure).length!==factionIds.size||!Array.isArray(data.records)||data.records.length>factionIds.size)return null;
- const seen=new Set();
- for(const r of data.records){
-  const f=factionDefinitions.find(v=>v.id===r?.faction);
-  if(!f||seen.has(f.id)||r.previous!==f.leader||!Object.hasOwn(successors[f.id],r.policy)||successors[f.id][r.policy].id!==r.successor||
-     !['shortage','danger'].includes(r.cause)||!Number.isSafeInteger(r.at)||r.at<0||r.at>ticks)return null;
-  seen.add(f.id);
- }
- return {hour:data.hour,pressure:{...data.pressure},records:data.records.map(({faction,previous,successor,policy,cause,at})=>({faction,previous,successor,policy,cause,at}))};
-}
-function settleLeadership(world,run,ended=false){
- const state=world.polity.leadership,hour=Math.floor(world.clock.ticks/vegetationPeriod);
- if(hour<=state.hour)return 0;
- state.hour=hour;if(!run||ended)return 0;
- const rates=facilityRates(world.facility);let transitions=0;
- for(const f of factionDefinitions){
-  if(world.polity.leaders[f.id]!==f.leader)continue;
-  const resident=world.residents.people.find(p=>p.id===f.leader),region=world.ecology.regions.find(p=>p.id===resident.room);
-  const food=foodMilli(region);
-  const shortage=food<residentMeal&&resident.hunger>=80;
-  const danger=rates.find(v=>v.room===resident.room).rate<.2&&run.states.get(resident.room)?.cleared!==true;
-  state.pressure[f.id]=shortage||danger?Math.min(successionHours,state.pressure[f.id]+1):0;
-  if(state.pressure[f.id]<successionHours)continue;
-  const policy=shortage?'ration':world.polity.relation>=20?'recovery':'security';
-  const successor=successors[f.id][policy].id;
-  state.records.push({faction:f.id,previous:f.leader,successor,policy,cause:shortage?'shortage':'danger',at:world.clock.ticks});
-  world.polity.leaders[f.id]=successor;transitions++;
- }
- return transitions;
-}
-const stanceNames=new Set(['friendly','neutral','wary']),factionHistoryLimit=32;
-const reactionActors=new Set([...residentDefinitions.map(r=>'resident:'+r.id),...map.allRooms.map(r=>'guard:'+r.id)]);
-function freshReputation(){
- return {affiliation:null,reputation:Object.fromEntries(factionDefinitions.map(f=>[f.id,0])),talks:{},reactions:{},events:[]};
-}
-function factionEvent(world,kind,actor,faction,stance){
- const list=world.polity.events;
- list.push({kind,actor,faction,stance,at:world.clock.ticks});
- if(list.length>factionHistoryLimit)list.splice(0,list.length-factionHistoryLimit);
-}
-function factionStance(world,faction){
- if(faction===playerGuild)return playerFaction(world)===playerGuild?'friendly':'neutral';
- if(!factionIds.has(faction))return 'neutral';
- const {affiliation,reputation,relation}=world.polity;
- const score=reputation[faction]+(affiliation===faction?30:affiliation&&relation<=-20?-35:0);
- return score>=20?'friendly':score<=-20?'wary':'neutral';
-}
-function observeFactionReaction(world,actor,faction){
- const stance=factionStance(world,faction);
- if(!reactionActors.has(actor))return stance;
- const current=world.polity.reactions[actor]||'neutral';
- if(current!==stance){
-  world.polity.reactions[actor]=stance;
-  if(factionIds.has(faction))factionEvent(world,'reaction',actor,faction,stance);
- }
- return stance;
-}
-function factionJoinOffer(world,residentId){
- if(playerFaction(world)===playerGuild)return null;
- const f=factionDefinitions.find(f=>world.polity.leaders[f.id]===residentId&&f.id!==world.polity.affiliation);
- return f?{id:f.id,name:f.name}:null;
-}
-function joinFaction(world,residentId){
- const offer=factionJoinOffer(world,residentId);
- if(!offer)return false;
- world.polity.affiliation=offer.id;
- factionEvent(world,'join','player',offer.id,factionStance(world,offer.id));
- return true;
-}
-function greetResident(world,residentId){
- const resident=residentDefinitions.find(r=>r.id===residentId);
- if(!resident)return null;
- const hour=Math.floor(world.clock.ticks/vegetationPeriod),polity=world.polity;
- if(polity.talks[residentId]!==hour){
-  polity.talks[residentId]=hour;
-  polity.reputation[resident.factionId]=Math.min(100,polity.reputation[resident.factionId]+2);
- }
- return observeFactionReaction(world,'resident:'+residentId,resident.factionId);
-}
-// Only the player-founded assembly uses this lightweight lifecycle. The
-// original jurisdictions remain intact beneath a temporary independence claim.
-const playerGuild='assembly',guildName='探索者の自治会',assemblyLimit=32;
-const assemblyKinds=['found','independent','conflict','peace','dissolve'];
-function freshAssembly(ticks=0){return {hour:Math.floor(ticks/vegetationPeriod),current:null,events:[]}}
-function readAssembly(data,ticks){
- if(data===undefined)return freshAssembly(ticks);
- if(!data||!Number.isSafeInteger(data.hour)||data.hour<0||data.hour>Math.floor(ticks/vegetationPeriod)||
-  !Array.isArray(data.events)||data.events.length>assemblyLimit)return null;
- const region=id=>map.allRooms.some(r=>r.id===id);
- const current=data.current;
- if(current!==null&&(!current||!region(current.room)||current.parent!==null&&!factionIds.has(current.parent)||
-    !['founded','independent','disputed'].includes(current.status)||!Number.isSafeInteger(current.at)||current.at<0||current.at>ticks||
-    !Number.isSafeInteger(current.hardship)||current.hardship<0||current.hardship>4))return null;
- if(!data.events.every((e,i)=>e&&region(e.room)&&assemblyKinds.includes(e.kind)&&
-  Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=ticks&&(!i||e.at>=data.events[i-1].at)))return null;
- return {hour:data.hour,current:current&&{room:current.room,parent:current.parent,status:current.status,at:current.at,hardship:current.hardship},
-  events:data.events.map(({kind,room,at})=>({kind,room,at}))};
-}
-function assemblyEvent(world,kind,room){
- const events=world.polity.assembly.events;
- events.push({kind,room,at:world.clock.ticks});
- if(events.length>assemblyLimit)events.splice(0,events.length-assemblyLimit);
-}
-function organizationState(world,room){
- const current=world.polity.assembly.current,base=allBases(world).some(b=>ownedBase(b)&&b.home.room===room);
- const region=world.ecology.regions.find(v=>v.id===room),food=region?foodMilli(region):0;
- return {current,canFound:base&&!current,canDissolve:base&&current?.room===room,
-  canIndepend:base&&current?.room===room&&current.status==='founded'&&world.clock.ticks-current.at>=vegetationPeriod&&food>=4000};
-}
-function assemblyAction(world,room,action){
- const state=organizationState(world,room),data=world.polity.assembly;
- if(action==='found'&&state.canFound){
-  data.current={room,parent:world.polity.owners[room],status:'founded',at:world.clock.ticks,hardship:0};
- }else if(action==='independent'&&state.canIndepend){
-  data.current.status='independent';
- }else if(action==='dissolve'&&state.canDissolve){
-  data.current=null;
- }else return false;
- assemblyEvent(world,action,room);return true;
-}
-function settleAssembly(world,ended=false){
- const data=world.polity.assembly,hour=Math.floor(world.clock.ticks/vegetationPeriod);
- if(hour<=data.hour)return false;
- data.hour=hour;
- const org=data.current;if(!org||ended)return false;
- const base=allBases(world).some(b=>ownedBase(b)&&b.home.room===org.room);
- const stock=foodMilli(world.ecology.regions.find(r=>r.id===org.room));
- org.hardship=stock<500?Math.min(4,org.hardship+1):0;
- if(!base||org.hardship>=4){
-  data.current=null;assemblyEvent(world,'dissolve',org.room);return true;
- }
- if(org.status==='founded')return false;
- const tension=stock<2000||org.parent!==null&&world.polity.relation<=-20;
- if(tension&&org.status==='independent'){org.status='disputed';assemblyEvent(world,'conflict',org.room);return true;}
- if(!tension&&org.status==='disputed'){org.status='independent';assemblyEvent(world,'peace',org.room);return true;}
- return false;
-}
-function territoryOwner(world,room){
- const current=world.polity.assembly.current;
- return current?.room===room&&current.status!=='founded'?playerGuild:world.polity.owners[room];
-}
-function playerFaction(world){
- const current=world.polity.assembly.current;
- return current&&current.status!=='founded'?playerGuild:world.polity.affiliation;
-}
-function freshPolity(){
- return {owners:Object.fromEntries(map.allRooms.map(r=>[r.id,r.id==='hall'?'station':r.id==='workshop'?'maintenance':null])),
-  leaders:Object.fromEntries(factionDefinitions.map(f=>[f.id,f.leader])),relation:24,...freshReputation(),leadership:freshLeadership(),assembly:freshAssembly()};
-}
-function readPolity(data,ticks){
- if(data===undefined)return freshPolity();
- if(!data||!data.owners||!data.leaders||!Number.isSafeInteger(data.relation)||Math.abs(data.relation)>100||
-    !validRegionRoster(Object.keys(data.owners))||Object.keys(data.leaders).length!==factionDefinitions.length)return null;
- const owners={},leaders={};
- for(const r of map.allRooms){
-  const id=Object.hasOwn(data.owners,r.id)?data.owners[r.id]:null;
-  if(id!==null&&!factionDefinitions.some(f=>f.id===id))return null;
-  owners[r.id]=id;
- }
- const leadership=readLeadership(data.leadership,ticks),assembly=readAssembly(data.assembly,ticks);
- if(!leadership||!assembly)return null;
- for(const f of factionDefinitions){
-  const id=data.leaders[f.id];
-  if(id!==(leadership.records.find(r=>r.faction===f.id)?.successor??f.leader))return null;
-  leaders[f.id]=id;
- }
- const defaults=freshReputation(),affiliation=data.affiliation===undefined?null:data.affiliation;
- const reputation=data.reputation??defaults.reputation,talks=data.talks??{},reactions=data.reactions??{},events=data.events??[];
- if(affiliation!==null&&!factionIds.has(affiliation)||
-    !Object.keys(reputation).every(k=>factionIds.has(k))||
-    ![...factionIds].every(k=>Number.isSafeInteger(reputation[k])&&Math.abs(reputation[k])<=100)||
-    !Object.entries(talks).every(([k,v])=>residentIds.has(k)&&Number.isSafeInteger(v)&&v>=0&&v<=Math.floor(ticks/vegetationPeriod))||
-    !Object.entries(reactions).every(([k,v])=>reactionActors.has(k)&&stanceNames.has(v))||
-    !Array.isArray(events)||events.length>factionHistoryLimit||
-    !events.every((e,i)=>e&&factionIds.has(e.faction)&&stanceNames.has(e.stance)&&Number.isSafeInteger(e.at)&&e.at>=0&&e.at<=ticks&&
-      (!i||e.at>=events[i-1].at)&&(e.kind==='join'&&e.actor==='player'||e.kind==='reaction'&&reactionActors.has(e.actor))))return null;
- return {owners,leaders,leadership,assembly,relation:data.relation,affiliation,reputation:{...reputation},talks:{...talks},reactions:{...reactions},
-  events:events.map(({kind,actor,faction,stance,at})=>({kind,actor,faction,stance,at}))};
-}
-// One jurisdiction decision for residents and players. An unaffiliated
-// visitor can always retreat to the station hall or enter neutral areas.
-const legalActions=new Set(['enter','trade','work']);
-const lawNames={open:'開放',restricted:'制限',neutral:'中立'};
-function lawDecision(world,room,actorFaction,action){
- const owners=world.polity.owners;
- if(!Object.hasOwn(owners,room)||!legalActions.has(action)||
-    (actorFaction!==null&&actorFaction!==playerGuild&&!factionIds.has(actorFaction)))return {allowed:false,code:'invalid'};
- const owner=territoryOwner(world,room);
- const dispute=world.polity.assembly.current?.status==='disputed';
- const free=(owner===playerGuild||actorFaction===playerGuild)?!dispute:world.polity.relation>-20&&policyFor(world,owner)!=='security';
- if(owner===null||actorFaction===owner||free)return {allowed:true,code:'allowed'};
- if(action==='enter'&&actorFaction===null&&room==='hall')return {allowed:true,code:'retreat'};
- return {allowed:false,code:'restricted'};
-}
-function factionReport(world){
- const {owners,leaders,relation}=world.polity;
- const inhabitants=residentReport(world),rates=facilityRates(world.facility);
- const byRegion=map.allRooms.map(r=>{
-  const facility=Math.round(100*rates.find(v=>v.room===r.id).rate);
-  const food=foodMilli(world.ecology.regions.find(v=>v.id===r.id));
-  const owner=territoryOwner(world,r.id),allies=inhabitants.filter(p=>p.room===r.id&&p.factionId===owner).length;
-  const foodScore=Math.min(100,Math.floor(food/100));
-  const governance=owner?Math.min(100,Math.round(facility*.65+foodScore*.20)+Math.min(15,allies*8)+(policyFor(world,owner)==='recovery'&&allies?6:0)):0;
-  return {room:r.id,name:r.name,owner,facility,food,foodScore,governance,
-   law:lawNames[owner===null?'neutral':lawDecision(world,r.id,null,'work').allowed?'open':'restricted'],
-   visitorEntry:lawDecision(world,r.id,null,'enter').allowed,
-   visitorWork:lawDecision(world,r.id,null,'work').allowed,
-   visitorTrade:lawDecision(world,r.id,null,'trade').allowed};
- });
- const factions=factionDefinitions.map(({id,name,government,guardBase})=>{
-  const territories=byRegion.filter(r=>r.owner===id);
-  const mean=field=>territories.length?Math.round(territories.reduce((sum,r)=>sum+r[field],0)/territories.length):0;
-  return {id,name,government,leader:leaderName(leaders[id]),policy:policyNames[policyFor(world,id)],
-   territories:territories.map(r=>r.name),governance:mean('governance'),
-   security:Math.round(guardBase*mean('facility')/100),economy:mean('foodScore')};
- });
- const guild=byRegion.find(r=>r.owner===playerGuild);
- if(guild)factions.push({id:playerGuild,name:guildName,government:'自治会',leader:'探索者',policy:'自治',
-  territories:[guild.name],governance:guild.governance,security:0,economy:guild.foodScore});
- return {factions,territories:byRegion,organization:world.polity.assembly.current,organizationHistory:world.polity.assembly.events.slice(-8),
-  succession:world.polity.leadership.records.map(r=>({...r,fromName:leaderName(r.previous),toName:leaderName(r.successor),policyName:policyNames[r.policy]})),affiliation:playerFaction(world),reputation:{...world.polity.reputation},history:world.polity.events.slice(-8),relation:{between:factionDefinitions.map(f=>f.id),value:relation,
-  state:relation>=20?'cooperate':relation<=-20?'hostile':'neutral'}};
-}
-function freshWorld(){const serviceRoute=nextServiceRoute();return {version:1,frontierSeed,routeVariant:0,serviceRoute,pipeState:freshPipeState(serviceRoute),runEvent:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,facility:freshFacility(),clock:freshClock(),ecology:freshEcology(),market:freshMarket(),supply:freshSupply(),residents:freshResidents(),regionalHistory:freshRegionalHistory(),polity:freshPolity()}}
-function readBase(data,procgenFrame=false){
+function clockReport(clock){return {ticks:clock.ticks,time:worldTime(clock.ticks)}}
+// Stage C world format (version 2): a generated world only. The seed
+// derives the plan; bases stand in plan coordinates; the pipe state is
+// the generated network's. Version 1 worlds (room-roster saves) are
+// not read: readWorld returns null and the caller starts fresh.
+function freshWorld(seed=0x9e3779b9){return {version:2,seed,pipeState:null,home:null,homeOwner:playerOwner,outposts:[],removed:[],materials:{wood:0,metal:0},storage:[],parts:[],terrain:null,clock:freshClock()}}
+function readBase(data){
  const home=data.home??null,homeOwner=data.homeOwner??playerOwner;
  if(!owners.has(homeOwner)||(!home&&homeOwner!==playerOwner))return null;
  if(home!==null){
-  if(procgenFrame){
-   // Stage B: in a generated world the home flag stands on the
-   // plan (width 1240) and home.room names the 310-wide storage
-   // slot that contains it; home.x is a plan coordinate, so the
-   // slot and the coordinate must agree.
-   const slot=frontierRooms.slice(0,4).findIndex(r=>r.id===home.room);
-   if(slot<0||!Number.isInteger(home.x)||home.x<0||home.x+7>procgenWidth||
-      Math.floor(home.x/310)!==slot||
-      !Number.isInteger(home.y)||home.y<0||home.y+16>=132)return null;
-  }else if(!map.allRooms.some(r=>r.id===home.room)||
-    !Number.isInteger(home.x)||home.x<0||home.x+7>map.width||
-    !Number.isInteger(home.y)||home.y<0||home.y+16>=132)return null;
+  // The home flag stands on the plan (width 1240) and home.room names
+  // the 310-wide storage slot that contains it; home.x is a plan
+  // coordinate, so the slot and the coordinate must agree.
+  const slot=frontierRooms.findIndex(r=>r.id===home.room);
+  if(slot<0||!Number.isInteger(home.x)||home.x<0||home.x+7>procgenWidth||
+     Math.floor(home.x/310)!==slot||
+     !Number.isInteger(home.y)||home.y<0||home.y+16>=132)return null;
  }
- const parts=readParts(home,data.parts,procgenFrame?procgenWidth:map.width);
+ const parts=readParts(home,data.parts,procgenWidth);
  if(!parts)return null;
  const storage=data.storage===undefined?[]:data.storage;
  if(!Array.isArray(storage)||storage.length>inventoryLimit||(!home&&storage.length))return null;
@@ -2544,19 +1170,18 @@ function readBase(data,procgenFrame=false){
 }
 function readWorld(data){
  if(data===undefined)return freshWorld();
- if(!data||data.version!==1||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
+ if(!data||data.version!==2||!Array.isArray(data.removed)||data.removed.length>fixtureIds.size||
     new Set(data.removed).size!==data.removed.length||data.removed.some(id=>!fixtureIds.has(id)))return null;
  const {wood,metal}=data.materials||{};
  if(![wood,metal].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999))return null;
- // A world carrying a valid procgenSeed stores its bases in plan
- // coordinates (see readBase); anything else keeps legacy bounds.
- const procgenFrame=Number.isSafeInteger(data.procgenSeed)&&data.procgenSeed>=0&&data.procgenSeed<=0xffffffff;
- const base=readBase(data,procgenFrame),extra=data.outposts??[];
+ const seed=data.seed;
+ if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)return null;
+ const base=readBase(data),extra=data.outposts??[];
  if(!base||!Array.isArray(extra)||extra.length>maxOutposts||(!base.home&&extra.length))return null;
  const rooms=new Set(base.home?[base.home.room]:[]),outposts=[];
  for(const entry of extra){
   if(!entry||typeof entry!=='object')return null;
-  const other=readBase(entry,procgenFrame);
+  const other=readBase(entry);
   if(!other?.home||rooms.has(other.home.room))return null;
   rooms.add(other.home.room);outposts.push(other);
  }
@@ -2564,32 +1189,14 @@ function readWorld(data){
  if(terrain===false)return null;
  const clock=readClock(data.clock);
  if(!clock)return null;
- const facility=readFacility(data.facility,clock.ticks);
- if(!facility)return null;
- const ecology=readEcology(data.ecology,clock.ticks);
- if(!ecology)return null;
- const market=readMarket(data.market);if(!market)return null;
- const supply=readSupply(data.supply,clock.ticks);if(!supply)return null;
- const residents=readResidents(data.residents,clock.ticks);if(!residents)return null;
- const polity=readPolity(data.polity,clock.ticks);if(!polity)return null;
- const regionalHistory=readRegionalHistory(data.regionalHistory,clock.ticks,supply,residents);
- const routeVariant=data.routeVariant===undefined?0:data.routeVariant;
- if(routeVariant!==0&&routeVariant!==1)return null;
- const runEvent=readRunEvent(data.runEvent);if(runEvent===false)return null;
- const serviceRoute=readServiceRoute(data.serviceRoute);if(!serviceRoute)return null;
- const pipeState=readPipeState(data.pipeState,serviceRoute);if(!pipeState)return null;
- const generation=data.frontierGeneration;
- if(generation!==undefined&&generation!==1&&generation!==2&&generation!==frontierGenerationCurrent)return null;
- // A v2/v3 world cannot be restored from an old raster, which had no v2/v3
- // features. Keep every historic combination valid when the field is absent.
- if(generation>=2&&(data.frontierSeed==null||
-     terrain&&(terrain.width!==terrainWidth||terrain.height!==terrainHeight)))return null;
- const seed=data.frontierSeed??frontierSeed;
- if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)return null;
- const procgenSeed=data.procgenSeed;
- if(procgenSeed!==undefined&&(!Number.isSafeInteger(procgenSeed)||procgenSeed<0||procgenSeed>0xffffffff))return null;
- return {version:1,frontierSeed:seed,...(generation===undefined?{}:{frontierGeneration:generation}),...(procgenSeed===undefined?{}:{procgenSeed}),routeVariant,runEvent,serviceRoute,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,facility,clock,ecology,market,supply,residents,regionalHistory,polity};
+ let pipeState=null;
+ if(data.pipeState!==undefined&&data.pipeState!==null){
+  pipeState=readPipeState(data.pipeState);
+  if(!pipeState)return null;
+ }
+ return {version:2,seed,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,clock};
 }
+
 const skillPointLevels=[3,5,7];
 const skillBranches=[
  {name:'攻勢',nodes:[
@@ -2631,7 +1238,7 @@ function skillTreeReport(s){
   })
  }))};
 }
-function fresh(){return {version:1,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+function fresh(){return {version:2,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function readGearCatalog(keys){
  return Array.isArray(keys)&&keys.length<=gearKeys.length&&new Set(keys).size===keys.length&&
   keys.every(key=>typeof key==='string'&&Object.hasOwn(defs,key))?keys.slice():null;
@@ -2649,7 +1256,7 @@ function catalogReport(s){
  })};
 }
 function claimArchiveRelic(s){
- if(s.gearCatalog.includes(archiveRelic)||[...s.inventory,...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock].some(i=>i.base===archiveRelic))return 'already';
+ if(s.gearCatalog.includes(archiveRelic)||[...s.inventory,...allBases(s.world).flatMap(b=>b.storage)].some(i=>i.base===archiveRelic))return 'already';
  if(s.inventory.length>=inventoryLimit)return 'full';
  s.inventory=[...s.inventory,{id:'archive-relic',base:archiveRelic,rarity:legendaryRarity,level:1,affixes:[],locked:true}];
  discoverGear(s,archiveRelic);
@@ -2757,10 +1364,10 @@ function recipe(s,base){
 function canPay(s,cost){return !!cost&&Object.keys(cost).every(k=>s.world.materials[k]>=cost[k]);}
 function pay(s,cost){for(const k of Object.keys(cost))s.world.materials[k]-=cost[k];}
 function craft(s,base,regional=false){
- const cost=regional===true?regionalRecipe(s,base):recipe(s,base);
+ const cost=recipe(s,base);
  if(!ownedBase(s.world)||s.inventory.length>=inventoryLimit||!canPay(s,cost))return false;
  let id;
- do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock].some(i=>i.id===id));
+ do{id='craft-'+Date.now().toString(36)+'-'+(++sequence).toString(36)}while([...s.inventory,...allBases(s.world).flatMap(b=>b.storage)].some(i=>i.id===id));
  pay(s,cost);
  s.inventory.push({id,base,rarity:0,level:Math.max(1,s.level),affixes:[]});
  discoverGear(s,base);
@@ -2819,7 +1426,7 @@ function restoreItems(s,items){
  }
 }
 function restore(raw){
- let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==1)return s;
+ let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==2)return s;
  s.world=readWorld(v.world)||s.world;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  s.learnedSkills=readLearnedSkills(v.learnedSkills,s.level)??[];
@@ -2845,30 +1452,32 @@ function readWall(entries=[]){
  }
  return entries;
 }
-// Older v1 profiles have no checkpoint. Reject malformed backups before
-// replacing a working profile. Keep legacy gear migration in restore().
+// Version 2 profiles only. A version 1 profile (room-roster world)
+// is not a malformed v2 save: readSave returns null and the entry
+// point starts a fresh generated world instead of erroring.
 function readSave(raw){
  try{
   const v=JSON.parse(raw);
-  if(!v||v.version!==1||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
+  if(!v||v.version!==2||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
   if(!readWorld(v.world)||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
   if(!readLearnedSkills(v.learnedSkills,v.level))return null;
   const s=restore(raw);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   const ids=new Set(s.inventory.map(i=>i.id));
-  for(const item of [...allBases(s.world).flatMap(b=>b.storage),...s.world.market.stock]){
+  for(const item of [...allBases(s.world).flatMap(b=>b.storage)]){
    if(ids.has(item.id)||Object.values(v.equipped).includes(item.id))return null;
    ids.add(item.id);
   }
   if(!v.checkpoint)return s;
-  // A generated world's enemy posts and caches live in the plan derived
-  // from its seed, not in the static room definitions (empty there).
-  // Validate its checkpoint against the plan so generated saves round-trip.
+  // The world's enemy posts and caches live in the plan derived from
+  // its seed, not in static room definitions (empty there). Validate
+  // the checkpoint against the plan so generated saves round-trip.
   let procgenEntries=null;
-  if(s.world.procgenSeed!=null)try{procgenEntries=procgenRoomEntries(generateProcgenWorld(s.world.procgenSeed))}catch{procgenEntries=null}
-  const roomEnemyDefs=room=>procgenEntries?.enemiesByRoom[room.id]??room.enemies;
-  const roomCacheDef=room=>room.cache??procgenEntries?.cachesByRoom[room.id];
+  try{procgenEntries=procgenRoomEntries(generateProcgenWorld(s.world.seed))}catch{procgenEntries=null}
+  if(!procgenEntries)return null;
+  const roomEnemyDefs=room=>procgenEntries.enemiesByRoom[room.id]??[];
+  const roomCacheDef=room=>procgenEntries.cachesByRoom[room.id];
   const cp=v.checkpoint;
   if(!Number.isInteger(cp.hp)||cp.hp<1||!Array.isArray(cp.rooms)||cp.rooms.length>map.allRooms.length)return null;
   const seen=new Set(),rooms=[];
@@ -2878,7 +1487,6 @@ function readSave(raw){
       !data.hp.every(h=>Number.isFinite(h)&&h>=0)||!Array.isArray(data.drops)||
       data.drops.length>data.hp.filter(h=>!h).length)return null;
    const spawnIds=roomEnemyDefs(room).map(e=>e[2]);
-   // Pre-ID saves use the original room order. New saves survive reordering.
    const savedIds=data.spawnIds===undefined?spawnIds:data.spawnIds;
    if(!Array.isArray(savedIds)||savedIds.length!==spawnIds.length||
       new Set(savedIds).size!==savedIds.length||savedIds.some(id=>!spawnIds.includes(id)))return null;
@@ -2886,44 +1494,25 @@ function readSave(raw){
    seen.add(room.id);
    const drops=[];
    for(const d of data.drops){
-    const item=restore(JSON.stringify({version:1,inventory:[d.item]})).inventory[0];
+    const item=restore(JSON.stringify({version:2,inventory:[d.item]})).inventory[0];
     if(!item||ids.has(item.id)||!Number.isFinite(d.x))return null;
     ids.add(item.id);
     drops.push({item,x:number(d.x,4,map.width-4,room.spawn),deferred:d.deferred===true});
    }
    const wall=readWall(data.wall);
    if(!wall)return null;
-   // A destroyed passage tile must remain usable after loading.
-   const gate=room.passage;
-   if(gate&&cp[gate.flag]!==true&&wall.some(([key,hp])=>
-    hp===0&&[6,7].some(row=>key===Math.floor(gate.x/10)+':'+row)))return null;
-   const maxSurvey=(1<<(mapSurveyColumns*(room.floorStops?2:1)))-1;
+   const maxSurvey=(1<<mapSurveyColumns)-1;
    if(data.survey!==undefined&&(!Number.isInteger(data.survey)||data.survey<0||data.survey>maxSurvey))return null;
    const saved={id:room.id,hp,spawnIds,drops,wall};
    if(data.survey!==undefined)saved.survey=data.survey;
-   if(room.defense){
-    const defense=data.labDefense;
-    if(defense&&Number.isInteger(defense.wear)&&defense.wear>=0&&defense.wear<=room.defense.integrity){
-     const stopped=defense.stopped===true&&defense.wear<room.defense.integrity&&
-      hp[spawnIds.indexOf(room.defense.invader)]===0&&!drops.length;
-     if(stopped||defense.wear)saved.labDefense={wear:defense.wear,stopped};
-    }
-   }
    rooms.push(saved);
   }
   if(!seen.has(cp.room))return null;
-  const current=map.allRooms.find(r=>r.id===cp.room);
-  if(cp.floor!==undefined&&!current.floorStops?.some(stop=>stop.id===cp.floor&&stop.span))return null;
-  s.checkpoint={room:cp.room,hp:cp.hp,rooms,
-   archiveOpen:cp.archiveOpen===true||seen.has('archive'),cacheTaken:cp.cacheTaken===true,shortcutOpen:cp.shortcutOpen===true,
-   spray:Number.isInteger(cp.spray)&&cp.spray>=-1&&cp.spray<=180?cp.spray:-1};
-  if(cp.floor!==undefined)s.checkpoint.floor=cp.floor;
-  // Optional per-run lid state. cacheTaken still means the archive's
-  // original six shards were collected; archiveOpen is still the passage.
+  s.checkpoint={room:cp.room,hp:cp.hp,rooms};
   const cacheStates={};
   for(const room of map.allRooms)if(roomCacheDef(room)&&seen.has(room.id)){
    const state=cp.cacheStates?.[room.id];
-   if(state==='open'||state==='taken'&&room.id!=='archive')cacheStates[room.id]=state;
+   if(state==='open'||state==='taken')cacheStates[room.id]=state;
   }
   if(Object.keys(cacheStates).length)s.checkpoint.cacheStates=cacheStates;
   // A missing or invalid optional history must not discard a valid checkpoint.
@@ -2932,5 +1521,6 @@ function readSave(raw){
   return s;
  }catch{return null}
 }
-const api={nextServiceRoute,pipeNetworks,pipeNetworkFor,freshPipeState,freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,rollRunEvent,runEventInfo,claimRunEvent,regionalCulture,regionalRecipe,organizationState,assemblyAction,settleAssembly,territoryOwner,playerFaction,settleLeadership,factionStance,observeFactionReaction,factionJoinOffer,joinFaction,greetResident,lawDecision,factionReport,settlementReport,residentReport,settleResidents,supplyReport,settleSupply,regionalHistoryReport,recordHallOffer,marketRoom,marketReport,marketTrade,economyReport,changeRegionalFood,regionalDemand,shortageLimit,wildlifeReport,foodLimit,agricultureReport,irrigateFarm,changeFarmArea,soilFertility,burnVegetation,vegetationPoints,vegetationPeriod,changeVegetation,settleEcology,harvestVegetation,vegetationReport,regionalClimate,worldTicksPerMinute,takeWaterPulses,advanceClock,markClockObserved,worldTime,clockReport,facilityHistoryLimit,facilityRates,terrainWidth,terrainHeight,frontierCaveChunk,encodeFrontierCaveCells,splitFrontierCaveTerrain,mergeFrontierCaveTerrain,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,frontierSeed,frontierGenerationCurrent,generateFrontier,generateBranchingFrontier,generateTerraceAddon,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,trialSeed,generateTrialCourse,validateTrialCourse,doors,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+
+const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

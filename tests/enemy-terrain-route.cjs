@@ -5,7 +5,7 @@ const {harness}=require('./harness.cjs');
  page.on('pageerror',e=>errors.push(e.message));
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
  const prepare=(playerX=155)=>run(`(()=>{
-  expeditionInit();enemies=enemies.filter(e=>e.kind==='scout');
+  expeditionInit();for(let x=90;x<220;x++){for(let y=65;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();enemies=[enemies[0]];Object.assign(enemies[0],enemyKinds.scout,{kind:'scout'});
   const e=enemies[0];e.x=112;e.y=97;e.factionStance='neutral';
   p.x=${playerX};p.y=96;p.dir=-1;playerInv=playerStun=0;
  })()`);
@@ -22,7 +22,7 @@ const {harness}=require('./harness.cjs');
  })()`);
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   await prepare();await wall(104);
   const over=await track(54);
   assert.ok(over.hop&&over.min<=88&&over.x>=133,JSON.stringify(over));
@@ -75,7 +75,7 @@ const {harness}=require('./harness.cjs');
   })()`);
   assert.equal(await run("enemies[0].state==='stun'&&!enemies[0].terrainHop&&enemies[0].x<="+before),true,
    'ordinary combat interruption cancels voluntary motion, not ballistic physics');
-  assert.equal(await run('expAllClear()'),false);
+  assert.equal(await run('procgenClear()'),false);
   assert.deepEqual(errors,[]);
   console.log('PASS CBT-006: natural short step, verified vault/landing, physical cut reevaluation, blocked wall/ceiling and long drop, special and combat separation');
  }finally{await h.close()}

@@ -8,7 +8,7 @@ const {harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   await run(`(()=>{
    window.fixtureEnemy=(kind='guard',x=120)=>({id:100+enemies.length,kind,...enemyKinds[kind],x,y:78,
     max:300,hp:300,state:'wind',timer:30,vx:0,vy:0,remX:0,remY:0,dir:1,attackDir:1});
@@ -92,7 +92,7 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(cases.starterFight,{hp:17,state:'broken'},'standard hammer opens a meaningful follow-up against an introductory shield');
 
   const fresh=await run(`(()=>{
-   expeditionInit();const e=enemies[0],hp=e.hp,playerHP=battle.hp;
+   expeditionInit();const e=enemies[0];Object.assign(e,enemyKinds.scout,{kind:'scout',max:enemyKinds.scout.hp});const hp=e.hp,playerHP=battle.hp;
    p.x=e.x-12;p.y=e.y;p.dir=1;e.state='wind';e.dir=-1;e.attackDir=-1;
    expeditionParry();hurtPlayer(e);
    return {kind:e.kind,loss:hp-e.hp,playerLoss:playerHP-battle.hp,state:e.state,
@@ -106,7 +106,7 @@ const {harness}=require('./harness.cjs');
 
   const rewards=await run(`(()=>{
    expeditionInit();
-   const room=Expedition.map.allRooms.find(r=>r.enemies.length);expEnter(room.id);
+   const room=expRoom();
    const e=enemies[0],spawn=e.spawnId;
    hitFixture(e,{kind:'hammer',power:5});hitFixture(e,{kind:'hammer',power:5});actorImpactDamage(e,1);
    persistProfile();const saved=JSON.parse(localStorage.getItem(saveKey));
@@ -121,15 +121,11 @@ const {harness}=require('./harness.cjs');
    hitFixture(resumed);
    const result={cleared:battle.cleared-before.cleared,xp:profile.xp-before.xp,drop:adventure.drops.length-before.drop,
     checkpointHP:reserved.hp[e.spawnIndex],reset,preservingHP,wasBroken,hp};
-   combatInit();
-   const demo=enemies[0];demo.hp=200;hitFixture(demo,{kind:'hammer'});hitFixture(demo,{kind:'hammer'});actorImpactDamage(demo,5);
-   result.classic={state:demo.state,posture:ExpeditionCombat.postureGauge(demo,tick),hp:demo.hp};
    return result;
   })()`);
   assert.ok(rewards.wasBroken);assert.equal(rewards.checkpointHP,rewards.hp);
   assert.ok(rewards.preservingHP);assert.equal(rewards.reset,0);
   assert.deepEqual([rewards.cleared,rewards.xp,rewards.drop],[1,1,1],'defeat, XP and loot are awarded once');
-  assert.deepEqual(rewards.classic,{state:'stun',posture:0,hp:175},'classic combat stays unchanged');
   assert.deepEqual(errors,[]);
   console.log('PASS CBT-004: expedition posture, pressure sources, safe recovery, gauge, checkpoint and single reward');
  }finally{await h.close()}

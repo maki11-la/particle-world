@@ -9,8 +9,8 @@ let cosmetic=JSON.stringify(m.stats(s));s.appearance.hairColor='#ff0000';assert.
 let restored=m.restore(JSON.stringify(s));assert.deepEqual(restored,s);
 assert.deepEqual(m.restore('{bad'),m.fresh());
 assert.deepEqual(m.restore('{"version":99}'),m.fresh());
-let poison=m.restore(JSON.stringify({version:1,level:-10,shards:Infinity,appearance:{skin:'url(evil)',accessoryScale:1e9},inventory:[{base:'fake'}],equipped:{weapon:'bad'}}));
-assert.equal(poison.level,1);assert.equal(poison.appearance.skin,m.fresh().appearance.skin);assert.ok(poison.appearance.accessoryScale<=2);assert.equal(poison.inventory.length,0);assert.equal(poison.equipped.weapon,null);assert.equal(m.restore(JSON.stringify({version:1,inventory:[{id:'p',base:'__proto__'}]})).inventory.length,0);
+let poison=m.restore(JSON.stringify({version:2,level:-10,shards:Infinity,appearance:{skin:'url(evil)',accessoryScale:1e9},inventory:[{base:'fake'}],equipped:{weapon:'bad'}}));
+assert.equal(poison.level,1);assert.equal(poison.appearance.skin,m.fresh().appearance.skin);assert.ok(poison.appearance.accessoryScale<=2);assert.equal(poison.inventory.length,0);assert.equal(poison.equipped.weapon,null);assert.equal(m.restore(JSON.stringify({version:2,inventory:[{id:'p',base:'__proto__'}]})).inventory.length,0);
 let normal=m.roll(1,()=>.1);s.inventory.push(normal);let old=s.shards;assert.equal(m.salvage(s,normal.id),true);assert.ok(s.shards>old);
 console.log('PASS model: rolling, equipment, salvage, cosmetic separation, save validation');
 
@@ -34,30 +34,43 @@ for(const power of [12,21]){
 }
 console.log('PASS damage: early/late armor, monotonic mitigation and guard');
 
-assert.deepEqual(m.readSave(JSON.stringify(m.fresh())),m.fresh(),'v1 without checkpoint');
+const read=data=>m.readSave(JSON.stringify(data));
+assert.deepEqual(read(m.fresh()),m.fresh(),'v2 without checkpoint');
 assert.equal(m.readSave('{bad'),null);
-assert.equal(m.readSave(JSON.stringify({...m.fresh(),checkpoint:{room:'unknown',hp:20,rooms:[]}})),null);
-assert.equal(m.readSave(JSON.stringify({...m.fresh(),version:2})),null);
+assert.equal(read({...m.fresh(),checkpoint:{room:'unknown',hp:20,rooms:[]}}),null);
+const legacy={...m.fresh(),version:1,shards:123,checkpoint:{room:'hall',hp:80,rooms:[{id:'hall',hp:[10,20],drops:[]}]}};
+assert.equal(read(legacy),null,'legacy progress is not migrated');
+assert.deepEqual(m.restore(JSON.stringify(legacy)),m.fresh(),'legacy save starts fresh');
 const allIds=m.map.allRooms.flatMap(r=>[r.id,...r.objects.map(o=>o.id),...r.enemies.map(e=>e[2])]);
 assert.ok(allIds.every(id=>typeof id==='string'&&id.length>0));
 assert.equal(new Set(allIds).size,allIds.length);
-const legacy=m.fresh();delete legacy.world;
-legacy.checkpoint={room:'hall',hp:80,rooms:[{id:'hall',hp:[10,20],drops:[]}]};
-const read=data=>m.readSave(JSON.stringify(data));
-const migrated=read(legacy);
-assert.deepEqual(migrated.world,m.fresh().world);
-const hall=migrated.checkpoint.rooms[0];
-assert.deepEqual(hall.spawnIds,['hall.west','hall.east']);
-hall.spawnIds.reverse();hall.hp.reverse();
-assert.deepEqual(read(migrated).checkpoint.rooms[0].hp,[10,20]);
-for(const list of [['hall.east','hall.east'],['bad','hall.east'],[],null]){
- hall.spawnIds=list;assert.equal(read(migrated),null);
-}
 const land=m.fresh();
-land.world.removed.push('hall.case');land.world.materials.wood=2;
+land.world.seed=20261220;
+land.world.materials.wood=2;
 assert.deepEqual(read(land),land);
-for(const change of [{version:2},{removed:['unknown']},{removed:['hall.case','hall.case']},
+const entries=m.procgenRoomEntries(m.generateProcgenWorld(land.world.seed));
+const [id,defs]=Object.entries(entries.enemiesByRoom).find(([,defs])=>defs.length>=2);
+const spawnIds=defs.map(e=>e[2]),hp=defs.map((_,i)=>10+i);
+const room={id,hp:[...hp],spawnIds:[...spawnIds],wall:[],drops:[]};
+land.checkpoint={room:id,hp:80,rooms:[room]};
+assert.deepEqual(read(land).checkpoint.rooms[0].hp,hp);
+room.spawnIds.reverse();room.hp.reverse();
+assert.deepEqual(read(land).checkpoint.rooms[0].hp,hp,'generated enemies restored by stable id');
+for(const list of [spawnIds.map(()=>spawnIds[0]),['bad',...spawnIds.slice(1)],[],null]){
+ room.spawnIds=list;assert.equal(read(land),null);
+}
+delete land.checkpoint;
+for(const change of [{version:1},{seed:-1},{seed:0x100000000},{seed:1.5},{removed:['unknown']},{removed:['hall.case','hall.case']},
  {materials:{wood:-1,metal:2}},{materials:{wood:1,metal:1.1}}]){
  assert.equal(read({...land,world:{...land.world,...change}}),null);
 }
-console.log('PASS world data, stable identities, migration, enemy order and invalid references');
+console.log('PASS v2 world data, legacy rejection, generated enemy identity and invalid references');
+
+// v2 retains the clock, not the retired regional simulation.
+const timed=m.fresh(),clock=timed.world.clock;
+assert.equal(m.advanceClock(clock,"frontier0",3600),true);
+assert.equal(m.worldTime(clock.ticks).label,"Day 1 09:00");
+assert.equal(m.advanceClock(clock,"frontier1",-1),false);
+assert.deepEqual(read(timed).world.clock,clock);
+for(const api of ["regionalClimate","vegetationReport","agricultureReport","wildlifeReport","markClockObserved","takeWaterPulses"])assert.equal(m[api],undefined,api+" retired");
+console.log("PASS retained world clock and retired regional APIs");

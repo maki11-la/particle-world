@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { harness } = require('./harness.cjs');
 const Expedition = require('../expedition.js');
-const key = 'particle-world-expedition-v1';
 const SEED = 20261220;
+const key = 'particle-world-expedition-v2-seed-' + SEED;
 const plan = Expedition.generateProcgenWorld(SEED);
 const node = id => plan.nodes.find(n => n.id === id);
 const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.id)[0];
@@ -18,14 +18,14 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
  page.on('pageerror', e => errs.push(e.message));
  const run = s => page.evaluate(s => window.__test.run(s), s);
  const fixture = Expedition.fresh();
- fixture.world.procgenSeed = SEED;
+ fixture.world.seed = SEED;
  try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(({ key, fixture }) => {
    window.requestAnimationFrame = () => 0; Math.random = () => .4;
    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(fixture));
   }, { key, fixture });
-  await page.goto(h.url + '/?scene=adventure');
+  await page.goto(h.url + '/?scene=adventure&seed=' + SEED);
   await run(`window.qaProcgen=()=>({room:adventure.room,wx:p.x,cx:p.x+p.w/2-base0,
     foot:p.y+p.h,on:grounded(),result:battle.result,hp:battle.hp,
     plan:adventure.procgen?JSON.stringify(adventure.procgen):null});
@@ -179,6 +179,8 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
    return null;
   };
   assert.equal(await exitLabel(), '先に生成世界の警備を停止');
+  await run("tick+= (15-tick%15)%15; expeditionStep()");
+  assert.match(await page.locator("#objective").textContent(), /\u751f\u6210\u4e16\u754c\u306e\u8b66\u5099\u3092\u505c\u6b62/);
   await run(`for(const s of adventure.states.values()){for(const e of s.enemies)e.hp=0;s.cleared=true}0`);
   await tick(5);
   // Leave no rare drops behind: the extract asks for confirmation
@@ -186,6 +188,8 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
   // the return). Same cleanup pattern as first-expedition-guide.
   await run(`for(const s of adventure.states.values())s.drops.length=0;adventure.drops.length=0;0`);
   assert.equal(await exitLabel(), '帰還する');
+  await run("tick+= (15-tick%15)%15; expeditionStep()");
+  assert.match(await page.locator("#objective").textContent(), /\u30a2\u30af\u30b7\u30e7\u30f3\u300d\u3067\u5e30\u9084/);
   await run('expeditionInteract()');
   cur = await state();
   assert.equal(cur.result, 'win', 'extract completes the run');
@@ -193,10 +197,16 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
   // 5. Reload: the seed and plan are identical.
   await page.reload();
   await run(`window.base0=expeditionSlots.get('frontier0');
-   window.qaProcgen=()=>({room:adventure.room,foot:p.y+p.h,plan:adventure.procgen?JSON.stringify(adventure.procgen):null,seed:profile.world.procgenSeed});`);
+   window.qaProcgen=()=>({room:adventure.room,foot:p.y+p.h,plan:adventure.procgen?JSON.stringify(adventure.procgen):null,seed:profile.world.seed});`);
   const after = await run('qaProcgen()');
   assert.equal(after.seed, SEED);
   assert.equal(after.plan, planJson, 'same seed regenerates the identical plan');
+  // Exercise the retained firearm after generating a fresh world.
+  await run("profile.equipped.weapon=null;applyEquipment();battle.result='';gamePaused=false;p.dir=1");
+  await page.keyboard.press('KeyG');
+  await run('for(let i=0;i<8;i++)sim()');
+  assert.ok(await run('adventure.fireDone'), 'gunblade really discharges in generated terrain');
+  assert.equal(await page.locator('#fieldConversation').count(),0,'retired membership UI removed');
   assert.deepEqual(errs, []);
   console.log('PROCGEN RUNTIME OK');
  } finally { await h.close(); }

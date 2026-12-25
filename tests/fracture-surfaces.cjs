@@ -9,7 +9,7 @@ const capture=process.env.CAPTURE_PREFIX;
   await p.setViewportSize({width:390,height:844});
   await p.addInitScript(()=>{Math.random=()=>.4;window.requestAnimationFrame=()=>0});
   await p.goto(h.url+'/?scene=adventure');
-  await run('p.x=8;p.dir=1;cam=0;draw()');
+  await run('for(let x=0;x<100;x++){for(let y=35;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}for(let x=30;x<47;x++)for(let y=75;y<100;y++)put(x,y,4,701);for(let x=30;x<34;x++)for(let y=100;y<112;y++)put(x,y,4,701);rebuild();p.x=8;p.y=96;p.dir=1;cam=0;draw()');
   if(capture)await p.screenshot({path:capture+'-intact.png'});
   await run(`window.fractureFrame=()=>{
    const state=()=>JSON.stringify([p.x,p.y,tick,rngState,stackStamp,profile,groups.map(b=>[b.id,b.cells.length,b.rigid?.angle])]);

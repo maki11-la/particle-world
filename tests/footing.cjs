@@ -5,7 +5,7 @@ const {harness}=require('./harness.cjs');
  try{
   await h.page.goto(h.url+'/?scene=adventure');
   const state=await h.page.evaluate(()=>window.__test.run(`(()=>{
-   expeditionInit();gamePaused=true;enemies=[];p.x=70;p.y=96;
+   expeditionInit();gamePaused=true;enemies=[];for(let x=55;x<145;x++){for(let y=65;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();p.x=70;p.y=96;
    for(let x=90;x<119;x++)for(let y=110;y<112;y++)put(x,y,4,501);
    for(let x=98;x<110;x++)for(let y=108;y<110;y++)put(x,y,4,502);
    rebuild();

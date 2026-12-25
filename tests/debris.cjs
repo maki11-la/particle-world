@@ -3,7 +3,7 @@ const {harness}=require('./harness.cjs');
 (async()=>{
  const h=await harness();
  try{
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&seed=10');
   const hits=await h.page.evaluate(()=>window.__test.run(`(()=>{
    gamePaused=true;
    const e=enemies[0];e.x=130;e.y=75;

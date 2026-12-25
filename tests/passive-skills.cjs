@@ -40,14 +40,14 @@ const hurt=`()=> {
  const attack=seed=>run('('+hit+')('+seed+')');
  const parry=()=>run('('+counter+')()');
  const receive=()=>run('('+hurt+')()');
- const legacy=m.fresh();legacy.level=5;delete legacy.learnedSkills;
+ const legacy=m.fresh();legacy.level=5;
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(saved=>{
    window.requestAnimationFrame=()=>1;
-   if(!localStorage.getItem('particle-world-expedition-v1'))localStorage.setItem('particle-world-expedition-v1',saved);
+   if(!localStorage.getItem('particle-world-expedition-v2-seed-10'))localStorage.setItem('particle-world-expedition-v2-seed-10',saved);
   },JSON.stringify(legacy));
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   assert.deepEqual(await run('profile.learnedSkills'),[],'legacy level does not auto-learn a passive');
   assert.deepEqual(await attack(insideCrit),[10,false]);
   assert.deepEqual(await receive(),[18,100]);
@@ -70,9 +70,7 @@ const hurt=`()=> {
   assert.deepEqual(await attack(insideCrit),[10,false],'unlearned offense does not apply');
   await run('startNextExpedition()');
   assert.deepEqual(await receive(),[16,108],'starting another expedition retains passives');
-  await run('combatInit()');
-  assert.deepEqual(await receive(),[18,100],'training demo ignores the expedition build');
   assert.deepEqual(errors,[]);
-  console.log('PASS RPG-005: four existing passives in real combat, critical thresholds, automatic parry, legacy/reload and demo separation');
+  console.log('PASS RPG-005: four existing passives in real combat, critical thresholds, automatic parry, v2 save/reload');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

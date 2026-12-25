@@ -133,31 +133,6 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(await state(),[false,true,false,true],'real move and context jump can overlap');
   await clean();
 
-  await run(`for(const e of enemies)if(e.hp>0)defeatEnemy(e);expeditionStep();adventure.drops.length=0;
-   p.x=206;p.y=96;p.dir=1;dash=vy=xrem=yrem=0;adventure.moveTap=null;refreshExpeditionContext()`);
-  assert.match(await hint.textContent(),/^ナギと話す$/);
-  r=await geometry();held={...r.base,x:r.base.x+r.width*.17};
-  await send('touchStart',held);
-  await send('touchStart',held,await center(context));
-  assert.ok(await page.locator('#fieldConversation').isVisible(),'context still opens the real world conversation');
-  assert.equal(await run('keys.right'),true);
-  assert.equal(await run('profile.world.polity.affiliation'),null);
-  await clean();
-  await page.getByRole('button',{name:'今はしない',exact:true}).click();
-  assert.equal(await page.locator('#fieldConversation').isVisible(),false);
-
-  await run(`p.x=197;p.y=96;p.dir=-1;dash=vy=xrem=yrem=0;adventure.moveTap=null;refreshExpeditionContext()`);
-  assert.match(await hint.textContent(),/^取引所を開く$/);
-  r=await geometry();held={...r.base,x:r.base.x-r.width*.17};
-  await send('touchStart',held);
-  assert.equal(await run('keys.left'),true);
-  await send('touchStart',held,await center(context));
-  assert.ok(await page.getByRole('dialog',{name:'現地の取引',exact:true}).isVisible());
-  assert.deepEqual(await state(),idle,'opening a real field panel releases the movement contact');
-  assert.equal(await stick.getAttribute('data-direction'),'0');
-  await clean();
-  await page.getByRole('button',{name:'現地操作を閉じる',exact:true}).click();
-
   // Rotating/resizing an active control cannot keep a direction captured.
   r=await geometry();held={...r.base,x:r.base.x+r.width*.17};
   await send('touchStart',held);

@@ -14,7 +14,7 @@ const {harness}=require('./harness.cjs');
   await h.page.getByRole('button',{name:'効果音 ON',exact:true}).click();assert.equal(await run('soundOn'),false);await h.page.waitForTimeout(250);
   assert.equal(await run('swingSound(5,6);audioVoices'),0);
   await h.page.getByRole('button',{name:'効果音 OFF',exact:true}).click();
-  await h.page.getByRole('button',{name:'破壊テスト',exact:true}).click();assert.equal(await run('audio===window.originalAudio'),true,'demo transitions reuse audio context');
+  await run('expeditionInit()');assert.equal(await run('audio===window.originalAudio'),true,'campaign restart reuses audio context');
   console.log('PASS audio lifecycle: gesture unlock/resume, bounded voices, source cleanup, mute, context reuse; perceptual playback unverified');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

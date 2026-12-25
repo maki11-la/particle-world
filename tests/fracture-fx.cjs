@@ -8,9 +8,8 @@ const {harness}=require('./harness.cjs');
   const result=await h.page.evaluate(()=>window.__test.run(`(()=>{
    expeditionInit();gamePaused=true;
    const grid=a.slice(),types=[];
-   for(const [x,y] of [[25,47],[105,82],[135,81]]){
-    damageRearTile(x,y,{});draw();
-    damageRearTile(x,y,{});draw();
+   for(const material of ['glass','wood','metal']){
+    ExpeditionView.fracture(adventure.fx,material,24,40,tick,16);draw();
     types.push(adventure.fx.at(-1).material);
    }
    for(let k=0;k<10;k++)ExpeditionView.fracture(adventure.fx,'glass',24,40,tick,16);

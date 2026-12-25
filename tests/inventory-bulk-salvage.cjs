@@ -4,7 +4,7 @@ const {harness}=require('./harness.cjs');
 const gear=(id,base,rarity,level,flags={})=>({id,base,rarity,level,affixes:[],...flags});
 const starterSave=()=>{
  const s=m.fresh();
- s.world.home={room:'hall',x:92,y:96};
+ s.world.home={room:'frontier0',x:92,y:96};
  s.world.storage=[gear('stored','coat',0,23)];
  s.inventory=[
   gear('worn','coat',0,1),
@@ -23,7 +23,7 @@ const starterSave=()=>{
  assert.deepEqual(quote.items.map(i=>i.id),['armor','weapon']);
  assert.equal(quote.reward,13);
  assert.equal(JSON.stringify(s),before,'preview is read-only');
- const worn=s.inventory[0],stock=s.world.market.stock,storage=s.world.storage;
+ const worn=s.inventory[0],storage=s.world.storage;
  s.inventory[1].locked=true;
  assert.equal(m.bulkSalvage(s,quote),false,'a newly locked item invalidates the entire preview');
  delete s.inventory[1].locked;
@@ -40,7 +40,6 @@ const starterSave=()=>{
  assert.equal(s.shards,999999);
  assert.equal(s.inventory[0],worn);
  assert.equal(s.world.storage,storage);
- assert.equal(s.world.market.stock,stock);
  assert.deepEqual(s.inventory.map(i=>i.id),['worn','locked','favorite']);
  assert.equal(m.bulkSalvage(s,fresh),false,'confirmation cannot be replayed');
  assert.equal(m.bulkSalvageQuote(s).reason,'empty');
@@ -55,12 +54,12 @@ const starterSave=()=>{
  const show=scope.getByRole('button',{name:'一括分解の確認',exact:true});
  const cancel=scope.getByRole('button',{name:'キャンセル',exact:true});
  const confirm=scope.getByRole('button',{name:'この2個を分解する',exact:true});
- const read=()=>run('[profile.shards,profile.inventory,profile.world.storage,profile.world.market.stock,localStorage.getItem(saveKey)]');
+ const read=()=>run('[profile.shards,profile.inventory,profile.world.storage,localStorage.getItem(saveKey)]');
  const initial=starterSave();
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.setViewportSize({width:390,height:844});
-  await page.addInitScript(saved=>{window.requestAnimationFrame=()=>1;if(!localStorage.getItem('particle-world-expedition-v1'))localStorage.setItem('particle-world-expedition-v1',saved)},JSON.stringify(initial));
+  await page.addInitScript(saved=>{window.requestAnimationFrame=()=>1;if(!localStorage.getItem('particle-world-expedition-v2-seed-2654435769'))localStorage.setItem('particle-world-expedition-v2-seed-2654435769',saved)},JSON.stringify(initial));
   await page.goto(h.url+'/?scene=adventure');
   const before=await read();
   await page.locator('#packOpen').click();
@@ -100,7 +99,7 @@ const starterSave=()=>{
   await confirm.click();
   const after=await read();
   assert.match(await status.innerText(),/2個を分解し、破片を13個回収/);
-  const expectAfter=[23,initial.inventory.filter(i=>['worn','locked','favorite'].includes(i.id)),initial.world.storage,initial.world.market.stock];
+  const expectAfter=[23,initial.inventory.filter(i=>['worn','locked','favorite'].includes(i.id)),initial.world.storage];
   assert.deepEqual(after.slice(0,-1),expectAfter,'only the confirmed, eligible items removed');
   await show.click();
   assert.match(await preview.innerText(),/分解できる装備がありません/);

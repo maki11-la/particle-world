@@ -42,7 +42,7 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [], source: 10 }),
 assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'legacy state without a source is unchanged');
 {
  const w = M.fresh();
- w.world.procgenSeed = AIR_SEED;
+ w.world.seed = AIR_SEED;
  w.world.pipeState = { version: 1, air: 0, supplyOpen: false, ruptured: ['supply'], flood: .5, leak: .2, source: 123 };
  assert.deepEqual(M.readSave(JSON.stringify(w)).world.pipeState, w.world.pipeState,
   'procgen pipe state (with source and a supply rupture) round-trips');
@@ -54,17 +54,17 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
  }
  // Base frame generalization: plan coordinates (1240 wide) validate
  // only when the save belongs to a generated world.
- const h1 = M.fresh(); h1.world.procgenSeed = AIR_SEED; h1.world.home = { room: 'frontier1', x: 400, y: 96 };
+ const h1 = M.fresh(); h1.world.seed = AIR_SEED; h1.world.home = { room: 'frontier1', x: 400, y: 96 };
  assert.ok(M.readSave(JSON.stringify(h1)), 'plan-frame home (frontier1, x=400) accepted for a procgen save');
  const h2 = M.fresh(); h2.world.home = { room: 'frontier1', x: 400, y: 96 };
- assert.equal(M.readSave(JSON.stringify(h2)), null, 'the same home is out of frame for a legacy save');
- const h3 = M.fresh(); h3.world.procgenSeed = AIR_SEED; h3.world.home = { room: 'frontier0', x: 400, y: 96 };
+ assert.ok(M.readSave(JSON.stringify(h2)), 'v2 has only generated worlds: the plan frame validates every save');
+ const h3 = M.fresh(); h3.world.seed = AIR_SEED; h3.world.home = { room: 'frontier0', x: 400, y: 96 };
  assert.equal(M.readSave(JSON.stringify(h3)), null, 'home room must match the slot its plan x falls in');
  const part = { side: 1, kind: 'tank', material: 'metal', offset: 30, water: 10, damaged: false };
- const h4 = M.fresh(); h4.world.procgenSeed = AIR_SEED; h4.world.home = { room: 'frontier0', x: 300, y: 96 }; h4.world.parts = [part];
+ const h4 = M.fresh(); h4.world.seed = AIR_SEED; h4.world.home = { room: 'frontier0', x: 300, y: 96 }; h4.world.parts = [part];
  assert.ok(M.readSave(JSON.stringify(h4)), 'a part crossing the 310 slot line is in frame for a procgen save');
  const h5 = M.fresh(); h5.world.home = { room: 'frontier0', x: 300, y: 96 }; h5.world.parts = [part];
- assert.equal(M.readSave(JSON.stringify(h5)), null, 'the same part is out of frame for a legacy save');
+ assert.ok(M.readSave(JSON.stringify(h5)), 'v2 has only generated worlds: the part is in frame for any save');
 }
 
 (async () => {
@@ -91,9 +91,9 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
  };
  const freshBoot = async (seed) => {
   const fixture = M.fresh();
-  fixture.world.procgenSeed = seed;
+  fixture.world.seed = seed;
   await run(`sessionStorage.setItem('__pp_fixture',${JSON.stringify(JSON.stringify(fixture))});0`);
-  await page.reload();
+  await page.goto(h.url + '/?scene=adventure&seed=' + seed);
   await page.waitForFunction(() => window.__test && window.__test.run('!!adventure&&!!adventure.procgen'));
   await pacify();
  };
@@ -103,8 +103,7 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
    const raw = sessionStorage.getItem('__pp_fixture');
    if (raw) {
     sessionStorage.removeItem('__pp_fixture');
-    try { localStorage.removeItem('particle-world-expedition-procgen-' + JSON.parse(raw).world.procgenSeed); } catch {}
-    localStorage.setItem('particle-world-expedition-v1', raw);
+    localStorage.setItem('particle-world-expedition-v2-seed-' + JSON.parse(raw).world.seed, raw);
    }
   });
   await page.goto(h.url + '/?scene=adventure');
@@ -215,7 +214,7 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
   assert.equal(await run(`utilityStatus(1,'tank').water`), 60, 'drawing at the supply point refills the base tank');
   assert.equal((await pstate()).source, 240 - 50, 'the drawn amount comes out of the finite source');
   await run(`persistProfile();0`);
-  await page.reload();
+  await page.goto(h.url + '/?scene=adventure&seed=' + PLAIN_SEED);
   await page.waitForFunction(() => window.__test && window.__test.run('!!adventure&&!!adventure.procgen'));
   assert.equal((await pstate()).source, 190, 'source amount survives reload');
   assert.equal(await run(`utilityStatus(1,'tank').water`), 60, 'tank water survives reload');

@@ -5,27 +5,16 @@ const presets=[
  ['free','自由実験室','設備を置いたり、敵・粒子を組み合わせて試す'],
  ['fracture','構造・破壊・光と影','木・石・鉄の構造を切断。足場、倒壊、破断と遮光を見る'],
  ['fire','燃焼・煙・空気','木を燃やし、煙の流れ、消火、水を重ねて蒸気を試す'],
- ['sprinkler','散水・放電・蒸気','保守工房。熱を加えると本物の散水設備が反応する'],
  ['utilities','配管・電源・増築','設置済みの配管、照明、発電機と建築を壊す／直す'],
  ['chain-sword','チェーンブレード：節剣','攻撃を1回押すと節が開いてしなり、手元で直剣に戻る'],
  ['chain-sword-cover','チェーンブレード：遮蔽','鉄の壁に止められる節と、手前の折り返しを比較する'],
- ['burst-chain','バーストアーム：追撃','攻撃が当たったら、同じボタンをもう一度。移動して同じ敵を追撃する'],
  ['ledge-mantle','パルクール：段差を上る','段差の前で状況ボタン（E）。手をついて上がる'],
  ['parry','パリィ・体勢・反撃','眼前の敵とパリィタイミングを確認する'],
- ['defense','警備装置・大型の敵','研究所の防衛設備。工場へ切り替えると大型の敵'],
- ['ridge','坑道と尾根・地続き移動','歩くと坑道。二段ジャンプで同じ入口から尾根へ'],
- ['terrace','採掘跡・上下と地下','段丘の上下移動、採掘、地形と部材の破壊'],
- ['outage','近道：停電','現場で予備電源を入れ、扉から本物の近道を通る'],
- ['flood','近道：浸水','排水ポンプを始動し、本物の近道を通る'],
- ['tunnel-fire','近道：火災','消火設備を作動させ、本物の近道を通る'],
- ['run-event','時間限定の調査イベント','壊れた通信端末を金属で復旧し、通常の報酬を受け取る'],
- ['extract','帰還・回収結果','必要区画を停止済み。東端で通常の帰還を実行する'],
- ['field','探索・回収・住民・取引','本編と同じ扉、回収品、住民、取引、環境と時間を操作する'],
 ];
 const tools=[
  ['play','通常操作（配置しない）'],['enemy','敵を出す'],['material','粒子・素材を置く'],
  ['water','水を流す'],['fire','着火'],['heat','加熱'],['cool','消火'],['freeze','強冷却（水を凍らせる）'],
- ['cut','切断'],['blast','衝撃を加える'],['spray','自動散水を起動（保守工房）'],
+ ['cut','切断'],['blast','衝撃を加える'],
 ];
 function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,weapon,weapons,where,applyPreset,wind,clock}){
  const panel=document.createElement('section');panel.id='playLabPanel';panel.className='playLabPanel';
@@ -49,7 +38,7 @@ function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,wea
  const start=button('実験を開く',()=>{
   stopped=false;pause(false);stop.textContent='一時停止';
   kind.select.value='play';updateTool();
-  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value==='burst-chain'?'powerFist':load.select.value.startsWith('chain-sword')?'chainBlade':'blade';windControl.select.value='';setup.open=false;
+  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value.startsWith('chain-sword')?'chainBlade':'blade';windControl.select.value='';setup.open=false;
  });
  load.select.addEventListener('change',()=>{instructions.textContent=presets.find(p=>p[0]===load.select.value)[2];});
  room.select.addEventListener('change',()=>{notice(visit(room.select.value));});
