@@ -179,6 +179,8 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
    return null;
   };
   assert.equal(await exitLabel(), '先に生成世界の警備を停止');
+  await run("tick+= (15-tick%15)%15; expeditionStep()");
+  assert.match(await page.locator("#objective").textContent(), /\u751f\u6210\u4e16\u754c\u306e\u8b66\u5099\u3092\u505c\u6b62/);
   await run(`for(const s of adventure.states.values()){for(const e of s.enemies)e.hp=0;s.cleared=true}0`);
   await tick(5);
   // Leave no rare drops behind: the extract asks for confirmation
@@ -186,6 +188,8 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
   // the return). Same cleanup pattern as first-expedition-guide.
   await run(`for(const s of adventure.states.values())s.drops.length=0;adventure.drops.length=0;0`);
   assert.equal(await exitLabel(), '帰還する');
+  await run("tick+= (15-tick%15)%15; expeditionStep()");
+  assert.match(await page.locator("#objective").textContent(), /\u30a2\u30af\u30b7\u30e7\u30f3\u300d\u3067\u5e30\u9084/);
   await run('expeditionInteract()');
   cur = await state();
   assert.equal(cur.result, 'win', 'extract completes the run');

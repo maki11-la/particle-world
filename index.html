@@ -6014,7 +6014,7 @@ function expeditionStep(){
   if(!near&&!floor&&!encounter&&adventure.phase==='explore'&&adventure.courtyard===r.id&&r.cellar&&
      local>=r.cellar.west-3&&local<=r.cellar.east+3)
    message=p.y>r.cellar.surface?'地下室：通れる口の真下でジャンプ。':'外庭：土を攻撃で掘る。右の穴は予備口。';
-  if(exitNear)message=r.extractLabel+'：'+(expAllClear()?'「アクション」で帰還':'旅客ホール・保守工房の警備装置を停止してから帰還');
+  if(exitNear)message='帰還地点：'+(procgenClear()?'「アクション」で帰還':'生成世界の警備を停止してから帰還');
   if(encounter&&!near&&!floor)message=encounter.name+'：'+(adventure.states.get(r.id).cleared?'「アクション」で'+encounter.action:'先に警備装置を停止');
  }
  if(tick%15===0){
@@ -6091,7 +6091,7 @@ function drawExpeditionEffects(){
 function drawExpedition(){
  if(!adventure)return;
  ExpeditionView.drawExpedition({g,adventure,cam,V,W,a,tick,p,gunblade,toolShapes,room:expRoom(),
-  base:expRoomBase(),near:shownContext?.door,nearFloor:shownContext?.floor,encounter:null,encounterNear:shownContext?.encounter,liftBusy:!!adventure.pendingLift,cleared:expAllClear()});
+  base:expRoomBase(),near:shownContext?.door,nearFloor:shownContext?.floor,encounter:null,encounterNear:shownContext?.encounter,liftBusy:!!adventure.pendingLift,cleared:procgenClear()});
  const shaft=adventure.room===expeditionDepthRoom?adventure.terraceAddon?.shaft:null;
  if(shaft&&p.y+p.h<=shaft.roofY+2){
   const x=expeditionDepthStart+shaft.x+shaft.width/2;
