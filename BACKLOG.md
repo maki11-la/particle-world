@@ -2,7 +2,7 @@
 
 ## v2.0.0 cutover (2026-12-25)
 
-- [ ] MAP-PROCGEN-CUTOVER: replace fixed world; retire incomplete regional ecology/economy/resident/civilization simulation and v1 save compatibility. [Retired contracts](tests/RETIRED_V1.md). Retained gameplay regression migration and full integration gate pending. PR #160.
+- [ ] MAP-028 P0 replace fixed world; retire incomplete regional ecology/economy/resident/civilization simulation and v1 save compatibility. [Retired contracts](tests/RETIRED_V1.md). Retained gameplay regression migration verified; final merged-tree gate pending. Continuation of PR #160.
 
 初版 2026-12-13 · [v1.29 のレビュー対象](https://github.com/maki11-la/particle-world/tree/8085575eb26e3dd6b191027d994c7444d5dc8e7d)
 
