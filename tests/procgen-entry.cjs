@@ -100,25 +100,32 @@ const DEFAULT_SEED = 0x9e3779b9;
   assert.equal(await run('profile.world.seed'), DEFAULT_SEED);
   assert.ok(await run('!!adventure.procgen'), 'default entry is the generated world');
   assert.equal(await run('adventure.room'), 'frontier0');
-    // Rear rock carries the cutaway roof but never blocks the playable plane.
-  // Destroy all bearing contacts of one tunnel: its roof must detach.
+  // The original roof skin may be stripped without collapsing sound rock.
   await boot("/?scene=adventure&seed=123");
   const tunnelCheck=await run(`(()=>{
    const plan=adventure.procgen,base=expeditionSlots.get("frontier0");
-   const edges=plan.edges.filter(e=>e[2]==="tunnel");
    const flood=plan.pipes.flood;
-   const ranges=edges.map(([a,b])=>[plan.nodes.find(n=>n.id===a).x,plan.nodes.find(n=>n.id===b).x]);
-   const [lo,hi]=ranges.find(([a,b])=>flood.x0>b||flood.x1<a);
-   const pts=Expedition.procgenTunnelStructure(plan).bearings.filter(([x])=>x>lo&&x<hi);
-   const [x,y]=pts[Math.floor(pts.length/2)];
-   const i=base+x+(y-2)*W;
-   const before={roof:cellMaterial(i),owner:cellOwner(i),air:solidAt(base+x,y+2),floor:solidAt(base+x,112),bearing:adventure.procgenTunnelBearings.has(base+x+y*W)};
-   for(const [sx,sy] of pts)put(base+sx,sy,0,0);
+   const walls=Expedition.procgenTunnelStructure(plan).walls.filter(w=>w.x+w.w<flood.x0||w.x>flood.x1);
+   walls.sort((a,b)=>b.w-a.w);const wall=walls[0];
+   const x=base+wall.x+4,y=wall.roof-1,far=base+wall.x+wall.w-3;
+   const i=x+y*W,core=far+(y-2)*W;
+   const before={roof:cellMaterial(core),owner:cellOwner(core),air:solidAt(x,y+2),floor:solidAt(x,112),bearing:tunnelBearing(i)};
+   const attack=impact(x,y,22,1,{ux:0,uy:-1,mode:"blunt",charge:1});const chips=[...spallMotion.keys()];rebuild();
+   const afterAttack={core:cellOwner(core),spalled:attack.spalled,detached:chips.filter(i=>cellOwner(i)>0).length};
+   blastAt(x,y+3);const blastChips=[...spallMotion.keys()];rebuild();
+   const afterBlast={core:cellOwner(core),detached:blastChips.filter(i=>cellOwner(i)>0).length};
+   for(let dx=0;dx<wall.w;dx++)put(base+wall.x+dx,wall.roof-1,0,0);
+   rebuild();const afterStrip={core:cellOwner(core),rock:cellMaterial(core)};
+   const flake=far+(y-1)*W;
+   for(const j of neighborIndices(flake))if(cellMaterial(j)&&cellOwner(j)===0)bondScars.set(gridKey(flake,j),1);
    rebuild();
-   return {before,after:cellOwner(i),material:cellMaterial(i),count:pts.length};
+   return {before,afterAttack,afterBlast,afterStrip,flake:{owner:cellOwner(flake),rock:cellMaterial(flake)}};
   })()`);
   assert.deepEqual(tunnelCheck.before,{roof:2,owner:0,air:false,floor:true,bearing:true},"grounded sidewall does not block tunnel passage");
-  assert.ok(tunnelCheck.count>0&&tunnelCheck.after>0&&tunnelCheck.material===2,"roof detaches when its physical bearing contacts are destroyed: "+JSON.stringify(tunnelCheck));
+  assert.ok(tunnelCheck.afterAttack.core===0&&tunnelCheck.afterAttack.spalled>0&&tunnelCheck.afterAttack.detached>0,"ordinary attack spalls without collapsing roof: "+JSON.stringify(tunnelCheck));
+  assert.ok(tunnelCheck.afterBlast.core===0&&tunnelCheck.afterBlast.detached>0,"explosion spalls without collapsing distant rock: "+JSON.stringify(tunnelCheck));
+  assert.deepEqual(tunnelCheck.afterStrip,{core:0,rock:2},"stripping roof skin retains sound rock");
+  assert.ok(tunnelCheck.flake.owner>0&&tunnelCheck.flake.rock===2,"isolated flake detaches: "+JSON.stringify(tunnelCheck));
   assert.deepEqual(errs, []);
   console.log('PROCGEN ENTRY OK');
  } finally { await h.close(); }

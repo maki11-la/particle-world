@@ -40,7 +40,7 @@ for (const seed of [0, 1, 7, 42, 999, 20261220]) {
   assert.equal(wall.floor,112);assert.equal(wall.bed,131);
   for(let x=wall.x;x<wall.x+wall.w;x++){
    assert.ok(wall.roof-plan.heights[x]>=3,"bearing has rock cover");
-   assert.ok(structure.bearings.some(([sx,sy])=>sx===x&&sy===wall.roof-1),"contact is at roof underside");
+   for(let y=plan.heights[x];y<wall.roof;y++)assert.ok(structure.bearings.some(([sx,sy])=>sx===x&&sy===y),"rear support extends through roof depth");
    assert.ok(!plan.supports.some(([sx,sy])=>sx===x&&sy===plan.heights[x]),"no artificial tunnel surface pin");
   }
  }

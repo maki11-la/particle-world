@@ -101,7 +101,7 @@ function procgenSolidGrid(plan){
 // Longitudinal cutaway: rock outside the playable depth slice continues
 // to the bedrock. Model the grounded rear sidewall analytically, without
 // putting background cells into the player collision grid. A bearing
-// requires a real roof contact, minimum cover, and a solid passage floor.
+// requires real rock throughout the roof, minimum cover, and a solid passage floor.
 // This geometric model is not a full three-dimensional stress solver.
 function procgenTunnelStructure(plan,solid=procgenSolidGrid(plan)){
  const walls=[],bearings=[];
@@ -117,7 +117,8 @@ function procgenTunnelStructure(plan,solid=procgenSolidGrid(plan)){
    const last=walls.at(-1);
    if(last&&last.x+last.w===col&&last.roof===roof)last.w++;
    else walls.push({x:col,w:1,roof,floor,bed:131});
-   bearings.push([col,roof-1]);
+   // Rear rock supports the entire roof depth, not just its original skin.
+   for(let y=plan.heights[col];y<roof;y++)if(solid[col+y*procgenWidth])bearings.push([col,y]);
   }
  }
  return {walls,bearings};

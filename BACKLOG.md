@@ -2,7 +2,7 @@
 
 ## v2.0.0 cutover (2026-12-25)
 
-- [ ] MAP-030 P0 Model tunnel roof bearing against grounded out-of-plane rock; retain front-plane clearance and real detachment.
+- [ ] MAP-030 P0 Model tunnel roof bearing against grounded out-of-plane rock; retain front-plane clearance and local rock spalling without wholesale roof detachment.
 
 - [x] MAP-029 P0 Generated world: remove invisible rear tile attack contact; preserve physical terrain and enemy hits. Regression reproduced before fix; action poses, procgen entry/runtime, chain sword and release fingerprints pass. Integration gate pending. — Removed invisible rear-panel attack contact; action poses, procgen entry/runtime, chain sword and release fingerprints passed.
 
