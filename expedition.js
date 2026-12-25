@@ -1223,7 +1223,16 @@ function readWorld(data){
   pipeState=readPipeState(data.pipeState);
   if(!pipeState)return null;
  }
- return {version:2,seed,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,clock};
+ const stream=data.stream;
+ if(stream!==undefined){
+  const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
+  const key=(k,n)=>typeof k==='string'&&k.split(',').length===n&&k.split(',').every(x=>/^-?\d+$/.test(x)&&coord(Number(x)));
+  if(!stream||!Array.isArray(stream.chunks)||!Array.isArray(stream.bonds)||
+    (stream.at!==undefined&&(!Array.isArray(stream.at)||stream.at.length!==2||!stream.at.every(coord)))||
+    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&r[1][0]<=11&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1))||
+    !stream.bonds.every(b=>Array.isArray(b)&&key(b[0],3)&&/,[01]$/.test(b[0])&&Number.isFinite(b[1])))return null;
+ }
+ return {version:2,seed,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,clock,...(stream?{stream}:{})};
 }
 
 const skillPointLevels=[3,5,7];
