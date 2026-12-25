@@ -393,3 +393,11 @@ frontier のバイオーム（`frontierTypes` の順）：grassland／forest／s
 
 ### Tunnel bearing (MAP-030)
 The playable longitudinal section has a slightly crowned roof, continuous rear rock extending to bedrock, and a clear walkable floor. Rear rock is rendered as background and has no actor collision. Geometric checks require intact roof contacts, minimum rock cover and a grounded column at generation. Rear contact extends through the roof depth, so local surface loss does not undermine the intact roof above. A contact requires intact stone bonds on both raster axes; disconnected flakes are handled by the existing rigid-body solver. This is an analytical depth approximation, not a 3D stress or rear-wall fracture simulation.
+
+### MAP-027 exterior terrain
+
+The initial expedition remains the home region. Walking outward at either side, climbing through the top or digging through the floor activates a signed world-coordinate window. The extraction prompt remains optional. The first shafts are centered at X -70 and 1310, with climbing shelves at X -130 and 1370. Further surface entrances and climbing routes recur every 600 cells. Gallery spacing is 48 cells. The seed varies the ground profile and gallery ceilings.
+
+The resident physics raster stays at 1240 by 164. A rebase copies overlapping baseline rows and generates incoming strips. Exterior edits use 155 by 32 chunks, with cell material, loose state, fatigue and world-space bond damage in the seed-specific v2 save. There is no fixed exploration boundary within safe integer coordinates. Browser storage and the number of edits limit persistence. Unmodified exterior terrain is regenerated from the seed.
+
+The home simulation is parked while outside. Enemies, construction, utility networks, rewards and extraction remain in the home region. Exterior transitions clear transient attacks and effects and settle moving fragments to loose cells. The home and exterior camera frames can shift at the seam. Mobile frame timing and extended play under storage pressure are unverified.

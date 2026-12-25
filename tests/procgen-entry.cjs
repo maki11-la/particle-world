@@ -126,6 +126,74 @@ const DEFAULT_SEED = 0x9e3779b9;
   assert.ok(tunnelCheck.afterBlast.core===0&&tunnelCheck.afterBlast.detached>0,"explosion spalls without collapsing distant rock: "+JSON.stringify(tunnelCheck));
   assert.deepEqual(tunnelCheck.afterStrip,{core:0,rock:2},"stripping roof skin retains sound rock");
   assert.ok(tunnelCheck.flake.owner>0&&tunnelCheck.flake.rock===2,"isolated flake detaches: "+JSON.stringify(tunnelCheck));
+  await boot('/?scene=adventure&seed=456');
+  const walk=await run(`(()=>{
+    p.x=16;p.y=96;keys.left=true;
+    for(let t=0;t<32;t++)sim();
+    keys.left=false;
+    drawWithCamera(1,16);
+    const s=adventure.stream;
+    if(!s)return [p.x,p.y];
+    const x=s.x+p.x,y=s.y+p.y;
+    put(p.x,114-s.y,0);persistProfile();
+    return [x,y,profile.world.stream.chunks.length,saveWarning];
+  })()`);
+  console.log('stream walk',walk);
+  assert.ok(walk[0]<0&&walk[2]>0&&!walk[3]);
+  await boot('/?scene=adventure&seed=456');
+  const trip=await run(`(()=>{
+   const s=adventure.stream;
+   if(!s)return {error:'missing resume',at:profile.world.stream?.at};
+   const x=s.x+p.x,y=s.y+p.y;
+   const move=(gx,gy)=>{p.x=gx-s.x;p.y=gy-s.y;streamStep();drawWithCamera(1,16)};
+   const results=[];
+   for(const [gx,gy] of [[-500,80],[-1000,80],[-1000,400],[-1000,-400],[1400,80],[2300,80],[x,y]]){
+    move(gx,gy);results.push(s.x+p.x===gx&&s.y+p.y===gy&&a.length===1240*164);
+   }
+   const m=get(p.x,114-s.y);
+   move(26,96);
+   return {x,y,results,m,back:!adventure.stream,saveWarning};
+  })()`);
+  console.log('stream trip',trip);
+  const actual=await run(`(()=>{
+   p.x=1221;p.y=96;keys.right=true;
+   for(let i=0;i<43;i++)sim();
+   keys.right=false;
+   const s=adventure.stream;
+   if(!s)return {failed:p.x};
+   const start=s.x+p.x;
+   for(let i=0;i<90;i++)sim();
+   const depth=s.y+p.y;
+   drawWithCamera(1,16);
+   return {start,depth};
+  })()`);
+  console.log('right edge and fall',actual);
+  assert.ok(actual.start>1240&&actual.depth>200);
+  assert.deepEqual(trip,{x:walk[0],y:walk[1],results:Array(7).fill(true),m:0,back:true,saveWarning:false});
+
+
+  const climb=await run(`(()=>{
+   const s=adventure.stream;
+   streamFlush(s);streamLoad(s,1367,96);vy=xrem=yrem=0;
+   const levels=[];
+   for(let step=1;step<=12;step++){
+    const target=1367+(step%2?4:-4);
+    keys.left=s.x+p.x>1367;keys.right=s.x+p.x<1367;keys.jump=true;sim();keys.jump=false;
+    for(let t=0;t<55;t++){
+     const clear=s.y+p.y<=96-step*12;
+     const aim=clear?target:1367;
+     keys.left=s.x+p.x>aim;keys.right=s.x+p.x<aim;sim();
+     if(grounded()&&vy>=0)break;
+    }
+    keys.left=keys.right=false;
+    levels.push([s.x+p.x,s.y+p.y]);
+   }
+   return levels;
+  })()`);
+  console.log('climb',climb);
+  assert.ok(climb.at(-1)[1]<0);
+
+
   assert.deepEqual(errs, []);
   console.log('PROCGEN ENTRY OK');
  } finally { await h.close(); }
