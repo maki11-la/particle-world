@@ -389,3 +389,7 @@ frontier のバイオーム（`frontierTypes` の順）：grassland／forest／s
 - `tests/procgen-world.cjs`／`tests/procgen-runtime.cjs`／`tests/procgen-entry.cjs` — 生成世界と検証（3.1）
 - `tests/service-routes.cjs` — 近道（2.8）
 - 棚卸し調査（2026-12-22）：テスト 186 件中約 125 件が旧マップ依存
+
+
+### Tunnel bearing (MAP-030)
+The playable longitudinal section has a slightly crowned roof, continuous rear rock extending to bedrock, and a clear walkable floor. Rear rock is rendered as background and has no actor collision. Geometric checks require intact roof contacts, minimum rock cover and a grounded column at generation. Roof-contact destruction removes the bearing and leaves unsupported foreground rock to the existing rigid-body solver. This is an analytical depth approximation, not a 3D stress or rear-wall fracture simulation.

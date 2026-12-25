@@ -2,6 +2,8 @@
 
 ## v2.0.0 cutover (2026-12-25)
 
+- [ ] MAP-030 P0 Model tunnel roof bearing against grounded out-of-plane rock; retain front-plane clearance and real detachment.
+
 - [x] MAP-029 P0 Generated world: remove invisible rear tile attack contact; preserve physical terrain and enemy hits. Regression reproduced before fix; action poses, procgen entry/runtime, chain sword and release fingerprints pass. Integration gate pending. — Removed invisible rear-panel attack contact; action poses, procgen entry/runtime, chain sword and release fingerprints passed.
 
 - [ ] MAP-028 P0 replace fixed world; retire incomplete regional ecology/economy/resident/civilization simulation and v1 save compatibility. [Retired contracts](tests/RETIRED_V1.md). Retained gameplay regression migration verified; final merged-tree gate pending. Continuation of PR #160.

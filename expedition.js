@@ -98,6 +98,30 @@ function procgenSolidGrid(plan){
   if(x+dx>=0&&x+dx<procgenWidth&&y+dy>=0&&y+dy<132)solid[x+dx+(y+dy)*procgenWidth]=1;
  return solid;
 }
+// Longitudinal cutaway: rock outside the playable depth slice continues
+// to the bedrock. Model the grounded rear sidewall analytically, without
+// putting background cells into the player collision grid. A bearing
+// requires a real roof contact, minimum cover, and a solid passage floor.
+// This geometric model is not a full three-dimensional stress solver.
+function procgenTunnelStructure(plan,solid=procgenSolidGrid(plan)){
+ const walls=[],bearings=[];
+ for(const [x,roof,w,h] of plan.carves){
+  const floor=roof+h;
+  if(floor!==procgenGround)continue;
+  for(let col=x;col<x+w;col++){
+   const cover=roof-plan.heights[col];
+   if(cover<3||!solid[col+(roof-1)*procgenWidth])continue;
+   let grounded=true;
+   for(let y=floor;y<132;y++)if(!solid[col+y*procgenWidth]){grounded=false;break;}
+   if(!grounded)continue;
+   const last=walls.at(-1);
+   if(last&&last.x+last.w===col&&last.roof===roof)last.w++;
+   else walls.push({x:col,w:1,roof,floor,bed:131});
+   bearings.push([col,roof-1]);
+  }
+ }
+ return {walls,bearings};
+}
 function procgenGraph(plan){
  const byId=new Map(plan.nodes.map(n=>[n.id,n]));
  const degree=new Map(plan.nodes.map(n=>[n.id,0])),adjacent=new Map(plan.nodes.map(n=>[n.id,[]]));
@@ -208,9 +232,15 @@ function validateProcgenWorld(plan){
   if(cacheSlots.has(slot))return false;
   cacheSlots.add(slot);
  }
- // Registered supports anchor the masses the carves sever (the
- // tunnel roofs above all); every registered cell must be solid in
- // the final grid.
+ // Elevated platform supports must be solid. Tunnel roof bearings
+ // are derived from grounded rear rock instead of surface pins.
+ const structure=procgenTunnelStructure(plan,solid);
+ if(!structure.bearings.length)return false;
+ for(const [a,b,kind] of plan.edges){
+  if(kind!=='tunnel')continue;
+  const west=byId.get(a).x,east=byId.get(b).x;
+  if(!structure.bearings.some(([x])=>x>west&&x<east))return false;
+ }
  if(!Array.isArray(plan.supports)||plan.supports.length<2)return false;
  for(const s of plan.supports){
   if(!Array.isArray(s)||s.length!==2||!Number.isInteger(s[0])||!Number.isInteger(s[1]))return false;
@@ -700,7 +730,7 @@ function buildProcgenLayout(rng,seed,attempt){
  for(const a of anchors)a.foot=heights[a.x];
  if(anchors[0].foot!==procgenGround||anchors[segCount-1].foot!==procgenGround)return null;
  const carves=[],rects=[],supports=[];
- // Hill tunnels: carve the datum passage (rows 95..111, floor = the
+ // Hill tunnels: carve the crowned passage (roof rows 92..95, floor = the
  // datum row) through every hill whose enclosed stretch is long
  // enough. The mouths are the shoulder columns where the profile is
  // still low (see below): the surface route drops into the west
@@ -734,7 +764,10 @@ function buildProcgenLayout(rng,seed,attempt){
   let m0=first,m1=last;
   while(m0>loBound&&heights[m0-1]<106)m0--;
   while(m1<hiBound&&heights[m1+1]<106)m1++;
-  for(let x=m0;x<=m1;x++)carves.push([x,95,1,17]);
+  for(let x=m0;x<=m1;x++){
+   const surface=heights[x],top=95-Math.min(3,Math.max(0,92-surface));
+   carves.push([x,top,1,procgenGround-top]);
+  }
   a.tunnel={m0,m1,first,last};
  }
  // Balconies: two floating steps and a shelf attached to plain
@@ -745,7 +778,7 @@ function buildProcgenLayout(rng,seed,attempt){
  // level step reach the shelf, whose far end is the dead-end leaf
  // node. The
  // steps and shelf are held by registered supports, the same mount
- // fiction as the tunnel roofs. A balcony is only placed when the
+ // fiction used for elevated platforms. A balcony is only placed when the
  // natural ground keeps headroom under every slab and the shelf
  // ends well before the next anchor's clearing.
  // Parents are tried in a fixed preference order, not by
@@ -865,13 +898,8 @@ function buildProcgenLayout(rng,seed,attempt){
  }
  const caches=leaves.map((leaf,i)=>({node:leaf.id,x:leaf.leafX,foot:leaf.foot,
   shards:pick(2)?8:6,name:'高い棚の保管箱'}));
- // The passage (rows 95..111) separates each hill's roof ribbon from
- // the floor block: in 2D a through-passage always severs the ribbon
- // at both mouths, so the roof is held by registered supports along
- // its span — the same off-slice mount fiction the slice used for
- // its severed surface slab. Datum-row anchors are kept as well.
- for(const a of anchors)if(a.tunnel)
-  for(let x=a.tunnel.first;x<=a.tunnel.last;x+=12)supports.push([x,heights[x]]);
+ // The tunnel roof bears against the grounded rear sidewall. Only
+ // elevated platforms use registered fixed supports.
  if(supports.length<2)supports.push([24,procgenGround],[120,procgenGround]);
  // Stage B: every generated world carries the pipe network (see
  // buildProcgenPipes); a layout whose pipes fail validation is
@@ -1522,5 +1550,5 @@ function readSave(raw){
  }catch{return null}
 }
 
-const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -100,6 +100,25 @@ const DEFAULT_SEED = 0x9e3779b9;
   assert.equal(await run('profile.world.seed'), DEFAULT_SEED);
   assert.ok(await run('!!adventure.procgen'), 'default entry is the generated world');
   assert.equal(await run('adventure.room'), 'frontier0');
+    // Rear rock carries the cutaway roof but never blocks the playable plane.
+  // Destroy all bearing contacts of one tunnel: its roof must detach.
+  await boot("/?scene=adventure&seed=123");
+  const tunnelCheck=await run(`(()=>{
+   const plan=adventure.procgen,base=expeditionSlots.get("frontier0");
+   const edges=plan.edges.filter(e=>e[2]==="tunnel");
+   const flood=plan.pipes.flood;
+   const ranges=edges.map(([a,b])=>[plan.nodes.find(n=>n.id===a).x,plan.nodes.find(n=>n.id===b).x]);
+   const [lo,hi]=ranges.find(([a,b])=>flood.x0>b||flood.x1<a);
+   const pts=Expedition.procgenTunnelStructure(plan).bearings.filter(([x])=>x>lo&&x<hi);
+   const [x,y]=pts[Math.floor(pts.length/2)];
+   const i=base+x+(y-2)*W;
+   const before={roof:cellMaterial(i),owner:cellOwner(i),air:solidAt(base+x,y+2),floor:solidAt(base+x,112),bearing:adventure.procgenTunnelBearings.has(base+x+y*W)};
+   for(const [sx,sy] of pts)put(base+sx,sy,0,0);
+   rebuild();
+   return {before,after:cellOwner(i),material:cellMaterial(i),count:pts.length};
+  })()`);
+  assert.deepEqual(tunnelCheck.before,{roof:2,owner:0,air:false,floor:true,bearing:true},"grounded sidewall does not block tunnel passage");
+  assert.ok(tunnelCheck.count>0&&tunnelCheck.after>0&&tunnelCheck.material===2,"roof detaches when its physical bearing contacts are destroyed: "+JSON.stringify(tunnelCheck));
   assert.deepEqual(errs, []);
   console.log('PROCGEN ENTRY OK');
  } finally { await h.close(); }

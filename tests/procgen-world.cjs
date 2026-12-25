@@ -34,6 +34,16 @@ for (const seed of [0, 1, 7, 42, 999, 20261220]) {
  const plan = E.generateProcgenWorld(seed);
  assert.equal(plan.version, 2);
  assert.equal(E.validateProcgenWorld(plan), true);
+ const structure=E.procgenTunnelStructure(plan);
+ assert.ok(structure.walls.length&&structure.bearings.length, "tunnel has grounded sidewall bearings");
+ for(const wall of structure.walls){
+  assert.equal(wall.floor,112);assert.equal(wall.bed,131);
+  for(let x=wall.x;x<wall.x+wall.w;x++){
+   assert.ok(wall.roof-plan.heights[x]>=3,"bearing has rock cover");
+   assert.ok(structure.bearings.some(([sx,sy])=>sx===x&&sy===wall.roof-1),"contact is at roof underside");
+   assert.ok(!plan.supports.some(([sx,sy])=>sx===x&&sy===plan.heights[x]),"no artificial tunnel surface pin");
+  }
+ }
  assert.ok(plan.nodes.length >= 8 && plan.nodes.length <= 14, 'node count');
  assert.ok(plan.nodes.every(n => n.layer === undefined), 'surface only: no layers');
  const g = graphOf(plan);
