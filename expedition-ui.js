@@ -88,7 +88,7 @@ function mountFirstExpeditionGuide(parent,profile,storage){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=ea92a048fd4b0f4c';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=fb09d90815fa3234';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';

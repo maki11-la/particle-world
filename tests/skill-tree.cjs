@@ -62,10 +62,10 @@ const points=s=>m.skillTreeReport(s).available;
  page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',async d=>{decisions.push(d.message());await (accept?d.accept():d.dismiss())});
  try{
-  const legacy=m.fresh();legacy.level=3;delete legacy.learnedSkills;
-  await page.addInitScript(saved=>{window.requestAnimationFrame=()=>1;if(!localStorage.getItem('particle-world-expedition-v1'))localStorage.setItem('particle-world-expedition-v1',saved)},JSON.stringify(legacy));
+  const legacy=m.fresh();legacy.level=3;
+  await page.addInitScript(saved=>{window.requestAnimationFrame=()=>1;if(!localStorage.getItem('particle-world-expedition-v2-seed-10'))localStorage.setItem('particle-world-expedition-v2-seed-10',saved)},JSON.stringify(legacy));
   await page.setViewportSize({width:320,height:740});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   assert.deepEqual(await state(),[[],100,100,1]);
   await open();await summary.click();
   assert.match(await summary.innerText(),/残り 1 pt/);

@@ -17,7 +17,7 @@ function checkLabels(labels){
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   // Capture actual text metrics at draw time, including one pixel of outline per side.
   await run(`window.captureDamage=()=>{
    const labels=[],fill=g.fillText;
@@ -31,18 +31,20 @@ function checkLabels(labels){
    return labels;
   };true`);
   const fire=await run(`(()=>{
-   const room=Expedition.map.allRooms.find(r=>r.enemies.length);
-   expEnter(room.id);const e=enemies[0],hp=e.hp;cam=e.x-64;
+   const room=expRoom();
+   const e=enemies[0],hp=e.hp;cam=e.x-64;
    tick=12;e.burnUntil=48;expeditionStep();const labels=captureDamage(),loss=hp-e.hp;
-   expEnter(Expedition.map.allRooms.find(r=>r.id!==room.id).id);
+   expEnter(Expedition.frontierRooms.find(r=>r.id!==room.id).id);
    return {loss,labels,remaining:damageLabels.length};
   })()`);
   assert.equal(fire.loss,5);
   assert.equal(fire.labels[0].color,'#ffc27b');
   assert.equal(fire.remaining,0,'room change clears all hits');
   const hits=await run(`(()=>{
-   combatInit();const e=enemies[0];e.max=e.hp=300;
+   expeditionInit();cam=0;const e=enemies[0];Object.assign(e,enemyKinds.scout,{kind:'scout',x:100,y:90,max:300,hp:300});for(let x=90;x<125;x++)for(let y=70;y<112;y++)put(x,y,0);rebuild();
    for(let i=0;i<8;i++){
+    // Label stacking uses unbroken hits; posture/break has its own regression suite.
+    e.posture=0;e.postureBreakUntil=0;
     const q={x:e.x+4,y:e.y+4,speed:1.25};
     hitEnemy({v:{kind:'bullet',actorPower:10+i},dir:1,origin:q},e,q);
     combatStep();
@@ -78,7 +80,7 @@ function checkLabels(labels){
    cam=364;const hidden=captureDamage();cam=100;
    for(let i=0;i<6;i++)combatStep();const faded=captureDamage();
    for(let i=0;i<6;i++)combatStep();const expired=damageLabels.length;
-   actorImpactDamage(enemies[0],1);combatInit();
+   actorImpactDamage(enemies[0],1);expEnter(Expedition.frontierRooms.find(r=>r.id!==adventure.room).id);
    return {count,edges,hidden,faded,expired,reset:damageLabels.length};
   })()`);
   assert.equal(stress.count,24);

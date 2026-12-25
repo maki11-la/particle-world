@@ -26,7 +26,7 @@ const {harness}=require('./harness.cjs');
     }
     return hits;
    }
-   function arena(){for(let x=40;x<230;x++)for(let y=110;y<112;y++)put(x,y,2,0)}
+   function arena(){for(let x=40;x<230;x++){for(let y=0;y<110;y++)put(x,y,0);for(let y=110;y<H;y++)put(x,y,2,0)}}
    // 1) Weak-line probe: one blunt impact into a thick stone block. Cracks
    // should concentrate on the stone's weak veins (cells where
    // (x+floor(y*.68))%9 is 0 or 1): both-endpoint vein bonds are ~5% of all
@@ -58,11 +58,11 @@ const {harness}=require('./harness.cjs');
     return debrisIn(75,145);
    }
    const dropFar=dropTest(20),dropNear=dropTest(3);
-   // 3) Building wall: undermine a freestanding 5x26 stone wall. The rubble
+   // 3) Building wall: undermine a freestanding 5x30 stone wall. The rubble
    // should be one large slab plus loose gravel -- no <=4-cell solid
    // fragments plugging the opened space -- and the player walks through.
    expeditionInit();gamePaused=true;enemies=[];arena();
-   for(let x=110;x<115;x++)for(let y=84;y<110;y++)put(x,y,2,0);
+   for(let x=110;x<115;x++)for(let y=80;y<110;y++)put(x,y,2,0);
    rebuild();settle(30);
    carveBand(110,114,100,109,6,0,40);
    settle(500);

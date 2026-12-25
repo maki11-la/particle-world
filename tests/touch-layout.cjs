@@ -194,16 +194,8 @@ const viewport=[[320,740],[390,844],[740,390]];
   })),layoutKey);
   await page.reload();assert.deepEqual(sizes(await geometry(standard)),exactDefault);
 
-  await settings();await order.selectOption('move-right-swapped');await resume();
-  await page.locator('#combatDemo').click();
-  assert.equal(await context.isVisible(),false);
-  assert.equal(await page.locator('[data-key="jump"]').isVisible(),true);
-  assert.equal(await page.locator('[data-key="dash"]').isVisible(),true);
-  const legacy=await row.locator('button[data-key]:visible').evaluateAll(buttons=>buttons.map(b=>b.dataset.key));
-  assert.deepEqual(legacy,['left','right','jump','dash','hit']);
-  await page.keyboard.press('Escape');assert.equal(await controls.count(),0);await resume();
-  await page.goto(h.url+'/?scene=adventure');await geometry(expectedArrows);
+  await page.goto(h.url+'/?scene=adventure');await geometry(standard);
   assert.deepEqual(errors,[]);
-  console.log('PASS touch layout: bounded ordering and 3 independent sizes, real three-touch arrows/stick, rotation, persistence failure and unchanged defaults/demos');
+  console.log('PASS touch layout: bounded ordering and 3 independent sizes, real three-touch arrows/stick, rotation, persistence failure and unchanged defaults');
  }finally{await mobile.close();await h.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

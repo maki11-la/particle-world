@@ -83,7 +83,7 @@ body.demo-character #demoNav {grid-template-columns:repeat(4,minmax(0,1fr))}
 .dropCompareValues{display:flex;flex-wrap:wrap;gap:2px 8px;margin:4px 0;padding:0;list-style:none;font-size:12px}
 .dropCompareNote{display:block;color:#adcad2;font-size:11px;overflow-wrap:anywhere}
 .gearSets{margin:8px 0;padding:0 10px;border:1px solid #49636d;border-radius:8px}
-.gearSets summary{cursor:pointer;padding:10px 0;min-height:22px;font-weight:700}
+.gearSets summary{cursor:pointer;padding:10px 0;min-height:40px;font-weight:700}
 .gearSets p{margin:0 0 6px}.gearSet{display:grid;gap:4px;margin:6px 0;padding:6px 8px;border:1px solid #49636d;border-radius:6px;font-size:12px}
 .gearSetActive{border-color:#97bfa7;background:#253f3c}.gearSet ul{margin:0;padding-left:20px}.gearSetWorn{color:#ade7bd}
 .gearTop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;color:#b6ccd2;font-size:12px;margin:8px 0}

@@ -36,7 +36,7 @@ const {harness}=require('./harness.cjs');
    };
   });
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&seed=10');
   const tick=()=>run('frame(last||1)');
   const now=()=>run("({mode:expeditionAudio?.mode??null,live:audio?.nodes.filter(n=>n.loop&&n.started!==undefined&&n.stopped===undefined&&!n.disconnected).length??0})");
   async function expect(mode){assert.deepEqual(await now(),{mode,live:mode?1:0})}
@@ -89,7 +89,7 @@ const {harness}=require('./harness.cjs');
   await run("battle.result='win'");await tick();await expect(null);
   await run('expeditionInit()');await tick();await expect('combat');
   assert.equal(await run('expeditionAudio.source.buffer===firstCombat.source.buffer'),true);
-  await page.locator('#combatDemo').click();await expect(null);await tick();await expect(null);
+  await run('init()');await expect(null);await tick();await expect(null);
   assert.equal(await run('audio===initialCtx&&audio.buffers.length===3'),true,'one existing effect buffer and two reusable loop buffers');
   assert.equal(await run('audio.nodes.every(n=>n.disconnected)'),true,'every created loop node is detached');
   const initialNodes=await run(`(()=>{
