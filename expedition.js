@@ -1245,6 +1245,9 @@ function readWorld(data){
    if(!/^-?\d+,-?\d+$/.test(id)||!r||!Number.isInteger(r.left)||r.left<0||r.left>32)return false;
    if(r.hp!==undefined&&(!Number.isFinite(r.hp)||r.hp<0||r.hp>10000))return false;
    if(r.x!==undefined&&(!Number.isFinite(r.x)||!Number.isFinite(r.y)))return false;
+   if(r.enemyKind!==undefined&&!['scout','guard','gunner','charger','shield'].includes(r.enemyKind))return false;
+   for(const field of ['vx','vy','remX','remY','dropX','dropY','dropVY'])if(r[field]!==undefined&&!Number.isFinite(r[field]))return false;
+   if(r.dir!==undefined&&r.dir!==1&&r.dir!==-1)return false;
    if(r.item){
     const holder={inventory:[],shards:0};
     restoreItems(holder,[r.item]);
