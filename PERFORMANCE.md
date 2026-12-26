@@ -322,3 +322,11 @@ seed456、Linux Chromium 143、実ゲームの同一座標列へ32回ずつ `str
 ### 2026-12-26 local — finer natural cave planning
 
 Keep the resident stream size, original material/cell density and physics. The 248×115 main cave search grid now has a secondary 82×58 grid; region-varying density determines pocket candidates and optional cross-links. Local per-call parent cache and conservative path/pocket bounds avoid rerasterizing irrelevant geometry. Raw terrain-only benchmark on Linux/Node, seed 456, 160 fixed 155×132 rectangles across ±x/depth, alternating earlier local generator and candidate: warmed median 0.711→0.755 ms, p95 1.028→1.136 ms (single paired warmed pass, not whole-game FPS). Air ratio changes 48.6%→56.4% because the map topology changes, not because particle resolution or rules were reduced. A real mobile measurement remains required. No remote publication.
+
+
+### 2026-12-26 local — surface contact and hard-stop melee
+
+Original actual gunblade strike against a 36×52 stone wall: 373 direct contact cells, 340 buried, 351 occluded (old sweep footprint). The surface-only candidate: 12 direct contact cells, zero buried/occluded. Contact-constrained candidate: 1 direct cell, zero buried. Changes intentionally change strike behavior, not just performance: a surviving solid stops the attack rather than counting every covered interior cell. The sparse/full rebuild parity test now uses three actual separate F presses to preserve the repeated-contact gate, rather than requiring one swing to continue through retained matter; identical topology and save results, two regroups with max one seed in the targeted run. This is not a whole-game FPS result. Real phones remain untested.
+現行候補は拘束停止・最大3回の再接触待機と、戦闘時の露出段差を避ける姿勢補正を備える。前段階の全npm testは合格したが通しプレイが敗北したため、段差補正と接触直前の敵判定まで修正し、関連11試験と通しプレイを再実行して合格。改修後の端末実測はまだない。
+
+追加のLinux Chromium PC native rAF初回攻撃サンプル3回（同じ開始操作、表面限定版→接触停止版）：平均FPS 57.1/55.6/51.6→57.1/59.0/53.3、p95 16.8/33.3/33.4→16.8/16.8/33.4ms、最大 50.0/50.1/100.1→66.7/33.4/116.7ms。攻撃が26tick・3〜5接触から12tick・1接触で止まるため負荷そのものが異なり、同一物理結果での高速化を示す値ではない。重い端末の長時間停止やスマホ実機FPSは未検証。

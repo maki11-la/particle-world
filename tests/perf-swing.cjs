@@ -56,9 +56,10 @@ const {harness}=require('./harness.cjs');
       trace.steps.push([tick,groups.length,hash]);
      };
     }`);
-    await page.keyboard.press('KeyF');
+    // A hard wall contact now ends that swing; exercise the same repeated
+    // regroup parity across a sequence of real presses, not through a wall.
+    for(let hit=0;hit<3;hit++){await page.keyboard.press('KeyF');await run('for(let n=0;n<48;n++)sim()');}
     const result=await run(`(()=>{
-     for(let n=0;n<48;n++)sim();
      const swingCount=trace.seeds.length;
      // A terrain edit with no surviving cut edge must still detach the
      // cell above the removed support, in the same order as a full pass.
@@ -79,7 +80,7 @@ const {harness}=require('./harness.cjs');
    }finally{await page.close()}
   }
   const full=await attack(true),fast=await attack(false);
-  assert.ok(fast.swingCount>1,'the initial weapon must cause repeated physical contacts');
+  assert.ok(fast.swingCount>1,'the sequence of attacks must cause repeated physical contacts');
   assert.equal(fast.swingCount,full.swingCount);
   assert.equal(fast.fallback,fast.size);
   assert.ok(fast.seeds.every(n=>n<fast.size/10),'avoid whole-map passes on the reference swing');
@@ -123,8 +124,9 @@ async function live(page,url,initial){
   await page.keyboard.press('KeyF');
   await page.waitForTimeout(2000);
   const {intervals,times,audio,long,steps,hits}=await run('sample');
-  assert.ok(hits&&times.length&&intervals.length);
-  assert.equal(steps,26,'all initial gunblade swing and recovery steps run');
+  // A real solid may shorten the swing; record contact/recovery length
+  // rather than requiring the old fixed trajectory to pass through it.
+  assert.ok(hits&&intervals.length&&steps>0&&steps<60,'real contact and bounded attack duration');
   assert.equal(await run('!!activeSwing'),false,'the swing must finish within the sample');
   intervals.sort((a,b)=>a-b);
   const total=xs=>xs.reduce((n,x)=>n+x,0),ms=t=>+t.toFixed(1);
