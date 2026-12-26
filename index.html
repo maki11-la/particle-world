@@ -2094,6 +2094,21 @@ function drawContactFlashes(){
  for(let e of impactFX){
   if(!e.contactFlash)continue;
   let age=1-e.t/e.life,r=e.radius*R*(.55+.65*age),x=e.x-cam,y=e.y,s=e.force;
+  if(e.rebound){
+   // One sharp contact burst followed by separate outward sparks, not an
+   // indicator arrow or a second damaging hit. The point is the actual face.
+   const time=e.life-e.t,back=e.angle+Math.PI,fade=Math.min(1,e.t/5);
+   g.lineCap='round';g.lineJoin='round';
+   if(time<4){const z=(5.5+time*.8)*R;g.globalAlpha=fade*(1-time/4);g.strokeStyle='#fff6d5';g.lineWidth=1.6*R;
+    for(const a of [0,Math.PI/3,2*Math.PI/3]){g.beginPath();g.moveTo(x-Math.cos(a)*z*.45,y-Math.sin(a)*z*.45);g.lineTo(x+Math.cos(a)*z,y+Math.sin(a)*z);g.stroke();}
+    g.fillStyle='#ffffff';g.fillRect(x-R,y-R,2*R,2*R);}
+   for(let k=0;k<9;k++){
+    const a=back+(k/8-.5)*2.55,rate=.84+(k%3)*.28,dist=(2+time*1.45*rate)*R,trail=(2.5+rate*2)*(1-age*.65)*R;
+    const cx=x+Math.cos(a)*dist,cy=y+Math.sin(a)*dist+time*time*.025*R;
+    g.globalAlpha=fade;g.lineWidth=1.3*R;g.strokeStyle=k%3?'#ffbd58':'#fff2ae';g.beginPath();g.moveTo(cx-Math.cos(a)*trail,cy-Math.sin(a)*trail);g.lineTo(cx,cy);g.stroke();
+   }
+   continue;
+  }
   g.globalAlpha=Math.min(.95,(e.t/e.life)*(.48+s*.47));
   g.strokeStyle='#fff8e8';g.fillStyle='#fff8e8';g.lineWidth=R*(.55+s*.55);
   // An angular contact star and short directional strokes, all screen-only.
@@ -2264,17 +2279,98 @@ function meleeReseat(s){
  if(!fit){activeSwing=null;return false}
  s.pose=fit;s.origin=o;return true;
 }
+// Only a persistent obstruction gets the distinct deflection cue. The
+// rejected weapon sample provides the world contact and approach direction.
+function meleeWallSample(s,pose,origin,previous,prior){
+ for(const c of s.pixels||s.v.pixels){
+  const q=posePoint(s,c,pose,origin),a=posePoint(s,c,previous,prior),x=Math.round(q.x),y=Math.round(q.y);
+  if(!solidAt(x,y)||solidAt(Math.round(a.x),Math.round(a.y)))continue;
+  const dx=q.x-a.x,dy=q.y-a.y,n=Math.hypot(dx,dy);
+  if(n<.001)continue;
+  return {x,y,ux:dx/n,uy:dy/n,turn:Math.atan2(Math.sin(pose.angle-previous.angle),Math.cos(pose.angle-previous.angle)),m:inside(x,y)?cellMaterial(x+y*W):2};
+ }
+ return null;
+}
+// Granular/soft anchored terrain can give way under a harder striking
+// cell, but only by paying the actual exposed bonds and finding nearby air
+// for every displaced grain (or leave it detached in place). Tough elastic
+// and hard materials use the ordinary fracture solver. Small debris rebuilds
+// synchronously, before other physics can see its changed ownership.
+function meleeSoftYield(s,pose,origin,previous,prior,steps){
+ if(!adventure||!s.v?.kind)return false;
+ const targets=new Map(),shape=new Set(),debrisIds=new Set();let speed=0;
+ for(const c of s.pixels){
+  const q=posePoint(s,c,pose,origin),x=Math.round(q.x),y=Math.round(q.y);
+  if(!inside(x,y)){if(solidAt(x,y))return false;continue;}
+  const i=x+y*W;shape.add(i);if(!solidAt(x,y))continue;
+  const a=posePoint(s,c,previous,prior),m=cellMaterial(i),wall=properties[m],head=properties[c.material||s.v.head];
+  const id=cellOwner(i),b=id>0?groups.find(b=>b.id===id):null;
+  if(id>0&&(!b?.debris||b.cells.length>128||b.construction||b.fixture||b.foundation?.length||[adventure.grab?.bodyId,adventure.tether?.bodyId,adventure.thrown?.bodyId].includes(id)))return false;
+  if(!wall||!head||!weaponTerrainFace(i)||solidAt(Math.round(a.x),Math.round(a.y))||head.hard<wall.hard*2||wall.tough>=head.tough||wall.rebound>.35||body(x,y))return false;
+  if(b)debrisIds.add(id);
+  const dx=q.x-a.x,dy=q.y-a.y,n=Math.hypot(dx,dy);if(n<.005)return false;
+  if(!targets.has(i))targets.set(i,{i,x,y,m,ux:dx/n,uy:dy/n,n:n*steps});speed=Math.max(speed,n*steps);
+ }
+ if(!targets.size||targets.size>12)return false;
+ // At most two scoped regroupings per tick. An unfinished soft stroke
+ // resumes from its last valid pose next tick, not from an advanced age.
+ if(debrisIds.size&&(spallMotion.size||strikeMotion.size||newDebris.size||s.softScopeTick===tick&&s.softScopeCount>=2))return (s.softDeferred||0)<24?'defer':false;
+ let remaining=s.softWork??(weaponContactForce(s,speed)*145*R*R),cost=0;
+ const bonds=new Set(),reserved=new Set(),plan=[],graph=debrisIds.size?worldBondGraph():null;
+ for(const hit of targets.values()){
+  const {i,x,y,m,ux,uy}=hit;
+  cost+=mass[m]*(1+properties[m].rebound);
+  const id=cellOwner(i),edges=id>0?graph.edges(i):neighborIndices(i).filter(j=>cellMaterial(j)&&cellOwner(j)===id).map(j=>({to:j,key:gridKey(i,j),axis:Math.abs(j-i)===1?0:1}));
+  for(const e of edges){const j=e.to;if(bonds.has(e.key))continue;bonds.add(e.key);
+   const u={x,y,m,fatigue:cellDamage(i)},v={x:j%W,y:(j/W)|0,m:cellMaterial(j),fatigue:cellDamage(j)};
+   cost+=Math.max(0,1-(id>0?graph.damage(e):gridBond(i,j)))*bondCapacity(m,v.m,e.axis,ux,uy,e.seed??stablePhysicsBond(i,j))*bondHeat(u,v)*weakLineFactor({worldGrid:true},i,j);}
+  if(cost>remaining)return false;
+  // Follow actual open neighbours; never pass through another solid.
+  const queue=[{x,y,d:0}],seen=new Set([i]);let dest=-1;
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort((a,b)=>(a[0]*ux+a[1]*uy)-(b[0]*ux+b[1]*uy));
+  for(let k=0;k<queue.length&&dest<0;k++){const p0=queue[k];if(p0.d>=4*R)continue;
+   for(const [dx,dy] of dirs){const nx=p0.x+dx,ny=p0.y+dy,n=nx+ny*W;if(!inside(nx,ny)||seen.has(n)||cellMaterial(n)||reserved.has(n)||body(nx,ny))continue;seen.add(n);queue.push({x:nx,y:ny,d:p0.d+1});if(!shape.has(n)){dest=n;break;}}
+  }
+  // A paid, detached grain remains in place if the nearby air is full.
+  // Loose matter is non-rigid and will be displaced by normal physics.
+  if(dest<0)dest=i;reserved.add(dest);plan.push({...hit,dest});
+ }
+ const anchored=plan.some(q=>cellOwner(q.i)===0),wasDirty=dirty;
+ for(const q of plan){const fatigue=cellDamage(q.i),temp=heat.get(q.i),fire=burning.get(q.i),melt=molten.get(q.i);molten.delete(q.i);
+  if(q.dest!==q.i)put(q.x,q.y,0,0);put(q.dest%W,(q.dest/W)|0,q.m,-1);setCellDamage(q.dest,fatigue);
+  if(temp!==undefined)heat.set(q.dest,temp);if(fire!==undefined)burning.set(q.dest,fire);if(melt!==undefined)molten.set(q.dest,melt);
+  kicks.set(q.dest,{vx:-q.ux*Math.min(2.5,q.n),vy:-q.uy*Math.min(2.5,q.n)-.35,rx:0,ry:0});
+ }
+ // Publish new owners for sheared moving fragments synchronously before
+ // any actor or physics step observes their changed raster. Bound the
+ // operation to small actual debris components; anchored work is batched.
+ if(debrisIds.size){rebuild(debrisIds);if(s.softScopeTick!==tick){s.softScopeTick=tick;s.softScopeCount=0;}s.softScopeCount++;}
+ s.softWork=remaining-cost;s.softYieldCount=(s.softYieldCount||0)+plan.length;s.terrainTouched=true;dirty=wasDirty||anchored;
+ return true;
+}
 function meleeBlockedRecovery(s){
  s.wallWait=null;s.wallBlocked=true;finishSwing(s,true);
  s.recover=s.recoverTotal=Math.max(5,s.recover);
+ const hit=s.wallSample;
+ if(!hit)return;
+ // Recoil travels away from the rejected sample, using the same actual
+ // collision-tested pose sweep as the attack. No new damaging pass.
+ const pose=s.pose,turn= Math.abs(hit.turn)>.001?Math.sign(hit.turn):0;
+ const delta=turn*(s.v?.kind==='hammer'?.34:.48);
+ s.wallRebound={angle:pose.angle-delta,reach:pose.reach,hx:(pose.hx||0)-s.dir*hit.ux*3.2,hy:(pose.hy||0)-hit.uy*3.2,lean:(pose.lean||0)-s.dir*hit.ux*3.5,crouch:(pose.crouch||0)+.7,stance:Math.max(1.4,pose.stance||0),scaleX:pose.scaleX??1,scaleY:pose.scaleY??1};
+ swingTrail=[];
+ const fx=addContactFlash(hit,.85,hit.m);if(fx){fx.rebound=true;fx.t=fx.life=13;fx.radius=8.2;}
+ feelNotice('弾かれた','#ffd08b',28);
+ if(canPlaySound()){const t=audio.currentTime;if(playSound(t,{volume:.17,len:.105,hz:3700,q:2.6,attack:.003,ring:1120,tail:720,ringVolume:.075,ringLen:.09,ringType:'triangle'}))lastSoundAt=t;}
+
 }
 function advanceSwing(){
- let s=activeSwing;if(!s)return;if(s.chainSword){advanceChainSword(s);return}if(s.elasticPending){if(tick<s.elasticPending.until)return;let hits=s.elasticPending.hits.filter(q=>cellMaterial(q.i)===q.m&&cellOwner(q.i)===q.id);s.elasticPending=null;if(hits.length)hammerContact(s,hits,true);else hammerRecoil(s);return}if(s.rod){advanceRodSwing(s);return}
+ let s=activeSwing;if(!s)return;s.softStepHold=false;if(s.chainSword){advanceChainSword(s);return}if(s.elasticPending){if(tick<s.elasticPending.until)return;let hits=s.elasticPending.hits.filter(q=>cellMaterial(q.i)===q.m&&cellOwner(q.i)===q.id);s.elasticPending=null;if(hits.length)hammerContact(s,hits,true);else hammerRecoil(s);return}if(s.rod){advanceRodSwing(s);return}
  let hammer=scene==='building'&&s.v?.kind==='hammer',guard=meleeGuard(s);
  if(guard&&!meleeClear(s,s.pose,s.origin)&&!meleeReseat(s))return;
  if(guard&&s.wallWait){
   if(!meleeReseat(s))return;
-  if(meleeClear(s,meleeLift(s,s.wallWait.pose,grip(s.dir)),grip(s.dir))){s.wallWait=null;s.wallBlocked=false;}
+  if(meleeClear(s,meleeLift(s,s.wallWait.pose,grip(s.dir)),grip(s.dir))){s.wallWait=null;s.wallBlocked=false;s.wallSample=null;}
   else if(--s.wallWait.remaining<=0){meleeBlockedRecovery(s);return;}
   else return;
  }
@@ -2282,7 +2378,7 @@ function advanceSwing(){
  if(hammer&&s.recover>0&&s.hammerRewind?.length){
   let q=s.hammerRewind.shift();hammerSweepPose(s,q.pose,q.origin);s.recover--;return;
  }
- if(s.recover>0){let target=guard?adventureIdlePose(s.v):readyPose(s.v);if(guard&&s.wallBlocked&&s.recover>s.recoverTotal-2&&s.meleeBack)target=s.meleeBack;if(s.authored)target={...target,angle:s.pose.angle+Math.atan2(Math.sin(target.angle-s.pose.angle),Math.cos(target.angle-s.pose.angle))};let next=mixPose(s.pose,target,1/s.recover);if(hammer)hammerSweepPose(s,next,grip());else if(guard){if(!meleeSweepPose(s,next,grip(s.dir))&&!meleeReseat(s))return;}else{s.pose=next;s.origin=grip()}s.recover--;if(!adventure&&pendingCharge!==null&&s.recover<=Math.floor(s.recoverTotal*.45)){let mult=pendingCharge;pendingCharge=null;comboPose={...s.pose};activeSwing=null;swing(mult);return}if(s.recover<=0){comboPose={...s.pose};if(hammer)heldHammerSafe={pose:s.pose,origin:s.origin,dir:s.dir};activeSwing=null}return}
+ if(s.recover>0){let target=guard?adventureIdlePose(s.v):readyPose(s.v);if(guard&&s.wallBlocked&&s.recover>s.recoverTotal-2&&(s.wallRebound||s.meleeBack))target=s.wallRebound||s.meleeBack;if(s.authored)target={...target,angle:s.pose.angle+Math.atan2(Math.sin(target.angle-s.pose.angle),Math.cos(target.angle-s.pose.angle))};let next=mixPose(s.pose,target,guard&&s.wallRebound&&s.recover>s.recoverTotal-2?(s.recover===s.recoverTotal?.85:1):1/s.recover);if(hammer)hammerSweepPose(s,next,grip());else if(guard){if(!meleeSweepPose(s,next,grip(s.dir))&&!meleeReseat(s))return;}else{s.pose=next;s.origin=grip()}s.recover--;if(!adventure&&pendingCharge!==null&&s.recover<=Math.floor(s.recoverTotal*.45)){let mult=pendingCharge;pendingCharge=null;comboPose={...s.pose};activeSwing=null;swing(mult);return}if(s.recover<=0){comboPose={...s.pose};if(hammer)heldHammerSafe={pose:s.pose,origin:s.origin,dir:s.dir};activeSwing=null}return}
  if(s.motion&&s.prepAge<s.prep){s.prepAge++;let next=mixPose(s.prepStart,s.motion.wind,smooth01(s.prepAge/s.prep));if(hammer){if(!hammerSweepPose(s,next,grip())){
    let wind={...s.pose},full=Math.abs(s.motion.drive.angle-s.motion.wind.angle),available=Math.abs(s.motion.drive.angle-wind.angle);
    s.motion={...s.motion,wind};s.prepAge=s.prep;s.shortWind=true;
@@ -2303,14 +2399,22 @@ function advanceSwing(){
   // broken material during a short hold before attempting the stroke again.
   if(guard&&!meleeClear(s,pose,origin)){
    const safe=s.pose,safeOrigin=s.origin,striking=!s.authored||GunbladeBodyMotion.striking(s,s.age+t);
+   const soft=striking?meleeSoftYield(s,pose,origin,safe,safeOrigin,steps):false;
+   if(soft==='defer'){s.softStepHold=true;s.softDeferred=(s.softDeferred||0)+1;return;}
+   if(soft&&meleeClear(s,pose,origin)){
+    // The real raster is open now. Continue the same sampled swing; never
+    // skip ahead or register a second solid hit at this removed surface.
+    s.pose=pose;s.origin=origin;traceSwing(s);combatSweep(s,safe,safeOrigin,steps);continue;
+   }
    if(striking){
+    s.wallSample=meleeWallSample(s,pose,origin,safe,safeOrigin);
     s.pose=pose;s.origin=origin;combatSweep(s,safe,safeOrigin,steps);collectSweptTerrain(s,safe,safeOrigin,steps,true);
     s.pose=safe;s.origin=safeOrigin;flushSweptTerrain(s);
     s.wallWait={pose,remaining:2};s.wallBlocked=true;s.wallContactCount=(s.wallContactCount||0)+1;
     if(!meleeReseat(s))return;
     if(s.wallContactCount>3)meleeBlockedRecovery(s);
    }else{
-    s.pose=safe;s.origin=safeOrigin;s.age+=rate;
+    s.wallSample=null;s.pose=safe;s.origin=safeOrigin;s.age+=rate;
     if(!meleeReseat(s))return;
     if(s.age>=s.duration)meleeBlockedRecovery(s);
    }
@@ -2662,7 +2766,7 @@ function characterJointsOriginal(){
  if(!v&&!activeSwing&&chargeTicks<0){hand=at(2.5-stride*2.6,9.5-Math.abs(stride));other=at(-2.5+stride*2.6,9.5-Math.abs(stride))}
  // Use the evaluated source joints, without retargeting to an old arm path.
  if(adventure&&s===activeSwing&&s.authored){
-  const j=GunbladeBodyMotion.sample(s),w=s.recover?Math.min(1,s.recover/Math.max(1,s.recoverTotal)):1;
+  const j=GunbladeBodyMotion.sample(s),w=s.wallRebound?.18:s.recover?Math.min(1,s.recover/Math.max(1,s.recoverTotal)):1;
   const map=i=>at(j[i*2],j[i*2+1]);
   const blend=(a,b)=>({x:a.x+(b.x-a.x)*w,y:a.y+(b.y-a.y)*w});
   hip=blend(hip,map(0));shoulder=blend(shoulder,map(1));head=blend(head,map(2));
@@ -7036,7 +7140,10 @@ function collectSweptTerrain(s,previous,prior,steps,physical=false){
    const i=x+y*W;if(i===last)continue;last=i;
    if(!cellMaterial(i))continue;
    if(cellOwner(i)===-1){
-    if(!s.sweptTerrainSeen.has(i)){s.sweptTerrainSeen.add(i);yieldLoose(i,dx*steps*.25,dy*steps*.25,true);}
+    if(!s.sweptTerrainSeen.has(i)){s.sweptTerrainSeen.add(i);
+     if(adventure&&s.softYieldCount){kicks.set(i,{vx:Math.max(-3,Math.min(3,dx*steps*.25)),vy:Math.max(-3,Math.min(3,dy*steps*.25)),rx:0,ry:0});}
+     else yieldLoose(i,dx*steps*.25,dy*steps*.25,true);
+    }
     continue;
    }
    // Stop at the first solid, even if this face has already been hit.
@@ -9068,7 +9175,7 @@ function sim(){if(pendingTopology)return;tick++;streamStep();if(adventure?.room)
 
  }let startX=p.x,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit||effectiveTool()?.special==='chain')adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod||activeSwing?.chainSword){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing)chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();
 
- let sw=activeSwing,driving=sw?.motion&&!sw.recover&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=sw?.authored&&!sw.recover&&!sw.wallWait?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
+ let sw=activeSwing,driving=sw?.motion&&!sw.recover&&!sw.softStepHold&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=sw?.authored&&!sw.recover&&!sw.wallWait&&!sw.softStepHold?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  landing=!wasGrounded&&grounded()?Math.min(1,fallSpeed/(3*R)):Math.max(0,landing-.15);
  if(grounded()&&tick%4===0&&(d||dash||p.y!==footLastY))pressFeet();footLastY=p.y;followOfficeFloor();
  const swinging=!!(adventure?.room&&activeSwing&&!dirty);
