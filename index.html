@@ -22,7 +22,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=91dc706f40feb7a3"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=83a64bf726b95063"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-stream.js?v=f6041d9f211e71f9"></script><script src="expedition.js?v=7829634fc67b1868"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=2332476ea6b54b58"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=91dc706f40feb7a3"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=83a64bf726b95063"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=3889adac06461da2"></script><script src="world-stream.js?v=227c0c840d900a27"></script><script src="expedition.js?v=b0512e486595d056"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=2332476ea6b54b58"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -629,8 +629,8 @@ function tunnelBearing(j){
  return ((x>0&&joins(j-1))||(x<W-1&&joins(j+1)))&&(joins(j-W)||joins(j+W));
 }
 function terrainAnchor(j,solidWest){if(adventure?.stream){
-  if(cellMaterial(j)!==2)return false;
-  const joins=k=>cellMaterial(k)===2&&cellOwner(k)===0&&gridBond(j,k)<1;
+  if(![1,2,3,6,11].includes(cellMaterial(j)))return false;
+  const joins=k=>cellMaterial(k)!==0&&cellOwner(k)===0&&gridBond(j,k)<1;
   return ((j%W&&joins(j-1))||(j%W<W-1&&joins(j+1)))&&((j>=W&&joins(j-W))||(j<N-W&&joins(j+W))||j>=N-W||j<W);
  }
  return j>=N-W||solidWest&&j>=a.length&&j%W===expeditionDepthStart||
@@ -3108,7 +3108,7 @@ function refreshGameWaterPorts(f){
  f.waterOutlets=outlets;
 }
 function gameWaterFree(x,y){
- if(adventure?.room&&(x<expRoomBase()||x>=expRoomBase()+Expedition.map.width))return false;
+ if(adventure?.room&&!adventure.stream&&(x<expRoomBase()||x>=expRoomBase()+Expedition.map.width))return false;
  return x>=0&&x<(facility?.roomWidth||W)&&y>=0&&y<H&&!cellMaterial(x+y*W);
 }
 function liquidDrop(m,x,y,vx=0,vy=0){
@@ -3619,7 +3619,7 @@ function recordCheckpoint(next){
 
 
 }
-function checkpoint(){if(adventure?.stream){streamRecord(adventure.stream);return}
+function checkpoint(){if(adventure&&!adventure.stream)ecoStore();if(adventure?.stream){streamRecord(adventure.stream);return}
  if(!adventure)return;
  settleCheckpointWorld();
  recordCheckpoint(profile);
@@ -4026,8 +4026,8 @@ function completeExpeditionCrossing(){if(adventure.stream)return;
  const from=expeditionRegionAt(p.x,p.y+p.h-1),to=expeditionRegionAt(p.x+p.w-1,p.y+p.h-1);
  if(!to||to!==from||to===current.id||!true)return;
  const room=Expedition.map.allRooms.find(r=>r.id===to);
- rememberExpeditionSegment();settleRemoteWater();
- invalidateExpeditionLocalContext();selectExpeditionRegion(room);
+ rememberExpeditionSegment();settleRemoteWater();ecoStore();
+ invalidateExpeditionLocalContext();selectExpeditionRegion(room);ecoRestore();
  // No portal reset, no new velocity or camera origin. Persist only the
  // established region/terrain format once the actor is fully across.
  rememberExpeditionSegment();persistProfile();
@@ -4447,6 +4447,20 @@ function generateFrontierTerrain(){
   const structure=Expedition.procgenTunnelStructure(procgenPlan);
   adventure.procgenTunnelBearings=new Set(structure.bearings.map(([sx,sy])=>start+sx+sy*W));
   adventure.procgenTunnelWalls=structure.walls;
+  if(!playLab){
+   // Keep roof bearings, spawn clearance, pipe equipment and portal mouths intact.
+   for(let x=0;x<W;x++){
+    const f=procgenPlan.heights[x];
+    if(adventure.procgenCarveCols?.has(x))continue;
+    for(let y=f+1;y<126;y++)if(cellMaterial(x+y*W)===2)
+     setCellMaterial(x+y*W,WorldEcology.strata(profile.world.seed,x,y,f));
+   }
+   adventure.ecoSites=WorldStream.landscape(profile.world.seed,0,0,W,132,WorldEcology,(x,y,m)=>{
+    const i=x+y*W;
+    if(y<112&&(cellMaterial(i)!==2||m!==5))return;
+    put(x,y,m);
+   },procgenPlan);
+  }
  }
 }
 
@@ -4545,7 +4559,7 @@ function expeditionInit(resume=false){
  // condition and checkpoints cover unvisited rooms too.
  if(adventure.procgen)for(const room of Expedition.frontierRooms.slice(0,4))
   if(!adventure.states.has(room.id))adventure.states.set(room.id,buildExpeditionRoomState(room,adventure.procgenEnemies.get(room.id)??[]));
- if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);persistProfile();
+ if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -4556,7 +4570,8 @@ function rewardEnemy(e){
  const drops=active?adventure.drops:state.drops;
  adventure.rewarded.add(e.id);
  if(!active&&!owners.some(actor=>actor.hp>0))state.cleared=true;
- const known=[...profile.inventory.map(i=>i.base),...Expedition.allBases(profile.world).flatMap(b=>b.storage.map(i=>i.base)),...Array.from(adventure.states.values()).flatMap(st=>st.drops.map(d=>d.item.base)),...adventure.drops.map(d=>d.item.base)];const item=Expedition.roll(profile.level,Math.random,known,adventure.rewarded.size===1);drops.push({item,x:e.x+e.w/2,y:e.y+e.h-3,vy:0});profile.xp++;
+ const known=[...profile.inventory.map(i=>i.base),...Expedition.allBases(profile.world).flatMap(b=>b.storage.map(i=>i.base)),...Array.from(adventure.states.values()).flatMap(st=>st.drops.map(d=>d.item.base)),...adventure.drops.map(d=>d.item.base)];const item=Expedition.roll(profile.level,Math.random,known,adventure.rewarded.size===1);drops.push({item,ecoId:e.ecoId,x:e.x+e.w/2,y:e.y+e.h-3,vy:0});profile.xp++;
+ if(e.ecoId)profile.world.ecology.sites[e.ecoId].item=item;
  if(profile.xp>=5){profile.xp-=5;let previous=profile.level;profile.level=Math.min(99,profile.level+1);if(profile.level>previous){battleNotice('LEVEL UP / 新しい装備のLv上昇');feelNotice('LEVEL UP  Lv.'+profile.level,'#f9d580',120);if(strongFeel){swingSound(.9,7);feel.slow=Math.max(feel.slow,180)}}}
  persistProfile();expeditionUI.refresh();
 }
@@ -4593,6 +4608,7 @@ function collectDrop(drop,manual=false){
  battleNotice(message);
  feelNotice(message,Expedition.rarities[item.rarity].color,74);
  if(strongFeel)swingSound(.7,6);
+ if(drop.ecoId)delete profile.world.ecology.sites[drop.ecoId].item;
  adventure.drops=adventure.drops.filter(d=>d!==drop);
  persistProfile();expeditionUI.refresh();
 }
@@ -5859,6 +5875,114 @@ function refreshDropComparison(critical){
 // (and all of its ordinary player combat) rather than introduce a new enemy.
 // Signed world coordinates are stable while the local physics raster moves.
 // Keep the original expedition parked so its fixtures, save and actors retain identity.
+const ecoFluid={water:WATER,acid:ACID,oil:OIL,lava:LAVA};
+function ecoState(site){
+ const data=profile.world.ecology??={sites:{},fluid:[]};
+ return data.sites[site.id]??={left:site.ruin?32:16};
+}
+function ecoStore(){
+ const world=profile.world;
+ if(!world.ecology)return;
+ const s=adventure.stream;
+ for(const e of enemies)if(e.ecoId){
+  const rec=world.ecology.sites[e.ecoId];
+  rec.hp=Math.max(0,e.hp);rec.x=s.x+e.x;rec.y=s.y+e.y;
+ }
+ if(s){
+  const thermal=(world.ecology.thermal||[]).filter(r=>!r.active);
+  for(const i of new Set([...heat.keys(),...burning.keys()])){
+   const x=s.x+i%W,y=s.y+Math.floor(i/W);
+   if(!streamHome(x,y))thermal.push({x,y,t:heat.get(i)||0,age:burning.get(i)?.age??-1,active:true});
+  }
+  world.ecology.thermal=thermal;
+ }
+ const saved=world.ecology.fluid.filter(r=>!r.active);
+ for(const d of adventure.waterDrops||[]){
+  if(d.spent||!s&&!d.eco)continue;
+  saved.push({x:(s?.x||0)+d.x,y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true});
+ }
+ world.ecology.fluid=saved;
+}
+function ecoRestore(){
+ const s=adventure.stream;
+ waterRenderCache=null;
+ adventure.waterDrops=(adventure.waterDrops||[]).filter(d=>!d.eco&&!s);
+ if(s)for(const r of profile.world.ecology?.thermal||[]){
+  const x=r.x-s.x,y=r.y-s.y;
+  r.active=x>=0&&x<W&&y>=0&&y<H;
+  if(r.active){
+   const i=x+y*W;
+   if(r.t)heat.set(i,r.t);
+   if(r.age>=0&&cellMaterial(i))burning.set(i,{m:cellMaterial(i),age:r.age});
+  }
+ }
+ for(const r of profile.world.ecology?.fluid||[]){
+  const x=r.x-(s?.x||0),y=r.y-(s?.y||0);
+  r.active=adventure.waterDrops.length<96&&(s?!streamHome(Math.floor(r.x),Math.floor(r.y)):true)&&x>=0&&x<W&&y>=0&&y<terrainColumnEnd(Math.floor(x))&&
+   (s||x>=expRoomBase()&&x<expRoomBase()+310);
+  if(r.active)adventure.waterDrops.push({...liquidDrop(r.m,x,y,r.vx,r.vy),eco:true,t:r.t,burn:r.burn});
+ }
+}
+function ecoEnemy(site,rec){
+ const s=adventure.stream;
+ const kind=site.kind==='oil'?'gunner':site.kind==='acid'?'shield':site.kind==='lava'?'charger':site.kind==='ice'?'guard':'scout';
+ const k=enemyKinds[kind];
+ if(rec.hp===0||enemies.some(e=>e.ecoId===site.id)||enemies.length>=8)return;
+ const x=Math.floor((rec.x??site.x+32)-s.x);
+ if(Math.abs(x-p.x)>170||Math.abs(x-p.x)<14||x<1||x+k.w>=W)return;
+ let y=Math.floor((rec.y??site.f-k.h)-s.y);
+ if(rec.y===undefined){
+  for(let a=-8;a<=9;a++)if(!enemyTerrain(x,y+a,k.w,k.h)&&enemyTerrain(x,y+a+1,k.w,k.h)){y+=a;break}
+ }
+ if(y<1||y+k.h>=H||enemyTerrain(x,y,k.w,k.h))return;
+ enemies.push({...k,hp:rec.hp??k.hp,ecoId:site.id,spawnId:site.id,id:++enemySeq,regionId:adventure.room,owner:'security',kind,max:k.hp,x,y,vx:0,vy:0,remX:0,remY:0,dir:x>p.x?-1:1,state:'approach',timer:0,stun:0,flash:0,death:0,attackX:0,attackDir:1});
+}
+function ecoStep(){
+ if(playLab||battle.result||tick%4)return;
+ const s=adventure.stream,ds=adventure.waterDrops??=[];
+ for(const site of (s||adventure).ecoSites||[]){
+  const x=site.x-(s?.x||0),y=site.y-(s?.y||0);
+  if(Math.abs(x-p.x)>175||Math.abs(y-p.y)>74||y<0||y+8>=H||x<10||x+42>=W)continue;
+  if(!s&&(x<expRoomBase()||x>=expRoomBase()+310))continue;
+  const rec=ecoState(site);
+  if(s&&tick%12===0){
+   ecoEnemy(site,rec);
+   if(rec.item&&!adventure.drops.some(d=>d.ecoId===site.id))adventure.drops.push({ecoId:site.id,item:rec.item,x:(rec.x??site.x)-s.x,y:(rec.y??site.f-3)-s.y,vy:0});
+  }
+  if(!rec.left||site.kind==='ice'||ds.length>=96)continue;
+  let px=x,py=y;
+  if(site.ruin){
+   let breach=null;
+   for(let j=7;j<=25;j++)if(get(x+j,y+5)!==6){breach=[x+j,y+5];break}
+   for(let j=-6;j<=6&&!breach;j++)for(let k=0;k<=7;k++){
+    if(Math.abs(j)!==6&&k!==0&&k!==7)continue;
+    if(get(x+j,y+k)!==6){breach=[x+j,y+k];break}
+   }
+   if(!breach)continue;
+   [px,py]=breach;
+  }else{px+=rec.left%8-4;py+=4}
+  if(!gameWaterFree(px,py))continue;
+  ds.push({...liquidDrop(ecoFluid[site.kind],px+.5,py+.5,site.ruin?.45:0,site.ruin?-.8:0),eco:true});
+  rec.left--;
+ }
+}
+function ecoDraw(){
+ const s=adventure.stream;
+ for(const site of (s||adventure).ecoSites||[]){
+  if(!site.ruin||site.kind==='ice')continue;
+  const x=site.x-(s?.x||0),y=site.y-(s?.y||0);
+  if(x<cam-7||x>cam+V+7)continue;
+  const n=profile.world.ecology?.sites[site.id]?.left??32;
+  g.fillStyle=liquids[ecoFluid[site.kind]].fill;
+  g.fillRect(x-cam-5,y+7-Math.ceil(n/6),11,Math.ceil(n/6));
+ }
+ if(s){
+  for(const d of adventure.drops){g.fillStyle='#ffd469';g.fillRect(d.x-cam-2,d.y-3,4,4)}
+  drawGameWater(adventure);
+ }
+}
+
+
 function streamHome(x,y){return x>=0&&x<W&&y>=0&&y<expeditionViewHeight}
 function streamKey(x,y){return Math.floor(x/155)+','+Math.floor(y/32)}
 function streamIndex(x,y){return ((x%155+155)%155)+155*((y%32+32)%32)}
@@ -5926,10 +6050,17 @@ function streamLoad(s,gx,gy){
   for(let x=0;x<W;x++){
    const wx=s.x+x;
    if(streamHome(wx,wy))a[row+x]=s.home.a[wx+wy*W];
-   else if(x<left||x>=right)a[row+x]=WorldStream.material(profile.world.seed,wx,wy);
+   else if(x<left||x>=right){
+    const seed=profile.world.seed,m=WorldStream.material(seed,wx,wy);
+    a[row+x]=m&&wy>=105?WorldEcology.strata(seed,wx,wy,WorldStream.surface(seed,wx)):m;
+   }
    if(a[row+x]&&ground[x]===H)ground[x]=y;
   }
  }
+ s.climates=null;
+ s.ecoSites=WorldStream.landscape(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m)=>{
+  if(!streamHome(wx,wy))a[wx-s.x+(wy-s.y)*W]=m;
+ });
  s.initial.set(a);
  for(let cx=s.x/155;cx<(s.x+W)/155;cx++)for(let cy=Math.floor(s.y/32);cy<(s.y+H)/32;cy++){
   const chunk=s.changes.get(cx+','+cy);if(!chunk)continue;
@@ -5945,6 +6076,7 @@ function streamLoad(s,gx,gy){
   const i=x+y*W;bondScars.set(gridKey(i,i+(h?1:W)),v);s.activeBonds.add(key);
  }
  p.x=gx-s.x;p.y=gy-s.y;
+ enemies=[];adventure.drops=[];ecoRestore();
  hasLooseHint=owner.includes(-1);stackStamp++;dirty=false;
  cam=Math.round(expViewTarget());snapExpeditionView();
  if(previous){
@@ -5954,14 +6086,14 @@ function streamLoad(s,gx,gy){
  }
 }
 function streamStart(gx,gy){
- const home={heat:new Map(heat),burning:new Map(burning),molten:new Map(molten),a,owner,terrainBanks,damageTiles,denseDamage,ground,groups,enemies,drops:adventure.drops,phase:adventure.phase,scars:new Map(bondScars)};
+ const home={water:adventure.waterDrops?.filter(d=>!d.eco)||[],heat:new Map(heat),burning:new Map(burning),molten:new Map(molten),a,owner,terrainBanks,damageTiles,denseDamage,ground,groups,enemies,drops:adventure.drops,phase:adventure.phase,scars:new Map(bondScars)};
  const data=profile.world.stream;
  const s=adventure.stream={home,changes:new Map((data?.chunks||[]).map(([k,v])=>[k,new Map(v)])),bonds:new Map(data?.bonds||[]),activeBonds:new Set()};
  enemies=[];adventure.drops=[];adventure.phase='explore';shownContext=null;
  streamLoad(s,gx,gy);
 }
 function streamRecord(s){
- streamFlush(s);
+ ecoStore();streamFlush(s);
  profile.world.stream={chunks:Array.from(s.changes,([k,v])=>[k,Array.from(v)]),bonds:Array.from(s.bonds),at:[s.x+p.x,s.y+p.y]};
  if(profile.checkpoint)profile.checkpoint.hp=battle.hp;
 }
@@ -5973,7 +6105,7 @@ function streamReturn(s,x,y){
  adventure.drops=home.drops;adventure.phase=home.phase;
  for(const [key,v] of home.scars)bondScars.set(key,v);
  for(const [to,from] of [[heat,home.heat],[burning,home.burning],[molten,home.molten]])for(const [k,v] of from)to.set(k,v);
- delete adventure.stream;
+ delete adventure.stream;adventure.waterDrops=home.water;ecoRestore();
  p.x=x;p.y=y;stackStamp++;rebuild();
  selectExpeditionRegion(Expedition.frontierRooms[Math.floor(x/310)]);
  cam=Math.round(expViewTarget());snapExpeditionView();persistProfile();
@@ -5995,8 +6127,14 @@ function streamStep(){
 
 
 function expeditionStep(){
+ if(adventure)ecoStep();
  if(adventure?.stream){
   stepExpeditionEffects();
+  if(adventure.waterDrops?.length)waterRelax(adventure);
+  for(const d of [...adventure.drops]){
+   if(d.y<H-2&&!solidAt(Math.floor(d.x),Math.floor(d.y+1)))d.y++;
+   if(Math.hypot(p.x+p.w/2-d.x,p.y+p.h/2-d.y)<14)collectDrop(d);
+  }
   if(tick%30===0)expeditionUI.objective('探索中　X '+(adventure.stream.x+p.x)+'　Y '+(adventure.stream.y+p.y));
   if(tick%600===0)persistProfile();
   return;
@@ -6093,7 +6231,7 @@ function drawExpeditionEffects(){
 
  g.restore();
 }
-function drawExpedition(){if(adventure?.stream)return;
+function drawExpedition(){if(adventure)ecoDraw();if(adventure?.stream)return;
  if(!adventure)return;
  ExpeditionView.drawExpedition({g,adventure,cam,V,W,a,tick,p,gunblade,toolShapes,room:expRoom(),
   base:expRoomBase(),near:shownContext?.door,nearFloor:shownContext?.floor,encounter:null,encounterNear:shownContext?.encounter,liftBusy:!!adventure.pendingLift,cleared:procgenClear()});
@@ -6799,7 +6937,7 @@ function damageFromDebris(e,n,pinned,src){
 }
 function defeatEnemy(e,impact={},credited=true){
  if(e.state==='dead')return;
- e.state='dead';e.hp=0;e.death=ExpeditionCombat.ragdollLife;
+ e.state='dead';e.hp=0;e.death=ExpeditionCombat.ragdollLife;if(e.ecoId)profile.world.ecology.sites[e.ecoId].hp=0;
  // Default launch direction for the minimum defeat toss: away from the
  // player. Callers with a better source direction pass dirX explicitly.
  if(!impact.dirX)impact={...impact,dirX:Math.sign(e.x+e.w/2-(p.x+p.w/2))||p.dir||1};
@@ -7638,9 +7776,20 @@ function exposedFuel(i){return !!burnTicks[cellMaterial(i)]&&cellOwner(i)>=0&&ne
 // Not a physical combustion or ventilation model.
 function oxygenAt(i){return openFlameCell(i)?1-(airDeficit.get(i)||0):0}
 function fuelOxygen(i){let air=environmentNeighbors(i).filter(openFlameCell);return air.length?air.reduce((sum,j)=>sum+oxygenAt(j),0)/air.length:0}
-function climateAt(x){return null}
+function climateAt(x){
+ const s=adventure?.stream;
+ if(!s||playLab)return null;
+ const key=Math.floor((x+s.x)/16);
+ const cache=s.climates??=new Map();
+ if(!cache.has(key)){
+  const c=WorldEcology.climate(profile.world.seed,key*16,s.y+80);
+  cache.set(key,{combustion:1.22-.42*c.moisture,cooling:1.3-.45*c.temperature,
+   ventilation:.15+.85*c.light,dispersion:.75+.4*c.light,steamLife:1.1-.25*c.temperature});
+ }
+ return cache.get(key);
+}
 function sameEnvironment(x,y){
- return !adventure||Math.floor(x/Expedition.map.width)===Math.floor(y/Expedition.map.width);
+ return !adventure||!!adventure.stream||Math.floor(x/Expedition.map.width)===Math.floor(y/Expedition.map.width);
 }
 function environmentNeighbors(i){
  const neighbors=neighborIndices(i);

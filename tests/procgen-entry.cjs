@@ -194,6 +194,38 @@ const DEFAULT_SEED = 0x9e3779b9;
   assert.ok(climb.at(-1)[1]<0);
 
 
+  const eco=await run(`(()=>{
+   const s=adventure.stream;
+   streamRecord(s);streamLoad(s,1410,96);vy=0;
+   const site=s.ecoSites.find(q=>q.x===1460&&q.f<130);
+   const x=site.x-s.x,y=site.y-s.y;
+   tick+=12-tick%12;ecoStep();
+   const rec=ecoState(site),before=rec.left,pipe=get(x+9,y+5);
+   put(x+9,y+5,0);ecoStep();waterRelax(adventure);drawWithCamera(1,16);
+   const e=enemies.find(e=>e.ecoId===site.id);
+   if(e)defeatEnemy(e,{dirX:1},true);
+   persistProfile();
+   return {kind:site.kind,pipe,before,left:rec.left,acid:adventure.waterDrops.some(d=>d.m===ACID),
+    foe:e?.kind,loot:rec.item?.id,valid:!!Expedition.readSave(localStorage.getItem(saveKey)),saveWarning};
+  })()`);
+  console.log('ecology',eco);
+  assert.ok(eco.kind==='acid'&&eco.before===32&&eco.left===31&&eco.pipe===6&&eco.acid&&eco.foe&&eco.loot&&eco.valid&&!eco.saveWarning);
+  await boot('/?scene=adventure&seed=456');
+  const revisit=await run(`(()=>{
+   const s=adventure.stream,site=s.ecoSites.find(q=>q.x===1460&&q.f<130);
+   const rec=ecoState(site),pipe=get(site.x-s.x+9,site.y-s.y+5);
+   const left=rec.left,acid=adventure.waterDrops.some(d=>d.m===ACID);
+   tick+=12-tick%12;ecoStep();
+   const drop=adventure.drops.find(d=>d.ecoId===site.id);
+   if(drop)collectDrop(drop);
+   for(let i=0;i<36;i++){tick+=4;ecoStep()}
+   const result={left,pipe,acid,foe:enemies.some(e=>e.ecoId===site.id),loot:drop?.item.id,empty:rec.left===0,taken:!rec.item};
+   persistProfile();return result;
+  })()`);
+  console.log('revisited',revisit);
+  assert.deepEqual(revisit,{left:31,pipe:0,acid:true,foe:false,loot:eco.loot,empty:true,taken:true});
+
+
   assert.deepEqual(errs, []);
   console.log('PROCGEN ENTRY OK');
  } finally { await h.close(); }
