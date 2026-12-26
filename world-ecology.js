@@ -49,6 +49,27 @@
     return depth >= 8 && geology(seed, x, y) > 0.78 ? 6 : 2;
   }
 
+  // Chunk fills visit consecutive rows of one column. Reuse exactly the
+  // horizontal interpolants of the current geology band; do not change
+  // the arithmetic order, field threshold, or seed mapping.
+  function strataColumn(seed, x, surface) {
+    const cap = strata(seed, x, surface, surface);
+    const salt = seed ^ 307, i = Math.floor(x / 16), u = x / 16 - i;
+    let band = NaN, a = 0, b = 0;
+    return y => {
+      const depth = y - surface;
+      if (depth < 3) return cap;
+      if (depth < 8) return 2;
+      const j = Math.floor(y / 16), v = y / 16 - j;
+      if (j !== band) {
+        band = j;
+        a = knot(salt, i, j) * (1 - u) + knot(salt, i + 1, j) * u;
+        b = knot(salt, i, j + 1) * (1 - u) + knot(salt, i + 1, j + 1) * u;
+      }
+      return a * (1 - v) + b * v > 0.78 ? 6 : 2;
+    };
+  }
+
   function resource(seed, x, y) {
     const c = climate(seed, x, y);
     if (y >= 144 && c.geothermal > 0.69) return 'lava';
@@ -65,5 +86,5 @@
     return c.moisture < 0.43 || c.organic < 0.35 ? 'shrub' : 'grass';
   }
 
-  return Object.freeze({ climate, strata, resource, vegetation });
+  return Object.freeze({ climate, strata, strataColumn, resource, vegetation });
 });

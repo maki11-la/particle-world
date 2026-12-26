@@ -932,11 +932,26 @@ function buildProcgenWorld(seed,attempt){
  }
  return null;
 }
+// Checkpoints only need the immutable placement definitions, not a new
+// generated terrain plan. Keep a small per-seed cache of independently
+// derived entries; callers still receive a fresh plan from the generator.
+const checkpointEntriesCache=new Map();
+function rememberCheckpointEntries(plan){
+ checkpointEntriesCache.delete(plan.seed);
+ checkpointEntriesCache.set(plan.seed,procgenRoomEntries(plan));
+ if(checkpointEntriesCache.size>4)checkpointEntriesCache.delete(checkpointEntriesCache.keys().next().value);
+}
+function checkpointEntries(seed){
+ const existing=checkpointEntriesCache.get(seed);
+ if(existing){checkpointEntriesCache.delete(seed);checkpointEntriesCache.set(seed,existing);return existing}
+ generateProcgenWorld(seed);
+ return checkpointEntriesCache.get(seed);
+}
 function generateProcgenWorld(seed){
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw RangeError('procgen seed');
  for(let attempt=0;attempt<48;attempt++){
   const plan=buildProcgenWorld(seed,attempt);
-  if(plan)return plan;
+  if(plan){rememberCheckpointEntries(plan);return plan}
  }
  throw Error('Invalid procgen world');
 }
@@ -1239,7 +1254,12 @@ function readWorld(data){
   }
   if(ecology.thermal!==undefined&&(!Array.isArray(ecology.thermal)||!ecology.thermal.every(r=>r&&Number.isSafeInteger(r.x)&&Number.isSafeInteger(r.y)&&Number.isFinite(r.t)&&Number.isFinite(r.age))))return false;
   if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)))return false;
+  // Early streamed saves could accidentally capture the whole resident
+  // object in `active`. It is a transient truth value, never world data.
+  for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
+ const streamGeneration=data.streamGeneration;
+ if(streamGeneration!==undefined&&![1,2].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
@@ -1249,7 +1269,7 @@ function readWorld(data){
     !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&r[1][0]<=11&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1))||
     !stream.bonds.every(b=>Array.isArray(b)&&key(b[0],3)&&/,[01]$/.test(b[0])&&Number.isFinite(b[1])))return null;
  }
- return {version:2,seed,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,clock,...(stream?{stream}:{}),...(ecology?{ecology}:{})};
+ return {version:2,seed,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,clock,...(stream?{stream}:{}),...(ecology?{ecology}:{}),...(streamGeneration!==undefined?{streamGeneration}:{})};
 }
 
 const skillPointLevels=[3,5,7];
@@ -1529,7 +1549,7 @@ function readSave(raw){
   // its seed, not in static room definitions (empty there). Validate
   // the checkpoint against the plan so generated saves round-trip.
   let procgenEntries=null;
-  try{procgenEntries=procgenRoomEntries(generateProcgenWorld(s.world.seed))}catch{procgenEntries=null}
+  try{procgenEntries=checkpointEntries(s.world.seed)}catch{procgenEntries=null}
   if(!procgenEntries)return null;
   const roomEnemyDefs=room=>procgenEntries.enemiesByRoom[room.id]??[];
   const roomCacheDef=room=>procgenEntries.cachesByRoom[room.id];

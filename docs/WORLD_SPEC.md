@@ -409,3 +409,15 @@ The seed and world coordinates determine temperature, moisture, geothermal activ
 A damaged tank or pipe can release up to 32 drops through a breach. Natural liquid deposits supply up to 16 drops. Ice occupies solid cells. The simulation activates nearby sources and limits active drops to 96. Distant sites wait for the player to return.
 
 Exterior resource sites select nearby enemies by resource type. Site records keep remaining supply, enemy health, defeat and uncollected gear. The world save also tracks fluid particles and exterior heat and fire in world coordinates. Parked areas do not simulate elapsed time.
+
+## 連続した自然洞窟（2026-12-26 のローカル改修）
+
+無限に同じ縦坑・足場・水平層を並べない。地上はシード由来の複数尺度の起伏で連続し、地下は世界座標上の不規則な洞室と幅・斜度の変化する曲がった通路で構成する。地上入口は自然な斜路になり、地下の各深さはシードで選ぶ下降経路と横方向の分岐・合流でつながる。内部の論理座標格子は決定論的な検索用であり、同一の構造を表面に並べるためのテンプレートではない。鉱脈・資源槽・廃配管・植生はシードと環境条件により間隔や有無を変える。粒子の密度、既存の材質と流体・破壊処理、遠征の初期エリアは維持する。
+
+- 生成区画を二層化する。従来の248×115セル格子は大洞窟・主経路の骨格にのみ使い、その下に82×58セルの詳細格子（同面積で約6倍の候補）を設ける。実際の描画・物理用ストリーム窓は変更しない。広域の連続密度場（440×250セル基準）で細洞・小空洞の出現確率を調整し、周囲の主洞窟に斜路でつなぐ。一定割合は近隣の細洞と再接続し、分岐・行き止まり・近道・大小の空洞を混在させる。開始地点近傍には最初の洞窟への歩行経路を確保する。既存の材質・物理・保存形式は維持。
+- 二層生成の検証では旧骨格256地点と追加細洞464地点が7×16セルの当たり判定空間で地表から接続。重力・ジャンプを含めた全地点の移動可能性を保証するものではない。
+
+- 新規の外部探索は `streamGeneration: 2`。既に外部探索を保存していた旧データは生成規則1を保持し、変更差分を別の基準地形へ上書きしない。`?terrain=natural` は同一seedでも独立した新規スロット、`?terrain=legacy` は旧規則を明示する検証用入口。既存の新規規則保存を旧規則へ切り替えない。
+- 境界12,452,800セル一致、同じ範囲の別seedと600セルずれた範囲の差異、16 seed×16洞室の7×16セル当たり判定の空間接続を検証。空間接続は重力による到達可能性そのものではないため、seed42/456で初期エリア端から実際の移動・ジャンプで洞窟を進む試験を追加。seed456はy=369まで移動し、地形編集・位置・流体の保存と再開に成功。旧規則は従来の試験で明示的に検証する。
+- 液体の再読込時に常駐オブジェクトを `active` フラグへ誤代入していた不具合を是正。16滴で保存が約157MBに膨れ上がる現象を3.4KBに短縮し、滴の数と位置を変えずに保存警告を解消。
+- 残件：地上と地下の全方向の実操作、全seedでの重力・ジャンプによる往復保証、外部での建築・配管システムの拡張、自然地形でのスマホ実機性能。現在はローカル版であり本番未公開。

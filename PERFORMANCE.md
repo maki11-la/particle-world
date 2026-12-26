@@ -280,3 +280,45 @@ Linux x64、2 コア相当、Playwright 1.62.1、headless Chromium 156、1280×8
 `node tests/perf-swing.cjs --live` で実時間を測定。比較元では同じ試験ファイルを比較元の tests ディレクトリから標準入力で実行できる。`node tests/perf-swing.cjs` は物理予算の時計を固定し、元の全域探索と候補を絞った探索を同一入力で比較する。11 回の再構築で候補は 813,440 セル中最大 7,879 セル。物体順と所有者、材質、運動、結合の検査と保存用地形の照合を行う。
 
 追加の 3 試行でも、修正版は毎回 26 ステップで攻撃を完了した（最長 133.4 / 100.0 / 83.3 ms）。先の比較表とは別の再試行。固定時計での試験は Chromium 156 と 159 で、削除した支持面からの分離、実際の地形復元後の全域処理も確認。Playwright 1.65.2 / Chromium 159 で perf-swing、field-loop、movement-combat-collapse、chain-sword、burst-arm-chain、replay-determinism、terrain-save、map026-west-underlay-parity、map026-upper-edited-topology、perf-topology、perf-render、keyboard、playthrough を実行し全 13 件通過。共有ファイルの統合前には全件試験が必要。
+
+## 2026-12-26 · チャンク切替の保存検証による停止（#165）
+
+報告「チャンク生成でfps0になる」に対し、`d31cef4` の生成世界 seed 456、390×844 CSS px、Linux headless Chromium 143、CDP CPU 4倍スロットル（スマホ実機ではない）で右端から実キー入力で移動・落下。`tools/perf-chunk-stall.cjs` はネイティブ rAF 間隔、チャンク読込・記録・保存・描画を個別に計測する。各試行は約9.5秒、2回の読込・2回の保存、終了位置は全試行 (1316,108)。同じ入力でも実時間更新数・ホスト負荷が変わるため全体FPSの合格判定に用いない。
+
+| 比較 | 保存1回の平均時間（3試行） | 最長rAF間隔（3試行） | rAF p95（3試行） |
+|---|---|---|---|
+| 変更前 | 632.3 / 541.6 / 730.9 ms | 866.6 / 1083.3 / 1333.3 ms | 50 / 50 / 50 ms |
+| 修正版 | 8.5 / 8.9 / 14.6 ms | 233.3 / 250.0 / 383.3 ms | 49.9 / 50 / 66.7 ms |
+
+`writeSave` が直前のバックアップを検証するために毎回 `readSave` → `generateProcgenWorld` を実行していた。seedから導出したチェックポイント照合用の独立した敵・キャッシュ定義だけを最大4 seed分保持。地形計画そのもの、保存項目、検証条件、物質量、物理・描画は変更しない。seed跨ぎ、キャッシュ退避、返却された計画・保存オブジェクトへの変更、不正な敵IDを `tests/chunk-save-validation.cjs` で確認。列ごとの地形高さを再利用する試作は全体負荷の改善が明確でなく撤回した。
+
+最大停止はこの試験の中央値で1083→250msになったが、残るチャンク読込・レンダリングの停止、p95目標、長期間の巨大セーブ、スマホ実機のFPS・メモリは未解決。上表はテスト用CPU制限付きPCでの比較であり実機改善を保証しない。
+固定セーブ3 seed×5回（Node.js、スロットルなし）の検証結果JSONを全15件照合し、SHA-256 `5acfe59b411e79e6276acd4eaa66ec48280cd6c5ab21811da384d32502e99f0b` で一致。待ち時間平均76.96→0.50ms（p95 248.80→4.79ms）。
+
+### 追加検証：落下粒子とチャンク生成の負荷が重なる場合
+
+ユーザーの指摘を受け、同じseed 456の外部縦坑 x=1307、y=96から、実際の重力で y>=430 まで落下。石のルーズ粒子1,600個と、木の剛体584セル（実際の `rebuild` で1剛体）を配置。20～24回の連続切替をネイティブrAFで計測。測定は `tools/perf-chunk-descent.cjs`。実際の終了位置・tickは壁時計のポーリングにより異なるので、同一物理ステップの比較は下の固定試験で別途実施した。
+
+| 条件 | 公開版の平均FPS | 最終試作の平均FPS | p95 フレーム時間（公開版→最終試作） | 最長フレーム（公開版→最終試作） |
+|---|---|---|---|---|
+| PC/Linux Chromium 143, 390×844、CPU制限なし | 6.8 / 6.2 | 56.8 / 56.8 | 316.6 / 416.7 → 16.8 / 16.8 ms | 383.2 / 433.3 → 66.6 / 66.7 ms |
+| 同環境・CPU4倍制限、別試行 | 1.1 / 1.0 | 28.2 / 13.1 / 14.4 | 1833.3 / 1999.9 → 66.6 / 150.0 / 133.3 ms | 1899.9 / 2016.6 → 200.0 / 433.3 / 350.0 ms |
+
+CPU制限なしの保存処理平均131.7/153.6→2.2/4.0ms、地形読込平均4.0/4.9→2.1/3.3ms、差分記録平均4.8/5.1→0.5/0.6ms、描画平均5.8/4.9→1.5/2.1ms。4倍制限の公開版1試行は20秒の到達待ちを超えた。端末・ホスト負荷でばらつきが大きく、4倍制限は高負荷の合格条件未達。スマートフォン実機またはGPUの測定ではない。
+
+採用候補：保存検証キャッシュ、座標軸と矩形単位の地形生成、変更セルの疎な追跡と昇順記録（大量更新時には従来の完全走査へ戻る）、ストリーミング専用の行順CPU描画。粒子密度・材質・物理ルール・保存形式は削減していない。`tests/chunk-raster-fill.cjs` で3,037,000セル一致、`tests/chunk-window-parity.cjs` で11窓の粒子・所有・疲労・地形・差分・結合・生態サイトSHA一致、成長する変更セル配列と完全走査との一致を確認。`tests/chunk-draw-parity.cjs` の固定5地点では元の地形バッファ・CanvasのRGBAハッシュが全一致、25描画中央値5.5→2.5ms。新規配列は窓内の203,360フラグと初期4,096整数リスト、最大窓サイズに制限。
+
+別フレームに切替を分離する試作は、落下中の物理更新と同じフレームに集中することを避けられるが、実際の最大停止/P95改善が一貫せず撤回。既存の剛体→ルーズ粒子変換と物理更新順は改変していない。残件は初回剛体処理、CPU制限時の長時間フレーム、長期セーブのサイズ、実機確認。ユーザー指定によりローカルのみ、PR/公開なし。
+
+### 液体の退避フラグに含まれていた巨大な参照（自然洞窟試験で発見）
+
+`ecoRestore` の `(... && (s || ...))` が真偽値ではなく常駐チャンクオブジェクト `s` を16滴それぞれの `active` に格納。切替直後の直接保存により、自然洞窟seed456の深部で保存JSONが156,889,418文字となりQuotaExceededError。真偽値へ修正、旧小型保存に残ったオブジェクトフラグも読込時に真偽値へ修復。`tests/chunk-fluid-save.cjs` は実際のストリーム再配置直後に16滴を同じ数・材質で保存し、2,502文字、警告なしを確認。粒子を減らさず、シリアライズする不正な参照のみ除去。
+
+### 自然洞窟の切替コスト（別生成規則のためFPS比較ではない）
+
+seed456、Linux Chromium 143、実ゲームの同一座標列へ32回ずつ `streamRecord` / `streamLoad` / `commitProfileSnapshot` を固定呼出。保存スロットを分離した4試行。CPU制限なし旧生成の中央値1.4–2.3ms / p95 5.4–11.7ms、新自然生成の中央値3.5–4.1ms / p95 7.0–8.3ms、警告・例外なし。地形自体を変更したため同じ物理負荷・実際の表示FPSではなく、生成規則2の再配置処理だけの確認。実機での落下・破壊時FPSは未測定。
+
+
+### 2026-12-26 local — finer natural cave planning
+
+Keep the resident stream size, original material/cell density and physics. The 248×115 main cave search grid now has a secondary 82×58 grid; region-varying density determines pocket candidates and optional cross-links. Local per-call parent cache and conservative path/pocket bounds avoid rerasterizing irrelevant geometry. Raw terrain-only benchmark on Linux/Node, seed 456, 160 fixed 155×132 rectangles across ±x/depth, alternating earlier local generator and candidate: warmed median 0.711→0.755 ms, p95 1.028→1.136 ms (single paired warmed pass, not whole-game FPS). Air ratio changes 48.6%→56.4% because the map topology changes, not because particle resolution or rules were reduced. A real mobile measurement remains required. No remote publication.

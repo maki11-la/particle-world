@@ -29,7 +29,7 @@ const DEFAULT_SEED = 0x9e3779b9;
    return false;
   };
   const boot = async url => {
-   await page.goto(h.url + url);
+   await page.goto(h.url + url + (url.includes('?')?'&':'?') + 'terrain=legacy');
    await page.waitForFunction(() => window.__test);
    assert.ok(await waitAdventure(), 'adventure started: ' + url);
   };
