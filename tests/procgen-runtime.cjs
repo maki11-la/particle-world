@@ -137,6 +137,8 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
   let inTunnel = false, stuck = 0;
   for (let i = 0; i < 500 && Math.abs(cur.cx - east.x) > 4; i++) {
    if (cur.foot === 112 && Math.abs(cur.cx - top.x) <= 60) inTunnel = true;
+   // The jump can pass the east anchor between samples. goTo below walks back to it.
+   if(cur.cx>east.x)break;
    const prev = cur;
    cur = await move('KeyD', 4);
    // Only a grounded stall counts: jumping mid-fall out of the west

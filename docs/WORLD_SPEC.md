@@ -400,4 +400,12 @@ The initial expedition remains the home region. Walking outward at either side, 
 
 The resident physics raster stays at 1240 by 164. A rebase copies overlapping baseline rows and generates incoming strips. Exterior edits use 155 by 32 chunks, with cell material, loose state, fatigue and world-space bond damage in the seed-specific v2 save. There is no fixed exploration boundary within safe integer coordinates. Browser storage and the number of edits limit persistence. Unmodified exterior terrain is regenerated from the seed.
 
-The home simulation is parked while outside. Enemies, construction, utility networks, rewards and extraction remain in the home region. Exterior transitions clear transient attacks and effects and settle moving fragments to loose cells. The home and exterior camera frames can shift at the seam. Mobile frame timing and extended play under storage pressure are unverified.
+The home simulation is parked while outside. Construction, the original utility networks and extraction remain in the home region. Exterior transitions clear transient attacks and effects and settle moving fragments to loose cells. The home and exterior camera frames can shift at the seam. Mobile frame timing and extended play under storage pressure are unverified.
+
+## Landscape and encounters
+
+The seed and world coordinates determine temperature, moisture, geothermal activity, organic matter, geology and light. These fields select strata, plants and resource sites. Surface vegetation uses destructible cells. Natural deposits and abandoned pipe runs can contain water, oil, acid, lava or solid ice.
+
+A damaged tank or pipe can release up to 32 drops through a breach. Natural liquid deposits supply up to 16 drops. Ice occupies solid cells. The simulation activates nearby sources and limits active drops to 96. Distant sites wait for the player to return.
+
+Exterior resource sites select nearby enemies by resource type. Site records keep remaining supply, enemy health, defeat and uncollected gear. The world save also tracks fluid particles and exterior heat and fire in world coordinates. Parked areas do not simulate elapsed time.
