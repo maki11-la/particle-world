@@ -1272,7 +1272,7 @@ function readWorld(data){
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
  const streamGeneration=data.streamGeneration;
- if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8,9,10,11,12].includes(streamGeneration))return null;
+ if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8,9,10,11,12,13].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
