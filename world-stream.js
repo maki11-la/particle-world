@@ -596,7 +596,8 @@
       const desc={x,f,type,left:l,right:rr,top:tt,bottom:bb};
       if(!allow(desc))return;
       for(let yy=Math.max(t,top);yy<Math.min(z,bottom);yy++)for(let xx=Math.max(a,left);xx<Math.min(b,right);xx++){
-        const i=(yy-t)*w+xx-a,m=grid[i];if(m)write(xx,yy,m,tints?.[i]||0);
+        const i=(yy-t)*w+xx-a,m=grid[i];// Root wood replaces existing solid soil; it must remain supporting terrain.
+        if(m)write(xx,yy,m,generation===7&&get(xx,yy)===0?(128|(tints?.[i]||0)):0);
       }
     }
     // Understory responds to canopy shade, but never overlaps a tree stem
@@ -798,6 +799,7 @@
       if(x>=left-waterHalo&&x<right+waterHalo&&y>=top-waterHalo&&y<bottom+waterHalo)wetBasins.push(pool);
       if(x>=left&&x<right&&y>=top&&y<bottom)sites.push({...pool});
     }
+    const floraPaint=(x,y,m,tint=0)=>paint(x,y,m,128|tint);
     // Colonies follow damp cave surfaces, rather than decorating one
     // arbitrarily chosen point per cavern. One padded sample is shared by
     // all vegetation candidates, avoiding a separate terrain build per tuft.
@@ -861,12 +863,12 @@
           for(let k=0;k<len;k++){
             const v=roof+k,nx=u+Math.round(2*Math.sin(k*.43+cx+d)*k/len);
             if(!open(nx,v)||!open(px,v))break;
-            paint(px,v,4);if(nx!==px)paint(nx,v,4);
-            if(roots&&k<len*.54&&open(nx+1,v))paint(nx+1,v,4);
-            if(roots&&k>0&&k%6===0&&open(nx-1,v))paint(nx-1,v,4);
+            floraPaint(px,v,4);if(nx!==px)floraPaint(nx,v,4);
+            if(roots&&k<len*.54&&open(nx+1,v))floraPaint(nx+1,v,4);
+            if(roots&&k>0&&k%6===0&&open(nx-1,v))floraPaint(nx-1,v,4);
             for(const side of [-1,1])if((!roots||k>len*.72)&&k>0&&k%4!==0&&open(nx+side,v)){
-              paint(nx+side,v,5);
-              if(k%5===2&&open(nx+side*2,v))paint(nx+side*2,v,5);
+              floraPaint(nx+side,v,5);
+              if(k%5===2&&open(nx+side*2,v))floraPaint(nx+side*2,v,5);
             }
             px=nx;
           }
@@ -879,12 +881,12 @@
           for(let v=y+25;v>=y-25;v--){
             if(!open(wx,v)||!rootable(wx,v+1)||get(wx,v+2)<=0||
                naturalNoise(seed,wx,5,1871)<.14)continue;
-            paint(wx,v,5);
+            floraPaint(wx,v,5);
             if(Math.abs(u)<r*.95&&open(wx,v-1)&&naturalNoise(seed,wx,7,1873)>.20){
-              paint(wx,v-1,5);
+              floraPaint(wx,v-1,5);
               if(cl.moisture>.52&&open(wx,v-2)&&naturalNoise(seed,wx,7,1877)>.27){
-                paint(wx,v-2,5);
-                if(cl.moisture>.71&&open(wx,v-3)&&open(wx,v-19)&&naturalNoise(seed,wx,10,1879)>.50)paint(wx,v-3,5);
+                floraPaint(wx,v-2,5);
+                if(cl.moisture>.71&&open(wx,v-3)&&open(wx,v-19)&&naturalNoise(seed,wx,10,1879)>.50)floraPaint(wx,v-3,5);
               }
             }
             break;
@@ -904,12 +906,12 @@
             let safe=true;
             for(let dx=-radius;dx<=radius&&safe;dx++)for(let dy=0;dy<height+19;dy++)if(!open(u+dx,f-dy)){safe=false;break}
             if(!safe)continue;
-            for(let k=0;k<height;k++)paint(u,f-k,4);
+            for(let k=0;k<height;k++)floraPaint(u,f-k,4);
             // Umbrella-shaped cap, narrower at the tip.
             for(let dx=-radius;dx<=radius;dx++){
-              paint(u+dx,f-height,5,5);
-              if(Math.abs(dx)<radius)paint(u+dx,f-height-1,5,5);
-              if(Math.abs(dx)<radius*.5)paint(u+dx,f-height-2,5,5);
+              floraPaint(u+dx,f-height,5,5);
+              if(Math.abs(dx)<radius)floraPaint(u+dx,f-height-1,5,5);
+              if(Math.abs(dx)<radius*.5)floraPaint(u+dx,f-height-2,5,5);
             }
           }
         }
@@ -922,8 +924,8 @@
             if(!open(wx,v)||!rootable(wx+side,v)||get(wx+2*side,v)<=0)continue;
             let clearWidth=0;while(clearWidth<12&&open(wx-side*clearWidth,v))clearWidth++;
             if(clearWidth<12||naturalNoise(seed,v,5,1881+cx)>.94||naturalNoise(seed,v,12,1883+cy)<.24)break;
-            paint(wx,v,5);
-            if(cl.moisture>.48&&open(wx-side,v)&&naturalNoise(seed,v,6,1887+cx)>.32)paint(wx-side,v,5);
+            floraPaint(wx,v,5);
+            if(cl.moisture>.48&&open(wx-side,v)&&naturalNoise(seed,v,6,1887+cx)>.32)floraPaint(wx-side,v,5);
             break;
           }
         }

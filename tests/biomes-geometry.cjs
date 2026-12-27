@@ -1,13 +1,13 @@
 const assert=require('node:assert/strict'),C=require('../world-city'),E=require('../world-ecology'),W=require('../world-stream');
 function raster(seed,left,top,w,h,g=7){
  const a=new Uint8Array(w*h),tints=new Uint8Array(w*h);C.fillTerrain(seed,left,top,w,h,E,a,w,0,g);
- const sites=(g===7?C.biomes:C.breach).landscape(seed,left,top,w,h,E,(x,y,m,tint=0)=>{const i=(y-top)*w+x-left;a[i]=m;tints[i]=m===5?tint:0});
+ const sites=(g===7?C.biomes:C.breach).landscape(seed,left,top,w,h,E,(x,y,m,tint=0)=>{const i=(y-top)*w+x-left;a[i]=m;tints[i]=(m===4||m===5)?tint:0});
  return {a,sites,tints};
 }
 let compared=0,water=0,lava=0,moss=0,vines=0,longVines=0,wallMoss=0,capFungi=0,thickRoots=0;const surfaceForms={},tintCounts={};
 for(const seed of [1,42,456,777,999]){
  const left=-4000,top=40,w=9000,h=730,{a,sites,tints}=raster(seed,left,top,w,h);
- for(let i=0;i<tints.length;i++)if(tints[i]){assert.equal(a[i],5);tintCounts[tints[i]]=(tintCounts[tints[i]]||0)+1;}
+ for(let i=0;i<tints.length;i++)if(tints[i]){assert.ok([4,5].includes(a[i])&&(tints[i]&128));const style=tints[i]&127;if(style){assert.equal(a[i],5);tintCounts[style]=(tintCounts[style]||0)+1;}}
  const pools=sites.filter(p=>p.pool&&p.x>=left&&p.x<left+w&&p.f>=top&&p.f<top+h);
  // Observe the actual accepted plant footprints (after substrate,
  // shape and connectivity checks), not merely random type candidates.
