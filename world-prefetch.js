@@ -4,22 +4,22 @@
 'use strict';
 function key(q){return [q.seed,q.generation,q.left,q.top,q.w,q.h].join(':')}
 function raster(q){
- const {seed,generation,left,top,w,h}=q,material=new Uint8Array(w*h),ground=new Int16Array(w);ground.fill(h);
+ const {seed,generation,left,top,w,h}=q,material=new Uint8Array(w*h),ground=new Int16Array(w),plantTint=generation===7?new Uint8Array(w*h):null;ground.fill(h);
  const fill=generation>=4?WorldCity.fillTerrain:generation>=2?WorldStream.fillNaturalTerrain:WorldStream.fillTerrain;
  fill(seed,left,top,w,h,WorldEcology,material,w,0,generation);
  // Match streamLoad's pre-landscape ground calculation, not the roof of
  // a generated building, and retain actual final landscape cells.
  for(let x=0;x<w;x++)for(let y=0;y<h;y++)if(material[x+y*w]){ground[x]=y;break}
  const landscape=generation===7?WorldCity.biomes.landscape:generation===6?WorldCity.breach.landscape:generation===5?WorldCity.walls.landscape:generation===4?WorldCity.landscape:generation>=2?WorldStream.landscapeNatural:WorldStream.landscape;
- const sites=landscape(seed,left,top,w,h,WorldEcology,(x,y,m)=>{material[x-left+(y-top)*w]=m},undefined,generation);
- return {key:key(q),material,ground,sites};
+ const sites=landscape(seed,left,top,w,h,WorldEcology,(x,y,m,tint=0)=>{const i=x-left+(y-top)*w;material[i]=m;if(plantTint)plantTint[i]=m===5?tint:0},undefined,generation);
+ return {key:key(q),material,ground,sites,plantTint};
 }
 if(typeof document==='undefined'){
  let loaded=false;
  self.onmessage=({data})=>{
   try{
    if(!loaded){importScripts(...data.urls);loaded=true}
-   const result=raster(data.q);self.postMessage(result,[result.material.buffer,result.ground.buffer]);
+   const result=raster(data.q);self.postMessage(result,[result.material.buffer,result.ground.buffer,...(result.plantTint?[result.plantTint.buffer]:[])]);
   }catch{self.postMessage({key:key(data.q),failed:true})}
  };
  return;

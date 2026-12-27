@@ -465,13 +465,13 @@
  }
  function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false,generation=4){
   if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
-  const right=left+w,bottom=top+h,ps=plans(seed,left-70,right+70);
-  const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
+  const right=left+w,bottom=top+h,halo=generation===7?320:70,ps=plans(seed,left-halo,right+halo);
+  const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m,0)};
   const onRoad=x=>ps.some(p=>roadAt(p,x));
   const urban=(x,y)=>onRoad(x)&&y<=WorldStream.naturalSurface(seed,x)+12;
   const allowPlant=plant=>{if(generation===7&&plant.buried)return true;for(let x=plant.left;x<plant.right;x++)if(onRoad(x))return false;return true};
-  const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m)=>{
-   if(!urban(x,y))write(x,y,m);
+  const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m,tint=0)=>{
+   if(!urban(x,y))write(x,y,m,tint);
   },home,generation,allowPlant).filter(s=>!urban(s.x,s.f));
   if(top>165)return sites;
   for(const d of ps)for(let x=Math.max(left,d.start);x<Math.min(right,d.end);x++){

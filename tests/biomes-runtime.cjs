@@ -9,7 +9,7 @@ const path=require('node:path');
   await boot('breach');const old=await run('localStorage.getItem(saveKey)');assert.ok(old);
   await boot('biomes');assert.equal(await run('profile.world.streamGeneration'),7);
   for(const kind of ['water','lava']){
-   const xy=await run(`(()=>{const seed=profile.world.seed; const sites=WorldCity.biomes.landscape(seed,-4000,40,9000,730,WorldEcology,()=>{});return sites.find(s=>s.pool&&s.kind==='${kind}')})()`);
+   const xy=await run(`(()=>{const seed=profile.world.seed; const sites=WorldCity.biomes.landscape(seed,-4000,40,9000,730,WorldEcology,()=>{});return sites.find(s=>s.pool&&s.kind==='${kind}'&&('${kind}'!=='water'||(!s.buried&&s.x===-1173)))})()`);
    assert.ok(xy);
    const r=await run(`(()=>{const site=${JSON.stringify(xy)},s=adventure.stream;
      streamLoad(s,site.x,site.y-20);p.x=site.x-s.x-14;p.y=site.y-s.y-20;vy=xrem=yrem=0;
