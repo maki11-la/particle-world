@@ -80,5 +80,24 @@
       paint(x,y-h,5,kind>.97?3:9);
     }
   }
-  return Object.freeze({floor});
+  // Decomposed litter over the actual exposed mineral floor. The upper
+  // moss-rich humus is green/olive, and the deeper organic substrate is
+  // brown. Do not create extra collision volume: replace only existing
+  // eligible solid cells and stop before voids, ore or a geological hazard.
+  function substrate(seed,x,y,moisture,geothermal,wet,solid,paint){
+    if(geothermal>=.54||moisture<.42)return;
+    const lush=wet||moisture>=.60;
+    const patch=chance(seed,Math.floor(x/9),Math.floor(y/7),77019);
+    const grain=chance(seed,x,y,77023);
+    const thickness=(lush?7:4)+Math.floor(3*patch+grain);
+    for(let d=0;d<thickness;d++){
+      const yy=y+d;
+      if(!solid(x,yy))break;
+      // Broad contiguous matte moss; isolated lighter speckles show
+      // decomposing leaf litter. Exposed soil is an actual HUMUS parcel.
+      const tint=d===0?(patch<.32?24:25):d<(lush?4:2)?(patch<.68?24:25):d<(lush?6:3)?26:27;
+      paint(x,yy,14,tint);
+    }
+  }
+  return Object.freeze({floor,substrate});
 });

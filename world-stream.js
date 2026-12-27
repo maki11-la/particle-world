@@ -1105,8 +1105,8 @@
           const bed=pool.bed[x-pool.leftBank]??pool.f;
           for(let y=Math.max(top,roof);y<Math.min(bottom,bed);y++)paint(x,y,0);
         }
-        if(pool.kind==='water'&&pool.rightBank+18>=left&&pool.leftBank-18<right&&pool.f>=top&&pool.f-(generation>=14?14:6)<bottom){
-          const get=sample(pool.leftBank-18,pool.f-30,pool.rightBank-pool.leftBank+37,36);
+        if(pool.kind==='water'&&pool.rightBank+18>=left&&pool.leftBank-18<right&&pool.f+(generation>=14?10:0)>=top&&pool.f-(generation>=14?14:6)<bottom){
+          const get=sample(pool.leftBank-18,pool.f-30,pool.rightBank-pool.leftBank+37,generation>=14?42:36);
           for(const side of [-1,1])for(let d=4;d<=15;d++){
             const x=(side<0?pool.leftBank:pool.rightBank)+side*d;
             if(x+(generation>=14?6:0)<left||x-(generation>=14?6:0)>=right||get(x,pool.f)<=0||get(x,pool.f+1)<=0)continue;
@@ -1115,6 +1115,12 @@
             if(pool.f-roof<19)continue;
             const hh=2+Math.floor(4*naturalNoise(seed,x,5,3177));
             for(let y=pool.f-hh;y<pool.f;y++)paint(x,y,5,128);
+            if(generation>=14){
+              const col=eco.depthStrataColumn(seed,x,naturalSurface(seed,x));
+              NaturalCaveGarden.substrate(seed,x,pool.f,.82,.22,true,(gx,gy)=>{
+                const m=col(gy);return get(gx,gy)>0&&(m===1||m===2||m===12||m===14||m===15);
+              },paint);
+            }
             if(generation>=14)NaturalCaveGarden.floor(seed,x,pool.f-1,.82,.22,true,(gx,gy)=>{
               const bank=(gx<pool.leftBank?pool.leftBank-gx:gx-pool.rightBank);
               if(bank<3||bank>17||gy>=pool.f)return false;
@@ -1310,7 +1316,7 @@
     for(let cy=Math.floor((top-plantPad)/tileH);cy<=Math.floor((bottom+plantPad)/tileH);cy++)
     for(let cx=Math.floor((left-plantPad)/tileW);cx<=Math.floor((right+plantPad)/tileW);cx++){
       const x=cx*tileW+24+Math.floor(naturalHash(seed,cx,cy,1861)*20),y=cy*tileH+32;
-      if(x+(generation>=14?42:28)<left||x-(generation>=14?42:28)>=right||y+53<top||y-(generation>=14?38:29)>=bottom||y<120||generation<13&&x+28>=0&&x-28<1240)continue;
+      if(x+(generation>=14?48:28)<left||x-(generation>=14?48:28)>=right||y+53<top||y-(generation>=14?38:29)>=bottom||y<120||generation<13&&x+28>=0&&x-28<1240)continue;
       const f=naturalSurface(seed,x),cl=eco.climate(seed,x,y);
       const waters=wetBasins.filter(b=>Math.abs(x-b.x)<=(generation>=13?b.extent+45:70)&&Math.abs(y-b.f)<=60);
       // The humidity of a real nearby water body sustains broader moss
@@ -1326,7 +1332,7 @@
         // Fictional shade-adapted cave moss/ferns and fungi: wet passages
         // are vegetated even without direct sunlight, not hot dry rock.
         if(generation>=13&&cl.moisture>=.36&&cl.geothermal<.54){
-          life.green=life.green||life.depth<180||waters.length>0||cl.moisture>.62;
+          life.green=life.green||life.depth<180||waters.length>0||cl.moisture>.62||(generation>=14&&cl.moisture>=.48&&life.depth<480);
           life.roots=life.roots||life.depth<180&&cl.organic>.22;
           life.fungi=Math.max(life.fungi,cl.moisture*.8);
         }
@@ -1337,7 +1343,7 @@
     }
     if(colonies.length){
       // Only the union bounding box of candidate footprints is sampled.
-      const a=Math.min(...colonies.map(c=>c.x-(generation>=14?42:30))),b=Math.max(...colonies.map(c=>c.x+(generation>=14?43:31)));
+      const a=Math.min(...colonies.map(c=>c.x-(generation>=14?48:30))),b=Math.max(...colonies.map(c=>c.x+(generation>=14?49:31)));
       const t=Math.min(...colonies.map(c=>c.y-(generation>=14?50:30))),z=Math.max(...colonies.map(c=>c.y+76));
       const sw=b-a,sh=z-t,shared=contains(waterMask,a,t,sw,sh)?waterMask:contains(deepMask,a,t,sw,sh)?deepMask:null;
       const mask=shared?shared.mask:new Uint8Array(sw*sh);
@@ -1348,10 +1354,13 @@
       const get=(wx,wy)=>wx>=a&&wx<b&&wy>=t&&wy<z?
         shared?readMask(shared,wx,wy):mask[(wy-t)*sw+wx-a]:-1;
       const columns=new Array(sw);
-      const rootable=(wx,wy)=>{
-        if(get(wx,wy)!==2)return false;
+      const nativeMaterial=(wx,wy)=>{
+        if(get(wx,wy)!==2)return 0;
         const i=wx-a,col=columns[i]||(columns[i]=(generation>=10&&eco.depthStrataColumn?eco.depthStrataColumn:eco.biomeStrataColumn)(seed,wx,naturalSurface(seed,wx)));
-        const m=col(wy);return m===1||m===2||m===6||(generation>=10&&(m===12||m===15));
+        return col(wy);
+      };
+      const rootable=(wx,wy)=>{
+        const m=nativeMaterial(wx,wy);return m===1||m===2||m===6||(generation>=10&&(m===12||m===15));
       };
       const surfaceHazards=[...surfaceVolcanoes,...chemicalBasins];
       for(const {x,y,cx,cy,cl,waters,lifeAt} of colonies){
@@ -1359,7 +1368,7 @@
         // Discard only strictly non-intersecting exclusion zones once, not
         // every cell. The ellipse multiplier is at most below sqrt(1.12);
         // rounded conservative radius 1.1 retains all actual hot cells.
-        const l=x-(generation>=14?42:40),rr=x+(generation>=14?42:40),t=y-65,b=y+90;
+        const l=x-(generation>=14?48:40),rr=x+(generation>=14?48:40),t=y-65,b=y+90;
         const deepLocal=deepLakes.filter(q=>q.rightBank+18>=l&&q.leftBank-18<=rr&&q.roof-10<=b&&q.f+q.depth+5>=t);
         const hotLocal=hotBasins.filter(q=>{
           const rx=(q.extent+28)*1.1,ry=(q.depth+28)*1.1;
@@ -1403,12 +1412,19 @@
         }
         // Broad moss beds catch the actual, irregular floor rather than
         // stopping the entire bed when the centre is over a gap.
-        const r=(generation>=14&&cl.moisture>=.45?32:21)+Math.floor(5*cl.moisture);
+        const r=(generation>=14&&cl.moisture>=.45?38:21)+Math.floor(5*cl.moisture);
         if(generation>=10||generation<9||y-naturalSurface(seed,x)<86)for(let u=-r;u<=r;u++){
           const wx=x+u;
           for(let v=y+25;v>=y-25;v--){
             if(!open(wx,v)||!rootable(wx,v+1)||get(wx,v+2)<=0||
                (generation<14||cl.moisture<.45)&&naturalNoise(seed,wx,5,1871)<.14||generation>=10&&!lifeAt(wx,v).green)continue;
+            if(generation>=14){
+              NaturalCaveGarden.substrate(seed,wx,v+1,cl.moisture,cl.geothermal,waters.length>0,(gx,gy)=>{
+                if(!dry(gx,gy))return false;
+                const m=nativeMaterial(gx,gy);
+                return m===1||m===2||m===12||m===14||m===15;
+              },paint);
+            }
             floraPaint(wx,v,5);
             if(Math.abs(u)<r*.95&&open(wx,v-1)&&naturalNoise(seed,wx,7,1873)>.20){
               floraPaint(wx,v-1,5);
@@ -1419,7 +1435,7 @@
             }
             // Small fern-like tufts are rooted to the cave floor and
             // made from the same passable, destructible organic cells.
-            if(generation>=14)NaturalCaveGarden.floor(seed,wx,v,cl.moisture,cl.geothermal,waters.length>0,(gx,gy)=>gx>=x-42&&gx<=x+42&&gy>=y-50&&open(gx,gy),floraPaint);
+            if(generation>=14)NaturalCaveGarden.floor(seed,wx,v,cl.moisture,cl.geothermal,waters.length>0,(gx,gy)=>gx>=x-48&&gx<=x+48&&gy>=y-50&&open(gx,gy),floraPaint);
             else if(generation>=13&&cl.moisture>=.48&&((wx%9)+9)%9===0&&naturalNoise(seed,wx,13,3191)>.30){
               const hh=3+Math.floor(5*naturalNoise(seed,wx,7,3193));
               let clear=true;
