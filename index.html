@@ -166,7 +166,7 @@ const nativeBarkTile=(()=>{const t=new Int8Array(64*64);for(let y=0;y<64;y++)for
 const naturalOreColor=[137,125,109];
 // Tint native organic cells by species form while attached to the world. No decoration overlay or new collision/save material.
 const volcanicStonePalette={16:[52,53,59],17:[89,67,58],18:[41,42,49],19:[73,61,56]};
-const nativePlantPalette=[null,[73,122,64],[134,155,65],[222,126,172],[194,69,78],[178,130,94],[58,151,115],[172,138,79],[153,137,222],[247,213,105],[105,68,41]];
+const nativePlantPalette=[null,[73,122,64],[134,155,65],[222,126,172],[194,69,78],[178,130,94],[58,151,115],[172,138,79],[153,137,222],[247,213,105],[105,68,41],[151,164,146],[235,232,207],[194,122,65]];
 // Render-only cross sections. No new grid cells, solver fields, or save keys.
 const fractureFaces=new WeakMap(),fractureParentGrid=new WeakMap(),fractureFacePaths=new WeakMap();
 const fractureDirs=[[-1,0],[1,0],[0,-1],[0,1]];
@@ -536,7 +536,7 @@ function put(x,y,m,id=0){
 }
 function get(x,y){if(x<0||x>=W||y>=terrainColumnEnd(x))return 2;if(y<0)return 0;return cellMaterial(x+y*W)}
 function body(x,y,px=p.x,py=p.y){return x>=px&&x<px+p.w&&y>=py&&y<py+p.h}
-function syncPrimaryDemo(id){renderKeyboardGuide(id==='adventure');document.getElementById('gamepadGuide').hidden=id!=='adventure'&&id!=='combat';syncFlameAim();let angle=document.getElementById('strikeAngle');angle.hidden=id==='adventure'||id==='combat';if(angle.hidden){strikeAngle='auto';angle.value='auto';}let picker=document.getElementById('heldTool');let starter=picker.querySelector('option[value="4"]');if(starter)starter.textContent=id==='adventure'?'ガンブレード':'大剣';picker.hidden=id==='building'||id==='adventure';for(let o of picker.options||[])if(+o.value<6)o.hidden=id==='building';let cl=document.body?.classList;if(cl){for(let name of ['primary-demo','demo-building','demo-combat','demo-matte','demo-adventure','demo-character'])cl.remove(name);if(id){cl.add('primary-demo');cl.add('demo-'+id)}}for(let [key,button] of [['building','buildingDemo'],['combat','combatDemo'],['matte','matteDemo'],['adventure','adventureDemo'],['character','characterDemo']]){let el=document.getElementById(button);el?.setAttribute?.('aria-pressed',String(key===id&&(key!=='adventure'||!['materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain))));}for(const mode of ['materials','city','walls','breach','biomes','lakes','nature'])document.getElementById(mode+'WorldDemo')?.setAttribute('aria-pressed',String(id==='adventure'&&requestedTerrain===mode)); }
+function syncPrimaryDemo(id){renderKeyboardGuide(id==='adventure');document.getElementById('gamepadGuide').hidden=id!=='adventure'&&id!=='combat';syncFlameAim();let angle=document.getElementById('strikeAngle');angle.hidden=id==='adventure'||id==='combat';if(angle.hidden){strikeAngle='auto';angle.value='auto';}let picker=document.getElementById('heldTool');let starter=picker.querySelector('option[value="4"]');if(starter)starter.textContent=id==='adventure'?'ガンブレード':'大剣';picker.hidden=id==='building'||id==='adventure';for(let o of picker.options||[])if(+o.value<6)o.hidden=id==='building';let cl=document.body?.classList;if(cl){for(let name of ['primary-demo','demo-building','demo-combat','demo-matte','demo-adventure','demo-character'])cl.remove(name);if(id){cl.add('primary-demo');cl.add('demo-'+id)}}for(let [key,button] of [['building','buildingDemo'],['combat','combatDemo'],['matte','matteDemo'],['adventure','adventureDemo'],['character','characterDemo']]){let el=document.getElementById(button);el?.setAttribute?.('aria-pressed',String(key===id&&(key!=='adventure'||!['materials','city','walls','breach','biomes','lakes','nature','wild'].includes(requestedTerrain))));}for(const mode of ['materials','city','walls','breach','biomes','lakes','nature'])document.getElementById(mode+'WorldDemo')?.setAttribute('aria-pressed',String(id==='adventure'&&requestedTerrain===mode)); }
 function init(res=1,empty=false,office=false,worldWidth=620,worldHeight=132,sparseDamage=false){wetIronProgress.clear();window.ParticleWorldPrefetch?.stop();streamDirtyTracker=null;if(pendingTopology){pendingTopology=null;window.ParticleWorker?.stop()}staticCompression.clear();compressionTargets.clear();traveled=landing=0;physicsCursor=movingPhysicsCursor=0;feel={combo:0,until:0,slow:0,land:0,ghosts:[],dust:[],notices:[],hp:100,hpWait:0};gamePaused=false;stopExpeditionAudio();document.getElementById('heldTool').disabled=false;adventure=null;if(expeditionUI)expeditionUI.mode(false);gameRockets=[];pendingRocketContacts=[];gameShockFX=[];bulletMarks=[];debrisUrgencyUntil=0;waterRenderCache=null;stackCache=null;heldHammerSafe=null;collapseDust=[];buildingTint.clear();syncPrimaryDemo(null);document.getElementById('depthSwitch').hidden=true;document.getElementById('sectionView').hidden=true;document.getElementById('detailToggle').hidden=true;document.getElementById('floorControls').hidden=true;let rodOpt=document.getElementById('heldTool').querySelector?.('option[value="6"]');if(rodOpt)rodOpt.hidden=true;let launcherOpt=document.getElementById('heldTool').querySelector?.('option[value="7"]');if(launcherOpt)launcherOpt.hidden=true;if(document.body?.classList){document.body.classList.remove('cinematic');document.body.classList.remove('matte')}stopFacilityAudio();setResolution(res,office,worldWidth,worldHeight,sparseDamage);facility=null;facilityFX=[];battle=null;enemies=[];damageLabels=[];dodgeCooldown=playerInv=playerStun=0;enemySeq=0;document.getElementById('combatHUD').hidden=true;document.getElementById('dashButton').textContent='ダッシュ';comboKind=-1;comboIndex=0;comboUntil=0;comboPose=null;chargePreview=null;chargeMotion=null;impactFX=[];swingTrail=[];hitPause=0;shake=0;if(c.style)c.style.transform='';airDeficit.clear();flameAir.clear();molten.clear();heat.clear();crushProgress.clear();burning.clear();heatColumns.clear();embers.length=0;blastFX.length=0;smokeFX.length=0;steamFX.length=0;sparkFX.length=0;dust.length=0;bondScars.clear();spallMotion.clear();chargeTicks=-1;pendingCharge=null;jumpLoad=0;document.getElementById('hitButton').style.background='';footLastY=-1;heldLoad={};activeSwing=null;scene='world';rngState=123456789;newDebris.clear();if(!terrainBanks){a.fill(0);owner.fill(0);}clearCellDamage();kicks.clear();groups=[];trees=[];fruit=[];collected=0;punch=null;toolFlash=null;headCells=9;headWear=0;recoil=0;waveEffects=[];freeParts=[];heldParts=[];heldAnchor=null;freeMotion.clear();strikeMotion.clear();collisionBursts=[];cascadeCount=0;selectedPart=null;partDrag=null;if(heldTool>=5)heldTool=0;ripples=[];showMaterial();document.getElementById('toolResult').textContent='道具を選び、同じ対象を叩いて比較。';document.getElementById('fruitCount').textContent='リンゴ 0';if(R>1||empty){p={x:58*R,y:96*R,w:7*R,h:16*R,dir:1,on:false};cam=0;vy=xrem=yrem=dash=cool=0;slash=null;aim=null;blocked='';cutNotice='';noticeTime=0;dirty=false;tick=0;Object.keys(keys).forEach(k=>keys[k]=false);return}for(let x=0;x<W;x++){let h=Math.round(97+5*Math.sin(x*.034)+3*Math.sin(x*.083));ground[x]=h;for(let y=h;y<H;y++)put(x,y,y===h?5:y>h+17?2:1)}
 for(let x=180;x<218;x++)for(let y=ground[x];y<119;y++)put(x,y,0);
 for(let x=170;x<227;x++)for(let y=94;y<97;y++)put(x,y,4);
@@ -3860,7 +3860,7 @@ const worldSeedParam=(()=>{try{
 const requestedTerrain=(()=>{try{return new URLSearchParams(location.search).get('terrain')}catch{return null}})();
 // Each explicit new world has its own save slot. Persist the generator
 // version with the world, never rebase old edits onto new terrain.
-const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam+(['natural','materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain)?'-'+requestedTerrain:'');
+const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam+(['natural','materials','city','walls','breach','biomes','lakes','nature','wild'].includes(requestedTerrain)?'-'+requestedTerrain:'');
 
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 const backupKey=saveKey+'-backup';
@@ -3881,7 +3881,7 @@ try{
 profile.world.seed=worldSeedParam;
 // Old saves without a generation marker have the old home baseline.
 // New worlds stamp the version even before their first exterior visit.
-profile.world.streamGeneration??=profile.world.stream?1:requestedTerrain==='legacy'?1:newStationTerrain?(requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3):2;
+profile.world.streamGeneration??=profile.world.stream?1:requestedTerrain==='legacy'?1:newStationTerrain?(requestedTerrain==='wild'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3):2;
 // Save the physical landscape independently of run progress. The fixed
 // ground layer is a delta against its original flat stone floor. Rigid
 // bodies use compact runs, retaining separate body identity and supports.
@@ -5020,7 +5020,7 @@ function expeditionInit(resume=false){
  // condition and checkpoints cover unvisited rooms too.
  if(adventure.procgen)for(const room of Expedition.frontierRooms.slice(0,4))
   if(!adventure.states.has(room.id))adventure.states.set(room.id,buildExpeditionRoomState(room,adventure.procgenEnemies.get(room.id)??[]));
- if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);else if(firstCity){checkpoint();streamStart(...(profile.world.streamGeneration===9?WorldCity.nature:profile.world.streamGeneration===8?WorldCity.lakes:profile.world.streamGeneration===7?WorldCity.biomes:profile.world.streamGeneration===6?WorldCity.breach:profile.world.streamGeneration===5?WorldCity.walls:WorldCity).start(profile.world.seed));battleNotice(profile.world.streamGeneration===9?'自然生態系':profile.world.streamGeneration===8?'大湖・自然地形':profile.world.streamGeneration===7?'自然・破壊進行':profile.world.streamGeneration===6?'破壊進行':profile.world.streamGeneration===5?'壁地形':'都市地区');updateBattleHUD();}persistProfile();
+ if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);else if(firstCity){checkpoint();streamStart(...(profile.world.streamGeneration===10?WorldCity.wild:profile.world.streamGeneration===9?WorldCity.nature:profile.world.streamGeneration===8?WorldCity.lakes:profile.world.streamGeneration===7?WorldCity.biomes:profile.world.streamGeneration===6?WorldCity.breach:profile.world.streamGeneration===5?WorldCity.walls:WorldCity).start(profile.world.seed));battleNotice(profile.world.streamGeneration===10?'豊かな植生':profile.world.streamGeneration===9?'自然生態系':profile.world.streamGeneration===8?'大湖・自然地形':profile.world.streamGeneration===7?'自然・破壊進行':profile.world.streamGeneration===6?'破壊進行':profile.world.streamGeneration===5?'壁地形':'都市地区');updateBattleHUD();}persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -6885,7 +6885,7 @@ function streamLoad(s,gx,gy){
  s.y=Math.floor((gy-66)/16)*16;
  for(const d of priorDust){d.x+=oldX-s.x;d.y+=oldY-s.y;d.originX+=oldX-s.x;d.originY+=oldY-s.y;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)collapseDust.push(d)}
  if(s.generation>=4&&s.cityAnchorX!==s.x){
-  s.cityAnchorFloors=(s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
+  s.cityAnchorFloors=(s.generation===10?WorldCity.wild:s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
   if(s.generation>=7)s.biomeTextureFloors=WorldCity.biomes.textureFloors(profile.world.seed,s.x,W);
  }
  if(!previous){
@@ -6905,7 +6905,7 @@ function streamLoad(s,gx,gy){
  // newer generation is explicitly implemented in the worker, fall back.
  const hx0=Math.max(0,-s.x),hx1=Math.min(W,W-s.x);
  const hy0=Math.max(0,-s.y),hy1=Math.min(H,expeditionViewHeight-s.y);
- const prepared=(s.generation>9||hx0<hx1&&hy0<hy1)?null:window.ParticleWorldPrefetch?.take({seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H});
+ const prepared=(s.generation>10||hx0<hx1&&hy0<hy1)?null:window.ParticleWorldPrefetch?.take({seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H});
  s.climates=null;
  if(prepared){a.set(prepared.material);ground.set(prepared.ground);s.ecoSites=prepared.sites;s.plantTint=prepared.plantTint||null;}
  else {
@@ -6931,7 +6931,7 @@ function streamLoad(s,gx,gy){
  }
  for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(a[x+y*W]){ground[x]=y;break}
  s.plantTint=s.generation>=7?(s.plantTint?.length===N?s.plantTint:new Uint8Array(N)):null;if(s.plantTint)s.plantTint.fill(0);
- s.ecoSites=(s.generation===9?WorldCity.nature.landscape:s.generation===8?WorldCity.lakes.landscape:s.generation===7?WorldCity.biomes.landscape:s.generation===6?WorldCity.breach.landscape:s.generation===5?WorldCity.walls.landscape:s.generation===4?WorldCity.landscape:s.generation>=2?WorldStream.landscapeNatural:WorldStream.landscape)(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m,tint=0)=>{
+ s.ecoSites=(s.generation===10?WorldCity.wild.landscape:s.generation===9?WorldCity.nature.landscape:s.generation===8?WorldCity.lakes.landscape:s.generation===7?WorldCity.biomes.landscape:s.generation===6?WorldCity.breach.landscape:s.generation===5?WorldCity.walls.landscape:s.generation===4?WorldCity.landscape:s.generation>=2?WorldStream.landscapeNatural:WorldStream.landscape)(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m,tint=0)=>{
   if(!streamHome(wx,wy)){const i=wx-s.x+(wy-s.y)*W;a[i]=m;if(s.plantTint)s.plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19)?tint:0;}
  },undefined,s.generation);
  }
@@ -6986,7 +6986,7 @@ function streamLoad(s,gx,gy){
  refreshExpeditionContext();
 }
 function streamStart(gx,gy){
- const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
+ const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:requestedTerrain==='wild'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
  profile.world.streamGeneration=generation;
  const home={water:adventure.waterDrops?.filter(d=>!d.eco)||[],heat:new Map(heat),burning:new Map(burning),molten:new Map(molten),a,owner,terrainBanks,damageTiles,denseDamage,ground,groups,enemies,drops:adventure.drops,phase:adventure.phase,scars:new Map(bondScars)};
  const data=profile.world.stream;
@@ -7014,7 +7014,7 @@ function streamReturn(s,x,y){
  cam=Math.round(expViewTarget());snapExpeditionView();persistProfile();
 }
 function prefetchStream(s){
- const api=window.ParticleWorldPrefetch;if(!api||s.generation>9)return;
+ const api=window.ParticleWorldPrefetch;if(!api||s.generation>10)return;
  let gx=s.x+p.x,gy=s.y+p.y;
  const dir=(keys.right?1:0)-(keys.left?1:0);
  if(vy>0&&p.y>=70)gy=s.y+90;
@@ -7045,7 +7045,8 @@ function streamStep(){
 
 function streamRegionLabel(){
  const s=adventure?.stream;if(!s)return '探索中';
- if(s.generation>=4&&WorldCity.plans(profile.world.seed,s.x+p.x,s.x+p.x+1).length){const label=s.generation===9?'自然生態系':s.generation===8?'大湖・自然地形':s.generation===7?'自然・破壊進行':s.generation===6?'破壊進行':s.generation===5?'壁地形':'都市地区';return s.y+p.y>WorldStream.naturalSurface(profile.world.seed,s.x+p.x)+10?label+'・地下':label;}
+ if(s.generation===10){const x=s.x+p.x,y=s.y+p.y;const zone=NaturalRegions.zone(profile.world.seed,x,WorldEcology).name;return ({forest:'森林',boreal:'亜寒帯林',wetland:'湿地',grassland:'草原',desert:'砂漠',tundra:'寒冷草原'}[zone]||'自然地形')+(y>WorldStream.naturalSurface(profile.world.seed,x)+10?'・地下':'');}
+ if(s.generation>=4&&WorldCity.plans(profile.world.seed,s.x+p.x,s.x+p.x+1).length){const label=s.generation===10?'豊かな植生':s.generation===9?'自然生態系':s.generation===8?'大湖・自然地形':s.generation===7?'自然・破壊進行':s.generation===6?'破壊進行':s.generation===5?'壁地形':'都市地区';return s.y+p.y>WorldStream.naturalSurface(profile.world.seed,s.x+p.x)+10?label+'・地下':label;}
  return '自然地形';
 }
 
@@ -7299,10 +7300,10 @@ function drawExpeditionBackdrop(top=expViewYPixel){
 function initExpeditionUI(){
  expeditionUI=createExpeditionUI({save:profile,demoLab:playLab,storage:gameStorage,mapInfo:expeditionMapInfo,fieldServiceOffer,applyFieldService,homeOptions,placeHome,travelHome,createOutpost,visitOutpost,stationAccess,stationStatus,renovateStation,buildOptions,changePart,stationHasStairs:()=>adventure?.room&&expRoom().stairDeck!==undefined,stationHasCellar:()=>false,utilityStatus,repairUtility,discardUtility,operateUtility,toggleUtilitySection,workshopReady,craftGear,upgradeGear,salvageOffer,recoverFurniture,importProfile,recovery:()=>recoveryMessage,weaponVisual:base=>base==='blade'?gunblade:toolShapes[Expedition.defs[base]?.tool],persist:persistProfile,storageError:()=>saveWarning,start:()=>playLab?resetPlayLab():openPrimaryDemo('adventure',startNextExpedition),bindContext:button=>bindInputButton(button,'context'),equipment:applyEquipment,pause:paused=>{gamePaused=paused||playLab&&labPaused;suspendGameInput();syncExpeditionAudio()},keyboardBindingRows,bindKeyboard,resetKeyboard,touchMode:touchMovement.enabled,setTouchMode:touchMovement.set,cancelTouchLayoutInputs,canHeal:()=>!!battle&&!battle.result&&battle.hp<battle.max,heal:n=>{battle.hp=Math.min(battle.max,battle.hp+n);updateBattleHUD()}});
  const launcher=document.createElement('button');launcher.id='expeditionLauncher';launcher.type='button';launcher.onclick=toggleExpeditionLauncher;launcher.onpointerdown=e=>{if(adventure&&effectiveTool()?.special==='flame'){e.preventDefault();launcher.setPointerCapture(e.pointerId);setFlameInput('G',true);}};launcher.onpointerup=launcher.onpointercancel=launcher.onlostpointercapture=()=>{if(adventure)setFlameInput('G',false);};const weaponAssist=document.createElement('details'),weaponSummary=document.createElement('summary');weaponSummary.textContent='武器の補助操作';weaponSummary.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});weaponAssist.append(weaponSummary,launcher);document.getElementById('expeditionBar').append(weaponAssist);const flameAimPanel=document.createElement('div');flameAimPanel.id='flameAimPanel';flameAimPanel.hidden=true;flameAimPanel.innerHTML='<label for="flameAngleInput">照準 <output id="flameAngleValue">0°</output></label><input type="range" id="flameAngleInput" min="-90" max="90" step="1" value="0" aria-label="火炎放射の照準"><button type="button" id="flameAuto">自動</button><small id="aimHelp">Z/X：上下　Q：自動</small>';document.getElementById('expeditionBar').append(flameAimPanel);document.getElementById('flameAngleInput').oninput=e=>setRangedAim(Number(e.target.value)*Math.PI/180);document.getElementById('flameAuto').onclick=()=>setRangedAim(null);syncExpeditionLauncher();syncFlameAim();
- const button=document.createElement('button');button.id='adventureDemo';button.textContent='ゲームプレイ（破壊・戦闘）';button.onclick=()=>{if(!playLab&&['materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain)){if(adventure)persistProfile();const u=new URL(location.href);u.searchParams.set('scene','adventure');u.searchParams.delete('terrain');location.assign(u.href)}else openPrimaryDemo('adventure',()=>expeditionInit(true))};document.getElementById('demoNav').prepend(button);const lab=document.createElement('button');lab.id='playLabDemo';lab.textContent='現象ラボ';
+ const button=document.createElement('button');button.id='adventureDemo';button.textContent='ゲームプレイ（破壊・戦闘）';button.onclick=()=>{if(!playLab&&['materials','city','walls','breach','biomes','lakes','nature','wild'].includes(requestedTerrain)){if(adventure)persistProfile();const u=new URL(location.href);u.searchParams.set('scene','adventure');u.searchParams.delete('terrain');location.assign(u.href)}else openPrimaryDemo('adventure',()=>expeditionInit(true))};document.getElementById('demoNav').prepend(button);const lab=document.createElement('button');lab.id='playLabDemo';lab.textContent='現象ラボ';
  lab.setAttribute('aria-pressed',String(playLab));lab.onclick=()=>openPrimaryDemo('play-lab',()=>{});
  button.after(lab);
- for(const [mode,label] of [['materials','素材地形'],['city','都市マップ'],['walls','壁地形（試作）'],['breach','壁地形（破壊）'],['biomes','自然・破壊地形（試作）'],['lakes','大湖の自然地形'],['nature','自然生態系']]){
+ for(const [mode,label] of [['materials','素材地形'],['city','都市マップ'],['walls','壁地形（試作）'],['breach','壁地形（破壊）'],['biomes','自然・破壊地形（試作）'],['lakes','大湖の自然地形'],['nature','自然生態系'],['wild','豊かな植生']]){
   const worldButton=document.createElement('button');worldButton.id=mode+'WorldDemo';worldButton.textContent=label;
   worldButton.title='別ワールドとして保存（元の世界は保持）';
   worldButton.setAttribute('aria-pressed',String(requestedTerrain===mode&&!playLab));

@@ -1167,7 +1167,7 @@
   // Apply broad climate/soil regions and real forest & wetland communities
   // to the new generation only. Save deltas of the old generations keep the
   // exact prior terrain. Every decision uses absolute coordinates.
-  function regionalLandscape(seed,left,top,w,h,eco,paint,biomes,allow){
+  function regionalLandscape(seed,left,top,w,h,eco,paint,biomes,allow,expanded=false){
     if(top>195||top+h<10)return;
     const pad=150,L=left-pad,T=58,W=w+2*pad,H=156,base=new Uint8Array(W*H);
     fillNaturalTerrain(seed,L,T,W,H,eco,base,W,0,9);
@@ -1224,9 +1224,9 @@
     // Existing lake shoreline transfers smoothly from bare gravel to
     // saturated mud/humus and actual rooted wetland plant communities.
     const shoreAllow=p=>allow(p)&&!(p.right>0&&p.left<1240)&&!biomes.some(b=>b.crater&&p.left<=b.regionRight&&p.right>b.regionLeft);
-    NaturalWetlands.apply({seed,left,top,w,h,sites:biomes,surface,zone,allow:shoreAllow,paint,get:readNative});
+    NaturalWetlands.apply({seed,left,top,w,h,sites:biomes,surface,zone,allow:shoreAllow,paint,get:readNative,expanded});
     const forestAllow=p=>allow(p)&&!(p.right>0&&p.left<1240)&&!blocked.some(([l,r])=>p.left<r&&p.right>l);
-    NaturalForest.apply({seed,left,top,w,h,eco,surface,zone,allow:forestAllow,paint,read:regionalSolid});
+    NaturalForest.apply({seed,left,top,w,h,eco,surface,zone,allow:forestAllow,paint,read:regionalSolid,expanded});
   }
   function landscapeNatural(seed,left,top,width,h,eco,write,home,generation=2,allowVegetation=()=>true){
     if(home)return landscape(seed,left,top,width,h,eco,write,home,generation);
@@ -1284,7 +1284,7 @@
     }
     const biomes=generation>=7?naturalBiomes(seed,left,top,width,h,eco,paint,allowVegetation,generation):[];
     const plantFilter=generation>=7?p=>allowVegetation(p)&&!biomes.some(b=>b.crater?p.left<=b.regionRight&&p.right>=b.regionLeft:b.kind==='water'&&!b.buried&&p.left<b.x+b.extent&&p.right>b.x-b.extent):allowVegetation;
-    if(generation===9)regionalLandscape(seed,left,top,width,h,eco,paint,biomes,allowVegetation);
+    if(generation>=9)regionalLandscape(seed,left,top,width,h,eco,paint,biomes,allowVegetation,generation>=10);
     else if(generation>=3)naturalVegetation(seed,left,top,width,h,eco,paint,plantFilter,generation);
     sites.push(...biomes.filter(b=>generation>=8&&b.crater?b.regionRight>=left&&b.regionLeft<right&&b.f+b.depth>=top-60&&Math.min(b.rimLeftY,b.rimRightY)<bottom+60:generation>=8&&b.volcanic?b.x+b.heatRadius>=left&&b.x-b.heatRadius<right&&b.f+b.heatRadius>=top&&b.f-b.heatRadius<bottom:generation>=8&&(b.large||b.marsh)?b.rightBank>=left&&b.leftBank<right&&b.f+b.depth>=top&&b.f<bottom:b.x>=left&&b.x<right&&b.f>=top&&b.f<bottom));
     sites.sort((a,b)=>a.x-b.x||a.f-b.f);return sites;
