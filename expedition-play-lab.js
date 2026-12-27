@@ -6,6 +6,7 @@ const presets=[
  ['fracture','構造・破壊・光と影','木・石・鉄の構造を切断。足場、倒壊、破断と遮光を見る'],
  ['fire','燃焼・煙・空気','木を燃やし、煙の流れ、消火、水を重ねて蒸気を試す'],
  ['natural-chemistry','自然素材・物質反応','左から吸水・石灰岩の溶解・溶岩と雪・灰の生成・鉄の酸化・泥の乾燥。実際の粒子と熱を観察する'],
+ ['nature-gases','気体と霧・胞子','炭酸ガス・火山蒸気・地霧・胞子の上下、風、壁と熱の反応を観察'],
  ['utilities','配管・電源・増築','設置済みの配管、照明、発電機と建築を壊す／直す'],
  ['chain-sword','チェーンブレード：節剣','攻撃を1回押すと節が開いてしなり、手元で直剣に戻る'],
  ['chain-sword-cover','チェーンブレード：遮蔽','鉄の壁に止められる節と、手前の折り返しを比較する'],
@@ -15,6 +16,7 @@ const presets=[
 const tools=[
  ['play','通常操作（配置しない）'],['enemy','敵を出す'],['material','粒子・素材を置く'],
  ['water','水を流す'],['fire','着火'],['heat','加熱'],['cool','消火'],['freeze','強冷却（水を凍らせる）'],
+ ['gas-mineral','炭酸ガス'],['gas-volcanic','火山蒸気'],['gas-fog','地霧'],['gas-spore','胞子'],
  ['cut','切断'],['blast','衝撃を加える'],
 ];
 function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,weapon,weapons,where,applyPreset,wind,clock}){

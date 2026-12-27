@@ -687,3 +687,13 @@
 - 冒険中の通常接触で石・石灰岩・木は5セル以上、土泥腐植は3セル以上の実連結領域を優先して表面剥離させる。石は到達した亀裂・弱線、木は既存木目に沿う。境界結合を同じ有限予算で支払える場合に限り実際に分離し、足りなければ従来の表面欠けを使う。砂類は粒状、金属は既存の反発/疲労、塑性変形は未実装。資料: [USGS岩塊落下](https://www.usgs.gov/media/images/rockfall)、[USDA Wood Handbook](https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch04.pdf#page=25)、[NRCS Soil Structure](https://www.nrcs.usda.gov/state-offices/illinois/soil-tech-note-4a-soil-structure)。数値はゲーム調整用である。
 - チャンク再読込が進行中の攻撃を消す問題は、実ラスタの安全余白内のみ攻撃完了まで再読込を保留して修正。通常の入力・モーション・判定をそのまま利用し、実端に近づけば再読込を優先。
 - 初期装備は全8武器の基本型から通常装備画面で選択可能。所持品への複製や分解報酬の付与は行わず、拾得装備、レベル、既存UIと保存を維持する。
+
+
+### MAP-038 深度・微細地層と自然の液体池
+
+- 最新wildの同じURLで新しい地形へ切替。既存wild差分は旧地形なので別保存名を使い、新規世界では通常の保存・再読込を継続。既存保存データを削除しない。
+- 表土・泥・礫・風化と深部の連続母岩・石灰岩・鉱脈、湿度と温度を深度に応じた実セル分布にする。暗部は緑の光合成植物を出さず、浅部の根と入口付近の光・湿度、暗部の有機物が支える菌類を区別。地層境界や微細な1〜3セルの鉱物筋を実素材で追加し、空洞や接続は変えない。参考：[USDA Soil Profile](https://www.nrcs.usda.gov/resources/education-and-teaching-materials/a-soil-profile)、[NPS Mammoth Caveの岩石](https://www.nps.gov/maca/learn/nature/rocks-of-mammoth-cave.htm)、[NPS洞窟の生物](https://www.nps.gov/grba/learn/nature/cave-life.htm)、[USGS岩脈](https://www.usgs.gov/media/images/quartz-veins-across-outcrops-granitic-gneiss-divide-mt-alaska)。[Noita公式ゲーム画像](https://noitagame.com/press/images/screenshot_001.jpg)の細かな材質境界を参考にするが、物理粒子解像度を増やしたわけではない。
+- 最新wildでは旧資源タンクを除去。自然の酸性池は黄褐色の実鉱物礫を含む変質岸・植生抑制、天然油湧出は黒褐色の実液体、溶岩湖は実火口・玄武岩地形の中で幅226～241セル級も生成（広い湖は浅い立ち上がりにより液体負荷を抑える）。酸・油・溶岩はいずれも初回表示時に実量を充填し、降らせない・補充しない。従来の化学反応をゲームの抽象ルールとして維持。資料：[USGS Kīlaueaサーマル地図](https://www.usgs.gov/maps/october-1-2021-kilauea-summit-eruption-thermal-maps)、[USGS Kawah Ijen](https://www.usgs.gov/publications/kawah-ijen-volcanic-activity-a-review)、[LA自然史博物館天然アスファルト](https://nhm.org/stories/high-flying-scientists)。物理値や実世界の危険物生成方法を模擬しない。
+
+- 追加の気体/エアロゾルは重い炭酸系ガス、上昇する火山蒸気、地霧、胞子。ゲーム内の抽象的な浮沈・移流・固体接触・熱・沈着・既存反応を用いる。参考：[USGS volcanic gas](https://www.usgs.gov/publications/volcanic-gas)、[NOAA fog](https://www.weather.gov/safety/fog-radiation)、[USDA FS fungal ecology](https://www.fs.usda.gov/pnw/pubs/pnw_gtr393.pdf)。現象ラボで個別検証。自然火山の2種は実生成を確認、自然地霧・胞子の目視再現は未検証。
+- 独立mega（gen11）で最大級の火口湖をフル液体量のまま試作。seed42の実湖458セル幅・45セル深・10,995滴。野外標準wildとは別保存・メニューで高負荷を明示する。描画バッチ化、完全な無反応処理の省略のみ採用し、動いている液体を強制休眠しない。目標性能未達。

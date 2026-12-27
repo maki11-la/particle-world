@@ -198,6 +198,74 @@
     };
   }
 
+  // Gen10: buried sediments compact into rock; loose weathered cover
+  // tapers with overburden, except in broad sedimentary basins. USGS:
+  // https://www.usgs.gov/faqs/what-are-sedimentary-rocks
+  // USDA: https://www.nrcs.usda.gov/resources/education-and-teaching-materials/a-soil-profile
+  // Noita's official terrain screenshots show small irregular streaks
+  // and patches within a broader, readable cave silhouette:
+  // https://noitagame.com/press/
+  // Natural analogues: thin interbeds and fracture-hosted mineral veins:
+  // https://www.nps.gov/maca/learn/nature/rocks-of-mammoth-cave.htm
+  // https://www.usgs.gov/media/images/quartz-veins-across-outcrops-granitic-gneiss-divide-mt-alaska
+  function depthStrataColumn(seed,x,surface,detail=true){
+    let legacy=null;
+    const province=field(seed^6041,x,surface,760);
+    const rock=field(seed^6043,x,surface,330);
+    const parentEnd=35+Math.round((1-rock)*40+province*25);
+    const buriedEnd=parentEnd+Math.round(30+province*province*240);
+    const dip=Math.round((field(seed^6051,x,surface,420)-.5)*65);
+    const beds=bedFieldColumn(seed^6053,x,300,28);
+    const carbonate=bedFieldColumn(seed^6059,x,960,310);
+    const saturation=bedFieldColumn(seed^6067,x,260,45);
+    const thermal=bedFieldColumn(seed^401,x,40,40);
+    const ore=bedFieldColumn(seed^1151,x,72,14);
+    const oreDip=Math.round((field(seed^977,x,surface,240)-.5)*44);
+    // Coherent, anisotropic microstrata, never per-cell random noise.
+    const edge=bedFieldColumn(seed^6073,x,19,6);
+    const lamina=bedFieldColumn(seed^6079,x,34,8);
+    const fissure=bedFieldColumn(seed^6089,x,67,5);
+    const veinShift=Math.round((field(seed^6091,x,surface,65)-.5)*28);
+    return y=>{
+      const d=y-surface;
+      if(d<35)return (legacy||(legacy=biomeStrataColumn(seed,x,surface)))(y);
+      const v=y+dip,b=beds(v);
+      const heat=thermal(y);
+      const rich=ore(y+oreDip),mineral=rich>.78?6:2;
+      if(heat>.73)return mineral;
+      // Weathering is transitional, not a horizontal material boundary.
+      if(d<buriedEnd){
+        const loose=Math.max(0,Math.min(1,(buriedEnd-d)/(buriedEnd-35)));
+        const boundary=loose*(.26+.35*province);
+        // Mix neighbouring soil/gravel/bedrock over a thin weathering
+        // contact, not across the whole formation. Discontinuous lenses
+        // of gravel and wet fines mark the parent material transition.
+        if(detail?(b<boundary-0.055 || Math.abs(b-boundary)<=.055&&b+(edge(v)-.5)*.11<boundary):b<boundary){
+          if(d<parentEnd && (b>.22||detail&&lamina(v)>.79))return 13;
+          return saturation(v)>.68&&d<parentEnd?12:saturation(v)<.30&&province>.57?3:1;
+        }
+      }
+      // Carbonate-bearing sedimentary rock forms coherent beds, not
+      // uniformly whitened caves. Narrow iron veins remain mineral rock.
+      if(mineral===6)return 6;
+      if(!detail)return carbonate(v)>.55&&b<.61?15:2;
+      // Narrow iron-bearing stringers extend from existing mineralized
+      // zones; hosts remain competent and no empty/passable cell changes.
+      if(rich>.67&&rich<.78&&fissure(v+veinShift)>.80)return 6;
+      const chalk=carbonate(v);
+      // Thin interbeds are restricted to carbonate-bearing provinces.
+      // A rough few-cell contact, and small pinching laminae, breaks the
+      // artificially smooth boundary of the wide native bedding field.
+      if(chalk>.55){
+        if(b<.57)return b>.22&&b<.48&&lamina(v)>.83?2:15;
+        if(b<.65)return b+(edge(v)-.5)*.12<.61?15:2;
+        if(chalk>.64&&b<.79&&lamina(v)>.85)return 15;
+      }
+      if(chalk>.51&&chalk<=.55&&b<.59&&edge(v)>.84)return 15;
+      return 2;
+    };
+  }
+
   function urbanStrataColumn(seed, x, surface) {
     const relief = field(seed ^ 2201, x, 0, 216);
     const basin = Math.max(0, Math.min(1, (field(seed ^ 2213, x, 0, 384) - .60) * 3 + (surface - 116) / 28));
@@ -230,5 +298,5 @@
     return c.moisture < 0.43 || c.organic < 0.35 ? 'shrub' : 'grass';
   }
 
-  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, biomeStrataColumn, urbanStrataColumn, resource, vegetation });
+  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, biomeStrataColumn, depthStrataColumn, urbanStrataColumn, resource, vegetation });
 });
