@@ -679,3 +679,11 @@
 - 植生は動ける背景という仕様を守る。根付きだけでなく切断・脱落した各木葉セルの植生タグを座標移動に引き継ぎ、キャラクターとは非衝突、武器・熱・水・構造に対して実体を維持する。人工木壁と地形は従来の固体。天然の葉/茎は小セル全部の結合切断/粉化を避け、連結した組織から破片を分離。旧保存の3要素チャンク差分と互換な任意タグを保存。汎用破片の剛体リンク・角運動量を保存再読込で復元するのは引き続き未実装。
 - gen10 `terrain=wild` のみ追加植生。温帯湿潤林の着生苔・地衣・シダ、倒木上の幼木、サラル属低木、湿った岩上の小型シダ・地衣、亜寒帯林のミズゴケ・ワタスゲ・トナカイゴケ・実のなる矮性低木。湖岸・湿地のガマ/スゲにイグサ・アヤメ・リュウキンカ・ハンノキを追加。乾燥地や寒冷地に温帯花を乱置せず、天然の固体基盤や枝に接続。深部の暗い洞窟は光合成植物を増やさない。水中植物は実水量と固体/液体の共存モデルが必要なため未実装。
 - 資料（形態・生育場所をゲームの16セル人物縮尺に翻案、厳密な生態モデルではない）：[NPS 温帯雨林](https://www.nps.gov/olym/learn/nature/temperate-rain-forests.htm)、[NPS 苔](https://www.nps.gov/olym/learn/nature/mosses.htm)、[NPS 森林の野花](https://home.nps.gov/mora/learn/nature/forest-wildflowers-white.htm)、[USFS Black Spruce](https://research.fs.usda.gov/silvics/black-spruce)、[NPS 地衣類](https://www.nps.gov/piro/learn/nature/lichens.htm)、[NPS 淡水植物](https://www.nps.gov/acad/learn/nature/freshwater-plants.htm)、[USDA 河畔植生](https://www.nrcs.usda.gov/plantmaterials/idpmctn11230.pdf)、[USDA 森林被害観測](https://www.fs.usda.gov/foresthealth/technology/pdfs/AerialSignaturesEast.pdf#page=45)。植生以外の岩・土・金属の破断見直しは別検証。
+
+
+### PHY-015 材質別の実破片と連続操作
+
+- 非反応の押し出し・疲労破断・圧壊では、移動が困難でも実粒子を粉エフェクトに置換して消さない。剛体移動時は全押し出し先を先に予約し、候補占有位置と人体を避け、失敗なら元のポーズを維持。圧縮粒子の逃げ先は有限探索。衝突時、密な瓦礫の反力も二次破断に反映。頭部だけに接触する遊離瓦礫にも既存の有限押し出しを適用。
+- 冒険中の通常接触で石・石灰岩・木は5セル以上、土泥腐植は3セル以上の実連結領域を優先して表面剥離させる。石は到達した亀裂・弱線、木は既存木目に沿う。境界結合を同じ有限予算で支払える場合に限り実際に分離し、足りなければ従来の表面欠けを使う。砂類は粒状、金属は既存の反発/疲労、塑性変形は未実装。資料: [USGS岩塊落下](https://www.usgs.gov/media/images/rockfall)、[USDA Wood Handbook](https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr113/ch04.pdf#page=25)、[NRCS Soil Structure](https://www.nrcs.usda.gov/state-offices/illinois/soil-tech-note-4a-soil-structure)。数値はゲーム調整用である。
+- チャンク再読込が進行中の攻撃を消す問題は、実ラスタの安全余白内のみ攻撃完了まで再読込を保留して修正。通常の入力・モーション・判定をそのまま利用し、実端に近づけば再読込を優先。
+- 初期装備は全8武器の基本型から通常装備画面で選択可能。所持品への複製や分解報酬の付与は行わず、拾得装備、レベル、既存UIと保存を維持する。
