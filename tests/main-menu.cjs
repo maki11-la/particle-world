@@ -18,7 +18,7 @@ try{
  await page.goto(h.url+'/?seed=42');
  await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  await menu('adventureDemo');
- assert.equal(await run('adventure.stream.generation'),11);
+ assert.equal(await run('adventure.stream.generation'),12);
  await run('profile.shards=83;persistProfile()');
  const save=await run('saveKey'), stored=await page.evaluate(k=>localStorage.getItem(k),save);
  await page.locator('#characterDemo').tap();
@@ -35,7 +35,7 @@ try{
  await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  await menu('adventureDemo');
  assert.equal(await run('profile.shards'),83);
- assert.equal(await run('adventure.stream.generation'),11);
+ assert.equal(await run('adventure.stream.generation'),12);
  await page.goto(h.url+'/?scene=adventure&seed=42&terrain=city');
  await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  await menu(null);
@@ -43,10 +43,10 @@ try{
  await page.locator('#adventureDemo').tap();
  await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  await menu('adventureDemo');
- assert.equal(await run('adventure.stream.generation'),11);
+ assert.equal(await run('adventure.stream.generation'),12);
  assert.equal(await run('profile.shards'),83);
  await page.setViewportSize({width:320,height:740});await menu('adventureDemo');
  await page.setViewportSize({width:844,height:390});await menu('adventureDemo');
  assert.deepEqual(errors,[]);
- console.log('PASS exactly three tabs, real touch switching, active labels, normal gen11 saved state, isolated lab, legacy direct URL, mobile portrait and landscape');
+ console.log('PASS exactly three tabs, real touch switching, active labels, normal gen12 saved state, isolated lab, legacy direct URL, mobile portrait and landscape');
 }finally{await ctx.close();await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});
