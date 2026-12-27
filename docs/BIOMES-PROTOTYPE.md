@@ -8,3 +8,23 @@ Open `?scene=adventure&terrain=biomes` or select 自然・破壊地形（試作�
 - This slice does not include large multichunk lakes, genuinely new material species, native phone measurements or complete performance overhaul. Fluid generation and landscape scanning have measurable CPU cost. No density reduction or claim of 60 FPS.
 
 Validation (desktop local/headless Chromium): `node tests/biomes-geometry.cjs` checked 1,777,850 overlapping raster cells across five seeds, 13 surface water pools and 14 lava pools; 6,625 underground substrate-adjacent leaf cells and 338 anchored hanging stem starts. All 14 lava pools had zero generated ice cells in a ±64 by ±50-cell neighbourhood; the light-coloured material beside the sample lava is iron (153 cells in the ±60 by ±35-cell region), not ice. `tests/biomes-runtime.cjs` opened the real game entry, visited representative pools, ticked native liquid relaxation and ordinary simulation, drew the real game and saved/reopened. Representative seed 42: water 384 local drops, bulk depth 17.1 cells, liquid relaxation p95 3.6 ms; lava 72 drops spread across ~20 cells, liquid p95 0.4 ms. Final 60 single-simulation samples (last 50 steady) median/p95 5.0/19.8 ms and 0.7/1.8 ms respectively. Other shorter runs were noisier (42.6–86.4 ms water sim p95). A rejected 512-drop alternative reached 24-cell total liquid depth, but liquid p95 5.3ms and initial sim p95 48.4ms; 384 drops were selected for lower cost while retaining player-height bulk depth. These are not complete rendered frame times or smartphone measurements. The original breach slot bytes were unchanged while the new slot ran, and the old save reopened identically. Existing world ecology, world stream, city geology and generation-version tests also passed.
+
+## Geological provinces and natural texture refinement
+
+Generation 7 now produces extended geological facies: buried cohesive clay/earth beds in wet and sediment-rich basins, narrower distinct sand beds in dry sectors, competent rock and actual mineral seams in uplifts, and hard igneous host rock in hotter volcanic regions. This uses actual native material IDs and their existing physical hardness, not a recoloured stone raster. Surface frost is restricted to broad cold regions and shallow layers without high geothermal heat. The old generator is only consulted for shallow strata; deep cells use the new facies directly. The cave network's solid/air mask is unchanged.
+
+In an identical set of 5 seeds × 4 positions × 90-cell-deep bands, compared against the previous gen7 prototype 22b89af, stone among solid terrain cells changed as follows:
+
+| World y | Old stone | New stone | New soil | New sand | New iron |
+|---|---:|---:|---:|---:|---:|
+| 110 | 38% | 33% | 53% | 14% | 1% |
+| 180 | 79% | 47% | 41% | 9% | 3% |
+| 300 | 92% | 40% | 47% | 10% | 3% |
+| 440 | 92% | 41% | 50% | 5% | 4% |
+| 600 | 92% | 39% | 53% | 5% | 3% |
+| 800 | 92% | 39% | 55% | 3% | 3% |
+| 1000 | 92% | 48% | 42% | 5% | 4% |
+
+The samples include 28 clay-dominant, 21 rock-dominant and 22 sand-rich regional windows; the reduction is not a uniform dirt replacement. `tests/biomes-geology.cjs` verifies the 7,812,000-cell cave occupancy mask against generation 3, real material distributions and construction texture cutoff. The repeated 1,777,850-cell overlap, lake, lava, moss, vines and ice-exclusion checks also pass.
+
+Native rock and ore use small cached non-masonry mineral textures in gen7; actual walls/paving keep their constructed materials and brick patterns. Native ore's slightly warm neutral color distinguishes it from blue-white frost. A per-column cutoff calculated once on horizontal stream relocation selects the texture, rather than searching world geometry every frame. No new particle types, collision, hardness, save keys or background impostors are added.

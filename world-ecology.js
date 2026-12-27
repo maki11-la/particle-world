@@ -149,14 +149,53 @@
   // Lowlands alone can carry a buried sediment lens, tapering to zero
   // with the broad world-space basin field. Ordinary ground never
   // becomes ice; discrete resources and generation 3 remain untouched.
-  // Generation 7: local ice lenses require an extended cold region,
-  // not a neighbouring one-knot temperature fluctuation. Retain the
-  // natural geological palette and vary frozen surface/bedrock only.
+  // Generation 7: connected sediment basins and rocky uplifts are
+  // geological provinces, not random substitutions for individual cells.
+  // Clay/earth and bedded sand use the existing physical materials.
   function biomeStrataColumn(seed,x,surface){
     const natural=naturalStrataColumn(seed,x,surface);
     const frozen=field(seed^101,x,surface,192)<.25&&
       field(seed^101,x-48,surface,192)<.32&&field(seed^101,x+48,surface,192)<.32;
-    return y=>{const m=natural(y);return m===11&&!frozen?(y-surface<18?1:2):m};
+    const upland=field(seed^2331,x,surface,660);
+    const dip=Math.round((field(seed^2333,x,surface,420)-.5)*62);
+    const basin=bedFieldColumn(seed^2337,x,530,240);
+    const wet=bedFieldColumn(seed^2341,x,330,135);
+    const bedding=bedFieldColumn(seed^2347,x,210,22);
+    const grain=bedFieldColumn(seed^2351,x,170,11);
+    const fracture=bedFieldColumn(seed^2357,x,215,45);
+    const geothermal=bedFieldColumn(seed^401,x,40,40);
+    const ore=bedFieldColumn(seed^1151,x,72,14),oreDip=Math.round((field(seed^977,x,surface,240)-.5)*44);
+    return y=>{
+      const depth=y-surface;
+      // The old generator is only needed near the seasonal surface.
+      // Deep strata use these facies directly instead of calculating the
+      // complete obsolete stratigraphy for every material cell.
+      const shallow=depth<68?natural(y):0;
+      if(shallow===11)return frozen&&geothermal(y)<.45?11:(depth<18?1:2);
+      if(depth<19)return shallow;
+      const m=depth<68?shallow:(ore(y+oreDip)>.78?6:2);
+      const level=y+dip,heat=geothermal(y),water=wet(level),deposit=basin(level);
+      // Hot igneous zones retain hard host rock around lava. Metallic
+      // seams belong to the mineralized beds, not unconsolidated deposits.
+      const volcanic=heat>.73&&deposit<.56;
+      if(volcanic)return m===6?6:2;
+      const province=deposit*.68+(1-upland)*.32;
+      const bed=bedding(level);
+      // Wet/lowland basins contain thick cohesive clay and silty earth.
+      // Even deeper formations can expose these beds while crystalline
+      // uplifts remain competent rock, a mixed rather than global palette.
+      const clayLimit=.38+.24*province+.14*water;
+      if(bed<clayLimit&&province>.36){
+        // Dry basins may include narrow, continuous granular deposits.
+        // Restrict sand to a distinct bedding horizon and dry climates.
+        if(water<.47&&bed<.49&&grain(level)>.50&&province>.43)return 3;
+        return 1;
+      }
+      // Water infiltration weathering follows fracture zones. Retain
+      // existing exposed ore in hard host-rock, and its actual hardness.
+      if(water>.59&&fracture(level)>.62&&heat<.64&&province>.27)return 1;
+      return m===6||m===2?m:water<.39&&grain(level)>.72&&bed<.45?3:2;
+    };
   }
 
   function urbanStrataColumn(seed, x, surface) {

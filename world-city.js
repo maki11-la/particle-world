@@ -519,6 +519,19 @@
   for(const v of wallDescriptors(seed,left,left+width,breach))out.fill(v.floor,Math.max(0,v.x-left),Math.min(width,v.x+v.w-left));
   return out;
  }
+ // Render classification only: coordinate cutoff between actual
+ // constructed paving/wall cells and native subsurface. Generated once
+ // per horizontal resident window, never a per-frame world scan.
+ function biomeTextureFloors(seed,left,width){
+  const out=new Int16Array(width);
+  for(let i=0;i<width;i++)out[i]=WorldStream.naturalSurface(seed,left+i);
+  for(const d of plans(seed,left,left+width))for(let x=Math.max(d.start,left);x<Math.min(d.end,left+width);x++){
+   const r=roadAt(d,x);if(r)out[x-left]=Math.max(out[x-left],r.f+2);
+  }
+  for(const v of wallDescriptors(seed,left,left+width,true))
+   for(let x=Math.max(left,v.x);x<Math.min(left+width,v.x+v.w);x++)out[x-left]=Math.max(out[x-left],v.floor+2);
+  return out;
+ }
  function wallStart(seed,breach=false){
   const p=district(seed,0),first=wallDescriptors(seed,origin,origin+span,breach)[0];
   if(!first)return start(seed);
@@ -528,7 +541,7 @@
  }
  // New generation keeps the first experimental save reproducible.
  const breach=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true),anchorFloors:(seed,left,width)=>wallAnchorFloors(seed,left,width,true),start:seed=>wallStart(seed,true),descriptors:(seed,left,right)=>wallDescriptors(seed,left,right,true)});
- const biomes=Object.freeze({...breach,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,7)});
+ const biomes=Object.freeze({...breach,textureFloors:biomeTextureFloors,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,7)});
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
  return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes});
 });
