@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.0</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.1</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body #demoNav #combatDemo{display:block}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}#demoNav #matteDemo{display:none}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,7 +18,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.0</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false" hidden style="display:none">破壊テスト</button><button id="combatDemo" aria-pressed="false" hidden style="display:none">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.1</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="デモ選択"><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="buildingDemo" aria-pressed="false" hidden style="display:none">破壊テスト</button><button id="combatDemo" aria-pressed="false" hidden style="display:none">戦闘</button><button id="matteDemo" aria-pressed="false" hidden>部材</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -6053,15 +6053,18 @@ function applyFieldService(target,id,token){
  }
  return {ok:false,message:'対象から離れたか、利用できる対象が変わりました。'};
 }
-function expeditionContextAction(previous=null){if(adventure?.stream)return null;
+function expeditionContextAction(previous=null){
  if(!adventure?.room)return null;
  const r=expRoom(),simple=(kind,action,label)=>({key:r.id+':'+kind,room:r.id,kind,action,label});
- if(battle.result)return expeditionDropCandidate(r,previous)||simple('replay','interact','新しい遠征');
+ if(battle.result)return (adventure.stream?null:expeditionDropCandidate(r,previous))||simple('replay','interact','新しい遠征');
  if(enemies.some(e=>ExpeditionCombat.imminentAttack(e,p,parryWindowTicks,lineClear,enemyTerrain))){
   // Keep E routed to defense, including held guard after the swing ends.
   const label=activeSwing&&!canExpeditionParry()?'攻撃中：防御待機':'防御';
   return simple('defense','dash',label);
  }
+ // Exterior maps have no room-service interactions, but the same mobile
+ // jump and defensive action must remain available.
+ if(adventure.stream)return simple('jump','jump','ジャンプ');
  const target=expeditionInteractionTarget(r,previous)||expeditionDropCandidate(r,previous)||expeditionFurnitureCandidate(r,previous);
  if(target){
   if(contextFightBusy())return simple('busy','block','攻撃・防御などが終わってから');
@@ -6653,6 +6656,7 @@ function streamLoad(s,gx,gy){
   expViewY=Math.max(0,Math.min(H-expeditionViewHeight,viewY-dy));
   expViewPixel=Math.round(expViewX);expViewYPixel=Math.round(expViewY);
  }
+ refreshExpeditionContext();
 }
 function streamStart(gx,gy){
  const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
@@ -6713,6 +6717,7 @@ function expeditionStep(){
    if(d.y<H-2&&!solidAt(Math.floor(d.x),Math.floor(d.y+1)))d.y++;
    if(Math.hypot(p.x+p.w/2-d.x,p.y+p.h/2-d.y)<14)collectDrop(d);
   }
+  refreshExpeditionContext();
   if(tick%30===0)expeditionUI.objective(streamRegionLabel()+'　X '+(adventure.stream.x+p.x)+'　Y '+(adventure.stream.y+p.y)+cityServiceStatus(adventure.stream));
   if(tick%600===0)persistProfile();
   return;
@@ -9186,21 +9191,21 @@ function expeditionQuickAttack(){
 }
 function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword)return;if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
 // Dash belongs to movement, without invincibility or an attack cancel.
-function expeditionMoveTap(dir){
+function expeditionMoveTap(dir,source=null){
  const prev=adventure.moveTap;
- if(!prev||prev.dir!==dir||tick-prev.tick>14){adventure.moveTap={dir,tick};return false;}
+ if(!prev||prev.dir!==dir||tick-prev.tick>14){adventure.moveTap={dir,tick,source};return false;}
  adventure.moveTap=null;
  if(!grounded()||dash||dodgeCooldown||activeSwing||chargeTicks>=0||adventure.aiming||adventure.fireUntil>tick||
     keys.dash||adventure.parryUntil>tick||counterActive()||flameActive())return false;
- p.dir=dir;dodgeDir=dir;xrem=0;dash=8;dodgeCooldown=22;return true;
+ p.dir=dir;dodgeDir=dir;xrem=0;dash=8;adventure.moveDashSource=source;dodgeCooldown=22;return true;
 }
-function action(k){if(gamePaused)return;if(facility||adventure)unlockSound();if(battle&&(battle.result||playerStun))return;if(adventure&&(k==='left'||k==='right'))expeditionMoveTap(k==='left'?-1:1);if(k==='jump'&&!activeSwing?.rod){if(adventure)expeditionJump();else startJump();}if(k==='dash'){if(adventure)expeditionParry();else if(battle)combatDodge();else dash=12;}if(k==='hit'){if(adventure)expeditionQuickAttack();else beginCharge()}}
+function action(k,allowMoveTap=true,source=null){if(gamePaused)return;if(facility||adventure)unlockSound();if(battle&&(battle.result||playerStun))return;if(adventure&&allowMoveTap&&(k==='left'||k==='right'))expeditionMoveTap(k==='left'?-1:1,source);if(k==='jump'&&!activeSwing?.rod){if(adventure)expeditionJump();else startJump();}if(k==='dash'){if(adventure)expeditionParry();else if(battle)combatDodge();else dash=12;}if(k==='hit'){if(adventure)expeditionQuickAttack();else beginCharge()}}
 function endAction(k,cancel=false){keys[k]=false;if(k==='hit'){if(adventure&&effectiveTool()?.special==='flame'){setFlameInput('F',false);return;}if(adventure){let shot=adventure.aiming;
  if(effectiveTool()?.special==='chain'){adventure.attackHold=null;return;}
  adventure.attackHold=null;adventure.aiming=false;if(cancel){pendingCharge=null;}else if(shot)toggleExpeditionLauncher();chargeUI();}releaseCharge(cancel)}}
 // An action is released only when its last physical input releases it.
-const controlSources=new Map(),contextSources=new Set();
-function pressControl(source,k){
+const controlSources=new Map(),contextSources=new Set(),touchPointerOwners=new Map();
+function pressControl(source,k,allowMoveTap=true){
  if(gamePaused||controlSources.has(source))return;
  let target;
  if(k==='context'){
@@ -9225,21 +9230,42 @@ function pressControl(source,k){
   return;
  }
  controlSources.set(source,k);
- if(!keys[k])action(k);
+ if(!keys[k])action(k,allowMoveTap,source);
  keys[k]=true;
 }
 function releaseControl(source,cancel=false){
  if(!controlSources.has(source))return;
  const k=controlSources.get(source);
+ if(cancel&&adventure&&(k==='left'||k==='right')){
+  if(adventure.moveTap?.source===source)adventure.moveTap=null;
+  if(adventure.moveDashSource===source){dash=0;xrem=0;adventure.moveDashSource=null;}
+ }
  controlSources.delete(source);contextSources.delete(source);
  if(k==='interact'||k==='block'||k==='traverse')return;
  for(const held of controlSources.values())if(held===k)return;
  endAction(k,cancel);
 }
+// Track touch contacts separately from keyboard/pad owners. DOM capture
+// is useful, but an outside or retargeted release is still terminal.
+function trackTouchPointer(e){
+ if(e.pointerType==='touch')touchPointerOwners.set(e.pointerId,{});
+}
+function finishControlPointer(id,cancel=false){
+ touchPointerOwners.delete(id);
+ releaseControl('pointer:'+id,cancel);
+ touchMovement.cancel(id,cancel);
+}
 function bindInputButton(b,k=b.dataset.key){
- b.onpointerdown=e=>{e.preventDefault();if(gamePaused)return;b.setPointerCapture(e.pointerId);pressControl('pointer:'+e.pointerId,k);};
- b.onpointerup=e=>releaseControl('pointer:'+e.pointerId);
- b.onpointercancel=b.onlostpointercapture=e=>releaseControl('pointer:'+e.pointerId,true);
+ b.onpointerdown=e=>{
+  e.preventDefault();if(gamePaused||e.button!==0)return;
+  // A recycled pointer id must not inherit an earlier, lost contact.
+  finishControlPointer(e.pointerId,true);
+  trackTouchPointer(e);
+  try{b.setPointerCapture(e.pointerId)}catch{} // global release remains available
+  pressControl('pointer:'+e.pointerId,k);
+ };
+ b.onpointerup=e=>finishControlPointer(e.pointerId);
+ b.onpointercancel=b.onlostpointercapture=e=>finishControlPointer(e.pointerId,true);
  if(k==='context'){
   // Keyboard or assistive activation on the focused semantic button. Native
   // pointer clicks already routed the held press and release above.
@@ -9257,13 +9283,15 @@ function mountTouchMovement(){
  knob.className='stickKnob';knob.setAttribute('aria-hidden','true');stick.append(knob);
  arrows[0].parentElement.append(stick);
  const preference='particle-world:touch-move-v1';
- let enabled=false,pointer=null,direction=0,center=0,travel=1;
+ let enabled=false,pointer=null,direction=0,center=0,travel=1,tapUsed=false;
  const source=id=>'stick:'+id;
- function cancel(id=pointer){
+ function cancel(id=pointer,interrupted=true){
   if(pointer===null||pointer!==id)return;
-  pointer=null;direction=0;stick.dataset.direction='0';knob.style.transform='';
-  releaseControl(source(id),true);
-  if(stick.hasPointerCapture(id))stick.releasePointerCapture(id);
+  pointer=null;direction=0;tapUsed=false;stick.dataset.direction='0';knob.style.transform='';
+  touchPointerOwners.delete(id);
+  releaseControl(source(id),interrupted);
+  if(interrupted&&adventure?.moveTap?.source===source(id))adventure.moveTap=null;
+  try{if(stick.hasPointerCapture(id))stick.releasePointerCapture(id)}catch{}
  }
  function display(value){
   cancel();enabled=value;
@@ -9284,30 +9312,47 @@ function mountTouchMovement(){
   // Separate engage/release points prevent jitter from manufacturing double taps.
   const next=amount>(direction===1?.17:.32)?1:amount<-(direction===-1?.17:.32)?-1:0;
   if(next===direction)return;
-  releaseControl(source(pointer),true);direction=next;stick.dataset.direction=String(next);
-  if(next)pressControl(source(pointer),next<0?'left':'right');
+  releaseControl(source(pointer));direction=next;stick.dataset.direction=String(next);
+  // Only the first engaged direction of a physical contact can count as a
+  // tap. Dragging across neutral and back must never launch a dash.
+  if(next){pressControl(source(pointer),next<0?'left':'right',!tapUsed);tapUsed=true;}
  }
  stick.onpointerdown=e=>{
   if(gamePaused||!enabled||pointer!==null||e.button!==0)return;
   e.preventDefault();
-  try{stick.setPointerCapture(e.pointerId)}catch{return}
-  pointer=e.pointerId;
+  finishControlPointer(e.pointerId,true);trackTouchPointer(e);
+  try{stick.setPointerCapture(e.pointerId)}catch{}
+  pointer=e.pointerId;tapUsed=false;
   const rect=stick.getBoundingClientRect();
   center=rect.left+rect.width/2;travel=Math.max(1,rect.width*.30);
   move(e.clientX);
  };
  stick.onpointermove=e=>{if(pointer===e.pointerId&&!gamePaused)move(e.clientX)};
- stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>cancel(e.pointerId);
+ stick.onpointerup=e=>finishControlPointer(e.pointerId);
+ stick.onpointercancel=stick.onlostpointercapture=e=>finishControlPointer(e.pointerId,true);
  window.addEventListener('resize',()=>cancel());
  try{enabled=gameStorage().getItem(preference)==='stick'}catch{}
  display(enabled);
  return {cancel,set,enabled:()=>enabled};
 }
 const touchMovement=mountTouchMovement();
+window.addEventListener('pointerup',e=>finishControlPointer(e.pointerId),true);
+window.addEventListener('pointercancel',e=>finishControlPointer(e.pointerId,true),true);
+// Some mobile browsers can deliver a terminal Touch Event after the
+// control has disappeared or capture has been interrupted. Let ordinary
+// pointerup run first; only clean that same contact if still unacknowledged.
+function finishUnreportedTouches(e){
+ if(e.touches.length||!touchPointerOwners.size)return;
+ const pending=[...touchPointerOwners],cancel=e.type==='touchcancel';
+ queueMicrotask(()=>{for(const [id,token] of pending)if(touchPointerOwners.get(id)===token)finishControlPointer(id,cancel)});
+}
+window.addEventListener('touchend',finishUnreportedTouches,{capture:true,passive:true});
+window.addEventListener('touchcancel',finishUnreportedTouches,{capture:true,passive:true});
 function cancelTouchLayoutInputs(){
  touchMovement.cancel();
  // End physical button presses without interrupting a keyboard or pad owner.
  for(const source of controlSources.keys())if(source.startsWith('pointer:'))releaseControl(source,true);
+ touchPointerOwners.clear();
 }
 // Browser standard mapping: Xbox/PlayStation face buttons share these
 // indices. Keep each button edge on the same action path as keyboard/touch.
@@ -9320,6 +9365,8 @@ function resetGamepadInput(){
 }
 function resetControlInputs(){
  touchMovement.cancel();
+ touchPointerOwners.clear();
+ if(adventure?.moveDashSource){dash=0;xrem=0;adventure.moveDashSource=null;}
  controlSources.clear();contextSources.clear();
  for(const k of Object.keys(keys))keys[k]=false;
  resetGamepadInput();
