@@ -1,11 +1,18 @@
 /*
- * Reference-led freshwater margins, generation 9 only.
+ * Reference-led freshwater margins, generation 9 baseline + opt-in diversity.
  * NPS Yosemite Wetland Vegetation: wetland soils and rooted emergent plants
  * occupy a gradual hydrologic transition between water and terrestrial land.
  * https://www.nps.gov/yose/learn/nature/wetlands.htm
  * NPS Dune and Swale: adjacent low swales sustain wet plants; higher places
  * are drier and gain organic soil through litter accumulation.
  * https://www.nps.gov/places/dune-and-swale-exhibit.htm
+ *
+ * Expanded shore vegetation follows the shape and habitat of real rushes,
+ * irises and marsh marigolds:
+ * https://fortress.wa.gov/ecy/gisresources/lakes/AquaticPlantGuide/descriptions/jun.html
+ * https://mdc.mo.gov/discover-nature/field-guide/irises
+ * https://www.nps.gov/miss/learn/nature/marsh_marigold.htm
+ * https://www.nrcs.usda.gov/plantmaterials/idpmctn11230.pdf
  *
  * Use real material cells, located against existing dry bank / ground
  * columns. No liquid cells are overwritten, no water level changes and no
@@ -78,7 +85,7 @@
   if(frost&&type==='meadow') {material=GRAVEL;thickness=1;}
   return {x,y:g,side,d,outward,wetness,relief,type,material,thickness,frost,arid,inner};
  }
- function apply({seed,left,top,w,h,sites,surface,zone,allow=()=>true,paint,get}){
+ function apply({seed,left,top,w,h,sites,surface,zone,allow=()=>true,paint,get,expanded=false}){
   if(!Array.isArray(sites)||typeof surface!=='function'||typeof paint!=='function')return {columns:0,plants:0};
   const right=left+w,bottom=top+h;
   const pools=sites.filter(valid).sort((a,b)=>a.x-b.x||a.f-b.f);
@@ -181,6 +188,57 @@
      branch(x+d,q.y-1,x+d+Math.sign(d)*2,q.y-len,LEAF,z.frost?7:2);
      branch(x+d,q.y-1,x+d-Math.sign(d),q.y-len-1,LEAF,6);
     }
+   }else if(shape==='rush'){
+    // Round leafless culms in a tight clump; brown lateral flower clusters.
+    // Lower, flexible stems and upper dark seed structures differ from sedges.
+    for(const d of [-2,-1,0,1,2]){
+     const q=at(x+d);if(!q||owner.get(x+d)!==s||!soil(raw(x+d,q.y,q)))continue;
+     const len=5+Math.floor(rand(3161+d)*6),
+      tip=x+d+Math.sign(d),root=q.y;
+     branch(x+d,root-1,tip,root-len,LEAF,6);
+     const side=rand(3169+d)<.5?-1:1;
+     put(tip,root-len+2,LEAF,10);put(tip+side,root-len+2,LEAF,10);
+    }
+   }else if(shape==='iris'){
+    // Flared sword leaves and a flower stalk, not a recolored grass tuft.
+    const f=z.y,h=8+Math.floor(rand(3171)*4);
+    for(const d of [-1,1]){
+     branch(x,f-1,x+d*3,f-h+3,LEAF,6);
+     branch(x+d,f-2,x+d*2,f-h+2,LEAF,2);
+    }
+    branch(x,f-1,x,f-h,LEAF,6);
+    const c=f-h;
+    // Three erect/falling petals suggested by connected, lobed blossoms.
+    put(x,c-2,LEAF,8);put(x,c-1,LEAF,8);
+    for(const d of [-1,1]){
+     put(x+d,c,LEAF,8);put(x+d*2,c,LEAF,8);
+     put(x+d*2,c+1,LEAF,8);
+    }
+    put(x,c,LEAF,9);
+   }else if(shape==='marigold'){
+    // Rhizome colony: low rounded leaves beneath small golden flowers.
+    for(const d of [-2,2]){
+     const q=at(x+d);if(!q||owner.get(x+d)!==s||!soil(raw(x+d,q.y,q)))continue;
+     const f=q.y,h=4+Math.floor(rand(3181+d)*2);
+     branch(x+d,f-1,x+d,f-h,LEAF,1);
+     for(const dx of [-1,1])for(let dy=1;dy<=2;dy++)put(x+d+dx,f-dy,LEAF,1);
+     put(x+d,f-h,LEAF,9);put(x+d,f-h-1,LEAF,9);
+     put(x+d-1,f-h,LEAF,9);put(x+d+1,f-h,LEAF,9);
+    }
+   }else if(shape==='alder'){
+    // Mesic upper bank shrub form, rounded branching crown & dark cones.
+    // Riparian alders are excluded from flooded bottoms and gravel bars.
+    const f=z.y,h=22+Math.floor(rand(3191)*8);
+    branch(x,f-1,x,f-h,WOOD,0,1);
+    for(const d of [-1,0,1]){
+     const tx=x+d*6,ty=f-h+(d?4:0);
+     branch(x,f-12,tx,ty,WOOD,0);
+     for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++)
+      if(dx*dx+dy*dy<19+Math.floor(rand(3193+dx+dy*7+d*60)*5))
+       put(tx+dx,ty+dy,LEAF,d?1:2);
+     if(d){put(tx,ty+4,LEAF,10);put(tx,ty+5,LEAF,10);}
+    }
+    if(z.y>=top&&z.y<bottom&&soil(raw(x,z.y,z)))clip(x,z.y,WOOD,0);
    }else if(shape==='willow'){
     const f=z.y,h=18+Math.floor(rand(3131)*11),lean=Math.round((rand(3133)-.5)*5);
     branch(x,f-1,x+lean,f-h,WOOD,0,1);
@@ -230,9 +288,17 @@
   }
   // Canonical candidate lattice with separate plant spacing. Wider wetland
   // patches rise from a common saturated margin, not independent x noise.
-  for(let k=Math.floor((left-14)/7);k<=Math.floor((right+14)/7);k++){
-   const x=k*7+3+Math.floor((random(seed,k,3201)-.5)*3),z=at(x);
-   if(!z||z.type==='gravel')continue;
+  const spacing=expanded?5:7;
+  for(let k=Math.floor((left-14)/spacing);k<=Math.floor((right+14)/spacing);k++){
+   const x=k*spacing+Math.floor(spacing/2)+Math.floor((random(seed,k,3201)-.5)*3),z=at(x);
+   if(!z)continue;
+   // Occasionally colonize stable, saturated dry shelves. Keep mobile
+   // washed gravel, steeper banks and the actual flooded columns free.
+   if(z.type==='gravel'){
+    if(expanded&&!z.arid&&!z.frost&&z.inner&&z.d>2&&z.relief>=-1&&z.relief<=3&&
+       Math.abs(surface(x-2)-surface(x+2))<=3&&random(seed,k,3221)<.44&&plant(x,z,'rush',4,k))plants++;
+    continue;
+   }
    const patch=noise(seed,x,24,3203),r=random(seed,k,3205);
    let form=null;
    const low=!z.frost&&z.type==='marsh';
@@ -240,6 +306,15 @@
    else if(z.type==='meadow'&&r<.65)form=patch>.42?'sedge':'moss';
    else if(z.type==='fringe'&&!z.arid&&r<.30)form='moss';
    else if(z.frost&&r<.42)form='sedge';
+   if(expanded&&!z.arid&&!z.frost){
+    const community=noise(seed,x,19,3223);
+    if(z.type==='marsh'&&z.wetness>.45)
+     form=patch>.72?'cattail':community<.37?'rush':community>.69?'iris':'sedge';
+    else if(z.type==='meadow'&&r<.90)
+     form=community<.32?'moss':community>.68?'iris':community>.43?'marigold':'sedge';
+    else if(z.type==='fringe'&&r<.50&&z.wetness>.21)
+     form=community>.51?'marigold':'moss';
+   }
    if(form&&plant(x,z,form,form==='cattail'?7:5,k))plants++;
   }
   // Sparse riparian willows belong farther from the open-water edge; the
@@ -247,7 +322,7 @@
   for(let k=Math.floor((left-16)/31);k<=Math.floor((right+16)/31);k++){
    const x=k*31+15+Math.floor((random(seed,k,3211)-.5)*8),z=at(x);
    if(!z||z.frost||z.arid||z.type!=='meadow'||z.relief>8||random(seed,k,3213)>.58)continue;
-   if(plant(x,z,'willow',13,k))plants++;
+   if(plant(x,z,expanded&&noise(seed,x,57,3225)>.52?'alder':'willow',13,k))plants++;
   }
   for(const {x,y,m,t} of pending.values())paint(x,y,m,t);
   return {columns,plants};

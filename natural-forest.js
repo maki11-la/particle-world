@@ -5,6 +5,10 @@
 // https://www.nps.gov/olym/learn/nature/mosses.htm
 // NPS Yukon plant communities: low, ground-hugging mats on tundra/talus:
 // https://www.nps.gov/yuch/learn/nature/plants.htm
+// NPS Olympic rainforest: layered shrub and epiphyte habitats:
+// https://www.nps.gov/olym/learn/nature/temperate-rain-forests.htm
+// NPS Mount Rainier wildflowers: salal shrub layer roughly 1–2 m:
+// https://home.nps.gov/mora/learn/nature/forest-wildflowers-white.htm
 // This is a deterministic game-scale plan, not a biological growth solver.
 // Every visible stem, leaf, moss mat, and log is a real material grid cell.
 (function(root,factory){
@@ -33,7 +37,7 @@
     if(/forest|woodland|temperate|rainforest/.test(n))return 'forest';
     return 'grassland';
   }
-  function apply({seed,left,top,w,h,eco,surface,zone,allow=()=>true,paint,read}){
+  function apply({seed,left,top,w,h,eco,surface,zone,allow=()=>true,paint,read,expanded=false}){
     if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return [];
     const right=left+w,bottom=top+h,halo=108,descs=[];
     const base=(x,y)=>read?read(x,y):(y>=surface(x)&&y<surface(x)+9?1:0);
@@ -97,7 +101,17 @@
           }
         }
       }
-      build({put,line,lobe,rand});
+      // Optional additions are assembled in the same grid as their host, so
+      // their actual support participates in the existing flood-fill.
+      const forms={};
+      const at=(px,py)=>px>=l&&px<r&&py>=t&&py<b?grid[px-l+(py-t)*sw]:0;
+      function extra(px,py,m,col,name){
+        if(!expanded||at(px,py)||py>=surface(px)||solid(base(px,py)))return false;
+        put(px,py,m,col);
+        if(at(px,py)){forms[name]=(forms[name]||0)+1;return true;}
+        return false;
+      }
+      build({put,line,lobe,rand,at,extra});
       const visited=new Uint8Array(grid.length),queue=new Int32Array(grid.length);
       let head=0,tail=0;
       function add(i){if(i>=0&&i<grid.length&&grid[i]&&!visited[i]){visited[i]=1;queue[tail++]=i;}}
@@ -116,6 +130,7 @@
       }
       if(!cells)return null;
       const d={x,f,type,left:a,right:z,top:tt,bottom:bb,height:f-tt,cells,wood,leaf};
+      if(expanded&&Object.keys(forms).length)d.forms=forms;
       if(!approved(d))return null;
       return {d,emit(){
         if(!intersects(a,z,tt,bb))return;
@@ -142,7 +157,7 @@
       if(z==='wetland'&&patch<.45)continue;
       const trunk=28+Math.floor(hash(seed,k,0,311)*45),crownTop=conifer?12:9;
       const radius=conifer?16:22,lean=Math.round((hash(seed,k,0,313)-.5)*8);
-      const p=shape(x,f,k,conifer?'conifer':'broadleaf',radius+3,trunk+crownTop+5,({put,line,lobe,rand})=>{
+      const p=shape(x,f,k,conifer?'conifer':'broadleaf',radius+3,trunk+crownTop+5,({put,line,lobe,rand,at,extra})=>{
         const tipX=x+lean,tipY=f-trunk;
         const stemX=y=>x+Math.round(lean*clamp((f-y)/trunk,0,1)**2);
         if(conifer){
@@ -195,6 +210,46 @@
             put(x+side*2,f-j,LEAF,1);
           }
         }
+        // On damp old trees, moss drapes beneath genuine branches; lichen
+        // sits on the exposed bark and ferns emerge from the limb itself.
+        if(expanded&&(z==='wetland'||c.moisture>.58)){
+          let mounts=0;
+          for(let j=10;j<trunk-4&&mounts<3;j+=4){
+            const y=f-j,side=rand(1840+j)>.5?1:-1;
+            if(rand(1850+j)>.52)continue;
+            let bx=stemX(y);
+            for(let dx=1;dx<=radius;dx++){
+              const xx=stemX(y)+side*dx;
+              if(!at(xx,y))break;
+              if(at(xx,y)===WOOD)bx=xx;
+            }
+            if(bx===stemX(y)||at(bx,y)!==WOOD)continue;
+            if(!at(bx,y+1)){
+              let attached=false;
+              const length=3+Math.floor(rand(1860+j)*7);
+              for(let i=1;i<=length;i++){
+                if(!extra(bx,y+i,LEAF,i>length*.7?11:1,'hanging-moss'))break;
+                attached=true;
+                if(i<length&&rand(1870+j+i)>.5)extra(bx+side,y+i,LEAF,1,'hanging-moss');
+              }
+              if(attached)mounts++;
+            }
+            if(!at(bx,y-1)&&rand(1880+j)<.7){
+              for(let i=1;i<=4;i++){
+                if(!extra(bx,y-i,LEAF,6,'epiphytic-fern'))break;
+                const dx=i>2?2:1;
+                for(let v=1;v<=dx;v++)extra(bx+side*v,y-i,LEAF,6,'epiphytic-fern');
+                if(i%2===0)extra(bx-side,y-i,LEAF,6,'epiphytic-fern');
+              }
+            }
+          }
+          for(let j=7;j<Math.min(24,trunk);j+=3){
+            const y=f-j,side=rand(1890+j)>.5?1:-1;
+            let xx=stemX(y);
+            for(let k=0;k<4&&at(xx,y)===WOOD;k++)xx+=side;
+            if(at(xx-side,y)===WOOD&&rand(1900+j)<.6)extra(xx,y,LEAF,11,'bark-lichen');
+          }
+        }
       });
       if(p)trees.push(p);
     }
@@ -217,15 +272,31 @@
     // every woody bottom cell is actually supported by the native substrate.
     for(let k=Math.floor((left-halo)/95);k<=Math.floor((right+halo)/95);k++){
       const x=k*95+47+Math.round((hash(seed,k,0,601)-.5)*24),z=zAt(x),f=surface(x);
-      if(!['forest','boreal','wetland'].includes(z)||hash(seed,k,0,602)>.50||!shade(x))continue;
-      const half=7+Math.floor(hash(seed,k,0,603)*7);
+      if(!['forest','boreal','wetland'].includes(z)||hash(seed,k,0,602)>(expanded?.76:.50)||(!expanded&&!shade(x)))continue;
+      const half=expanded?5+Math.floor(hash(seed,k,0,603)*5):7+Math.floor(hash(seed,k,0,603)*7);
       if(trees.some(p=>Math.abs(x-p.d.x)<half+5)||!support(x,half,1,4,false))continue;
-      const p=shape(x,f,k,'fallen-log',half+2,12,({put,rand})=>{
+      const p=shape(x,f,k,'fallen-log',half+2,expanded?25:12,({put,rand,at,extra})=>{
         for(let dx=-half;dx<=half;dx++){
           const y=surface(x+dx);
           const end=Math.abs(dx)>=half-1;
           put(x+dx,y-1,WOOD);if(!end)put(x+dx,y-2,WOOD);
           if(!end&&rand(610+dx)>.35)put(x+dx,y-3,LEAF,1);
+        }
+        // Nurse logs are actual woody habitat, not a new ground sprite.
+        if(expanded&&z!=='boreal'&&climate(x).moisture>.53&&rand(1910)<.9){
+          const sx=x+Math.round((rand(1911)-.5)*half),yy=surface(sx)-2;
+          if(at(sx,yy)===WOOD){
+            let by=yy-1;
+            while(at(sx,by)&&by>yy-4)by--;
+            const H=7+Math.floor(rand(1912)*5);
+            for(let i=0;i<H;i++){
+              if(!extra(sx,by-i,WOOD,0,'nurse-log-sapling'))break;
+            }
+            for(let dy=0;dy<5;dy++){
+              const y=by-H+1+dy,rad=1+Math.floor(dy*.6);
+              for(let dx=-rad;dx<=rad;dx++)extra(sx+dx,y,LEAF,0,'nurse-log-sapling');
+            }
+          }
         }
       });if(p)p.emit();
     }
@@ -235,12 +306,74 @@
       const x=k*9+4+Math.round((hash(seed,k,0,701)-.5)*4),f=surface(x),z=zAt(x);
       const shaded=shade(x),pocket=noise(seed,x,60,703),r=hash(seed,k,0,705);
       if(trees.some(p=>Math.abs(x-p.d.x)<=5))continue;
-      const probability=z==='desert'?.12:z==='tundra'?.37:shaded?.84:z==='grassland'?.78:z==='wetland'?.88:.64;
+      let probability=z==='desert'?.12:z==='tundra'?.37:shaded?.84:z==='grassland'?.78:z==='wetland'?.88:.64;
+      // Moist woodland supports more continuous understorey, while dry
+      // woodland openings and tundra keep the original sparse coverage.
+      if(expanded&&z==='forest'&&climate(x).moisture>.53)probability=Math.min(.98,probability+.23);
       if(r>probability*(pocket<.22?.55:1)||!support(x,1,1,2,false))continue;
-      const type=(z==='desert'?'scrub':z==='tundra'?'tundra-mat':shaded?(hash(seed,k,0,707)<.57?'fern':'moss-mat'):z==='forest'||z==='boreal'?(hash(seed,k,0,707)<.14?'sapling':'shrub'):'meadow');
+      let type=(z==='desert'?'scrub':z==='tundra'?'tundra-mat':shaded?(hash(seed,k,0,707)<.57?'fern':'moss-mat'):z==='forest'||z==='boreal'?(hash(seed,k,0,707)<.14?'sapling':'shrub'):'meadow');
+      // Wet taiga microhabitats are not simply the generic forest floor.
+      if(expanded){
+        const c=climate(x),v=hash(seed,k,0,1940),stone=base(x,f)===2;
+        if(stone&&z!=='desert'&&v<.56)type=c.moisture>.5&&v<.24?'rock-crevice-fern':'rock-lichen';
+        else if(z==='boreal'&&c.moisture>.64&&v<.72)type=v<.37?'sphagnum':'cottongrass';
+        else if(z==='boreal'&&c.moisture<.48&&v<.6)type='reindeer-lichen';
+        else if(z==='boreal'&&v<.21)type='berry-dwarf-shrub';
+        else if(z==='forest'&&type==='shrub'&&c.moisture>.53&&v<.87)type='salal-thicket';
+      }
       const sapling=type==='sapling';
-      const p=shape(x,f,k,type,sapling?10:7,sapling?30:14,({put,line,lobe,rand})=>{
-        if(type==='fern'){
+      const thicket=type==='salal-thicket';
+      const p=shape(x,f,k,type,sapling?10:thicket?11:7,sapling?30:thicket?22:14,({put,line,lobe,rand})=>{
+        if(thicket){
+          // Salal/vine maple-like leafy shrub layer (roughly 1–2m);
+          // lower branching arcs are visible between irregular leaf lobes.
+          const H=11+Math.floor(rand(2040)*7);
+          line(x,f,x,f-H+1,WOOD,1);
+          for(const side of [-1,1]){
+            const dx=side*(4+Math.floor(rand(2041+side)*3));
+            line(x,f-3,x+dx,f-H+4,WOOD,0);
+            lobe(x+dx,f-H+3,4,3,1,2050+side);
+            line(x,f-4,x+side*4,f-H+8,WOOD,0);
+            lobe(x+side*4,f-H+8,4,3,1,2060+side);
+          }
+          lobe(x,f-H+1,5,4,0,2070);
+        }else if(type==='rock-lichen'||type==='reindeer-lichen'||type==='sphagnum'){
+          const rad=type==='sphagnum'?3+Math.floor(rand(1950)*3):2+Math.floor(rand(1950)*3);
+          for(let dx=-rad;dx<=rad;dx++){
+            const y=surface(x+dx);
+            if(!solid(base(x+dx,y))||(type==='rock-lichen'&&base(x+dx,y)!==2))continue;
+            const col=type==='rock-lichen'?(rand(1951)<.5?11:13):type==='reindeer-lichen'?11:2;
+            put(x+dx,y-1,LEAF,col);
+            if(type==='sphagnum'&&Math.abs(dx)<rad&&rand(1960+dx)>.25)put(x+dx,y-2,LEAF,col);
+            if(type==='reindeer-lichen'&&dx%2===0){
+              put(x+dx,y-2,LEAF,col);
+              if(rand(1970+dx)>.3){put(x+dx,y-3,LEAF,col);put(x+dx+1,y-3,LEAF,col);}
+            }
+          }
+        }else if(type==='cottongrass'){
+          for(let dx=-3;dx<=3;dx+=3){
+            const xx=x+dx,y=surface(xx),H=4+Math.floor(rand(1980+dx)*4);
+            line(xx,y-1,xx+Math.sign(dx),y-H,LEAF,0,2);
+            lobe(xx+Math.sign(dx),y-H-1,1,1,12,1990+dx);
+          }
+        }else if(type==='berry-dwarf-shrub'){
+          line(x,f-1,x,f-5,WOOD,0);
+          for(const side of [-1,1]){
+            line(x,f-3,x+side*3,f-4,WOOD,0);
+            lobe(x+side*3,f-4,2,1,1,2010+side);
+            put(x+side*3,f-5,LEAF,4);
+          }
+          lobe(x,f-6,2,1,1,2020);put(x,f-7,LEAF,4);
+        }else if(type==='rock-crevice-fern'){
+          // Low cliff/rock plants root on a real exposed surface; do
+          // not grow cliff plants into buried stone or an unsupported void.
+          const H=2+Math.floor(rand(2030)*3);
+          line(x,f-1,x,f-H,LEAF,0,6);
+          for(const side of [-1,1]){
+            line(x,f-1,x+side*2,f-H+1,LEAF,0,6);
+            put(x+side*2,f-H,LEAF,12);
+          }
+        }else if(type==='fern'){
           const H=5+Math.floor(rand(711)*4);line(x,f-1,x,f-H,LEAF,0,1);
           for(const side of [-1,1]){
             let oldX=x,oldY=f-1;

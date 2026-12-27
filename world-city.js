@@ -465,7 +465,7 @@
  }
  function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false,generation=4){
   if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
-  const right=left+w,bottom=top+h,halo=generation===9?1000:generation===8?760:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
+  const right=left+w,bottom=top+h,halo=generation>=9?1000:generation===8?760:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
   const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m,0)};
   const roadCache=new Map(),surfaceCache=new Map();
   const onRoad=x=>{if(!roadCache.has(x))roadCache.set(x,ps.some(p=>roadAt(p,x)));return roadCache.get(x);};
@@ -546,6 +546,7 @@
  const biomes=Object.freeze({...breach,textureFloors:biomeTextureFloors,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,7)});
  const lakes=Object.freeze({...biomes,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,8)});
  const nature=Object.freeze({...lakes,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,9)});
+ const wild=Object.freeze({...nature,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,10)});
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
- return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature});
+ return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild});
 });
