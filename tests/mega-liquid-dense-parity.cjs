@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:1104,height:504});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
- await page.goto(h.url+'/?scene=adventure&seed=42');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
+ await page.goto(h.url+'/?scene=adventure&terrain=gameplay-v1&seed=42');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  const result=await run(`(()=>{const site=WorldCity.mega.landscape(42,3000,0,2000,236,WorldEcology,()=>{}).find(s=>s.mega),s=adventure.stream;streamRecord(s);streamLoad(s,site.x-30,site.f-24);enemies=[];
  const ds=adventure.waterDrops.filter(d=>d.m===LAVA);

@@ -654,19 +654,19 @@
     const surfaceVolcanoes=[],ordinarySurfaceCache=new Map();
     if(generation>=8&&top<250&&bottom>0){
       const halo=generation>=11?1100:generation>=10?650:430;
-      for(const phase of generation>=11?[3,0]:[0])
+      for(const phase of generation>=12?[3,2,0]:generation>=11?[3,0]:[0])
       for(let k=Math.floor((left-halo)/(caveCell*2));k<=Math.floor((right+halo)/(caveCell*2));k++){
         const c=k*2;
         if(c>=0&&c<5||phase===3&&k%2!==0||phase===0&&naturalHash(seed,c,0,2117)>.65)continue;
         const center=c*caveCell+124+Math.round((naturalHash(seed,c,0,2119)-.5)*20);
-        for(const shift of phase===3?[0,-64,64,-124,124]:[0,-18,18,-28,28]){
-          for(const size of phase===3?[3]:generation>=10?[2,1,0]:[0]){
-          const wide=size>0,giant=size===2,mega=size===3;
+        for(const shift of phase>=2?[0,-64,64,-124,124]:[0,-18,18,-28,28]){
+          for(const size of phase===3?[3]:phase===2?[4]:generation>=10?[2,1,0]:[0]){
+          const wide=size>0,giant=size===2,mega=size>=3,fallback=size===4;
           const x=center+shift,native=naturalSurface(seed,x),cl=eco.climate(seed,x,native+20);
-          if(cl.geothermal<(mega?.51:.54))continue;
-          const pitL=(mega?276:giant?143:wide?116:68)+Math.floor(naturalHash(seed,c,0,2121)*11),pitR=(mega?277:giant?144:wide?117:69)+Math.floor(naturalHash(seed,c,0,2123)*11),core=Math.max(pitL,pitR);
+          if(cl.geothermal<(fallback?.48:mega?.51:.54))continue;
+          const pitL=(fallback?217:mega?276:giant?143:wide?116:68)+Math.floor(naturalHash(seed,c,0,2121)*11),pitR=(fallback?218:mega?277:giant?144:wide?117:69)+Math.floor(naturalHash(seed,c,0,2123)*11),core=Math.max(pitL,pitR);
           if(!clean(x,native,core+4))continue;
-          let flankL=(mega?335:wide?191:145)+Math.floor(naturalHash(seed,c,0,2125)*24),flankR=(mega?335:wide?191:145)+Math.floor(naturalHash(seed,c,0,2127)*24);
+          let flankL=(fallback?265:mega?335:wide?191:145)+Math.floor(naturalHash(seed,c,0,2125)*24),flankR=(fallback?265:mega?335:wide?191:145)+Math.floor(naturalHash(seed,c,0,2127)*24);
           // Ordinary freshwater keeps its canonical basin. Reject a pit
           // near a lake; only outer flow fringes may taper before its shore.
           let conflict=false;
@@ -689,14 +689,14 @@
             if(sx+27>=regionLeft&&sx-10<=regionRight){blocked=true;break;}
           }
           if(blocked&&generation<10)continue;
-          const bankRadius=mega?226:giant?111:wide?83:generation>=10?53:38;
+          const bankRadius=fallback?175:mega?226:giant?111:wide?83:generation>=10?53:38;
           const l=x-bankRadius-Math.floor(naturalHash(seed,c,0,2129)*10),r=x+bankRadius+1+Math.floor(naturalHash(seed,c,0,2131)*10);
           const f=Math.max(native,naturalSurface(seed,l),naturalSurface(seed,r))+(mega?1:12);
           const checkRock=sample(l-6,f-2,r-l+13,mega?64:28),bed=[];
           // A slightly uneven bench at the bottom and rough banks. The
           // fluid plane is far below the rim and strictly inside the pit.
           // Wide caldera: more shoreline, not a deeper expensive fluid mass.
-          const bedDepth=(mega?38:giant?8:wide?10:12)+Math.floor(naturalHash(seed,c,0,2133)*4);
+          const bedDepth=(fallback?22:mega?38:giant?8:wide?10:12)+Math.floor(naturalHash(seed,c,0,2133)*4);
           let valid=true;
           for(let u=l;u<=r;u++){
             const t=u<x?(x-u)/(x-l):(u-x)/(r-x),q=Math.max(0,1-Math.max(0,(t-.25)/.75));
@@ -710,7 +710,7 @@
           for(let u=r+1;u<=r+5&&valid;u++)for(let y=f;y<=f+3;y++)if(checkRock(u,y)<=0)valid=false;
           if(!valid)continue;
           const depth=Math.max(...bed)-f,capacity=bed.reduce((sum,y)=>sum+y-f,0),extent=Math.max(x-l,r-x)+4;
-          const pool={x,y:f-1,f,id:x+','+f,kind:'lava',pool:true,large:true,volcanic:true,crater:true,...(mega?{mega:true}:{}),buried:false,span:Math.min(x-l,r-x)-2,extent,leftBank:l,rightBank:r,depth,capacity,bed,passive:true,heatRadius:Math.max(flankL,flankR),regionLeft,regionRight,craterLeft:x-pitL,craterRight:x+pitR};
+          const pool={x,y:f-1,f,id:x+','+f,kind:'lava',pool:true,large:true,volcanic:true,crater:true,...(mega&&!fallback?{mega:true}:{}),buried:false,span:Math.min(x-l,r-x)-2,extent,leftBank:l,rightBank:r,depth,capacity,bed,passive:true,heatRadius:Math.max(flankL,flankR),regionLeft,regionRight,craterLeft:x-pitL,craterRight:x+pitR};
           pool.stock=waterPoolPoints(pool);
           const rimL=Math.min(f-34,naturalSurface(seed,pool.craterLeft)-24-Math.floor(naturalHash(seed,c,0,2137)*13)),rimR=Math.min(f-34,naturalSurface(seed,pool.craterRight)-24-Math.floor(naturalHash(seed,c,0,2139)*13));
           pool.rimLeftY=rimL;pool.rimRightY=rimR;
@@ -899,6 +899,10 @@
             // natural impermeable lining; soil/mud at oil seeps stays real.
             const mat=kind==='acid'?13:12;
             const dist=Math.max(0,Math.abs(u-x)-r),fade=Math.max(0,1-dist/(shore+1));
+            // Mineralization is strongest near the actual seep. Keep
+            // native soil beyond the core, rather than replacing the
+            // entire shore with a sterile strip of mineral gravel.
+            if(generation>=12&&!inBasin&&dist>Math.floor(shore*.55))continue;
             // Siliceous, sulfur-yellow, iron-stained gravel is a genuine
             // substrate. Weathering varies in thickness and tapers to the
             // original ground; no visual-only block or separate collision.
@@ -1247,7 +1251,7 @@
   // Apply broad climate/soil regions and real forest & wetland communities
   // to the new generation only. Save deltas of the old generations keep the
   // exact prior terrain. Every decision uses absolute coordinates.
-  function regionalLandscape(seed,left,top,w,h,eco,paint,biomes,allow,expanded=false){
+  function regionalLandscape(seed,left,top,w,h,eco,paint,biomes,allow,expanded=false,generation=9){
     if(top>195||top+h<10)return;
     const pad=150,L=left-pad,T=58,W=w+2*pad,H=156,base=new Uint8Array(W*H);
     fillNaturalTerrain(seed,L,T,W,H,eco,base,W,0,9);
@@ -1257,9 +1261,21 @@
     // Preserve the pre-existing roads, authored facilities, cave entrances,
     // crater/flow footprints and water basins. Fade landform relief into
     // protected areas rather than leaving vertical chunk boundaries.
-    const blocked=[];
+    const blocked=[],seepPlantExclusions=[],reliefOnly=[];
     for(const b of biomes){
-      if(b.crater||b.naturalSeep){const shade=b.kind==='acid'?18:4;blocked.push([b.regionLeft-shade,b.regionRight+shade+1]);}
+      if(b.crater||b.naturalSeep){
+        const shade=b.kind==='acid'?18:4;
+        const range=[b.regionLeft-shade,b.regionRight+shade+1];blocked.push(range);
+        if(generation>=12&&b.naturalSeep){
+          reliefOnly.push(range);
+          // Keep the actual pooled fluid and altered substrate bare, but
+          // allow neighboring natural ground to support rooted vegetation.
+          // On the outer bank a small, deterministic transition replaces
+          // the previous additional 18-cell blanket ban.
+          const core=Math.floor((b.leftBank-b.regionLeft)*.55)+3;
+          seepPlantExclusions.push([b.leftBank-core,b.rightBank+core+1]);
+        }
+      }
       else if(b.pool&&!b.buried&&b.kind==='water'){const q=NaturalWetlands.shoreBounds(b);blocked.push([q.left,q.right]);}
     }
     for(let c=Math.floor((L-160)/caveCell);c<=Math.floor((L+W+160)/caveCell);c++){
@@ -1305,7 +1321,8 @@
     // saturated mud/humus and actual rooted wetland plant communities.
     const shoreAllow=p=>allow(p)&&!(p.right>0&&p.left<1240)&&!biomes.some(b=>(b.crater||b.naturalSeep)&&p.left<=b.regionRight&&p.right>b.regionLeft);
     NaturalWetlands.apply({seed,left,top,w,h,sites:biomes,surface,zone,allow:shoreAllow,paint,get:readNative,expanded});
-    const forestAllow=p=>allow(p)&&!(p.right>0&&p.left<1240)&&!blocked.some(([l,r])=>p.left<r&&p.right>l);
+    const plantBlocked=generation>=12?blocked.filter(range=>!reliefOnly.includes(range)).concat(seepPlantExclusions):blocked;
+    const forestAllow=p=>allow(p)&&!(p.right>0&&p.left<1240)&&!plantBlocked.some(([l,r])=>p.left<r&&p.right>l);
     NaturalForest.apply({seed,left,top,w,h,eco,surface,zone,allow:forestAllow,paint,read:regionalSolid,expanded});
   }
   function landscapeNatural(seed,left,top,width,h,eco,write,home,generation=2,allowVegetation=()=>true){
@@ -1364,7 +1381,7 @@
     }
     const biomes=generation>=7?naturalBiomes(seed,left,top,width,h,eco,paint,allowVegetation,generation):[];
     const plantFilter=generation>=7?p=>allowVegetation(p)&&!biomes.some(b=>b.crater?p.left<=b.regionRight&&p.right>=b.regionLeft:b.kind==='water'&&!b.buried&&p.left<b.x+b.extent&&p.right>b.x-b.extent):allowVegetation;
-    if(generation>=9)regionalLandscape(seed,left,top,width,h,eco,paint,biomes,allowVegetation,generation>=10);
+    if(generation>=9)regionalLandscape(seed,left,top,width,h,eco,paint,biomes,allowVegetation,generation>=10,generation);
     else if(generation>=3)naturalVegetation(seed,left,top,width,h,eco,paint,plantFilter,generation);
     sites.push(...biomes.filter(b=>generation>=8&&b.crater?b.regionRight>=left&&b.regionLeft<right&&b.f+b.depth>=top-60&&Math.min(b.rimLeftY,b.rimRightY)<bottom+60:generation>=8&&b.volcanic?b.x+b.heatRadius>=left&&b.x-b.heatRadius<right&&b.f+b.heatRadius>=top&&b.f-b.heatRadius<bottom:generation>=8&&(b.large||b.marsh)?b.rightBank>=left&&b.leftBank<right&&b.f+b.depth>=top&&b.f<bottom:b.x>=left&&b.x<right&&b.f>=top&&b.f<bottom));
     sites.sort((a,b)=>a.x-b.x||a.f-b.f);return sites;

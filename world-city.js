@@ -4,9 +4,9 @@
  * This module belongs to the separate generation-4 city save slot.
  */
 (function(root,factory){
- const api=factory(typeof module==='object'&&module.exports?require('./world-stream'):root.WorldStream);
+ const api=factory(typeof module==='object'&&module.exports?require('./world-stream'):root.WorldStream,typeof module==='object'&&module.exports?require('./natural-regions'):root.NaturalRegions,typeof module==='object'&&module.exports?require('./world-ecology'):root.WorldEcology);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.WorldCity=api;
-})(globalThis,function(WorldStream){
+})(globalThis,function(WorldStream,NaturalRegions,WorldEcology){
  'use strict';
  const origin=1240,span=692,cache=new Map();
  // The simulation's unscaled player is 7 × 16 cells. Use 1.7 m for
@@ -468,7 +468,10 @@
   const right=left+w,bottom=top+h,halo=generation>=9?1000:generation===8?760:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
   const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m,0)};
   const roadCache=new Map(),surfaceCache=new Map();
-  const onRoad=x=>{if(!roadCache.has(x))roadCache.set(x,ps.some(p=>roadAt(p,x)));return roadCache.get(x);};
+  // Gen12 grades short aprons around real walls rather than paving all
+  // of the district. The intervening terrain is natural again.
+  const aprons=generation>=12?wallDescriptors(seed,left-halo,right+halo,breach):null;
+  const onRoad=x=>{if(!roadCache.has(x))roadCache.set(x,(!aprons||aprons.some(v=>x>=v.x-14&&x<v.x+v.w+14))&&ps.some(p=>roadAt(p,x)));return roadCache.get(x);};
   const native=x=>{if(!surfaceCache.has(x))surfaceCache.set(x,WorldStream.naturalSurface(seed,x));return surfaceCache.get(x);};
   const urban=(x,y)=>onRoad(x)&&y<=native(x)+12;
   const allowPlant=plant=>{if(generation>=7&&plant.buried)return true;for(let x=plant.left;x<plant.right;x++)if(onRoad(x))return false;return true};
@@ -477,7 +480,7 @@
   },home,generation,allowPlant).filter(s=>!urban(s.x,s.f));
   if(top>165)return sites;
   for(const d of ps)for(let x=Math.max(left,d.start);x<Math.min(right,d.end);x++){
-   const r=roadAt(d,x);if(!r)continue;
+   const r=roadAt(d,x);if(!r||generation>=12&&!onRoad(x))continue;
    const {f,base}=r,native=WorldStream.naturalSurface(seed,x);
    for(let y=Math.max(top,Math.min(f,native)-16);y<Math.min(bottom,f);y++)paint(x,y,0);
    for(let y=Math.max(top,f);y<Math.min(bottom,Math.max(f+3,base+1));y++)paint(x,y,y<=f+1?2:1);
@@ -509,7 +512,7 @@
   // on a roof, inside a nonexistent room, or in a wall.
   for(const d of ps)for(const b of d.buildings){
    const x=b.x+Math.floor(b.w/2),r=roadAt(d,x);
-   if(!r||x<left||x>=right||r.f<top||r.f>=bottom)continue;
+   if(!r||generation>=12&&!onRoad(x)||x<left||x>=right||r.f<top||r.f>=bottom)continue;
    if(nearby.some(v=>v.x<x+16&&v.x+v.w>x-8))continue;
    sites.push({x,y:r.f-18,f:r.f,id:x+','+r.f,kind:'urban',enemyKind:b.kind==='workshop'?'shield':'scout',enemyOnly:true,ruin:false});
   }
@@ -524,11 +527,12 @@
  // Render classification only: coordinate cutoff between actual
  // constructed paving/wall cells and native subsurface. Generated once
  // per horizontal resident window, never a per-frame world scan.
- function biomeTextureFloors(seed,left,width){
+ function biomeTextureFloors(seed,left,width,nativeAprons=false){
   const out=new Int16Array(width);
   for(let i=0;i<width;i++)out[i]=WorldStream.naturalSurface(seed,left+i);
+  const aprons=nativeAprons?wallDescriptors(seed,left-14,left+width+14,true):null;
   for(const d of plans(seed,left,left+width))for(let x=Math.max(d.start,left);x<Math.min(d.end,left+width);x++){
-   const r=roadAt(d,x);if(r)out[x-left]=Math.max(out[x-left],r.f+2);
+   const r=roadAt(d,x);if(r&&(!aprons||aprons.some(v=>x>=v.x-14&&x<v.x+v.w+14)))out[x-left]=Math.max(out[x-left],r.f+2);
   }
   for(const v of wallDescriptors(seed,left,left+width,true))
    for(let x=Math.max(left,v.x);x<Math.min(left+width,v.x+v.w);x++)out[x-left]=Math.max(out[x-left],v.floor+2);
@@ -548,6 +552,46 @@
  const nature=Object.freeze({...lakes,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,9)});
  const wild=Object.freeze({...nature,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,10)});
  const mega=Object.freeze({...wild,start:seed=>seed===42?[3840,97]:wallStart(seed,true),landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,11)});
+ // Start the new adventure at a real, safe natural clearing. The same
+ // deterministic world is used by every subsequent chunk; no showroom
+ // seed, artificial forest patch or separate map is introduced.
+ function livingStart(seed){
+  const fallback=wallStart(seed,true),base=fallback[0],eco=WorldEcology;
+  const candidates=[];
+  for(let d=0;d<=4608;d+=64)for(const x of d?[base+d,base-d]:[base]){
+   if(x>=-180&&x<1420)continue;
+   const zone=NaturalRegions.zone(seed,x,eco).name;
+   if(!['forest','boreal','wetland','grassland'].includes(zone))continue;
+   const ps=plans(seed,x-25,x+26);
+   if(ps.some(p=>Array.from({length:51},(_,i)=>x-25+i).some(u=>roadAt(p,u))))continue;
+   candidates.push(x);
+  }
+  let best=null;
+  for(const x of candidates.slice(0,20)){
+   const f=WorldStream.naturalSurface(seed,x),left=x-132,top=f-115,w=264,h=160;
+   const a=new Uint8Array(w*h),tint=new Uint8Array(w*h);
+   fillTerrain(seed,left,top,w,h,eco,a,w,0,12);
+   const sites=wallLandscape(seed,left,top,w,h,eco,(wx,wy,m,t=0)=>{const i=wx-left+(wy-top)*w;a[i]=m;tint[i]=t;},undefined,true,12);
+   const solid=(u,v)=>{const i=u-left+(v-top)*w;return a[i]&&!(tint[i]&128)};
+   if(sites.some(q=>q.pool&&!q.buried&&x+22>=q.leftBank&&x-18<=q.rightBank))continue;
+   const floors=[];
+   for(let wx=x;wx<x+SCALE.humanW;wx++){
+    let y=f-24;while(y<f+25&&!solid(wx,y))y++;
+    if(y===f+25||!solid(wx,y+1)||!solid(wx,y+2))break;
+    floors.push(y);
+   }
+   if(floors.length!==SCALE.humanW||Math.max(...floors)-Math.min(...floors)>3)continue;
+   const floor=Math.min(...floors),gy=floor-SCALE.humanH;
+   let clear=true;for(let wx=x;wx<x+SCALE.humanW;wx++)for(let y=gy;y<floor;y++)if(solid(wx,y))clear=false;
+   if(!clear)continue;
+   let leaves=0;
+   for(let y=Math.max(top,gy-60);y<Math.min(top+h,gy+72);y++)for(let wx=left;wx<left+w;wx++){const i=wx-left+(y-top)*w;if(a[i]===5&&(tint[i]&128))leaves++;}
+   if(!best||leaves>best.leaves)best={pos:[x,gy],leaves};
+   if(leaves>=160)return [x,gy];
+  }
+  return best&&best.leaves>0?best.pos:fallback;
+ }
+ const living=Object.freeze({...mega,start:livingStart,textureFloors:(seed,left,width)=>biomeTextureFloors(seed,left,width,true),landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,12)});
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
- return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega});
+ return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega,living});
 });
