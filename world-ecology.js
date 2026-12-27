@@ -70,6 +70,101 @@
     };
   }
 
+  // Generation 3 only. The old strata/strataColumn remain byte-for-byte
+  // compatible with generation 1/2 saves (those saves store only edits).
+  // Bed thickness and dip vary in world space. A horizontal field of
+  // sedimentary beds (long in X, short in Y) forms continuous seams rather
+  // than independently sampling a material for every particle.
+  function bedFieldColumn(seed, x, width, height) {
+    const i = Math.floor(x / width), u = x / width - i;
+    let band = NaN, a = 0, b = 0;
+    return y => {
+      const j = Math.floor(y / height), v = y / height - j;
+      if (j !== band) {
+        band = j;
+        a = knot(seed, i, j) * (1 - u) + knot(seed, i + 1, j) * u;
+        b = knot(seed, i, j + 1) * (1 - u) + knot(seed, i + 1, j + 1) * u;
+      }
+      return a * (1 - v) + b * v;
+    };
+  }
+
+  function naturalStrataColumn(seed, x, surface) {
+    const wet = moisture(seed, x, surface);
+    const temp = temperature(seed, x, surface), cold = temp < 0.29;
+    const rockiness = field(seed ^ 911, x, surface, 96);
+    const capDepth = 4 + Math.floor((1 - rockiness) * 12 + wet * 5);
+    const subsoilDepth = capDepth + 6 + Math.floor((1 - rockiness) * 16);
+    const cap = cold && wet > 0.30 ? 11 : wet < 0.33 ? 3 : rockiness > 0.82 ? 2 : 1;
+    // Valley/lowland sediments may accumulate far deeper than the ordinary
+    // weathering zone. Elevated/rocky regions are much thinner. The cell
+    // material palette represents compacted rock (including sandstone) as
+    // stone; only unconsolidated deposits remain earth or sand.
+    const basin = Math.max(0, Math.min(1, (field(seed ^ 943, x, surface, 360) - .49) * 2.8 + (surface - 112) / 60));
+    const weatheredDepth = subsoilDepth + 28 + Math.round((1-rockiness)*54);
+    const sedimentDepth = weatheredDepth + Math.round(basin*420);
+    const frostDepth = Math.round(30 + (0.29-temp)*240);
+    const dip = Math.round((field(seed ^ 977, x, surface, 240) - 0.5) * 44);
+    const beds = bedFieldColumn(seed ^ 1039, x, 128, 24);
+    const sediment = bedFieldColumn(seed ^ 1091, x, 88, 32);
+    const ore = bedFieldColumn(seed ^ 1151, x, 72, 14);
+    const frost = cold ? bedFieldColumn(seed ^ 1201, x, 96, 26) : null;
+    return y => {
+      const depth = y - surface;
+      if (depth < capDepth) return cap;
+      if (depth < subsoilDepth) return wet < 0.38 ? 3 : 1;
+      const level = y + dip;
+      // Beyond the unconsolidated/weathering zone lies competent bedrock.
+      // Deep rock still exposes narrow ore-bearing seams.
+      if (depth >= sedimentDepth) return ore(level) > .78 ? 6 : 2;
+      const bed = beds(level);
+      // Permafrost/ice stays near cold, sufficiently moist surfaces. The
+      // colder the climate, the thicker the frozen zone can become.
+      if (frost && wet > .30 && depth < frostDepth && frost(level) > .51 && bed < .70) return 11;
+      let looseThreshold;
+      if(depth < weatheredDepth){
+        const t=(depth-subsoilDepth)/(weatheredDepth-subsoilDepth);
+        looseThreshold=.50+(.32+.22*basin-.50)*t;
+      }else{
+        // Compaction reduces loose beds with depth; a thick sedimentary
+        // basin is the local exception, not an infinite repeating band.
+        const t=(depth-weatheredDepth)/(sedimentDepth-weatheredDepth);
+        looseThreshold=(.32+.22*basin)*Math.sqrt(1-t);
+      }
+      if (bed < looseThreshold) {
+        const composition=sediment(level);
+        // Brown earth stands in for cohesive soil/clay, not deep topsoil.
+        return composition < (depth < weatheredDepth ? .48 : .70) ? 3 : 1;
+      }
+      // Iron veins are confined to rock beds, unlike per-cell ore noise.
+      if (ore(level) > .78 && bed > .51) return 6;
+      return 2;
+    };
+  }
+
+  // Generation 4: a temperate urban region, not a random combination
+  // of the natural world's climatic endmembers. Road grading/foundations
+  // replace its surface in WorldCity; underground voids are carved as
+  // before. A thick cohesive weathered cover overlies competent rock.
+  // Lowlands alone can carry a buried sediment lens, tapering to zero
+  // with the broad world-space basin field. Ordinary ground never
+  // becomes ice; discrete resources and generation 3 remain untouched.
+  function urbanStrataColumn(seed, x, surface) {
+    const relief = field(seed ^ 2201, x, 0, 216);
+    const basin = Math.max(0, Math.min(1, (field(seed ^ 2213, x, 0, 384) - .60) * 3 + (surface - 116) / 28));
+    const soilDepth = 17 + Math.round(relief * 15);
+    const sandTop = soilDepth + 3 + Math.round(field(seed ^ 2221, x, 0, 176) * 6);
+    const sandDepth = Math.round(14 * basin * basin);
+    const rockDepth = soilDepth + 13 + Math.round(relief * 7) + sandDepth;
+    const ore = bedFieldColumn(seed ^ 1151, x, 72, 14);
+    return y => {
+      const depth = y - surface;
+      if (sandDepth && depth >= sandTop && depth < sandTop + sandDepth) return 3;
+      if (depth < rockDepth) return 1;
+      return depth >= rockDepth + 8 && ore(y) > .78 ? 6 : 2;
+    };
+  }
+
   function resource(seed, x, y) {
     const c = climate(seed, x, y);
     if (y >= 144 && c.geothermal > 0.69) return 'lava';
@@ -86,5 +181,5 @@
     return c.moisture < 0.43 || c.organic < 0.35 ? 'shrub' : 'grass';
   }
 
-  return Object.freeze({ climate, strata, strataColumn, resource, vegetation });
+  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, urbanStrataColumn, resource, vegetation });
 });

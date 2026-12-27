@@ -98,7 +98,7 @@
   }
 
 // Geometry stays separate from the terrain mask used for traversal proofs.
-  function landscape(seed, left, top, width, height, eco, write, home) {
+  function landscape(seed, left, top, width, height, eco, write, home, generation=1) {
     const sites=[], right=left+width, bottom=top+height;
     const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
     function plant(x,f,small){
@@ -130,7 +130,7 @@
       sites.push({x,y,f,id,kind,ruin,buried});
     }
     if(home){
-      for(let x=68;x<1200;x+=43){
+      if(generation<3)for(let x=68;x<1200;x+=43){
         const f=home.heights[x];
         if(f<=110&&home.heights[x-1]===f&&home.heights[x+1]===f&&!home.carves.some(r=>r[0]===x))paint(x,f,eco.vegetation(seed,x,f)==='none'?2:5);
       }
@@ -315,10 +315,10 @@
     }
     return {nodes,paths,entrances};
   }
-  function fillNaturalTerrain(seed,left,top,width,h,eco,out,stride,offset){
+  function fillNaturalTerrain(seed,left,top,width,h,eco,out,stride,offset,generation=2){
     const right=left+width,bottom=top+h;
     for(let x=0;x<width;x++){
-      const wx=left+x,f=naturalSurface(seed,wx),column=eco.strataColumn(seed,wx,f);
+      const wx=left+x,f=naturalSurface(seed,wx),column=(generation===4?eco.urbanStrataColumn:generation>=3?eco.naturalStrataColumn:eco.strataColumn)(seed,wx,f);
       for(let y=0,i=offset+x;y<h;y++,i+=stride){const wy=top+y;out[i]=wy>=f?column(wy):0;}
     }
     function carve(x,y0,y1){if(x<left||x>=right)return;for(let y=Math.max(top,y0);y<=Math.min(bottom-1,y1);y++)out[offset+(x-left)+(y-top)*stride]=0;}
@@ -357,8 +357,177 @@
       }
     }
   }
-  function landscapeNatural(seed,left,top,width,h,eco,write,home){
-    if(home)return landscape(seed,left,top,width,h,eco,write,home);
+  // New worlds use human-scale vegetation in the material grid, not
+  // decorative markers. All candidates and shapes are global-coordinate
+  // functions; clipping to a resident window happens only after a plant is
+  // fully accepted. A whole-plant filter lets a city protect its roads.
+  function naturalVegetation(seed,left,top,width,h,eco,write,allow=()=>true,generation=3){
+    const right=left+width,bottom=top+h,halo=96;
+    if(top>166||bottom<-50)return;
+    function protectedSite(x,r){
+      // No plants inside the original home or its continuous approach to
+      // the first cave opening. The existing settlement owns that surface.
+      if(x+r>=0&&x-r<1240)return true;
+      const east=caveEntrance(seed,5),west=caveEntrance(seed,-1);
+      if(x>=1240&&x-r<=east.x+30||x<0&&x+r>=west.x-30)return true;
+      const c=Math.floor(x/caveCell);
+      for(let k=c-1;k<=c+1;k++){
+        const gate=caveEntrance(seed,k);
+        if(gate&&Math.abs(x-gate.x)<r+27)return true;
+        if(k>=0&&k<5||naturalHash(seed,k,0,1117)>.46)continue;
+        const sx=k*caveCell+42+Math.floor(naturalHash(seed,k,0,1123)*(caveCell-84));
+        if(sx>=0&&sx<1240||gate&&Math.abs(sx-gate.x)<40)continue;
+        // The fluid source and connected drain occupy a real footprint.
+        if(x+r>=sx-18&&x-r<=sx+35)return true;
+      }
+      return false;
+    }
+    const mature=[],understory=[];
+    // Jittered widely spaced tree stems; moisture and organic matter
+    // create groves, dry and cold exposed ground remains mostly bare.
+    for(let k=Math.floor((left-halo)/52);k<=Math.floor((right+halo)/52);k++){
+      const x=k*52+26+Math.floor((naturalHash(seed,k,0,1701)-.5)*12),f=naturalSurface(seed,x);
+      const c=eco.climate(seed,x,f);
+      if(c.temperature<.33||c.moisture<.48||c.organic<.39||naturalNoise(seed,x,176,1709)<.24||naturalHash(seed,k,0,1711)>.88)continue;
+      if(!protectedSite(x,25))mature.push({x,f,k,type:'tree'});
+    }
+    for(let k=Math.floor((left-halo)/17);k<=Math.floor((right+halo)/17);k++){
+      const x=k*17+8+Math.floor((naturalHash(seed,k,0,1721)-.5)*6),f=naturalSurface(seed,x),c=eco.climate(seed,x,f);
+      if(c.temperature<.30||c.moisture<.24||naturalHash(seed,k,0,1723)>.42+.4*c.moisture)continue;
+      const type=c.organic>.40&&c.moisture>.34&&naturalHash(seed,k,0,1727)<.42?'shrub':'grass';
+      if(!protectedSite(x,type==='shrub'?9:4))understory.push({x,f,k,type});
+    }
+    const candidates=[...mature,...understory];
+    if(!candidates.length)return;
+    // One shallow, deterministic sample of the actual carved ground per
+    // landscape window. Never infer root support from nominal height alone.
+    // No full terrain copy, and no row below the rooting zone is sampled.
+    const sampleLeft=left-halo-33,sampleRight=right+halo+33,sw=sampleRight-sampleLeft;
+    let st=Infinity,sb=-Infinity;
+    for(let x=sampleLeft;x<sampleRight;x++){const f=naturalSurface(seed,x);st=Math.min(st,f);sb=Math.max(sb,f+13);}
+    const ground=new Uint8Array(sw*(sb-st));
+    fillNaturalTerrain(seed,sampleLeft,st,sw,sb-st,eco,ground,sw,0,generation);
+    const get=(x,y)=>x<sampleLeft||x>=sampleRight||y<st||y>=sb?0:ground[(y-st)*sw+x-sampleLeft];
+    function suitable(p){
+      const {x,f,type}=p,r=type==='tree'?6:type==='shrub'?3:1,depth=type==='tree'?9:type==='shrub'?4:2;
+      // A mature tree requires humus/cohesive soil and a nearly stable
+      // rooting ledge. Dry sand can host grass and scrub, while bare
+      // rock, frozen caps and cave roofs with holes have no established tree.
+      for(let dx=-r;dx<=r;dx++){
+        const y=naturalSurface(seed,x+dx);
+        if(Math.abs(y-f)>(type==='tree'?3:2))return false;
+        for(let d=0;d<depth;d++){
+          const m=get(x+dx,y+d);
+          if(!m||m===11||d<2&&(type==='tree'?m!==1:m!==1&&m!==3))return false;
+        }
+      }
+      return true;
+    }
+    const trees=mature.filter(suitable);
+    function shape(p){
+      const {x,f,k,type}=p,rand=s=>naturalHash(seed,k,0,s),r=type==='tree'?25:type==='shrub'?9:4,a=x-r,b=x+r+1,t=f-(type==='tree'?120:type==='shrub'?15:6),z=f+(type==='tree'?10:type==='shrub'?4:1),w=b-a;
+      const grid=new Uint8Array(w*(z-t));
+      function put(wx,wy,m){
+        if(wx<a||wx>=b||wy<t||wy>=z)return;
+        const raw=get(wx,wy);
+        // Only actual connected soil can become root wood; crown or grass
+        // never overwrites a natural solid. Roots may not bridge empty caves.
+        if(raw&&(m!==4||(raw!==1&&raw!==3)||wy<f-3))return;
+        if(!raw&&wy>=f+2)return;
+        grid[(wy-t)*w+wx-a]=m;
+      }
+      function blob(cx,cy,rx,ry,s){
+        for(let dy=-ry;dy<=ry;dy++){
+          const contour=rx*Math.sqrt(Math.max(0,1-dy*dy/(ry*ry)));
+          const lw=Math.floor(contour*(.82+.21*naturalHash(seed,k,dy,s)));
+          const rw=Math.floor(contour*(.82+.21*naturalHash(seed,k,dy,s^127)));
+          for(let dx=-lw;dx<=rw;dx++)put(cx+dx,cy+dy,5);
+        }
+      }
+      // Orthogonal raster connection, also for a one-cell branch tip.
+      function limb(ax,ay,bx,by,thick=0){
+        const steps=Math.max(Math.abs(bx-ax),Math.abs(by-ay),1);let px=ax,py=ay;
+        for(let i=0;i<=steps;i++){
+          const u=i/steps,nx=Math.round(ax+(bx-ax)*u),ny=Math.round(ay+(by-ay)*u),rr=Math.round(thick*(1-u));
+          if(nx!==px&&ny!==py)put(nx,py,4);
+          for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++)if(Math.abs(dx)+Math.abs(dy)<=rr+1)put(nx+dx,ny+dy,4);
+          px=nx;py=ny;
+        }
+      }
+      if(type==='tree'){
+        const age=rand(1741),form=rand(1769),columnar=form>.66;
+        const height=age>.87?70+Math.floor(rand(1745)*19):26+Math.floor(age/.87*29),lean=Math.round((rand(1743)-.5)*7),cx=x+lean,cy=f-height;
+        // Broad spreading and slender columnar crown forms share actual
+        // tapered branches. Each has asymmetrical staggered leaf masses.
+        // Roughly 4–12m tall relative to the 1.7m / 16-cell actor.
+        const lobes=columnar?[
+          [cx,cy-7,9+Math.floor(rand(1747)*3),15+Math.floor(rand(1751)*3)],
+          [cx-6,cy+4,7+Math.floor(rand(1753)*3),10+Math.floor(rand(1757)*2)],
+          [cx+7,cy+1,7+Math.floor(rand(1759)*3),9+Math.floor(rand(1763)*2)],
+          [cx+Math.sign(lean||1)*2,cy-15,6,8]
+        ]:[
+          [cx,cy-6,12+Math.floor(rand(1747)*5),10+Math.floor(rand(1751)*5)],
+          [cx-(9+Math.floor(rand(1753)*4)),cy+1+Math.floor(rand(1757)*5),10+Math.floor(rand(1753)*3),9+Math.floor(rand(1757)*4)],
+          [cx+10,cy-3+Math.floor(rand(1759)*7),9+Math.floor(rand(1759)*4),10+Math.floor(rand(1763)*3)],
+          [cx+Math.sign(lean||1)*6,cy-10,8,8]
+        ];
+        lobes.forEach((l,i)=>blob(...l,1771+i));
+        // Stem flare and structural fork are wood, not leaf silhouettes.
+        for(let d=-2;d<=height;d++){
+          const u=Math.max(0,d/height),xx=x+Math.round(lean*u*u);
+          const rr=d<3?3:d<12?2:d<height*.68?1:0;
+          for(let dx=-rr;dx<=rr;dx++)put(xx+dx,f-d,4);
+        }
+        limb(x+Math.round(lean*.25),f-Math.floor(height*.52),lobes[1][0],lobes[1][1],2);
+        limb(x+Math.round(lean*.45),f-Math.floor(height*.67),lobes[2][0],lobes[2][1],2);
+        limb(cx,cy,lobes[3][0],lobes[3][1],1);
+        // Flared roots turn into the existing soil without inventing a
+        // supporting floor or stretching through air below an overhang.
+        for(const side of [-1,1]){
+          limb(x+side*2,f+1,x+side*6,f+4,1);
+          limb(x+side*3,f+2,x+side*3,f+8,1);
+        }
+      }else if(type==='shrub'){
+        const height=6+Math.floor(rand(1781)*5);
+        blob(x,f-height+2,5,4,1783);
+        blob(x-3,f-height+4,3,3,1787);
+        blob(x+3,f-height+3,4,3,1789);
+        const stem=f-height+3;
+        limb(x,f,x,stem,1);
+        limb(x,f-1,x-3,stem+1);
+        limb(x,f-1,x+3,stem);
+      }else{
+        // Low, clumped grassy blades rather than a one-pixel "tree".
+        for(let dx=-2;dx<=2;dx++){
+          const height=2+Math.floor(rand(1791+dx)*3),y=naturalSurface(seed,x+dx);
+          for(let d=1;d<=height;d++)put(x+dx,y-d,5);
+        }
+      }
+      // Find exact occupied bounds (the city should not reject empty padding).
+      let l=b,rr=a,tt=z,bb=t;
+      for(let i=0;i<grid.length;i++)if(grid[i]){
+        const xx=a+i%w,yy=t+Math.floor(i/w);
+        l=Math.min(l,xx);rr=Math.max(rr,xx+1);tt=Math.min(tt,yy);bb=Math.max(bb,yy+1);
+      }
+      if(l>=rr||tt>=bb||l>=right||rr<=left||tt>=bottom||bb<=top)return;
+      const desc={x,f,type,left:l,right:rr,top:tt,bottom:bb};
+      if(!allow(desc))return;
+      for(let yy=Math.max(t,top);yy<Math.min(z,bottom);yy++)for(let xx=Math.max(a,left);xx<Math.min(b,right);xx++){
+        const m=grid[(yy-t)*w+xx-a];if(m)write(xx,yy,m);
+      }
+    }
+    // Understory responds to canopy shade, but never overlaps a tree stem
+    // or its flared root. Render tree wood after ground vegetation.
+    for(const p of understory){
+      if(trees.some(tr=>Math.abs(tr.x-p.x)<10))continue;
+      if(trees.some(tr=>Math.abs(tr.x-p.x)<23)&&naturalHash(seed,p.k,0,1801)>.35)continue;
+      if(suitable(p))shape(p);
+    }
+    for(const p of trees)shape(p);
+  }
+
+  function landscapeNatural(seed,left,top,width,h,eco,write,home,generation=2,allowVegetation=()=>true){
+    if(home)return landscape(seed,left,top,width,h,eco,write,home,generation);
     const right=left+width,bottom=top+h,sites=[];
     const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
     function site(x,f,ruin){
@@ -392,7 +561,7 @@
         const gate=caveEntrance(seed,c);if(gate&&Math.abs(x-gate.x)<40)continue;
         const f=naturalSurface(seed,x);surfaceSites.push(x);site(x,f,naturalHash(seed,c,0,1129)<.38);
       }
-      for(let k=Math.floor((left-12)/24);k<=Math.floor((right+12)/24);k++){
+      if(generation<3)for(let k=Math.floor((left-12)/24);k<=Math.floor((right+12)/24);k++){
         if(naturalHash(seed,k,0,1213)>.58)continue;
         const x=k*24+Math.floor(naturalHash(seed,k,0,1217)*21);
         if(x>=0&&x<1240)continue;
@@ -405,6 +574,7 @@
         if(hh>1){const r=type==='tree'?3:2;for(let dx=-r;dx<=r;dx++)for(let dy=-2;dy<=1;dy++)if(dx&&dx*dx+dy*dy<=r*r)paint(x+dx,f-hh+dy,5);}
       }
     }
+    if(generation>=3)naturalVegetation(seed,left,top,width,h,eco,paint,allowVegetation,generation);
     sites.sort((a,b)=>a.x-b.x||a.f-b.f);return sites;
   }
 

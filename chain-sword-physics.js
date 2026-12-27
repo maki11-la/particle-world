@@ -9,25 +9,25 @@
  const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  const mix=(a,b,t)=>({x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),angle:a.angle+delta(b.angle,a.angle)*t});
  const offset=(p,d,a,dir)=>({x:p.x+dir*d*Math.cos(a),y:p.y+d*Math.sin(a)});
- function geometry(pin,angles,gap,dir){
-  let at=offset(pin,7,pin.angle,dir);
-  return {hand:{x:pin.x,y:pin.y},heading:pin.angle,spread:gap/gapCap,parts:lengths.map((len,i)=>{
-   const start=at,angle=angles[i],end=offset(start,len,angle,dir);at=offset(end,gap,angle,dir);
-   return {start,end,pose:{angle,reach:0}};
+ function geometry(pin,angles,gap,dir,size=1,cap=gapCap){
+  let at=offset(pin,7*size,pin.angle,dir);
+  return {hand:{x:pin.x,y:pin.y},heading:pin.angle,spread:gap/cap,parts:lengths.map((len,i)=>{
+   const start=at,angle=angles[i],end=offset(start,len*size,angle,dir);at=offset(end,gap,angle,dir);
+   return {start,end,pose:{angle,reach:0,...(size===1?{}:{scaleX:size,scaleY:size})}};
   })};
  }
- function create(pin,dir){
-  const angles=lengths.map(()=>pin.angle),frame=geometry(pin,angles,0,dir);
-  return {dir,pin:{...pin},drive:{...pin},angles,gap:0,frame,omega:angles.map(()=>0),pivotVel:angles.map(()=>[0,0]),contact:null,contacts:0,moving:0};
+ function create(pin,dir,size=1){
+  const cap=gapCap*size,angles=lengths.map(()=>pin.angle),frame=geometry(pin,angles,0,dir,size,cap);
+  return {dir,size,gapCap:cap,pin:{...pin},drive:{...pin},angles,gap:0,frame,omega:angles.map(()=>0),pivotVel:angles.map(()=>[0,0]),contact:null,contacts:0,moving:0};
  }
  function configure(state,pin,angles,gap,probe){
   // A conservative bound for a point on every rigid link (including its
   // raster width), so even a rotation with nearly equal end points is sampled.
-  let dist=Math.hypot(pin.x-state.pin.x,pin.y-state.pin.y)+7*Math.abs(delta(pin.angle,state.pin.angle)),max=dist;
+  let dist=Math.hypot(pin.x-state.pin.x,pin.y-state.pin.y)+7*state.size*Math.abs(delta(pin.angle,state.pin.angle)),max=dist;
   for(let i=0;i<lengths.length;i++){
    const turn=Math.abs(delta(angles[i],state.angles[i]));
-   max=Math.max(max,dist+(lengths[i]+2)*turn);
-   dist+=(lengths[i]+Math.max(gap,state.gap))*turn+Math.abs(gap-state.gap);
+   max=Math.max(max,dist+(lengths[i]+2)*state.size*turn);
+   dist+=(lengths[i]*state.size+Math.max(gap,state.gap))*turn+Math.abs(gap-state.gap);
    max=Math.max(max,dist);
   }
   const checks=Math.max(1,Math.ceil(max/.48));
@@ -35,7 +35,7 @@
   const path=[];
   for(let i=1;i<=checks;i++){
    const t=i/checks,mid=geometry(mix(state.pin,pin,t),angles.map((a,k)=>state.angles[k]+t*delta(a,state.angles[k])),
-    lerp(state.gap,gap,t),state.dir),obstacle=probe(mid);
+    lerp(state.gap,gap,t),state.dir,state.size,state.gapCap),obstacle=probe(mid);
    if(obstacle)return {contact:obstacle};
    path.push(mid);
    if(i===checks)return {frame:mid,path};
@@ -43,7 +43,7 @@
  }
  function predict(s,pin,gap,mode){
   const angles=[],vel=[];
-  let at=offset(pin,7,pin.angle,s.dir),parent=pin.angle;
+  let at=offset(pin,7*s.size,pin.angle,s.dir),parent=pin.angle;
   for(let i=0;i<lengths.length;i++){
    const a=s.angles[i],old=s.frame.parts[i].start;
    const vx=(at.x-old.x)*s.dir/h,vy=(at.y-old.y)/h;
@@ -51,13 +51,13 @@
    const lock=mode==='locked'||i===0,closing=mode==='reel';
    // Gravity and acceleration of the preceding hinge exert torque on a
    // rigid section; inertia keeps an already-moving section moving.
-   const inertia=(ax*Math.sin(a)+(.045-ay)*Math.cos(a))*.27/lengths[i];
+   const inertia=(ax*Math.sin(a)+(.045-ay)*Math.cos(a))*.27/(lengths[i]*s.size);
    // Once nearly closed, the reel's mechanical guide aligns every
    // section to the handle without assigning it a keyframed angle.
    const tension=(closing?1.1:.34)*delta(closing&&gap<1?pin.angle:parent,a);
    const w=clamp((s.omega[i]+clamp(inertia+tension,-1.1,1.1)*h)*Math.pow(closing?.37:.52,h),-.7,.7);
    const angle=lock?parent:a+w*h;
-   angles.push(angle);vel.push([vx,vy]);parent=angle;at=offset(at,lengths[i]+gap,angle,s.dir);
+   angles.push(angle);vel.push([vx,vy]);parent=angle;at=offset(at,lengths[i]*s.size+gap,angle,s.dir);
   }
   return {angles,vel};
  }
@@ -67,13 +67,13 @@
    const pin=mix(oldDrive,drive,j/substeps);
    // Powered spool gives the joints slack or draws them shut. The state
    // decides how it turns within that slack; no per-joint angle timeline.
-   const gap=clamp(state.gap+(mode==='free'?1.04:mode==='reel'?-1.22:0)*h,0,gapCap);
+   const gap=clamp(state.gap+(mode==='free'?1.04:mode==='reel'?-1.22:0)*h*state.size,0,state.gapCap);
    let intended=pin,nextGap=gap,next=predict(state,pin,gap,mode);
    let result=configure(state,pin,next.angles,gap,probe),contact=result.contact;
    if(contact){
     state.contact=contact;state.contacts++;
     const i=clamp(contact.segment??0,0,lengths.length-1);
-    onContact(contact,state.frame,geometry(pin,next.angles,gap,state.dir));
+    onContact(contact,state.frame,geometry(pin,next.angles,gap,state.dir,state.size,state.gapCap));
     // Resolve at the obstructed link by rotating its free end away along
     // the available local side; only then back off the grip/reel step.
     let found=false;
@@ -123,7 +123,7 @@
      const pin={x:state.pin.x+du*radius*state.dir,y:state.pin.y+dv*radius,angle:state.pin.angle};
      for(const k of [Math.max(1,i-1),Math.max(1,i)]){
       for(const turn of [0,-radius*.24,radius*.24]){
-       const angles=state.angles.map((a,j)=>j>=k?a+turn:a),frame=geometry(pin,angles,gap,state.dir);
+       const angles=state.angles.map((a,j)=>j>=k?a+turn:a),frame=geometry(pin,angles,gap,state.dir,state.size,state.gapCap);
        if(probe(frame))continue;
        state.pin=pin;state.gap=gap;state.angles=angles;state.frame=frame;
        state.pivotVel=state.pivotVel.map(()=>[0,0]);
@@ -142,7 +142,7 @@
     state.angles.some(a=>Math.abs(delta(a,drive.angle))>.085))return false;
   const angles=lengths.map(()=>drive.angle),result=configure(state,drive,angles,0,probe);
   if(!result.frame)return false;
-  Object.assign(state,create(drive,state.dir));return true;
+  Object.assign(state,create(drive,state.dir,state.size));return true;
  }
  return {create,step,separate,seat,lengths,gapCap};
 });
