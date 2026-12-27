@@ -38,7 +38,10 @@ const fs=require('node:fs'),path=require('node:path');
     else for(let x=b.x+b.w+165;x<st.x+W-35&&!found;x+=2){const d=WorldCity.plans(seed,x,x+1)[0],road=d&&WorldCity.roadAt(d,x);if(road)found=candidate(x,road.f-p.h,1);}
     if(!found)throw Error('no real room/street test position');
     streamRecord(st);streamLoad(st,found[0],found[1]);enemies=[];st.ecoSites=[];p.dir=found[2];vy=0;for(let i=0;i<3;i++)sim();
-    ecoEnemy({id:'handling-scout',kind:'city',enemyKind:'scout',enemyOnly:true,x:found[3],f:found[1]+p.h},{enemyKind:'scout',x:found[3],y:found[4]},true);
+    // Use the real site record as the world does. A lethal rubble hit now
+    // reaches the reward/persistence path, which requires a registered site.
+    const site={id:found[3]+','+(found[1]+p.h),kind:'city',enemyKind:'scout',enemyOnly:true,x:found[3],f:found[1]+p.h};
+    const rec=ecoState(site);Object.assign(rec,{enemyKind:'scout',x:found[3],y:found[4]});ecoEnemy(site,rec,true);
     const e=enemies[0];if(!e)throw Error('native actor fixture blocked');e.state='stun';e.stun=120;
     snapExpeditionView();draw();
     const v=effectiveTool(),q=displayedPoseRaw(),style=selectSwing(v),source={v,dir:p.dir,variant:0,aim:style.aim,chainSword:{room:adventure.room}};
