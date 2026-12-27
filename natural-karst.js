@@ -75,7 +75,7 @@
     if(!mineral(read(x,t-1))||!mineral(read(x,b+1))||read(x,t-2)<=0||read(x,b+2)<=0)return null;
     return {t,b,gap:b-t+1};
   }
-  function aroundNode(seed,n,read,blocked,emit,window){
+  function aroundNode(seed,n,read,blocked,emit,window,depthAware){
     const r=Math.min(64,Math.ceil(n.rx+13)),ry=Math.min(56,Math.ceil(n.ry+13));
     const y0=Math.max(n.y-ry,window.top),y1=Math.min(n.y+ry+1,window.bottom);
     const x0=Math.max(n.x-r,window.left),x1=Math.min(n.x+r+1,window.right);
@@ -89,6 +89,7 @@
       const dip=Math.round(4*(field(seed,x,n.y,180,240,2761)-.5));
       for(let y=y0;y<y1;y++){
         if(qx+((y-n.y)/ry)**2>1||blocked(x,y)||!mineral(read(x,y)))continue;
+        if(depthAware&&read(x,y)!==LIMESTONE)continue;
         const seam=((y+dip)%23+23)%23;
         if(seam<2&&read(x,y)!==LIMESTONE)continue;
         emit(x,y,LIMESTONE);counts.rock++;
@@ -106,7 +107,7 @@
     }
     return counts;
   }
-  function formations(seed,n,read,blocked,emit,others,window){
+  function formations(seed,n,read,blocked,emit,others,window,depthAware){
     const details=[];
     // Fixed canonical candidate spacing. Real local spans, not template
     // ellipses, set the attachment and length of each rock formation.
@@ -125,6 +126,7 @@
         const len=Math.min(maxLen,4+Math.floor(hash(seed,k,n.y,ceiling?2797:2799)*(ceiling?12:8)));
         const half=ceiling?1+Math.floor(hash(seed,k,n.y,2801)*2):2+Math.floor(hash(seed,k,n.y,2803)*2);
         const root=ceiling?center.t:center.b, cells=[];
+        if(depthAware&&read(x,root+(ceiling?-1:1))!==LIMESTONE)continue;
         for(let d=-half;d<=half;d++){
           const xx=x+d,span=airSpan(read,xx,n.y);if(!span)continue;
           const at=ceiling?span.t:span.b;
@@ -150,7 +152,7 @@
     }
     return details;
   }
-  function apply({seed,left,top,w,h,eco,nodes,read,paint,sites=[],allow=free,zone=null}){
+  function apply({seed,left,top,w,h,eco,nodes,read,paint,sites=[],allow=free,zone=null,depthAware=false}){
     const right=left+w,bottom=top+h,window={left,top,right,bottom};
     if(!w||!h||bottom<170||typeof read!=='function'||typeof paint!=='function')return {chambers:[],formations:[],rock:0,gravel:0,rimstone:0};
     const emit=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)paint(x,y,m,0)};
@@ -168,12 +170,12 @@
       if(n.x+65<left||n.x-65>=right||n.y+57<top||n.y-57>=bottom)continue;
       const blockers=sites.filter(b=>Math.abs(b.x-n.x)<245&&Math.abs(finite(b.f,b.y)-n.y)<245);
       const blocked=(x,y)=>blockers.some(b=>hazard(b,x,y,b.pool?1:2));
-      const c=aroundNode(seed,n,read,blocked,emit,window);
+      const c=aroundNode(seed,n,read,blocked,emit,window,depthAware);
       out.rock+=c.rock;out.gravel+=c.gravel;
       if(c.rock)out.chambers.push({id:n.id,x:n.x,y:n.y});
       const neighbor=chosen.some(q=>n!==q&&priority(q)<priority(n)&&
         Math.abs(q.x-n.x)<Math.min(47,n.rx-7)+Math.min(47,q.rx-7)+9&&Math.abs(q.y-n.y)<Math.min(47,n.ry)+Math.min(47,q.ry)+5);
-      if(!neighbor)out.formations.push(...formations(seed,n,read,blocked,emit,all,window));
+      if(!neighbor)out.formations.push(...formations(seed,n,read,blocked,emit,all,window,depthAware));
     }
     // Rimstone is carbonate deposition on the actual flooded floor and
     // side rock. Never add solids to the fluid volume; no water is deleted
@@ -189,12 +191,12 @@
         const edge=x<s.leftBank+5||x>s.rightBank-5;
         for(let dy=0;dy<(edge?3:2);dy++){
           const y=bed+dy;
-          if(mineral(read(x,y))&&y>=top&&y<bottom){emit(x,y,LIMESTONE);out.rimstone++}
+          if((depthAware?read(x,y)===LIMESTONE:mineral(read(x,y)))&&y>=top&&y<bottom){emit(x,y,LIMESTONE);out.rimstone++}
         }
       }
       for(const [x,sign] of [[s.leftBank,-1],[s.rightBank,1]])for(let d=1;d<=3;d++)
         for(let y=s.f-1;y<=s.f+Math.min(5,s.depth);y++)
-          if(mineral(read(x+sign*d,y))&&x+sign*d>=left&&x+sign*d<right&&y>=top&&y<bottom){emit(x+sign*d,y,LIMESTONE);out.rimstone++}
+          if((depthAware?read(x+sign*d,y)===LIMESTONE:mineral(read(x+sign*d,y)))&&x+sign*d>=left&&x+sign*d<right&&y>=top&&y<bottom){emit(x+sign*d,y,LIMESTONE);out.rimstone++}
     }
     return out;
   }

@@ -188,5 +188,21 @@
   function surfaceMaterial(seed,x,depth,eco,oldMaterial){
     return materialFor(profile(seed,x,eco),depth,oldMaterial);
   }
-  return Object.freeze({MATERIAL,names,zone,heightDelta,profile,column,surfaceMaterial});
+  // Approximate cave light and organic inputs by depth and proximity
+  // to a real entrance. This is generation-time ecology, not ray tracing.
+  // NPS: https://www.nps.gov/orca/learn/nature/naturalfeaturesandecosystems.htm
+  // NPS: https://www.nps.gov/grba/learn/nature/cave-life.htm?fullweb=1
+  function caveLife(x,y,surface,cl,entrances,wet=false){
+    const d=y-surface;
+    let portal=Infinity;
+    if(d<90)for(const e of entrances)portal=Math.min(portal,Math.abs(e.x-x)+Math.abs(e.y-y)*1.15);
+    const green=d<65&&portal<98&&cl.moisture>=.40;
+    const roots=d<82&&cl.organic>.34;
+    // Nutrients from shallow roots and washed-in organic matter around
+    // wet passages. Deep, dry rock cannot sprout giant green colonies.
+    const food=cl.organic*(1-smooth(40,235,d))+(wet?.21:0);
+    const fungi=cl.moisture>.53&&cl.geothermal<.58?clamp((food-.12)*2.2):0;
+    return {green,roots,fungi,depth:d};
+  }
+  return Object.freeze({MATERIAL,names,zone,heightDelta,profile,column,surfaceMaterial,caveLife});
 });

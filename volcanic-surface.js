@@ -42,7 +42,7 @@
     for(const p of pts){
       let covered=false,under=false,left=0,right=0,shear=0;
       const px=Math.floor(p.x/cellSize),py=Math.floor(p.y/cellSize);
-      for(let by=py-1;by<=py+1;by++){
+      neighbours: for(let by=py-1;by<=py+1;by++){
        const row=bins.get(by);if(!row)continue;
        for(let bx=px-1;bx<=px+1;bx++){
         const bucket=row.get(bx);if(!bucket)continue;
@@ -50,7 +50,11 @@
           if(q===p)continue;
           const dx=q.x-p.x,dy=q.y-p.y,ax=Math.abs(dx);
           // The direct top / bottom neighbourhood is ~one particle spacing.
-          if(ax<1.12&&dy<-.38&&dy>-2.05)covered=true;
+          if(ax<1.12&&dy<-.38&&dy>-2.05){
+            // Any overlying real parcel makes this cell non-exposed and
+            // its target skin exactly zero; no lateral/shear work matters.
+            covered=true;break neighbours;
+          }
           if(ax<1.12&&dy>.38&&dy<2.05)under=true;
           if(ax<.35||ax>1.9||Math.abs(dy)>.40+.40*ax)continue;
           const strength=clamp((1.9-ax)/.85);
@@ -63,7 +67,7 @@
         }
        }
       }
-      const roof=solidAt(Math.floor(p.x),Math.floor(p.y-.75));
+      const roof=!covered&&solidAt(Math.floor(p.x),Math.floor(p.y-.75));
       const exposed=!covered&&!roof;
       // Well-supported, closely spaced neighbouring surface drops can cool
       // as a connected skin. The moving edges and isolated droplets remain hot.

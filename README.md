@@ -1,4 +1,4 @@
-# Particle World v2.0.7
+# Particle World v2.0.8
 
 本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
 
@@ -11,7 +11,9 @@ Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
 - [自然生態系（新規生成世代9）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=nature) — 実資料を参照した森林・草原・湿地・砂丘・寒冷地と石灰岩洞窟、新規の自然素材と物質反応。現象ラボ「自然素材・物質反応」でも試せる。
 
-- [豊かな植生（新規生成世代10）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=wild) — 実植物の生育場所と形状に基づく森林・湿地の追加植生。切断後も粒子の植生属性を保持。
+- [自然環境（最新版・生成世代10改訂）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=wild) — 深度に応じた地層と洞窟生態系、微細材質境界、自然の酸・油・広い溶岩湖。従来wildの旧保存は保持し、新地形の保存領域を使用。
+
+- [巨大溶岩湖（高負荷試作・生成世代11）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=mega&seed=42) — 深く画面より広い実液体湖。PC向け試作、スマホ性能目標未達。自然気体4種類は現象ラボでも試せる。
 
 各地形は本編とは別保存です。従来の生成済み世界の差分を変更しません。
 
