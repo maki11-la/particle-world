@@ -6,7 +6,7 @@ const {harness}=require('./harness.cjs');
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   assert.ok(await run('!!adventure.procgen'));
   assert.equal(await page.locator('#buildingDemo').isVisible(),false,'retired destruction demo not in menu');
   assert.equal(await page.locator('#combatDemo').isVisible(),false,'retired combat demo not in menu');

@@ -32,7 +32,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  
  await run('(()=>{labWind=0;for(let k=0;k<35;k++){tick++;stepNatureGases()}draw();})()');
  if(process.env.GAS_SCREENSHOTS)await page.locator('#game').screenshot({path:process.env.GAS_SCREENSHOTS+'/elen-gases-lab.png'});
- await page.goto(h.url+'/?scene=adventure&terrain=wild&seed=42');
+ await page.goto(h.url+'/?scene=adventure&terrain=wild-v2&seed=42');
  const natural=await run(`(()=>{const site=WorldCity.wild.landscape(42,-4000,0,9000,730,WorldEcology,()=>{}).find(s=>s.crater&&s.x===-867);
  if(!site)return null;
  const s=adventure.stream;streamRecord(s);streamLoad(s,site.x-35,site.f-36);

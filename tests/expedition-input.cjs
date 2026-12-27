@@ -6,7 +6,7 @@ const {harness}=require('./harness.cjs');
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
-  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure');
+  await page.setViewportSize({width:390,height:844});await page.goto(h.url+'/?scene=adventure&terrain=classic');
   await run('enemies=[];p.x=60;p.y=96;vy=0;gamePaused=false');
   await page.keyboard.press('d');
   assert.equal(await run('dash'),0);

@@ -28,7 +28,7 @@ const viewport=[[320,740],[390,844],[740,390]];
    Storage.prototype.removeItem=function(name){check(name);return removeItem.call(this,name)};
    window.persistedTouchLayout=()=>getItem.call(localStorage,key);
   },layoutKey);
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   const run=code=>page.evaluate(code=>window.__test.run(code),code);
   const row=page.locator('.expeditionTouchRow'),stick=page.locator('#touchStick');
   const context=page.locator('#journeyAction'),attack=page.locator('#hitButton');
@@ -194,7 +194,7 @@ const viewport=[[320,740],[390,844],[740,390]];
   })),layoutKey);
   await page.reload();assert.deepEqual(sizes(await geometry(standard)),exactDefault);
 
-  await page.goto(h.url+'/?scene=adventure');await geometry(standard);
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');await geometry(standard);
   assert.deepEqual(errors,[]);
   console.log('PASS touch layout: bounded ordering and 3 independent sizes, real three-touch arrows/stick, rotation, persistence failure and unchanged defaults');
  }finally{await mobile.close();await h.close()}

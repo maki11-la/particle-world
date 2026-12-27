@@ -19,7 +19,7 @@ function near(a,b,tolerance=10){return a.slice(0,3).every((v,i)=>Math.abs(v-b[i]
  const h=await harness(),errors=[];h.page.on('pageerror',e=>errors.push(e.message));
  const run=code=>h.page.evaluate(code=>window.__test.run(code),code);
  try{
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   await h.page.waitForTimeout(350);
   assert.equal(await run('!!adventure&&!!battle'),true,'expedition combat is ready');
 

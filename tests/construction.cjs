@@ -20,7 +20,7 @@ assert.deepEqual(read().world.parts,[]);
  const button=name=>page.getByRole('button',{name,exact:true});
  try{
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   await run(`gamePaused=true;
    for(const e of enemies)defeatEnemy(e);expeditionStep();
    for(let x=65;x<125;x++){for(let y=65;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}rebuild();p.x=92;p.y=96;if(!placeHome())throw Error("generated test site unavailable");`);

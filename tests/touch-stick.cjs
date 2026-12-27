@@ -43,7 +43,7 @@ const {harness}=require('./harness.cjs');
   });
   await page.setViewportSize({width:320,height:740});
   await fixturePad.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   assert.equal(await stick.isVisible(),false);
   assert.equal(await left.isVisible(),true);
   assert.equal(await right.isVisible(),true);

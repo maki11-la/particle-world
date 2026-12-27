@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
- await page.goto(h.url+'/?scene=adventure&seed=456');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
+ await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=456');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  for(const base of ['blade','boostHammer']){
   await run(`(()=>{

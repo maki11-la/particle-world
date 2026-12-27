@@ -60,7 +60,7 @@ const active=s=>m.gearSetReport(s).filter(set=>set.active).map(set=>set.id);
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   await run(`profile.inventory=${JSON.stringify(inventory.filter(i=>i.id!=='spare-coat'))}`);
   await open();
   await summary.click();

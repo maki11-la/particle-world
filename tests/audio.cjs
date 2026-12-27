@@ -3,7 +3,7 @@ const {harness}=require('./harness.cjs');
 (async()=>{
  const h=await harness();const run=code=>h.page.evaluate(code=>window.__test.run(code),code);
  try{
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   await h.page.keyboard.press('f');await h.page.waitForTimeout(100);
   assert.equal(await run('audio?.state'),'running','gesture unlocks persistent Web Audio context');
   assert.ok(await run('noiseBuffer.length')>0);

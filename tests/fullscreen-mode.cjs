@@ -19,7 +19,7 @@ const {harness}=require('./harness.cjs');
  }
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   // Emulate browser events and a rejected exit without relying on the host window manager.
   await page.evaluate(()=>{
    let active=null;

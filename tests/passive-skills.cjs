@@ -47,7 +47,7 @@ const hurt=`()=> {
    window.requestAnimationFrame=()=>1;
    if(!localStorage.getItem('particle-world-expedition-v2-seed-10'))localStorage.setItem('particle-world-expedition-v2-seed-10',saved);
   },JSON.stringify(legacy));
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   assert.deepEqual(await run('profile.learnedSkills'),[],'legacy level does not auto-learn a passive');
   assert.deepEqual(await attack(insideCrit),[10,false]);
   assert.deepEqual(await receive(),[18,100]);

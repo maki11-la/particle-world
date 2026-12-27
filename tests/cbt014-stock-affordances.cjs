@@ -19,7 +19,7 @@ function seed(weapon,enemy=false){
  async function set(weapon,{test='none',air=false,dir=1,enemy=false}={}){
   await page.goto(h.url+'/__stock_fixture__');
   await page.evaluate(([k,v])=>{localStorage.clear();localStorage.setItem(k,JSON.stringify(v));},[key,seed(weapon,enemy)]);
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   return js(`(()=>{
    for(let x=21;x<=282;x++){for(let y=64;y<112;y++)if(a[x+y*W])put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}
    p.x=112;p.y=${air?79:96};p.dir=${dir};vy=xrem=yrem=recoil=0;cam=40;snapExpeditionView();

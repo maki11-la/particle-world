@@ -1,21 +1,12 @@
-# Particle World v2.0.8
+# Particle World v2.0.9
 
 本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
-- [素材地形（新しい自然地層）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=materials)
-- [都市マップ（都市戦闘）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=city)
+通常ゲームプレイは最新自然地形（生成世代11）。深度別地層・植生、酸・油・淡水・大型溶岩湖、自然気体が同じ連続世界に発生する。巨大火口湖は通常進行で遭遇し、専用モードを選ぶ必要はない。高負荷実湖の性能目標は未達。旧野外地形は保持し、新しい本編保存領域を使用。
 
-- [大湖の自然地形（新規生成世代8）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=lakes) — 最初から溜まった広い湖、火山岩に囲まれた溶岩湖。
-
-- [自然生態系（新規生成世代9）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=nature) — 実資料を参照した森林・草原・湿地・砂丘・寒冷地と石灰岩洞窟、新規の自然素材と物質反応。現象ラボ「自然素材・物質反応」でも試せる。
-
-- [自然環境（最新版・生成世代10改訂）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=wild) — 深度に応じた地層と洞窟生態系、微細材質境界、自然の酸・油・広い溶岩湖。従来wildの旧保存は保持し、新地形の保存領域を使用。
-
-- [巨大溶岩湖（高負荷試作・生成世代11）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=mega&seed=42) — 深く画面より広い実液体湖。PC向け試作、スマホ性能目標未達。自然気体4種類は現象ラボでも試せる。
-
-各地形は本編とは別保存です。従来の生成済み世界の差分を変更しません。
+旧版の保存済み世界は明示URLで開ける：旧本編 `terrain=classic`、旧自然環境 `terrain=wild-v2`、旧巨大湖試作 `terrain=mega`。旧保存は削除しない。従来の別地形と現象ラボは既存機能の検証用に維持。
 
 A dependency-free Canvas 2D destruction/action loot game. The world is generated from a seed and uses a continuous surface, caves, slopes, balcony branches, enemy posts and a return point rather than the old fixed rooms.
 
@@ -31,7 +22,7 @@ Walk over glowing drops. Open the equipment/materials panel to compare, equip or
 - **World clock** ? Counts actual expedition simulation steps, with a day/time HUD.
 - Three equipment slots, three rarities, scaled bases and random affixes. Armor, health, critical damage, hit healing and terrain heating support different builds. Salvage unequipped gear for shards; spend six shards to heal.
 - **キャラクリ** (`?scene=character`) combines illustrated portraits and transparent parts in the browser. Select a base, expression, hair, clothing, and accessories, then customize colors and positioning. The expedition actor uses the saved cosmetic settings. Appearance never changes stats. See [character asset production](tools/character-art/README.md) for the ComfyUI workflows.
-- Items, equipment, level, shards, victories, appearance and terrain are saved locally in a version-2 slot per world seed. The old version-1 campaign is not migrated.
+- Items, equipment, level, shards, victories, appearance and terrain are saved locally in a version-2 slot per world seed. The old version-1 campaign is not migrated. The normal game and wild alias share the latest save revision; historical worlds retain their original slots.
 
 Serve this folder with any static HTTP server; no build required. `?scene=adventure&seed=117` selects a generated world; the plain adventure URL uses the default seed. `?scene=play-lab` opens isolated material and combat experiments. The old destruction and combat demos are hidden from the menu.
 

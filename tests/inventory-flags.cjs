@@ -52,7 +52,7 @@ assert.deepEqual(traded.inventory,[{...gear,id:'twin'}]);
  try{
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   await run(`gamePaused=true;profile.shards=10;
    profile.inventory=[${JSON.stringify(gear)},${JSON.stringify({...gear,id:'other',level:9})}];
    profile.equipped.armor='other';`);

@@ -21,7 +21,7 @@ const {harness}=require('./harness.cjs');
      Date.now=()=>1770000000000;
      requestAnimationFrame=()=>0;
     },initial);
-    await page.goto(h.url+'/?scene=adventure');
+    await page.goto(h.url+'/?scene=adventure&terrain=classic');
     const run=code=>page.evaluate(code=>window.__test.run(code),code);
     await run(`{
      // Fixed maintenance budget, real keyboard action and physical contacts.
@@ -101,7 +101,7 @@ async function live(page,url,initial){
  },initial);
  const run=code=>page.evaluate(s=>window.__test.run(s),code);
  for(let i=0;i<3;i++){
-  await page.goto(url+'/?scene=adventure');
+  await page.goto(url+'/?scene=adventure&terrain=classic');
   await page.waitForTimeout(1400);
   await run(`{
    window.sample={intervals:[],times:[],audio:[],long:0,steps:0,hits:0};

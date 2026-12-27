@@ -93,7 +93,7 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
   const fixture = M.fresh();
   fixture.world.seed = seed;
   await run(`sessionStorage.setItem('__pp_fixture',${JSON.stringify(JSON.stringify(fixture))});0`);
-  await page.goto(h.url + '/?scene=adventure&seed=' + seed);
+  await page.goto(h.url + '/?scene=adventure&terrain=classic&seed=' + seed);
   await page.waitForFunction(() => window.__test && window.__test.run('!!adventure&&!!adventure.procgen'));
   await pacify();
  };
@@ -106,7 +106,7 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
     localStorage.setItem('particle-world-expedition-v2-seed-' + JSON.parse(raw).world.seed, raw);
    }
   });
-  await page.goto(h.url + '/?scene=adventure');
+  await page.goto(h.url + '/?scene=adventure&terrain=classic');
   await page.waitForFunction(() => window.__test && window.__test.run('!!adventure'));
 
   // --- Air lock: deep flood blocks the tunnel; bleed valve remedy ---
@@ -214,7 +214,7 @@ assert.equal(M.pipeFlow({ supplyOpen: true, air: 0, ruptured: [] }), 'full', 'le
   assert.equal(await run(`utilityStatus(1,'tank').water`), 60, 'drawing at the supply point refills the base tank');
   assert.equal((await pstate()).source, 240 - 50, 'the drawn amount comes out of the finite source');
   await run(`persistProfile();0`);
-  await page.goto(h.url + '/?scene=adventure&seed=' + PLAIN_SEED);
+  await page.goto(h.url + '/?scene=adventure&terrain=classic&seed=' + PLAIN_SEED);
   await page.waitForFunction(() => window.__test && window.__test.run('!!adventure&&!!adventure.procgen'));
   assert.equal((await pstate()).source, 190, 'source amount survives reload');
   assert.equal(await run(`utilityStatus(1,'tank').water`), 60, 'tank water survives reload');

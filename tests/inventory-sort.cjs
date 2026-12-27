@@ -7,7 +7,7 @@ const {harness}=require('./harness.cjs');
  const labels=()=>h.page.locator('.gearCard').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')));
  const pressed=()=>h.page.locator('.gearCard[aria-pressed=true]').getAttribute('aria-label');
  try{
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   await h.page.waitForTimeout(300);
   const before=await run(`(()=>{
    gamePaused=true;
