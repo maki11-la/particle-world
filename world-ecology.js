@@ -149,6 +149,16 @@
   // Lowlands alone can carry a buried sediment lens, tapering to zero
   // with the broad world-space basin field. Ordinary ground never
   // becomes ice; discrete resources and generation 3 remain untouched.
+  // Generation 7: local ice lenses require an extended cold region,
+  // not a neighbouring one-knot temperature fluctuation. Retain the
+  // natural geological palette and vary frozen surface/bedrock only.
+  function biomeStrataColumn(seed,x,surface){
+    const natural=naturalStrataColumn(seed,x,surface);
+    const frozen=field(seed^101,x,surface,192)<.25&&
+      field(seed^101,x-48,surface,192)<.32&&field(seed^101,x+48,surface,192)<.32;
+    return y=>{const m=natural(y);return m===11&&!frozen?(y-surface<18?1:2):m};
+  }
+
   function urbanStrataColumn(seed, x, surface) {
     const relief = field(seed ^ 2201, x, 0, 216);
     const basin = Math.max(0, Math.min(1, (field(seed ^ 2213, x, 0, 384) - .60) * 3 + (surface - 116) / 28));
@@ -181,5 +191,5 @@
     return c.moisture < 0.43 || c.organic < 0.35 ? 'shrub' : 'grass';
   }
 
-  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, urbanStrataColumn, resource, vegetation });
+  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, biomeStrataColumn, urbanStrataColumn, resource, vegetation });
 });

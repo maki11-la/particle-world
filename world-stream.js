@@ -318,7 +318,7 @@
   function fillNaturalTerrain(seed,left,top,width,h,eco,out,stride,offset,generation=2){
     const right=left+width,bottom=top+h;
     for(let x=0;x<width;x++){
-      const wx=left+x,f=naturalSurface(seed,wx),column=(generation===4?eco.urbanStrataColumn:generation>=3?eco.naturalStrataColumn:eco.strataColumn)(seed,wx,f);
+      const wx=left+x,f=naturalSurface(seed,wx),column=(generation===7?eco.biomeStrataColumn:generation===4?eco.urbanStrataColumn:generation>=3?eco.naturalStrataColumn:eco.strataColumn)(seed,wx,f);
       for(let y=0,i=offset+x;y<h;y++,i+=stride){const wy=top+y;out[i]=wy>=f?column(wy):0;}
     }
     function carve(x,y0,y1){if(x<left||x>=right)return;for(let y=Math.max(top,y0);y<=Math.min(bottom-1,y1);y++)out[offset+(x-left)+(y-top)*stride]=0;}
@@ -526,13 +526,139 @@
     for(const p of trees)shape(p);
   }
 
+  // Generation 7 uses the same global cave network, with actual organic
+  // particles and finite fluid basins. Each feature is accepted in a bounded
+  // world-space sample before clipping: no seam-dependent geometry.
+  function naturalBiomes(seed,left,top,w,h,eco,paint,allow){
+    const right=left+w,bottom=top+h,sites=[];
+    const clean=(x,y,r)=>{
+      if(x+r>=0&&x-r<1240||!allow({left:x-r,right:x+r+1,buried:y>naturalSurface(seed,x)+35}))return false;
+      for(let k=Math.floor((x-r)/caveCell)-1;k<=Math.floor((x+r)/caveCell)+1;k++){
+        const gate=caveEntrance(seed,k);
+        if(gate&&Math.abs(x-gate.x)<r+30)return false;
+      }
+      return true;
+    };
+    const sample=(x,y,w,h)=>{
+      const a=new Uint8Array(w*h);
+      fillNaturalTerrain(seed,x,y,w,h,eco,a,w,0,7);
+      return (u,v)=>u>=x&&u<x+w&&v>=y&&v<y+h?a[(v-y)*w+u-x]:-1;
+    };
+    // Surface water occupies an uneven depression following the natural bank
+    // profile, never a floating rectangle or an artificial tank.
+    if(top<160&&bottom>-40)for(let c=Math.floor((left-140)/caveCell);c<=Math.floor((right+140)/caveCell);c++){
+      if(c>=0&&c<5||naturalHash(seed,c,0,1117)<=.46||naturalHash(seed,c,0,1801)>.72)continue;
+      let x=c*caveCell+55+Math.floor(naturalHash(seed,c,0,1803)*(caveCell-110)),r=32+Math.floor(naturalHash(seed,c,0,1807)*13);
+      const f=naturalSurface(seed,x),cl=eco.climate(seed,x,f);
+      if(cl.moisture<.40||cl.temperature<.32||!clean(x,f,r+6))continue;
+      let lip=Math.max(naturalSurface(seed,x-r),naturalSurface(seed,x+r),f)+1;
+      const get=sample(x-r-2,lip-22,2*r+5,63),bed=[];
+      let valid=true;
+      const shift=Math.round((naturalHash(seed,c,0,1817)-.5)*14);
+      for(let u=-r;u<=r;u++){
+        const t=u<shift?(shift-u)/(r+shift):(u-shift)/(r-shift),edge=Math.max(0,(t-.10)/.90);
+        const depth=Math.round((27+4*cl.moisture)*Math.pow(Math.max(0,1-edge),1.70)*(.94+.12*naturalNoise(seed,x+u,11,1811)));
+        const y=Math.max(lip+depth,naturalSurface(seed,x+u));
+        // Require intact native bed and banks; never fill over a cave opening.
+        if(y>lip+34||get(x+u,y)<=0||get(x+u,y+1)<=0||get(x+u,y+2)<=0){valid=false;break}
+        bed.push(y);
+      }
+      if(!valid)continue;
+      for(let u=-r;u<=r;u++){
+        for(let v=naturalSurface(seed,x+u);v<bed[u+r];v++)paint(x+u,v,0);
+        if(Math.abs(u)<r-2&&bed[u+r]>lip+2)paint(x+u,bed[u+r],3);
+      }
+      sites.push({x,y:lip-1,f:lip,id:x+','+lip,kind:'water',pool:true,stock:384,span:r-4,extent:r+5,depth:Math.max(...bed)-lip,passive:true});
+    }
+    // Lava gathers only in hot underground chambers with a verified
+    // enclosed natural floor. A pool is an existing cavity, not a stone box.
+    for(const n of naturalPlan(seed,left,top,w,h).nodes){
+      if(n.l===0||n.rx<25||n.x+40<left||n.x-40>=right||n.y+60<top||n.y-35>=bottom||
+         eco.climate(seed,n.x,n.y).geothermal<.50||naturalHash(seed,n.c,n.l,1851)>.85||!clean(n.x,n.y,35))continue;
+      // Existing ruin/resource sites own their chamber.
+      if(naturalHash(seed,n.c,n.l,1021)<=.36)continue;
+      const r=24,get=sample(n.x-r-2,n.y-8,2*r+5,65);
+      let best=null;
+      for(let y=n.y+11;y<=n.y+40;y++){
+        let a=n.x,b=n.x;
+        if(get(a,y)!==0)continue;
+        while(a>n.x-r&&get(a-1,y)===0)a--;
+        while(b<n.x+r&&get(b+1,y)===0)b++;
+        if(a===n.x-r||b===n.x+r||b-a<12||b-a>42)continue;
+        let capacity=0,ok=true;
+        for(let x=a;x<=b&&ok;x++){
+          let f=y;
+          while(f<y+12&&get(x,f)===0)f++;
+          if(f===y+12||get(x,f)<=0||get(x,f+1)<=0){ok=false;break}
+          if((x===a&&Array.from({length:f-y},(_,i)=>get(x-1,y+i)).some(m=>m<=0))||(x===b&&Array.from({length:f-y},(_,i)=>get(x+1,y+i)).some(m=>m<=0))){ok=false;break}
+          capacity+=f-y;
+        }
+        // The existing native collision grid must enclose both banks.
+        if(ok&&capacity>=48&&capacity<=170&&(!best||capacity>best.capacity))best={a,b,y,capacity};
+      }
+      if(!best)continue;
+      const x=Math.floor((best.a+best.b)/2),y=best.y;
+      if(eco.climate(seed,x,y).geothermal<.60)continue;
+      if(x>=left&&x<right&&y>=top&&y<bottom)
+        sites.push({x,y:y-1,f:y,id:x+','+y,kind:'lava',pool:true,stock:Math.min(72,Math.ceil(best.capacity*.65)),span:Math.max(2,Math.floor((best.b-best.a)/2)-2),passive:true,buried:true});
+    }
+    // Damp cave roofs grow trailing, anchored stems and leaves. Moss grows
+    // only on a solid substrate next to open air. Coarse ecological sites
+    // make colonies rather than noise on every stone cell.
+    const tileW=94,tileH=74;
+    for(let cy=Math.floor((top-24)/tileH);cy<=Math.floor((bottom+24)/tileH);cy++)
+    for(let cx=Math.floor((left-24)/tileW);cx<=Math.floor((right+24)/tileW);cx++){
+      const x=cx*tileW+22+Math.floor(naturalHash(seed,cx,cy,1861)*50),y=cy*tileH+37;
+      if(y<119||!clean(x,y,20))continue;
+      const cl=eco.climate(seed,x,y);
+      if(cl.moisture<.50||cl.temperature<.28||cl.geothermal>.80)continue;
+      // The original chamber reservoirs and pipes have priority.
+      if(naturalPlan(seed,x-24,y-34,49,69).nodes.some(n=>naturalHash(seed,n.c,n.l,1021)<=.36&&Math.abs(x-n.x)<36&&Math.abs(y-n.y-17)<31))continue;
+      const get=sample(x-22,y-35,45,71);
+      let roof=null,floor=null;
+      for(let v=y-22;v<=y+21;v++){
+        if(v>=naturalSurface(seed,x)+5&&get(x,v)===0&&get(x,v-1)>0&&get(x,v-2)>0&&roof===null)roof=v;
+        if(v>=naturalSurface(seed,x)+5&&get(x,v)===0&&get(x,v+1)>0&&get(x,v+2)>0)floor=v;
+      }
+      if(roof!==null&&naturalHash(seed,cx,cy,1867)<cl.moisture){
+        const len=5+Math.floor(8*naturalHash(seed,cx,cy,1869));
+        // Keep open headroom in travel corridors.
+        if(Array.from({length:len+17},(_,k)=>get(x,roof+k)===0).every(Boolean)){
+          let px=x;
+          for(let k=0;k<len;k++){
+            const v=roof+k,nx=x+Math.round(1.5*Math.sin(k*.68+cx)*k/len);
+            if(get(nx,v)!==0||get(px,v)!==0)break;
+            paint(px,v,4);if(nx!==px)paint(nx,v,4);
+            for(const d of [-1,1])if(k%3!==0&&get(nx+d,v)===0)paint(nx+d,v,5);
+            px=nx;
+          }
+        }
+      }
+      if(floor!==null){
+        const r=8+Math.floor(9*cl.moisture);
+        for(let u=-r;u<=r;u++)for(let v=floor-3;v<=floor+3;v++){
+          if(get(x+u,v)===0&&[1,2,6].includes(get(x+u,v+1))&&get(x+u,v+2)>0&&naturalNoise(seed,x+u,5,1871)>.20){
+            paint(x+u,v,5);
+            // Thicker central tufts still consist of native leaf material
+            // rooted to the first layer; no fake green overlay.
+            if(Math.abs(u)<r*.85&&get(x+u,v-1)===0&&naturalNoise(seed,x+u,7,1873)>.32){
+              paint(x+u,v-1,5);
+              if(cl.moisture>.68&&Math.abs(u)<r*.55&&get(x+u,v-2)===0&&naturalNoise(seed,x+u,7,1877)>.48)paint(x+u,v-2,5);
+            }
+            break;
+          }
+        }
+      }
+    }
+    return sites;
+  }
   function landscapeNatural(seed,left,top,width,h,eco,write,home,generation=2,allowVegetation=()=>true){
     if(home)return landscape(seed,left,top,width,h,eco,write,home,generation);
     const right=left+width,bottom=top+h,sites=[];
     const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
     function site(x,f,ruin){
       if(x+44<left||x-20>=right||f+10<top||f-28>=bottom)return;
-      const y=f-(ruin?6:0),kind=eco.resource(seed,x,f),mat=ruin?6:2,id=x+','+f;
+      const y=f-(ruin?6:0),rawKind=eco.resource(seed,x,f),kind=generation===7&&rawKind==='ice'&&(f-naturalSurface(seed,x)>80||eco.climate(seed,x,f).geothermal>.60)?'water':rawKind,mat=ruin?6:2,id=x+','+f;
       for(let dx=-6;dx<=6;dx++)for(let dy=0;dy<=7;dy++){
         const shell=Math.abs(dx)===6||dy===7||ruin&&dy===0;
         paint(x+dx,y+dy,shell?mat:kind==='ice'&&dy>=3?11:0);
@@ -574,7 +700,10 @@
         if(hh>1){const r=type==='tree'?3:2;for(let dx=-r;dx<=r;dx++)for(let dy=-2;dy<=1;dy++)if(dx&&dx*dx+dy*dy<=r*r)paint(x+dx,f-hh+dy,5);}
       }
     }
-    if(generation>=3)naturalVegetation(seed,left,top,width,h,eco,paint,allowVegetation,generation);
+    const biomes=generation===7?naturalBiomes(seed,left,top,width,h,eco,paint,allowVegetation):[];
+    const plantFilter=generation===7?p=>allowVegetation(p)&&!biomes.some(b=>b.kind==='water'&&p.left<b.x+b.extent&&p.right>b.x-b.extent):allowVegetation;
+    if(generation>=3)naturalVegetation(seed,left,top,width,h,eco,paint,plantFilter,generation);
+    sites.push(...biomes.filter(b=>b.x>=left&&b.x<right&&b.f>=top&&b.f<bottom));
     sites.sort((a,b)=>a.x-b.x||a.f-b.f);return sites;
   }
 

@@ -1242,7 +1242,7 @@ function readWorld(data){
  if(ecology!==undefined){
   if(!ecology||!ecology.sites||typeof ecology.sites!=='object'||Array.isArray(ecology.sites)||!Array.isArray(ecology.fluid))return false;
   for(const [id,r] of Object.entries(ecology.sites)){
-   if(!/^-?\d+,-?\d+$/.test(id)||!r||!Number.isInteger(r.left)||r.left<0||r.left>32)return false;
+   if(!/^-?\d+,-?\d+$/.test(id)||!r||!Number.isInteger(r.left)||r.left<0||r.left>(data.streamGeneration===7?384:32))return false;
    if(r.hp!==undefined&&(!Number.isFinite(r.hp)||r.hp<0||r.hp>10000))return false;
    if(r.x!==undefined&&(!Number.isFinite(r.x)||!Number.isFinite(r.y)))return false;
    if(r.enemyKind!==undefined&&!['scout','guard','gunner','charger','shield'].includes(r.enemyKind))return false;
@@ -1272,7 +1272,7 @@ function readWorld(data){
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
  const streamGeneration=data.streamGeneration;
- if(streamGeneration!==undefined&&![1,2,3,4,5,6].includes(streamGeneration))return null;
+ if(streamGeneration!==undefined&&![1,2,3,4,5,6,7].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
