@@ -1458,6 +1458,10 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
  if(cohesive&&graph.worldGrid&&candidates.length){
   const reached=new Map(result.visual.filter(v=>v.depth<=Math.round(4+charge*5)&&v.energy>=.12).map(v=>[v.i,v]));
   for(const c of candidates.slice(0,8)){
+   // The legacy cutaway tunnel models rear rock as an implicit support.
+   // Its surface must shed individual flakes: a connected patch with
+   // intact bonds along both axes would remain falsely anchored there.
+   if(adventure?.procgenTunnelBearings?.has(c.i))continue;
    const m=cellMaterial(c.i),owner=cellOwner(c.i);
    // Rock/limestone, wood and cohesive soil/mud: distinct connected shapes.
    const minimum=m===2||m===4||m===15?5:m===1||m===12||m===14?3:0;
@@ -1465,7 +1469,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
    const selected=new Set([c.i]),front=[c.i],max=Math.min(emitLimit,minimum+2);
    for(let n=0;n<front.length&&selected.size<max;n++){
     const i=front[n],x=i%W,y=(i/W)|0;
-    const near=graph.edges(i).filter(e=>!selected.has(e.to)&&graph.damage(e)<1&&reached.has(e.to)&&cellOwner(e.to)===owner&&cellMaterial(e.to)===m&&!nativePlantAt(e.to));
+    const near=graph.edges(i).filter(e=>!selected.has(e.to)&&graph.damage(e)<1&&reached.has(e.to)&&cellOwner(e.to)===owner&&cellMaterial(e.to)===m&&!nativePlantAt(e.to)&&!adventure?.procgenTunnelBearings?.has(e.to));
     // Wood peels along the existing vertical grain; rock follows the
     // already reached fractured surface, rather than a painted silhouette.
     near.sort((a,b)=>{const merit=e=>m===4?(Math.abs(((e.to/W)|0)-y)*2+reached.get(e.to).energy*.05):reached.get(e.to).energy*.10- strengthAt(e.to,m);return merit(b)-merit(a)||a.to-b.to});
