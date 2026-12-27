@@ -414,3 +414,21 @@ Targeted geometry: 65 wall descriptors across eight seeds; 528,000 exact overlap
 User requested thicker/higher walls that must be destroyed to advance, then cancelled an experimental darkness/visibility change. Separate generation-6 `?scene=adventure&terrain=breach` retains the original camera, brightness, resident dimensions, motion and native damage/rigid solver. Wooden barriers now measure 14×80 cells and masonry 18×82 (player height 16). The entire barrier is resident in the existing 164-cell stream window during a ground-level attack. Recessed timber joints and stacked material sections are genuine cells with real bond paths; they allow upper matter to detach and fragment under existing physics instead of an invisible health gate or increased attack power. The open intervals and prior city/natural/small-wall versions remain unchanged.
 
 Eight seeds: 65 walls, 880,000 overlapping absolute-world cells exact; intact walls have native grounded footings and no building shells. Seed456 ordinary walking blocked, normal double jump at intervals 5/10/15/20/25/30 ticks could not pass. Six ordinary F attacks released a native 789-cell body; the full wall footprint changed from 953 occupied cells to 117 remaining. The character walked to the other side at x1588, y86, grounded, HP88. Entire wall array and position match on reload; both earlier city and small-wall save bytes unchanged. Seed42 continuous physical progression in the AI-isolated fixture: first timber wall eight ordinary F swings, then masonry wall three native charged F swings; ordinary walking reached the far side alive, HP100, no player repositioning. Earlier very tall and unfragmented rubble variants were rejected because of clipped residency or stalled progression. Targeted old wall, city entry, terrain generation/version, city geometry and release fingerprint regressions passed. Browser mobile viewport verified; actual smartphone performance unmeasured. No remote writes.
+
+### 2026-12-27 · v2.0.2 自動生成時の停止
+
+粒子数・居住窓のサイズ・既存地形の生成規則・物理更新順・保存形式は維持。生成を予測して immutable な次の常駐窓だけを Web Worker に任せる。1つの進行中ジョブと1つの完成バッファを上限にし、間に合わない場合、Worker非対応、ホーム区画と重なる場合、新生成世代の未対応時は同じ同期パス。保存は従来通り同期的に記録し、readSave が同じJSON・同じstream差分を2回解析/検証する処理を1回にする。実際の全画面/実機の測定ではない。
+
+固定34窓の作成・記録・保存・描画（Linux headless Chromium、同じ seed・座標列・各窓近傍に最大400実粒子を変更。先行生成の待ちを測定区間の外に置く準備済みケース、全体FPSではない）：
+
+| 種類 | 同期時 p95 / 最大ms | 準備済み p95 / 最大ms |
+|---|---:|---:|
+| 厚壁 | 64.5 / 93.0 | 25.9 / 27.8 |
+| 自然 | 49.0 / 72.0 | 37.3 / 43.5 |
+| 都市 | 66.6 / 116.9 | 35.8 / 58.0 |
+
+別途同じ有効保存（184～261KB、各30回、交互実行）のNode検証平均は厚壁9.82→4.07ms、自然9.87→4.90ms、都市9.30→4.78ms。正規化した結果はdeep equal、異常セルの拒否も同一。tests/stream-save-reuse.cjs、tests/chunk-save-validation.cjs。
+
+ネイティブrAF・実重力で厚壁生成領域の空中 x5000,y-350 から y>=-40 まで落下、石ルーズ1600粒子・木剛体600セルを全試行で配置。CPU制限なし一試行の最大間隔100→66.6ms、p95 16.8ms同じ、平均54.3→57.1FPS。PCのCPU4倍スロットル別試行（実機スマホではない）最大333.3/250.0/300.1→166.6/183.4/133.3ms、p95 183.3/116.7/150.1→83.2/150.0/66.7ms、50ms以上18/18/21→7/10/7件、平均9.8/16.5/10.1→34.7/28.9/41.2FPS。終了位置やホスト負荷のばらつきがありp95は1試行悪化、スマホ目標未達・全面改修完了の根拠ではない。実ルートの最長停止は低下、先読みヒット13/12/13件、非同期ジョブが間に合わない時は同期fallback。
+
+tests/stream-prefetch.cjs で5生成モードの203,360セル、地面行、サイト記述の完全一致とWorker非対応fallbackを確認。旧生成のテストを引き続き実施。

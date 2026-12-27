@@ -1538,8 +1538,14 @@ function restoreItems(s,items){
  }
 }
 function restore(raw){
- let s=fresh();try{const v=JSON.parse(raw);if(!v||v.version!==2)return s;
- s.world=readWorld(v.world)||s.world;
+ try{return restoreParsed(JSON.parse(raw))}catch{return fresh()}
+}
+// readSave has already parsed the JSON and validated the (potentially
+// large) streamed world. Reuse that exact normalized world rather than
+// reparsing and revalidating every changed cell and furniture record.
+function restoreParsed(v,verifiedWorld=null){
+ let s=fresh();try{if(!v||v.version!==2)return s;
+ s.world=verifiedWorld||readWorld(v.world)||s.world;
  for(let key of ['level','xp','shards','runs'])s[key]=Math.floor(number(v[key],key==='level'?1:0,key==='level'?99:999999,s[key]));
  s.learnedSkills=readLearnedSkills(v.learnedSkills,s.level)??[];
  for(let [key,value] of Object.entries(appearance)){let x=v.appearance?.[key];s.appearance[key]=typeof value==='string'?(/^#[0-9a-f]{6}$/i.test(x)?x:value):number(x,...(key==='sex'?[0,1]:key==='accessoryScale'?[.4,2]:key==='accessoryRotation'?[-180,180]:key.startsWith('accessory')&&key!=='accessory'?[-60,60]:[0,2]),value);if(!key.startsWith('accessory')&&typeof value==='number'||key==='accessory')s.appearance[key]=Math.round(s.appearance[key])}
@@ -1572,9 +1578,10 @@ function readSave(raw){
   const v=JSON.parse(raw);
   if(!v||v.version!==2||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
-  if(!readWorld(v.world)||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
+  const world=readWorld(v.world);
+  if(!world||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
   if(!readLearnedSkills(v.learnedSkills,v.level))return null;
-  const s=restore(raw);
+  const s=restoreParsed(v,world);
   if(s.inventory.length!==v.inventory.filter(i=>!retiredWeapons.has(i?.base)).length)return null;
   const ids=new Set(s.inventory.map(i=>i.id));
   for(const item of [...allBases(s.world).flatMap(b=>b.storage)]){
