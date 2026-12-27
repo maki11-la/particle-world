@@ -602,49 +602,92 @@
       if(x>=left&&x<right&&y>=top&&y<bottom)
         sites.push({x,y:y-1,f:y,id:x+','+y,kind:'lava',pool:true,stock:Math.min(72,Math.ceil(best.capacity*.65)),span:Math.max(2,Math.floor((best.b-best.a)/2)-2),passive:true,buried:true});
     }
-    // Damp cave roofs grow trailing, anchored stems and leaves. Moss grows
-    // only on a solid substrate next to open air. Coarse ecological sites
-    // make colonies rather than noise on every stone cell.
-    const tileW=94,tileH=74;
-    for(let cy=Math.floor((top-24)/tileH);cy<=Math.floor((bottom+24)/tileH);cy++)
-    for(let cx=Math.floor((left-24)/tileW);cx<=Math.floor((right+24)/tileW);cx++){
-      const x=cx*tileW+22+Math.floor(naturalHash(seed,cx,cy,1861)*50),y=cy*tileH+37;
-      if(y<119||!clean(x,y,20))continue;
-      const cl=eco.climate(seed,x,y);
-      if(cl.moisture<.50||cl.temperature<.28||cl.geothermal>.80)continue;
-      // The original chamber reservoirs and pipes have priority.
-      if(naturalPlan(seed,x-24,y-34,49,69).nodes.some(n=>naturalHash(seed,n.c,n.l,1021)<=.36&&Math.abs(x-n.x)<36&&Math.abs(y-n.y-17)<31))continue;
-      const get=sample(x-22,y-35,45,71);
-      let roof=null,floor=null;
-      for(let v=y-22;v<=y+21;v++){
-        if(v>=naturalSurface(seed,x)+5&&get(x,v)===0&&get(x,v-1)>0&&get(x,v-2)>0&&roof===null)roof=v;
-        if(v>=naturalSurface(seed,x)+5&&get(x,v)===0&&get(x,v+1)>0&&get(x,v+2)>0)floor=v;
-      }
-      if(roof!==null&&naturalHash(seed,cx,cy,1867)<cl.moisture){
-        const len=5+Math.floor(8*naturalHash(seed,cx,cy,1869));
-        // Keep open headroom in travel corridors.
-        if(Array.from({length:len+17},(_,k)=>get(x,roof+k)===0).every(Boolean)){
-          let px=x;
+    // Colonies follow damp cave surfaces, rather than decorating one
+    // arbitrarily chosen point per cavern. One padded sample is shared by
+    // all vegetation candidates, avoiding a separate terrain build per tuft.
+    const tileW=68,tileH=64,plantPad=58,colonies=[];
+    const reserved=naturalPlan(seed,left-plantPad,top-plantPad,w+plantPad*2,h+plantPad*2).nodes
+      .filter(n=>naturalHash(seed,n.c,n.l,1021)<=.36);
+    for(let cy=Math.floor((top-plantPad)/tileH);cy<=Math.floor((bottom+plantPad)/tileH);cy++)
+    for(let cx=Math.floor((left-plantPad)/tileW);cx<=Math.floor((right+plantPad)/tileW);cx++){
+      const x=cx*tileW+24+Math.floor(naturalHash(seed,cx,cy,1861)*20),y=cy*tileH+32;
+      if(x+28<left||x-28>=right||y+53<top||y-29>=bottom||y<120||x+28>=0&&x-28<1240)continue;
+      const f=naturalSurface(seed,x),cl=eco.climate(seed,x,y);
+      if(y<f+22||cl.moisture<.40||cl.temperature<.28||cl.geothermal>.72||
+         !allow({left:x-28,right:x+29,buried:y>f+35}))continue;
+      if(y<f+52&&!clean(x,y,28))continue;
+      if(reserved.some(n=>Math.abs(x-n.x)<50&&Math.abs(y-n.y-17)<51))continue;
+      colonies.push({x,y,cx,cy,cl});
+    }
+    if(colonies.length){
+      // Only the union bounding box of candidate footprints is sampled.
+      const a=Math.min(...colonies.map(c=>c.x-30)),b=Math.max(...colonies.map(c=>c.x+31));
+      const t=Math.min(...colonies.map(c=>c.y-30)),z=Math.max(...colonies.map(c=>c.y+76));
+      const sw=b-a,sh=z-t,mask=new Uint8Array(sw*sh);
+      // Geometry is independent of the chosen strata. Rasterize the same
+      // cave silhouette with a constant solid marker; resolve real geology
+      // lazily only at the candidate attachment cells (never sand or ice).
+      fillNaturalTerrain(seed,a,t,sw,sh,{biomeStrataColumn:()=>()=>2},mask,sw,0,7);
+      const get=(wx,wy)=>wx>=a&&wx<b&&wy>=t&&wy<z?mask[(wy-t)*sw+wx-a]:-1;
+      const columns=new Array(sw);
+      const rootable=(wx,wy)=>{
+        if(get(wx,wy)!==2)return false;
+        const i=wx-a,col=columns[i]||(columns[i]=eco.biomeStrataColumn(seed,wx,naturalSurface(seed,wx)));
+        const m=col(wy);return m===1||m===2||m===6;
+      };
+      for(const {x,y,cx,cy,cl} of colonies){
+        // Three possible roots across each humid patch; varying clearance
+        // gives lengths from short tendrils to down-hanging leafy curtains.
+        for(const d of [-16,0,16]){
+          const u=x+d+Math.round((naturalHash(seed,cx,cy,1862+d)-.5)*4);
+          const moisture=eco.climate(seed,u,y).moisture;
+          if(moisture<.40||naturalHash(seed,cx,cy,1867+d)>.65+.32*moisture)continue;
+          let roof=null;
+          for(let v=y-25;v<=y+23;v++)if(get(u,v)===0&&rootable(u,v-1)&&get(u,v-2)>0){roof=v;break}
+          if(roof===null)continue;
+          const desired=10+Math.floor(22*naturalHash(seed,cx,cy,1869+d));
+          let clear=0;while(clear<desired+19&&get(u,roof+clear)===0)clear++;
+          const len=Math.min(desired,clear-19);
+          if(len<6)continue;
+          let px=u;
           for(let k=0;k<len;k++){
-            const v=roof+k,nx=x+Math.round(1.5*Math.sin(k*.68+cx)*k/len);
+            const v=roof+k,nx=u+Math.round(2*Math.sin(k*.43+cx+d)*k/len);
             if(get(nx,v)!==0||get(px,v)!==0)break;
             paint(px,v,4);if(nx!==px)paint(nx,v,4);
-            for(const d of [-1,1])if(k%3!==0&&get(nx+d,v)===0)paint(nx+d,v,5);
+            for(const side of [-1,1])if(k>0&&k%4!==0&&get(nx+side,v)===0){
+              paint(nx+side,v,5);
+              if(k%5===2&&get(nx+side*2,v)===0)paint(nx+side*2,v,5);
+            }
             px=nx;
           }
         }
-      }
-      if(floor!==null){
-        const r=8+Math.floor(9*cl.moisture);
-        for(let u=-r;u<=r;u++)for(let v=floor-3;v<=floor+3;v++){
-          if(get(x+u,v)===0&&[1,2,6].includes(get(x+u,v+1))&&get(x+u,v+2)>0&&naturalNoise(seed,x+u,5,1871)>.20){
-            paint(x+u,v,5);
-            // Thicker central tufts still consist of native leaf material
-            // rooted to the first layer; no fake green overlay.
-            if(Math.abs(u)<r*.85&&get(x+u,v-1)===0&&naturalNoise(seed,x+u,7,1873)>.32){
-              paint(x+u,v-1,5);
-              if(cl.moisture>.68&&Math.abs(u)<r*.55&&get(x+u,v-2)===0&&naturalNoise(seed,x+u,7,1877)>.48)paint(x+u,v-2,5);
+        // Broad moss beds catch the actual, irregular floor rather than
+        // stopping the entire bed when the centre is over a gap.
+        const r=18+Math.floor(7*cl.moisture);
+        for(let u=-r;u<=r;u++){
+          const wx=x+u;
+          for(let v=y+25;v>=y-25;v--){
+            if(get(wx,v)!==0||!rootable(wx,v+1)||get(wx,v+2)<=0||
+               naturalNoise(seed,wx,5,1871)<.14)continue;
+            paint(wx,v,5);
+            if(Math.abs(u)<r*.95&&get(wx,v-1)===0&&naturalNoise(seed,wx,7,1873)>.20){
+              paint(wx,v-1,5);
+              if(cl.moisture>.58&&get(wx,v-2)===0&&naturalNoise(seed,wx,7,1877)>.38)paint(wx,v-2,5);
             }
+            break;
+          }
+        }
+        // Sideways moss patches hug cohesive cave walls. Require adequate
+        // open width before adding at most two cells; it does not fill caves
+        // with green solid or replace the hard substrate.
+        for(const side of [-1,1])for(let v=y-17;v<=y+17;v++){
+          for(let dx=0;dx<=24;dx++){
+            const wx=x+side*dx;
+            if(get(wx,v)!==0||!rootable(wx+side,v)||get(wx+2*side,v)<=0)continue;
+            let open=0;while(open<12&&get(wx-side*open,v)===0)open++;
+            if(open<12||naturalNoise(seed,v,5,1881+cx)>.91||naturalNoise(seed,v,12,1883+cy)<.36)break;
+            paint(wx,v,5);
+            if(cl.moisture>.57&&naturalNoise(seed,v,6,1887+cx)>.49)paint(wx-side,v,5);
             break;
           }
         }
