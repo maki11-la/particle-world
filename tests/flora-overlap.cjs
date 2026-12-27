@@ -79,5 +79,19 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   console.log('artificial timber behind native flora',wall,wallAfter);
   assert.ok(wallAfter.solid>0&&!wallAfter.tagged,'deep artificial wall remains a collision surface while plant does not');
  }finally{await context.close()}
-  assert.deepEqual(errors,[]);
+  // After a reload a native leaf can be a loose cell; a rigid piece
+ // pushed upward in a crowded space must not overwrite that leaf.
+ const packed=await run(`(()=>{const s=adventure.stream;streamLoad(s,-4500,104);enemies=[];s.ecoSites=[];p.x=400;p.y=70;vy=-1;xrem=yrem=0;
+ for(let x=392;x<422;x++)for(let y=60;y<95;y++)put(x,y,0);
+ const x=p.x+2,y=p.y-2,i=x+y*W;for(let u=x-5;u<=x+5;u++)for(let v=y-5;v<=y+5;v++)if(!body(u,v))put(u,v,3,-1);
+ put(x,y,5,-1);setFloraTag(i,128);put(x,y+1,4,900);rebuild();
+ const load=overheadLoad(),count=()=>{let n=0;for(let q=0;q<N;q++)if(floraTag(q)&128)n++;return n;};
+ const before=count(),target=[get(x,y),cellOwner(i),floraTag(i)],py=p.y,parts=load.parts.map(b=>b.cells.length);
+ const did=load.blocked?null:liftOverhead(load);
+ return {before,after:count(),target,now:[get(x,y),cellOwner(i),floraTag(i)],did,blocked:load.blocked,parts,unchanged:p.y===py};
+ })()`);
+ console.log('packed leaf / rigid lift',packed);
+ assert.equal(packed.blocked,false);assert.deepEqual(packed.parts,[1]);assert.deepEqual(packed.target,[5,-1,128]);
+ assert.equal(packed.did,false);assert.equal(packed.before,packed.after);assert.deepEqual(packed.now,packed.target);assert.ok(packed.unchanged);
+ assert.deepEqual(errors,[]);
  }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});

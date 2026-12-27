@@ -1016,12 +1016,12 @@ function liftOverhead(load){
  if(!load.parts.length)return tryMoveGrid(0,-1);
  let old=new Set(load.parts.flatMap(b=>Array.from(b.cells))),ny=p.y-1;
  // Validate the whole set first. Only upward translation, never penetration or deletion.
- for(let i of old){let n=i-W,x=n%W,y=(n/W)|0;if(n<0||body(x,y,p.x,ny)||(!old.has(n)&&solidAt(x,y)))return false}
+ for(let i of old){let n=i-W,x=n%W,y=(n/W)|0;if(n<0||body(x,y,p.x,ny)||(!old.has(n)&&(solidAt(x,y)||nativePlantAt(n))))return false}
  for(let i of old)if(!old.has(i-W))yieldLoose(i-W,0,-.8,true);
- let backups=load.parts.map(b=>({b,cells:Array.from(b.cells),scars:Array.from(b.cells,i=>cellDamage(i)),temps:Array.from(b.cells,i=>heat.get(i)||0)}));
+ let backups=load.parts.map(b=>({b,cells:Array.from(b.cells),scars:Array.from(b.cells,i=>cellDamage(i)),temps:Array.from(b.cells,i=>heat.get(i)||0),flora:adventure?.stream?.floraTint?Array.from(b.cells,floraTag):null}));
  function write(up){for(let {b,cells} of backups)for(let i of cells){let k=up?i:i-W;setCellMaterial(k,0);setCellOwner(k,0);setCellDamage(k,0);heat.delete(k)}
   for(let {b} of backups){b._support=b._viewSource=null;if(b.rigid)b.rigid._cellSource=b.rigid.sleepSource=null;}
-  for(let {b,cells,scars,temps} of backups)for(let j=0;j<cells.length;j++){let i=cells[j]-(up?W:0);b.cells[j]=i;setCellMaterial(i,b.materials[j]);setCellOwner(i,b.id);setCellDamage(i,scars[j]);if(temps[j]>.008)heat.set(i,temps[j])}}
+  for(let {b,cells,scars,temps,flora} of backups)for(let j=0;j<cells.length;j++){let i=cells[j]-(up?W:0);b.cells[j]=i;setCellMaterial(i,b.materials[j]);if(flora)setFloraTag(i,flora[j]);setCellOwner(i,b.id);setCellDamage(i,scars[j]);if(temps[j]>.008)heat.set(i,temps[j])}}
  write(true);if(!tryMoveGrid(0,-1)){write(false);return false}
  stackStamp++;
  for(let {b,cells} of backups){remapBondScars(cells,Array.from(b.cells));if(b.rigid){b.rigid.y--;for(let c of b.rigid.current)c.y--;}b.vy=Math.min(b.vy,vy*.45);if(b.rigid){b.rigid.vy=b.vy;b.rigid.rest=0}}
