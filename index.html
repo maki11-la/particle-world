@@ -48,7 +48,10 @@ function trackStreamCell(i,service=true){
 }
 function cellMaterial(i){return i<a.length?a[i]:terrainBanks?.read(i,'material')}
 function cellOwner(i){return i<owner.length?owner[i]:terrainBanks?.read(i,'owner')}
-function setCellMaterial(i,v){if(i<a.length){if(streamDirtyTracker&&a[i]!==v)trackStreamCell(i);a[i]=v;}else terrainBanks?.write(i,v,'material')}
+function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;}a[i]=v;}else terrainBanks?.write(i,v,'material')}
+// Native plant identity follows the real material cell, not its original world coordinate.
+function floraTag(i){return adventure?.stream?.floraTint?.[i]||0}
+function setFloraTag(i,tint){const s=adventure?.stream;if(!s?.floraTint||s.floraTint[i]===tint)return;s.floraTint[i]=tint;if(streamDirtyTracker)trackStreamCell(i,false)}
 function setCellOwner(i,v){if(v===-1)hasLooseHint=true;if(i<owner.length){if(streamDirtyTracker&&owner[i]!==v)trackStreamCell(i);owner[i]=v;}else terrainBanks?.write(i,v,'owner')}
 function hasLooseOwner(){return owner.includes(-1)||!!terrainBanks?.includesOwner(-1)}
 function materialSlice(start,end){
@@ -57,7 +60,7 @@ function materialSlice(start,end){
 }
 function fillMaterial(value,start=0,end=N){
  if(streamDirtyTracker){streamDirtyTracker.dirtyAll=true;cityServiceDirtyAll(streamDirtyTracker);wakeAllLakes(streamDirtyTracker);}
- if(!terrainBanks){a.fill(value,start,end);return;}
+ if(!terrainBanks){a.fill(value,start,end);streamDirtyTracker?.floraTint?.fill(0,start,end);return;}
  for(let i=start;i<end;i++)setCellMaterial(i,value);
 }
 function fillOwner(value,start=0,end=N){
@@ -849,7 +852,8 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
    if(motion){const m=mass[materials[j]];weight+=m;cy+=((n/W)|0)*m}
   }
   {
-  const b={id,cells,materials,construction:prior?.construction,fixture:prior?.fixture,cityFurniture:prior?.cityFurniture,cityFurnitureParked:prior?.cityFurnitureParked,frontierDormant:prior?.cityFurnitureParked?true:undefined,lastWave:prior?.lastWave,
+  const hasFlora=!!adventure?.stream?.floraTint&&cells.some(nativePlantAt);
+  const b={id,cells,materials,hasFlora,flora:hasFlora&&cells.every(nativePlantAt),construction:prior?.construction,fixture:prior?.fixture,cityFurniture:prior?.cityFurniture,cityFurnitureParked:prior?.cityFurnitureParked,frontierDormant:prior?.cityFurnitureParked?true:undefined,lastWave:prior?.lastWave,
    debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,
    vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};
   if(motion)cy/=weight;
@@ -911,15 +915,12 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
  if(!changedIds){supportedWorld=adventure;terrainEdits.clear()}
  strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false}
 function solidAt(x,y){return !inside(x,y)?get(x,y)!==0:!!cellMaterial(x+y*W)&&cellOwner(x+y*W)>=0}
-// Gen7 flora occupies real material cells for weapons, thermal reactions,
-// water and structural simulation, but its original rooted cells are not
-// a collision surface for characters. The same generated flag is carried
-// with the native color raster; artificial timber and shifted debris
-// do not acquire this flag just by using the wood/leaf material ID.
+// Native flora (rooted or detached) is a real material for weapons, heat,
+// water and structural simulation, but never a character collision surface.
+// Identity follows each cell; material IDs 4/5 alone cannot imply flora.
 function nativePlantAt(i){
- const s=adventure?.stream;
- if(!(s?.plantTint?.[i]&128)||cellOwner(i)!==0)return false;
- const m=cellMaterial(i);return (m===4||m===5)&&s.initial[i]===m;
+ if(!(floraTag(i)&128))return false;
+ const m=cellMaterial(i);return m===4||m===5;
 }
 function actorSolidAt(x,y){if(!inside(x,y))return get(x,y)!==0;const i=x+y*W;return !!cellMaterial(i)&&cellOwner(i)>=0&&!nativePlantAt(i)}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(actorSolidAt(i,j))return true;return false}
@@ -934,6 +935,8 @@ function yieldLoose(i,vx=0,vy=0,relocate=false){
   let plan=planGrainYield([i],()=>false,(x,y)=>body(x,y),i%W,30,3);
   if(plan&&plan.length){commitGrainYield(plan);return}
  }
+ // Live leaf/stem fragments remain real cells even when a grain cannot shift.
+ if(nativePlantAt(i))return;
  burning.delete(i);
  let m=cellMaterial(i);emitDust(i%W+.5,((i/W)|0)+.5,m,vx,vy);setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0);kicks.delete(i);
 }
@@ -971,7 +974,7 @@ function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,all
  return plan;
 }
 function commitGrainYield(plan){
- for(let {src,dest,m} of plan){setCellMaterial(src,0);setCellOwner(src,0);setCellDamage(src,0);kicks.delete(src);setCellMaterial(dest,m);setCellOwner(dest,-1);setCellDamage(dest,0);kicks.delete(dest)}
+ for(let {src,dest,m} of plan){const flora=floraTag(src);setCellMaterial(src,0);setCellOwner(src,0);setCellDamage(src,0);kicks.delete(src);setCellMaterial(dest,m);setFloraTag(dest,flora);setCellOwner(dest,-1);setCellDamage(dest,0);kicks.delete(dest)}
 }
 function pressGrain(x,y,px,py,dir=0,allowSide=true){
  if(!inside(x,y))return false;let i=x+y*W;if(!cellMaterial(i)||cellOwner(i)!==-1)return false;
@@ -1210,7 +1213,7 @@ function cutLine(x0,y0,x1,y1,r=1){hasLooseHint=true;
         }
       }
     }
-    if(dest>=0){setCellMaterial(dest,cellMaterial(n));setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(n,0);setCellOwner(n,0);moved++}
+    if(dest>=0){setCellMaterial(dest,cellMaterial(n));setFloraTag(dest,floraTag(n));setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(n,0);setCellOwner(n,0);moved++}
     else setCellOwner(n,-1);setCellDamage(n,0);kicks.delete(n);
   }
   // A pointer cut can land between worker dispatch and publication.
@@ -1374,8 +1377,9 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesiv
     // A wave may only sever a bond outright when both sides keep a meaningful
     // fragment (>=5 cells). Smaller pockets stay cracked at .985 instead of
     // dissolving into single particles; later cuts free them as part of a chunk.
-    // Sand and leaves are granular materials and stay exempt: they may powder.
-    else if(limit>=1&&old+allocation/cap>=1&&c.m!==3&&c.m!==5&&d.m!==3&&d.m!==5&&grindsLargeBody(graph,i,e,fragGuard))limit=Math.max(old,.985);
+    // Legacy untagged leaf and sand grains stay exempt. Native living
+    // leaves/stems instead retain a section of connected tissue.
+    else if(limit>=1&&old+allocation/cap>=1&&((c.flora||d.flora)? !visibleFragmentBond(graph,i,e,5):c.m!==3&&c.m!==5&&d.m!==3&&d.m!==5&&grindsLargeBody(graph,i,e,fragGuard)))limit=Math.max(old,.985);
     let cost=Math.min(allocation,Math.max(0,limit-old)*cap);
     let value=Math.min(limit,old+cost/cap);if(value>old){graph.set(e,value);used+=cost;if(value>=1&&old<1)cracked++}
    }
@@ -1400,7 +1404,7 @@ function worldBondGraph(sourceOwners=cellOwner){
   let entry=cache.get(b.id);if(!entry){entry={s:b.rigid,g:rigidBondGraph(b.rigid),ids:rigidCells(b.rigid)};cache.set(b.id,entry)}
   let bid=entry.ids.get(i)?.bid;return bid===undefined?null:{...entry,bid}
  }
- return {worldGrid:true,node:i=>cellMaterial(i)?{x:i%W,y:(i/W)|0,m:cellMaterial(i),fatigue:cellDamage(i)}:null,
+ return {worldGrid:true,node:i=>cellMaterial(i)?{x:i%W,y:(i/W)|0,m:cellMaterial(i),fatigue:cellDamage(i),flora:floraTag(i)}:null,
  edges:i=>{let l=local(i);if(l)return l.g.edges(l.bid).map(e=>{let c=l.g.node(e.to),j=c.x+c.y*W;return {to:j,key:gridKey(i,j),seed:stablePhysicsBond(i,j),axis:e.axis,local:l.g,edge:e}}).filter(e=>cellMaterial(e.to)&&sourceOwners(e.to)===sourceOwners(i));
   return neighborIndices(i).filter(j=>cellMaterial(j)&&sourceOwners(i)>=0&&sourceOwners(j)===sourceOwners(i)).map(j=>({to:j,key:gridKey(i,j),seed:stablePhysicsBond(i,j),axis:Math.abs(j-i)===1?0:1}))},
  damage:e=>Math.max(bondScars.get(e.key)||0,e.local?e.local.damage(e.edge):0),
@@ -1420,7 +1424,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge){
  let candidates=[],remaining=budget,spent=0,broken=0,emitted=[];
  let waveEnergy=new Map(result.visual.map(v=>[v.i,v.energy]));
  for(let {i,energy,depth} of result.visual){
-  if(cellOwner(i)<0||depth>Math.round(3+charge*5)||energy<.18)continue;
+  if(cellOwner(i)<0||nativePlantAt(i)||depth>Math.round(3+charge*5)||energy<.18)continue;
   let xx=i%W,yy=(i/W)|0,open=neighborIndices(i).filter(j=>!cellMaterial(j)&&!body(j%W,(j/W)|0));
   if(!open.length)continue;
   let edges=graph.edges(i),intact=edges.filter(e=>graph.damage(e)<1);if(!edges.length)continue;
@@ -1944,9 +1948,9 @@ function swing(charge=1){
  document.getElementById('toolResult').textContent=(v?v.name:'素手')+'：'+style.name+(charge>1.05?'（広範囲チャージ '+Math.round((charge-1)*50)+'%）':'');
 }
 function yieldFragileRubble(i,vx,vy){
- if(scene==='building')return false;
+ if(scene==='building'||nativePlantAt(i))return false;
  if(cellOwner(i)<=0||cellDamage(i)<.38)return false;
- let b=groups.find(b=>b.id===cellOwner(i));if(!b||b.foundation?.length||b.cells.length>4)return false;
+ let b=groups.find(b=>b.id===cellOwner(i));if(!b||b.foundation?.length||b.cells.length>4||b.hasFlora)return false;
  if(!b.cells.every(j=>cellMaterial(j)&&cellOwner(j)===b.id))return false;
  let mean=Array.from(b.cells).reduce((n,j)=>n+cellDamage(j),0)/b.cells.length;if(mean<.45)return false;
  for(let j of b.cells){emitDust(j%W+.5,((j/W)|0)+.5,cellMaterial(j),vx,vy);put(j%W,(j/W)|0,0)}
@@ -2616,7 +2620,7 @@ function kickStep(){
     if(sy&&!blockY){if(free(xx,yy+sy)||(xx===x&&yy+sy===y))yy+=sy;else{blockY=true;if(sy>0)hitGround=true;k.vy=sy>0?-Math.abs(k.vy)*.23:.12;k.ry=0}}
    }
    let dest=xx+yy*W;
-   if(dest!==start){setCellMaterial(dest,m);setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(start,0);setCellOwner(start,0);setCellDamage(start,0)}
+   if(dest!==start){setCellMaterial(dest,m);setFloraTag(dest,floraTag(start));setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(start,0);setCellOwner(start,0);setCellDamage(start,0)}
    if(!hitGround||Math.abs(k.vx)>.35||Math.abs(k.vy)>.35)kicks.set(dest,k);
    continue;
   }
@@ -2627,7 +2631,7 @@ function kickStep(){
    if(stepX){if(free(xx+stepX,yy)||(xx+stepX===x&&yy===y)){xx+=stepX}else{k.vx*=-.35;k.rx=0;dx=0;break}}
   }
   let dest=xx+yy*W;
-  if(dest!==start){setCellMaterial(dest,m);setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(start,0);setCellOwner(start,0);setCellDamage(start,0)}
+  if(dest!==start){setCellMaterial(dest,m);setFloraTag(dest,floraTag(start));setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(start,0);setCellOwner(start,0);setCellDamage(start,0)}
   if(!hitGround||Math.abs(k.vx)>.35||Math.abs(k.vy)>.35)kicks.set(dest,k);
  }
 }
@@ -6833,8 +6837,8 @@ function streamFlush(s,forceFull=false){
  if(!full)s.dirtyList.subarray(0,count).sort();
  for(let k=0;k<count;k++){
   const i=full?k:s.dirtyList[k];
-  const m=a[i],damage=denseDamage[i],loose=owner[i]!==0;
-  if(m===s.initial[i]&&!damage&&!loose&&!s.edited[i])continue;
+  const m=a[i],damage=denseDamage[i],loose=owner[i]!==0,flora=s.floraTint?.[i]||0,initialFlora=(s.plantTint?.[i]&128)?s.plantTint[i]:0;
+  if(m===s.initial[i]&&!damage&&!loose&&flora===initialFlora&&!s.edited[i])continue;
   const x=s.x+i%W,y=s.y+Math.floor(i/W);
   if(streamHome(x,y)){
    const j=x+y*W;
@@ -6845,7 +6849,8 @@ function streamFlush(s,forceFull=false){
    }
    continue;
   }
-  const v=m===s.initial[i]&&!damage&&!loose?null:[m,loose?1:0,damage];
+  const defaultFlora=!loose&&m===s.initial[i]?initialFlora:0;
+  const v=m===s.initial[i]&&!damage&&!loose&&flora===initialFlora?null:(flora!==defaultFlora?[m,loose?1:0,damage,flora]:[m,loose?1:0,damage]);
   streamEdit(s,x,y,v);s.edited[i]=v?1:0;
  }
  if(s.dirtyFlags){
@@ -6936,6 +6941,7 @@ function streamLoad(s,gx,gy){
  },undefined,s.generation);
  }
  s.initial.set(a);
+ s.floraTint=s.plantTint?.map(t=>(t&128)?t:0)||null;
  s.skyFloor=null;s.skyHorizon=null;
  if(s.generation>=9&&s.y<126){
   s.skyFloor=new Int16Array(W);s.skyHorizon=new Int16Array(W);
@@ -6949,10 +6955,11 @@ function streamLoad(s,gx,gy){
  }
  for(let cx=s.x/155;cx<(s.x+W)/155;cx++)for(let cy=Math.floor(s.y/32);cy<(s.y+H)/32;cy++){
   const chunk=s.changes.get(cx+','+cy);if(!chunk)continue;
-  for(const [n,[m,loose,d]] of chunk){
+  for(const [n,[m,loose,d,flora]] of chunk){
    const x=cx*155+n%155-s.x,y=cy*32+Math.floor(n/155)-s.y;
    if(y<0||y>=H)continue;
    const i=x+y*W;a[i]=m;owner[i]=loose&&m?-1:0;denseDamage[i]=d;s.edited[i]=1;
+   if(s.floraTint)s.floraTint[i]=(m===4||m===5)?(flora??(!loose&&m===s.initial[i]?s.floraTint[i]:0)):0;
   }
  }
  for(const [key,v] of s.bonds){
@@ -7826,7 +7833,7 @@ function collectSweptTerrain(s,previous,prior,steps,physical=false){
     if(!s.sweptTerrain.has(i)||s.sweptTerrain.get(i).speed<speed)
      s.sweptTerrain.set(i,{x,y,i,speed,ux:dx*steps/speed,uy:dy*steps/speed,mode:s.profile,...(physical?{fromX:ox,fromY:oy}:{rootX:s.origin.x,rootY:s.origin.y})});
    }
-   break;
+   if(!nativePlantAt(i))break;
   }
  }
 }
@@ -8396,7 +8403,7 @@ document.getElementById('pickPart').onclick=pickPart;document.getElementById('ro
 // Discrete rigid-pixel motion. Each pose is reconstructed from a stable reference,
 // assigning a distinct cell to every particle. No pixels are discarded during rotation.
 function rigidState(cells,vx=0,vy=0,omega=0){
- cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
+ cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,flora:c.flora??floraTag(c.x+c.y*W),fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
  let weight=0,x=0,y=0;for(let c of cells){let m=mass[c.m];weight+=m;x+=c.x*m;y+=c.y*m}x/=weight;y/=weight;
  let radius=1;for(const c of cells)radius=Math.max(radius,Math.hypot(c.x-x,c.y-y));
  return {x,y,weight,angle:0,vx,vy,omega,radius,prevPose:{x,y,angle:0},links:new Map(),ref:cells.map(c=>({...c,rx:c.x-x,ry:c.y-y})),current:cells};
@@ -8636,7 +8643,7 @@ function crushContacts(loads){
  crushProgress.clear();for(let [i,v] of next)crushProgress.set(i,v);
  // Wear below 1 changes strength only. The graph writes both scar stores.
  let pressureGraph;
- for(let i of failed){let m=cellMaterial(i),x=i%W,y=(i/W)|0;if(!m||cellOwner(i)<0)continue;if((facility?.matte||scene==='building'||adventure)&&cellOwner(i)>0){let graph=pressureGraph??=worldBondGraph();for(let e of graph.edges(i)){let old=graph.damage(e);if(old<.97)graph.set(e,Math.min(.97,old+.2))}continue}emitDust(x+.5,y+.5,m,(random()-.5)*1.0,-.15);put(x,y,0);dirty=true;}
+ for(let i of failed){let m=cellMaterial(i),x=i%W,y=(i/W)|0;if(!m||cellOwner(i)<0)continue;if(nativePlantAt(i)||(facility?.matte||scene==='building'||adventure)&&cellOwner(i)>0){let graph=pressureGraph??=worldBondGraph();for(let e of graph.edges(i)){let old=graph.damage(e);if(old<.97)graph.set(e,Math.min(.97,old+.2))}continue}emitDust(x+.5,y+.5,m,(random()-.5)*1.0,-.15);put(x,y,0);dirty=true;}
  // Release any foundation cell whose support has actually disappeared.
  for(let b of groups)if(b.foundation?.length){let before=b.foundation.length;b.foundation=b.foundation.filter(i=>cellMaterial(i)&&i+W<N&&cellMaterial(i+W)&&cellOwner(i+W)===0);if(b.foundation.length!==before){dirty=true;}}
  if(failed.length){cascadeCount++;cutNotice='接触圧で支持部が圧壊';noticeTime=140}
@@ -9410,11 +9417,11 @@ function groupStep(stackLoads=new Map()){
    // bodies still falling around it and ground away, while a resting
    // pile is only ever disturbed by the yields that relocate grains.
    // Authored construction and fixtures keep their solid small parts.
-   if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
+   if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture&&!b.flora){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
    if(s.sleepSource!==s.current){let own=new Set(b.cells);s.sleepSource=s.current;s.sleepVersion=s._bondVersion||0;s.sleepFeet=s.current.map(c=>c.x+(c.y+1)*W).filter(i=>i<N&&!own.has(i)&&cellMaterial(i)&&cellOwner(i)>=0).map(i=>[i,cellOwner(i)])}
    if(s.sleepVersion===(s._bondVersion||0)&&s.sleepFeet?.length&&s.sleepFeet.every(([i,id])=>cellMaterial(i)&&cellOwner(i)===id)){next.push(b);continue}
   }
-  let expand=0;for(let c of s.current){let i=c.x+c.y*W,t=localCold?0:heat.get(i)||0;c.fatigue=cellDamage(i);s.ref[c.bid].fatigue=c.fatigue;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let rod=facility?.matte&&activeSwing?.rod?rodBox(activeSwing,activeSwing.pose,activeSwing.origin):null;let blockedAt=(x,y)=>!inside(x,y)||(roomBounds&&(x<roomBounds.lo||x>=roomBounds.hi))||body(x,y)||(cellMaterial(x+y*W)&&cellOwner(x+y*W)!==b.id)||(rod&&cellOwner(x+y*W)!==b.id&&rodCell(rod,x,y))||(hammerCells&&cellOwner(x+y*W)!==b.id&&hammerCells.has(x+y*W));
+  let expand=0;for(let c of s.current){let i=c.x+c.y*W,t=localCold?0:heat.get(i)||0;c.fatigue=cellDamage(i);s.ref[c.bid].fatigue=c.fatigue;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let rod=facility?.matte&&activeSwing?.rod?rodBox(activeSwing,activeSwing.pose,activeSwing.origin):null;let blockedAt=(x,y)=>!inside(x,y)||(roomBounds&&(x<roomBounds.lo||x>=roomBounds.hi))||(!b.flora&&body(x,y))||(cellMaterial(x+y*W)&&cellOwner(x+y*W)!==b.id)||(rod&&cellOwner(x+y*W)!==b.id&&rodCell(rod,x,y))||(hammerCells&&cellOwner(x+y*W)!==b.id&&hammerCells.has(x+y*W));
   if(s.scale!==oldScale){let candidate=rasterPose(s,s.x,s.y,s.angle,blockedAt);if(candidate){s.current=candidate;s.gridX=s.x;s.gridY=s.y}else s.scale=oldScale}
   // A building's original foundation is a constraint, not merely floor friction.
   // Local damage can release a component; attached components cannot slide or fly.
@@ -9442,28 +9449,29 @@ function groupStep(stackLoads=new Map()){
   // residual spin keeps its rest counter from ever starting (a one-cell
   // body rasterises to the same cell at any angle). Settled fine rubble
   // becomes loose grains, as in the sleeping-body path above.
-  if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture&&!b.foundation?.length){
+  if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture&&!b.foundation?.length&&!b.flora){
    b._stillSteps=(b._stillSteps||0)+1;
    if(b._stillSteps>=4&&s.current.some(c=>c.y+1>=H||cellMaterial(c.x+(c.y+1)*W)&&cellOwner(c.x+(c.y+1)*W)!==b.id)){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
   }
   next.push(b);continue}
-  stackStamp++;let scars=Array.from(b.cells,i=>cellDamage(i)),fires=Array.from(b.cells,i=>burning.get(i)),temps=Array.from(b.cells,i=>heat.get(i)||0);for(let c of s.current)scars[c.slot]=Math.max(scars[c.slot],c.fatigue||0);
+  stackStamp++;let scars=Array.from(b.cells,i=>cellDamage(i)),fires=Array.from(b.cells,i=>burning.get(i)),temps=Array.from(b.cells,i=>heat.get(i)||0),flora=b.hasFlora?Array.from(b.cells,floraTag):null;for(let c of s.current)scars[c.slot]=Math.max(scars[c.slot],c.fatigue||0);
   for(let i of b.cells){clearBondCell(i);burning.delete(i);heat.delete(i)}
   for(let i of b.cells){setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0)}
   if(!fragments){
    b._band=b._support=b._viewSource=null;
-   for(let c of s.current){let n=c.x+c.y*W,j=c.slot;b.cells[j]=n;setCellMaterial(n,b.materials[j]);setCellOwner(n,b.id);setCellDamage(n,scars[j]);if(fires[j])burning.set(n,fires[j]);if(temps[j]>.008)heat.set(n,temps[j])}
+   for(let c of s.current){let n=c.x+c.y*W,j=c.slot;b.cells[j]=n;setCellMaterial(n,b.materials[j]);if(flora)setFloraTag(n,flora[j]);setCellOwner(n,b.id);setCellDamage(n,scars[j]);if(fires[j])burning.set(n,fires[j]);if(temps[j]>.008)heat.set(n,temps[j])}
    writeGridScars(s);next.push(b);continue;
   }
   for(let f of fragments){
    {
     let id=nextId++,cells=f.cells,materials=new Uint8Array(cells.length),indices=new Int32Array(cells.length);
     for(let j=0;j<cells.length;j++){const c=cells[j];materials[j]=c.m;indices[j]=c.x+c.y*W}
-    for(let j=0;j<indices.length;j++){let i=indices[j];setCellMaterial(i,materials[j]);setCellOwner(i,id);setCellDamage(i,scars[f.cells[j].slot]);let oldFire=fires[f.cells[j].slot];if(oldFire)burning.set(i,oldFire);let t=temps[f.cells[j].slot];if(t>.008)heat.set(i,t)}
+    for(let j=0;j<indices.length;j++){let i=indices[j];setCellMaterial(i,materials[j]);if(flora)setFloraTag(i,flora[f.cells[j].slot]);setCellOwner(i,id);setCellDamage(i,scars[f.cells[j].slot]);let oldFire=fires[f.cells[j].slot];if(oldFire)burning.set(i,oldFire);let t=temps[f.cells[j].slot];if(t>.008)heat.set(i,t)}
     let foundation=b.foundation?.length?Array.from(indices).filter(i=>b.foundation.includes(i)):[];let vx=foundation.length?0:f.vx,vy=foundation.length?0:f.vy,omega=foundation.length?0:f.omega;
     if(!adventure&&scene!=='building'&&!facility?.matte&&!foundation.length&&cells.length<=4){for(let c of cells){let i=c.x+c.y*W;emitDust(c.x+.5,c.y+.5,c.m,vx,vy);burning.delete(i);heat.delete(i);setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0);clearBondCell(i)}continue}
     let state=fragmentState(s,f.cells,vx,vy,omega);writeGridScars(state);
-    next.push({id,cells:indices,materials,construction:b.construction,fixture:b.fixture,cityFurniture:b.cityFurniture,lastWave:b.lastWave,debris:true,foundation,vx,vy,omega,rigid:state});
+    const hasFlora=!!flora&&indices.some(nativePlantAt);
+    next.push({id,cells:indices,materials,hasFlora,flora:hasFlora&&indices.every(nativePlantAt),construction:b.construction,fixture:b.fixture,cityFurniture:b.cityFurniture,lastWave:b.lastWave,debris:true,foundation,vx,vy,omega,rigid:state});
    }
   }
  }
@@ -9603,7 +9611,7 @@ function looseStep(){if(facility?.unified&&hasLooseHint&&!hasLooseOwner())hasLoo
  for(let y=H-2;y>=0;y--){
   let rev=random()<.5; // Keep the original random stream, including skipped rows.
   if(skipDepth&&y>=expeditionViewHeight)continue;
-  for(let z=lo;z<=hi;z++){let x=rev?hi+lo-z:z,i=x+y*W;if((i<owner.length?owner[i]:cellOwner(i))!==-1||!cellMaterial(i)||kicks.has(i))continue;let d=random()<.5?-1:1;for(let k=0;k<3;k++){let nx=x+(k===0?0:k===1?d:-d),ny=y+1,n=nx+ny*W;if(nx<roomBounds.lo||nx>=roomBounds.hi||cellMaterial(n)||body(nx,ny))continue;setCellMaterial(n,cellMaterial(i));setCellOwner(n,-1);setCellMaterial(i,0);setCellOwner(i,0);break}}}}
+  for(let z=lo;z<=hi;z++){let x=rev?hi+lo-z:z,i=x+y*W;if((i<owner.length?owner[i]:cellOwner(i))!==-1||!cellMaterial(i)||kicks.has(i))continue;let d=random()<.5?-1:1;for(let k=0;k<3;k++){let nx=x+(k===0?0:k===1?d:-d),ny=y+1,n=nx+ny*W;if(nx<roomBounds.lo||nx>=roomBounds.hi||cellMaterial(n)||body(nx,ny))continue;setCellMaterial(n,cellMaterial(i));setFloraTag(n,floraTag(i));setCellOwner(n,-1);setCellMaterial(i,0);setCellOwner(i,0);break}}}}
 function grounded(){for(let x=p.x;x<p.x+p.w;x++)if(actorSolidAt(x,p.y+p.h))return true;return false}
 const chargeMax=60;
 function chargeMultiplier(t){return 1+2*Math.min(1,Math.max(0,t-5)/(chargeMax-5))}
@@ -10020,15 +10028,16 @@ function finishPhysics(){
 function drawContinuousBodies(bodies,alpha,batch=null){
  const ink=batch||g;
  for(let b of bodies){let s=b.rigid,{x,y,angle}=rigidVisualPose(s,tick+Math.max(0,alpha*2-tick%2));
-  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let shade=adventure?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
-   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade;if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
+  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let shade=adventure?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+(c.flora||0)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
+   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade+':'+(start.flora||0);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
     for(let k=1;k<row.length;k++){let c=row[k];if(c.x===end.x+1)end=c;else{list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);start=end=c}}list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);
    }
    // A fragment keeps its material and shading for its entire rigid pose.
    // Cache the CSS colour with its runs, including for single-cell chips.
    if(adventure)for(const [key,line] of runs){
-    const [m,,shade]=key.split(':').map(Number);
-    line.css='rgb('+colors[m].map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';
+    const [m,,shade,tint]=key.split(':').map(Number);
+    const rgb=m===5&&tint?nativePlantPalette[tint&127]||colors[m]:colors[m];
+    line.css='rgb('+rgb.map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';
    }
    s.renderRuns=runs;
   }
@@ -10040,7 +10049,7 @@ function drawContinuousBodies(bodies,alpha,batch=null){
     for(const [rx,ry,w] of runs)g.rect(rx,ry,w,1);
     g.fill();continue;
    }
-   let [m,pid,shade]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):colors[m];if(batch){
+   let [m,pid,shade,tint]=key.split(':').map(Number);let col=facility?.matte?matteColor(m,pid):scene==='building'&&m===4?[174,181,185]:facility?.art?(m===6?[117,123,122]:[82,87,84]):m===5&&tint?nativePlantPalette[tint&127]||colors[m]:colors[m];if(batch){
     batch.fillStyle=col;
     for(const run of runs)batch.fillRect(run[0],run[1],run[2],1);
     continue;
@@ -10090,7 +10099,7 @@ function drawStreamGrid(smoothIds,elasticState,top,bottom){
  for(let y=top;y<bottom;y++)for(let x=0,i=cam+y*W,k=y*V*4;x<V;x++,i++,k+=4){
   const wx=x+cam,v=a[i],id=owner[i];
   if(!v||(smooth&&smoothIds.has(id))){buf[k+3]=0;continue}
-  const tint=id===0&&stream.initial[i]===v?stream.plantTint?.[i]:0;
+  const tint=stream.floraTint?.[i]||(id===0&&stream.initial[i]===v&&v===2?stream.plantTint?.[i]:0);
   let col=v===5&&tint?nativePlantPalette[tint&127]||colors[v]:v===2&&volcanicStonePalette[tint]?volcanicStonePalette[tint]:colors[v],s=((wx*13+y*17+wx*y*7)&15)-7;
   if(activeBattle&&y>=112&&id===0&&!(wx>=expeditionDepthStart&&v===1)){
    col=y<114?[119,129,136]:y<118?[87,98,107]:[66,76,84];s*=.28;
