@@ -48,14 +48,14 @@ assert.ok(walls>30&&kinds.size===3);console.log('PASS thick wall raster, grounde
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4;let ms=0;performance.now=()=>++ms*.05});
   await page.setViewportSize({width:1050,height:680});
   await boot('city');await run('persistProfile();0');const oldKey=await run('saveKey'),old=await page.evaluate(k=>localStorage.getItem(k),oldKey);
-  await page.locator('#wallsWorldDemo').click();await page.waitForURL('**/*terrain=walls');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+  await page.goto(h.url+'/?scene=adventure&seed=456&terrain=walls');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
   await run('persistProfile();0');const wallKey=await run('saveKey'),oldWall=await page.evaluate(k=>localStorage.getItem(k),wallKey);
 
-  await page.locator('#breachWorldDemo').click();await page.waitForURL('**/*terrain=breach');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+  await page.goto(h.url+'/?scene=adventure&seed=456&terrain=breach');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
   const initial=await run(`(()=>{const s=adventure.stream,ds=WorldCity.breach.descriptors(profile.world.seed,1240,2100);return {generation:s.generation,at:[s.x+p.x,s.y+p.y],key:saveKey,solid:rectOccupied(p.x,p.y),start:WorldCity.breach.start(profile.world.seed),valid:!!Expedition.readSave(localStorage.getItem(saveKey)),label:document.getElementById('battleStatus').textContent,ds,props:s.furniture.size,service:s.cityService?.nodes.length??0,view:[V,expeditionViewHeight]}})()`);
   assert.equal(initial.generation,6);assert.deepEqual(initial.at,initial.start);assert.ok(initial.valid&&!initial.solid&&initial.label.includes('破壊進行'));assert.equal(initial.props,0);assert.equal(initial.service,0);assert.notEqual(initial.key,oldKey);assert.notEqual(initial.key,wallKey);
   assert.deepEqual(initial.view,[264,132],'no camera shrink/zoom');
-  assert.equal(await page.locator('#breachWorldDemo').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#breachWorldDemo').count(),0,'legacy terrain is direct URL only');
   const wall=initial.ds[0];assert.ok(wall.w>=14&&wall.h>=80);
   // Enemy AI is disabled only to isolate ordinary locomotion and physical
   // wall interactions in this replay. The existing game is otherwise unchanged.
