@@ -935,7 +935,9 @@ function yieldLoose(i,vx=0,vy=0,relocate=false){
   let plan=planGrainYield([i],()=>false,(x,y)=>body(x,y),i%W,30,3);
   if(plan&&plan.length){commitGrainYield(plan);return}
  }
- // Live leaf/stem fragments remain real cells even when a grain cannot shift.
+ // In the expedition a blocked loose grain remains physical matter.
+ // The player can overlap loose grains; impulse-only effects move rather than erase them.
+ if(adventure){if(!relocate){const k=kicks.get(i);kicks.set(i,{vx:Math.max(-5,Math.min(5,(k?.vx||0)+vx)),vy:Math.max(-4,Math.min(4,(k?.vy||0)+vy)),rx:0,ry:0});}return;}
  if(nativePlantAt(i))return;
  burning.delete(i);
  let m=cellMaterial(i);emitDust(i%W+.5,((i/W)|0)+.5,m,vx,vy);setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0);kicks.delete(i);
@@ -953,7 +955,7 @@ function tryMoveGrid(dx,dy){
 }
 // Foot pressure: move loose grains only one cell, preferentially downward.
 // Shared granular displacement. The plan is committed only when every contact can yield.
-function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,allowSide=true){
+function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,allowSide=true,allowUp=false){
  let plan=[],reserved=new Set(),remaining=budget;
  for(let src of new Set(sources)){
   if(!cellMaterial(src)||cellOwner(src)!==-1)continue;
@@ -962,7 +964,7 @@ function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,all
    let [xx,yy,d,effort]=queue[k],key=xx+yy*W;
    if(d>0&&!cellMaterial(key)&&!excluded(key)&&!reserved.has(key)&&!blocked(xx,yy)){dest=key;cost=effort;break}
    if(d>=maxDistance)continue;
-   let dirs=[[0,1],[side,1],[-side,1]];if(allowSide)dirs.push([side,0],[-side,0]);
+   let dirs=[[0,1],[side,1],[-side,1]];if(allowSide)dirs.push([side,0],[-side,0]);if(allowUp)dirs.push([side,-1],[-side,-1],[0,-1]);
    for(let [dx,dy] of dirs){let nx=xx+dx,ny=yy+dy;if(!inside(nx,ny))continue;let n=nx+ny*W;
     if(seen.has(n)||reserved.has(n)||body(nx,ny)||(cellMaterial(n)&&cellOwner(n)>=0)||blocked(nx,ny))continue;
     let next=effort+mass[cellMaterial(src)]*(dy?1:1.35)+(cellMaterial(n)&&cellOwner(n)===-1?mass[cellMaterial(n)]*.7:0);
@@ -975,6 +977,16 @@ function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,all
 }
 function commitGrainYield(plan){
  for(let {src,dest,m} of plan){const flora=floraTag(src);setCellMaterial(src,0);setCellOwner(src,0);setCellDamage(src,0);kicks.delete(src);setCellMaterial(dest,m);setFloraTag(dest,flora);setCellOwner(dest,-1);setCellDamage(dest,0);kicks.delete(dest)}
+}
+// Moving a rigid piece must reserve destinations for all its displaced
+// grains before publishing the pose. A blocked candidate leaves matter intact.
+function reserveLooseForPose(destinations,center,blocked=()=>false){
+ const dest=new Set(destinations),sources=[...dest].filter(i=>cellMaterial(i)&&cellOwner(i)===-1);
+ if(!sources.length)return true;
+ if(sources.length>128)return false;
+ const plan=planGrainYield(sources,i=>dest.has(i),blocked,center,Math.min(300,45*sources.length),7,true,true);
+ if(!plan)return false;
+ commitGrainYield(plan);return true;
 }
 function pressGrain(x,y,px,py,dir=0,allowSide=true){
  if(!inside(x,y))return false;let i=x+y*W;if(!cellMaterial(i)||cellOwner(i)!==-1)return false;
@@ -1017,7 +1029,8 @@ function liftOverhead(load){
  let old=new Set(load.parts.flatMap(b=>Array.from(b.cells))),ny=p.y-1;
  // Validate the whole set first. Only upward translation, never penetration or deletion.
  for(let i of old){let n=i-W,x=n%W,y=(n/W)|0;if(n<0||body(x,y,p.x,ny)||(!old.has(n)&&(solidAt(x,y)||nativePlantAt(n))))return false}
- for(let i of old)if(!old.has(i-W))yieldLoose(i-W,0,-.8,true);
+ if(adventure){const dest=[...old].map(i=>i-W);if(!reserveLooseForPose(dest,p.x+p.w/2,(x,y)=>body(x,y)||body(x,y,p.x,ny)))return false;}
+ else for(let i of old)if(!old.has(i-W))yieldLoose(i-W,0,-.8,true);
  let backups=load.parts.map(b=>({b,cells:Array.from(b.cells),scars:Array.from(b.cells,i=>cellDamage(i)),temps:Array.from(b.cells,i=>heat.get(i)||0),flora:adventure?.stream?.floraTint?Array.from(b.cells,floraTag):null}));
  function write(up){for(let {b,cells} of backups)for(let i of cells){let k=up?i:i-W;setCellMaterial(k,0);setCellOwner(k,0);setCellDamage(k,0);heat.delete(k)}
   for(let {b} of backups){b._support=b._viewSource=null;if(b.rigid)b.rigid._cellSource=b.rigid.sleepSource=null;}
@@ -1174,7 +1187,7 @@ function horizontal(dx){
   // Shallow steps support the feet. Only push props above that height.
   // The first row met per body is its topmost cell in this column; hitting
   // light debris there tips it away instead of only sliding it.
-  for(let y=p.y+2;y<p.y+p.h-2*R;y++){let id=cellOwner(edge+y*W);if(id<=0||seen.has(id))continue;seen.set(id,y);let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick)continue;b._playerPushTick=tick;
+  for(let y=p.y;y<p.y+p.h-2*R;y++){let id=cellOwner(edge+y*W);if(id<=0||seen.has(id))continue;let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||b._playerPushTick===tick||y<p.y+2&&!b.debris)continue;seen.set(id,y);b._playerPushTick=tick;
    // Light debris is kicked aside: a stronger shove at its top edge with a
    // slight pop, so it tumbles out of the walking line instead of only
    // rocking in place. Heavier debris is still pushed at its top edge, so
@@ -1420,7 +1433,7 @@ function worldBondGraph(sourceOwners=cellOwner){
 }
 // Surface chipping consumes a reserved share of the same finite impact budget.
  // Only cells exposed to a real free neighbour may shed their remaining bonds.
-function chipSurface(graph,result,seeds,budget,ux,uy,charge){
+function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
  let candidates=[],remaining=budget,spent=0,broken=0,emitted=[];
  let waveEnergy=new Map(result.visual.map(v=>[v.i,v.energy]));
  for(let {i,energy,depth} of result.visual){
@@ -1439,6 +1452,43 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge){
  // Surface shedding stays a fine-chips effect: only a few cells per impact,
  // never a wholesale harvest of every cracked cell the wave left behind.
  const emitLimit=5+Math.round(charge*3);
+ // In ordinary adventure contacts, release a connected piece before
+ // resorting to individual chips. Only real reached cells participate;
+ // the same finite surface work pays every surviving boundary bond.
+ if(cohesive&&graph.worldGrid&&candidates.length){
+  const reached=new Map(result.visual.filter(v=>v.depth<=Math.round(4+charge*5)&&v.energy>=.12).map(v=>[v.i,v]));
+  for(const c of candidates.slice(0,8)){
+   const m=cellMaterial(c.i),owner=cellOwner(c.i);
+   // Rock/limestone, wood and cohesive soil/mud: distinct connected shapes.
+   const minimum=m===2||m===4||m===15?5:m===1||m===12||m===14?3:0;
+   if(!minimum)continue;
+   const selected=new Set([c.i]),front=[c.i],max=Math.min(emitLimit,minimum+2);
+   for(let n=0;n<front.length&&selected.size<max;n++){
+    const i=front[n],x=i%W,y=(i/W)|0;
+    const near=graph.edges(i).filter(e=>!selected.has(e.to)&&graph.damage(e)<1&&reached.has(e.to)&&cellOwner(e.to)===owner&&cellMaterial(e.to)===m&&!nativePlantAt(e.to));
+    // Wood peels along the existing vertical grain; rock follows the
+    // already reached fractured surface, rather than a painted silhouette.
+    near.sort((a,b)=>{const merit=e=>m===4?(Math.abs(((e.to/W)|0)-y)*2+reached.get(e.to).energy*.05):reached.get(e.to).energy*.10- strengthAt(e.to,m);return merit(b)-merit(a)||a.to-b.to});
+    for(const e of near){selected.add(e.to);front.push(e.to);if(selected.size>=max)break;}
+   }
+   if(selected.size<minimum)continue;
+   // Prefer cells close to an actual exposed face, not deep artificial holes.
+   const surface=front.filter(i=>neighborIndices(i).some(j=>!cellMaterial(j)));
+   if(!surface.length||surface.length<Math.ceil(selected.size/3))continue;
+   const boundary=new Map();let cost=0;
+   for(const i of selected)for(const e of graph.edges(i)){
+    if(selected.has(e.to)||graph.damage(e)>=1||boundary.has(e.key))continue;
+    boundary.set(e.key,e);
+    cost+=(1-graph.damage(e))*bondCapacity(cellMaterial(i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(i),graph.node(e.to))*weakLineFactor(graph,i,e.to)*.48;
+   }
+   const available=front.reduce((n,i)=>n+reached.get(i).energy,0);
+   if(!boundary.size||cost>remaining||cost>available*3+2)continue;
+   for(const e of boundary.values()){graph.set(e,1);broken++}
+   remaining-=cost;spent+=cost;
+   for(const i of selected)emitted.push({i,energy:reached.get(i).energy,normal:c.normal});
+   return {broken,spent,emitted};
+  }
+ }
  for(let c of candidates){
   if(emitted.length>=emitLimit)break;
   // Neighbours may already have been damaged by the preceding chip.
@@ -1561,7 +1611,7 @@ function impact(x,y,force,dir,hit=null){
  }
  const waveWork=budget*(1-surfaceShare-motionShare);
  let result=waveDamage(graph,seeds,waveWork,reach,ux,uy,charge,narrow,floor,floor?10:Infinity);
- let chips=chipSurface(graph,result,seeds,budget*surfaceShare,ux,uy,charge);
+ let chips=chipSurface(graph,result,seeds,budget*surfaceShare,ux,uy,charge,!!adventure&&!floor);
  // Only separated material receives the reserved ejection energy. Prefer an actual open direction.
  let total=chips.emitted.reduce((n,c)=>n+Math.sqrt(c.energy),0);
  // Previously only tiny surface chips received the motion reserve: an
@@ -1947,13 +1997,20 @@ function swing(charge=1){
  swingTrail=[];chargePreview=null;if(!motion){traceSwing(activeSwing);swingSound(activeSwing.budget,0)}
  document.getElementById('toolResult').textContent=(v?v.name:'素手')+'：'+style.name+(charge>1.05?'（広範囲チャージ '+Math.round((charge-1)*50)+'%）':'');
 }
+function loosenFracturedCell(i,vx=0,vy=0){
+ const m=cellMaterial(i),tag=floraTag(i),t=heat.get(i),fire=burning.get(i);
+ if(!m||cellOwner(i)<0)return false;
+ put(i%W,(i/W)|0,m,-1);if(tag)setFloraTag(i,tag);if(t!==undefined)heat.set(i,t);if(fire)burning.set(i,fire);
+ if(Math.abs(vx)+Math.abs(vy)>.05)kicks.set(i,{vx:Math.max(-5,Math.min(5,vx)),vy:Math.max(-4,Math.min(4,vy)),rx:0,ry:0});
+ dirty=true;return true;
+}
 function yieldFragileRubble(i,vx,vy){
  if(scene==='building'||nativePlantAt(i))return false;
  if(cellOwner(i)<=0||cellDamage(i)<.38)return false;
  let b=groups.find(b=>b.id===cellOwner(i));if(!b||b.foundation?.length||b.cells.length>4||b.hasFlora)return false;
  if(!b.cells.every(j=>cellMaterial(j)&&cellOwner(j)===b.id))return false;
  let mean=Array.from(b.cells).reduce((n,j)=>n+cellDamage(j),0)/b.cells.length;if(mean<.45)return false;
- for(let j of b.cells){emitDust(j%W+.5,((j/W)|0)+.5,cellMaterial(j),vx,vy);put(j%W,(j/W)|0,0)}
+ for(let j of b.cells){if(adventure)loosenFracturedCell(j,vx,vy);else{emitDust(j%W+.5,((j/W)|0)+.5,cellMaterial(j),vx,vy);put(j%W,(j/W)|0,0)}}
  dirty=true;return true;
 }
 function finishSwing(s,blocked=false){
@@ -8428,7 +8485,7 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
  function pose(x,y,angle,normal=null,speed=0){
   // Try the ordinary pose first. On downward grain contact, allow a bounded
   // mass-dependent displacement. No material is deleted or shifted on failure.
-  let contact=null;
+  let contact=null,packed=false;
   let translate=facility?.unified&&angle===s.angle,dx=translate?Math.round(x-s.gridX):0,dy=translate?Math.round(y-s.gridY):0;
   function rasterMove(block,onContact){
    if(!translate)return rasterPose(s,x,y,angle,block,onContact);
@@ -8439,11 +8496,11 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
   let cells=rasterMove(blockedAt,(c,xx,yy)=>{contact={c,xx,yy}});
   if(!cells&&contact&&inside(contact.xx,contact.yy)&&cellOwner(contact.xx+contact.yy*W)===-1){
    let candidate=rasterMove((xx,yy)=>blockedAt(xx,yy)&&!(inside(xx,yy)&&cellOwner(xx+yy*W)===-1&&get(xx,yy)&&!nativePlantAt(xx+yy*W)&&!externalBlocked(xx,yy)&&!body(xx,yy)));
-   if(candidate){for(let c of candidate)yieldLoose(c.x+c.y*W,s.vx*.3,s.vy*.3,true);cells=candidate;}
+   if(candidate){if(adventure){if(reserveLooseForPose(candidate.map(c=>c.x+c.y*W),s.x,externalBlocked))cells=candidate;else packed=true;}else{for(let c of candidate)yieldLoose(c.x+c.y*W,s.vx*.3,s.vy*.3,true);cells=candidate;}}
   }
   if(!cells&&contact){
    let {c,xx,yy}=contact;
-   if(normal&&!(s.grace>0)&&speed>=.8&&inside(xx,yy)&&cellOwner(xx+yy*W)!==-1){
+   if(normal&&!(s.grace>0)&&speed>=.8&&inside(xx,yy)&&(cellOwner(xx+yy*W)!==-1||packed)){
     const strongest=!s.contact||speed>s.contact.speed,groundHit=cityImpact&&normal.y>0&&(!s.cityGroundContact||speed>s.cityGroundContact.speed);
     if(strongest||groundHit){
      const hit={x:xx,y:yy,m:c.m,speed,nx:normal.x,ny:normal.y,vx:s.vx,vy:s.vy,terrain:!!isTerrain(xx,yy)};
@@ -8643,7 +8700,7 @@ function crushContacts(loads){
  crushProgress.clear();for(let [i,v] of next)crushProgress.set(i,v);
  // Wear below 1 changes strength only. The graph writes both scar stores.
  let pressureGraph;
- for(let i of failed){let m=cellMaterial(i),x=i%W,y=(i/W)|0;if(!m||cellOwner(i)<0)continue;if(nativePlantAt(i)||(facility?.matte||scene==='building'||adventure)&&cellOwner(i)>0){let graph=pressureGraph??=worldBondGraph();for(let e of graph.edges(i)){let old=graph.damage(e);if(old<.97)graph.set(e,Math.min(.97,old+.2))}continue}emitDust(x+.5,y+.5,m,(random()-.5)*1.0,-.15);put(x,y,0);dirty=true;}
+ for(let i of failed){let m=cellMaterial(i),x=i%W,y=(i/W)|0;if(!m||cellOwner(i)<0)continue;if(nativePlantAt(i)||(facility?.matte||scene==='building'||adventure)&&cellOwner(i)>0){let graph=pressureGraph??=worldBondGraph();for(let e of graph.edges(i)){let old=graph.damage(e);if(old<.97)graph.set(e,Math.min(.97,old+.2))}continue}if(adventure)loosenFracturedCell(i,0,.1);else{emitDust(x+.5,y+.5,m,(random()-.5)*1.0,-.15);put(x,y,0);dirty=true;}}
  // Release any foundation cell whose support has actually disappeared.
  for(let b of groups)if(b.foundation?.length){let before=b.foundation.length;b.foundation=b.foundation.filter(i=>cellMaterial(i)&&i+W<N&&cellMaterial(i+W)&&cellOwner(i+W)===0);if(b.foundation.length!==before){dirty=true;}}
  if(failed.length){cascadeCount++;cutNotice='接触圧で支持部が圧壊';noticeTime=140}
