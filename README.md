@@ -1,4 +1,4 @@
-# Particle World v2.0.13
+# Particle World v2.0.14
 
 本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
 
@@ -6,9 +6,9 @@ Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
 メインメニューは戦闘・探索、キャラクリ、現象ラボの3つのみ。旧試作地形はタブから除き、既存の直接URLと保存データは維持する。
 
-通常ゲームプレイは最新自然地形（生成世代13）。深度別地層・植生、酸・油・淡水・大型溶岩湖、自然気体が同じ連続世界に発生する。巨大火口湖は通常進行で遭遇し、専用モードを選ぶ必要はない。世代13は既存の洞窟網につながる大型地下湖と、湿潤洞窟の苔・根・菌類を追加。世代12の自然地表と壁周辺のみの舗装も維持。火口湖は約350セル幅の大湖または約460セル幅の特大湖が生成条件に応じて成立する。開始地点は同じ生成世界の安全な自然地形を決定的に選ぶ。高負荷実湖の性能目標は未達。旧野外地形は保持し、新しい本編保存領域を使用。
+通常ゲームプレイは最新自然地形（生成世代14）。深度別地層・植生、酸・油・淡水・大型溶岩湖、自然気体が同じ連続世界に発生する。巨大火口湖は通常進行で遭遇し、専用モードを選ぶ必要はない。世代14は床に茂る草・苔・シダ・広葉植物、キノコと花を追加。着水時は実水粒子に運動を伝える。世代13は既存の洞窟網につながる大型地下湖と、湿潤洞窟の苔・根・菌類を追加。世代12の自然地表と壁周辺のみの舗装も維持。火口湖は約350セル幅の大湖または約460セル幅の特大湖が生成条件に応じて成立する。開始地点は同じ生成世界の安全な自然地形を決定的に選ぶ。高負荷実湖の性能目標は未達。旧野外地形は保持し、新しい本編保存領域を使用。
 
-旧版の保存済み世界は明示URLで開ける：直前の本編 `terrain=gameplay-v2`、旧世代11 `terrain=gameplay-v1`、旧本編 `terrain=classic`、旧自然環境 `terrain=wild-v2`、旧巨大湖試作 `terrain=mega`。旧保存は削除しない。従来の別地形と現象ラボは既存機能の検証用に維持。
+旧版の保存済み世界は明示URLで開ける：直前の本編 `terrain=gameplay-v3`、旧世代12 `terrain=gameplay-v2`、旧世代11 `terrain=gameplay-v1`、旧本編 `terrain=classic`、旧自然環境 `terrain=wild-v2`、旧巨大湖試作 `terrain=mega`。旧保存は削除しない。従来の別地形と現象ラボは既存機能の検証用に維持。
 
 A dependency-free Canvas 2D destruction/action loot game. The world is generated from a seed and uses a continuous surface, caves, slopes, balcony branches, enemy posts and a return point rather than the old fixed rooms.
 
