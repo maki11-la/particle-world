@@ -1433,6 +1433,14 @@ function incomingDamage(power,armor,guarding=false){
  const afterArmor=Math.max(power-armor,power*0.35);
  return Math.max(1,Math.ceil(afterArmor*(guarding?0.35:1)));
 }
+// All unrolled base weapons are available as starters without inventory,
+// set bonuses, or salvage rewards. A found weapon remains a real gear item.
+function starterWeapon(s){return weaponKeys.includes(s.starterWeapon)?s.starterWeapon:'blade'}
+function selectStarterWeapon(s,base){
+ if(!weaponKeys.includes(base))return false;
+ if(base==='blade')delete s.starterWeapon;else s.starterWeapon=base;
+ s.equipped.weapon=null;return true;
+}
 function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
 const salvageReward=item=>2+item.rarity*3;
 function salvage(s,id){
@@ -1554,6 +1562,7 @@ function restoreParsed(v,verifiedWorld=null){
  // Legacy profiles reveal only carried gear and player-owned storage.
  s.gearCatalog=catalog??[...new Set([...s.inventory,...allBases(s.world).filter(ownedBase).flatMap(b=>b.storage)].map(i=>i.base))];
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
+ if(weaponKeys.includes(v.starterWeapon)&&v.starterWeapon!=='blade')s.starterWeapon=v.starterWeapon;
  }catch{}return s;
 }
 function readWall(entries=[]){
@@ -1577,6 +1586,7 @@ function readSave(raw){
  try{
   const v=JSON.parse(raw);
   if(!v||v.version!==2||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
+     (v.starterWeapon!==undefined&&!weaponKeys.includes(v.starterWeapon))||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
   const world=readWorld(v.world);
   if(!world||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
@@ -1641,5 +1651,5 @@ function readSave(raw){
  }catch{return null}
 }
 
-const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,starterWeapon,selectStarterWeapon,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);

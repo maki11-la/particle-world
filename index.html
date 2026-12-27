@@ -4190,7 +4190,7 @@ function resumeRooms(cp){
 }
 function applyEquipment(startingRun=false){
  if(!adventure)return;const stats=Expedition.stats(profile),weapon=profile.inventory.find(i=>i.id===profile.equipped.weapon);
- document.getElementById('heldTool').disabled=true;heldTool=weapon?Expedition.defs[weapon.base].tool:4;document.getElementById('heldTool').value=heldTool;
+ document.getElementById('heldTool').disabled=true;heldTool=Expedition.defs[weapon?.base||Expedition.starterWeapon(profile)].tool;document.getElementById('heldTool').value=heldTool;
  battle.max=100+stats.health;battle.hp=startingRun?battle.max:Math.min(battle.max,battle.hp);cancelPlayerAttack();gameRockets=gameRockets.filter(q=>!['harpoon','burst'].includes(q.spec?.impact));adventure.grab=adventure.tether=adventure.thrown=null;syncExpeditionLauncher();syncFlameAim();showMaterial();chargeUI();updateBattleHUD();
 }
 function pushWeaponBody(b,vx,vy){b.vx=vx;b.vy=vy;b.rest=0;if(b.rigid){b.rigid.vx=vx;b.rigid.vy=vy;b.rigid.rest=0;}}
