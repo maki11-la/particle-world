@@ -1242,7 +1242,7 @@ function readWorld(data){
  if(ecology!==undefined){
   if(!ecology||!ecology.sites||typeof ecology.sites!=='object'||Array.isArray(ecology.sites)||!Array.isArray(ecology.fluid))return false;
   for(const [id,r] of Object.entries(ecology.sites)){
-   if(!/^-?\d+,-?\d+$/.test(id)||!r||!Number.isInteger(r.left)||r.left<0||r.left>(data.streamGeneration===7?384:32))return false;
+   if(!/^-?\d+,-?\d+$/.test(id)||!r||!Number.isInteger(r.left)||r.left<0||r.left>(data.streamGeneration>=7?384:32))return false;
    if(r.hp!==undefined&&(!Number.isFinite(r.hp)||r.hp<0||r.hp>10000))return false;
    if(r.x!==undefined&&(!Number.isFinite(r.x)||!Number.isFinite(r.y)))return false;
    if(r.enemyKind!==undefined&&!['scout','guard','gunner','charger','shield'].includes(r.enemyKind))return false;
@@ -1266,13 +1266,13 @@ function readWorld(data){
    }
   }
   if(ecology.thermal!==undefined&&(!Array.isArray(ecology.thermal)||!ecology.thermal.every(r=>r&&Number.isSafeInteger(r.x)&&Number.isSafeInteger(r.y)&&Number.isFinite(r.t)&&Number.isFinite(r.age))))return false;
-  if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)))return false;
+  if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)&&(d.restPool===undefined||data.streamGeneration===8&&d.m==='water'&&typeof d.restPool==='string'&&/^-?\d+,-?\d+$/.test(d.restPool))&&(d.skin===undefined||d.m===9&&data.streamGeneration===8&&Number.isFinite(d.skin)&&d.skin>=0&&d.skin<=1)))return false;
   // Early streamed saves could accidentally capture the whole resident
   // object in `active`. It is a transient truth value, never world data.
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
  const streamGeneration=data.streamGeneration;
- if(streamGeneration!==undefined&&![1,2,3,4,5,6,7].includes(streamGeneration))return null;
+ if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;

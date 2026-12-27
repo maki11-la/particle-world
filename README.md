@@ -1,4 +1,4 @@
-# Particle World v2.0.3
+# Particle World v2.0.4
 
 本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
 
@@ -7,7 +7,9 @@ Play: https://maki11-la.github.io/particle-world/?scene=adventure
 - [素材地形（新しい自然地層）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=materials)
 - [都市マップ（都市戦闘）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=city)
 
-両方とも本編とは別保存です。従来の生成済み世界の差分を変更しません。
+- [大湖の自然地形（新規生成世代8）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=lakes) — 最初から溜まった広い湖、火山岩に囲まれた溶岩湖。
+
+各地形は本編とは別保存です。従来の生成済み世界の差分を変更しません。
 
 A dependency-free Canvas 2D destruction/action loot game. The world is generated from a seed and uses a continuous surface, caves, slopes, balcony branches, enemy posts and a return point rather than the old fixed rooms.
 

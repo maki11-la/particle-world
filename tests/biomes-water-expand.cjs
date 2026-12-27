@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),C=require('../world-city'),E=require('../world-ecology'),{harness}=require('./harness.cjs');
+const assert=require('node:assert/strict'),C=require('../world-city'),E=require('../world-ecology'),W=require('../world-stream'),{harness}=require('./harness.cjs');
 const raster=(seed,left,top,w,h)=>{
  const a=new Uint8Array(w*h);
  C.fillTerrain(seed,left,top,w,h,E,a,w,0,7);
@@ -13,8 +13,24 @@ for(const seed of [1,42,456,777,999]){
   if(s.kind==='lava'){lava++;continue;}
   if(s.kind!=='water')continue;
   water++;
-  assert.ok(s.stock>0&&s.stock<=384);
-  if(!s.buried)continue;
+  assert.ok(s.stock>0&&s.stock<=1200);
+  assert.equal(s.stock,W.waterPoolPoints(s));
+  assert.equal(s.bed.length,s.rightBank-s.leftBank+1);
+  assert.equal(s.capacity,s.bed.reduce((sum,y)=>sum+Math.max(0,y-s.f),0));
+  assert.equal(s.depth,Math.max(...s.bed)-s.f);
+  if(!s.buried){
+   assert.ok(s.bed.filter(y=>y>s.f).length>=55,'surface lake has a broad native bed');
+   assert.ok(s.stock>=650,'surface lake contains substantially more fluid');
+   const left=s.leftBank-4,top=s.f-4,w=s.bed.length+8,h=s.depth+10;
+   const {a,sites:local}=raster(seed,left,top,w,h);
+   assert.deepEqual(local.find(p=>p.id===s.id),s,'surface geometry independent of resident window');
+   for(let i=0;i<s.bed.length;i++){
+    const x=s.leftBank+i;
+    for(let y=s.f;y<s.bed[i];y++)assert.equal(a[(y-top)*w+x-left],0,'native lake volume is empty of solids');
+    assert.ok(a[(s.bed[i]-top)*w+x-left]>0,'native bed is solid');
+   }
+   continue;
+  }
   underground++;
   if(s.depth>=10&&s.stock>=180)deep++;
   const c=E.climate(seed,s.x,s.f);
