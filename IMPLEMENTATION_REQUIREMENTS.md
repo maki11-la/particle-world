@@ -656,3 +656,19 @@
 - [USGS 溶岩洞窟の生成](https://www.usgs.gov/volcanoes/medicine-lake/science/lava-tubes-lava-beds-national-monument) — 固まった溶岩流の下の通路と屋根、崩落した開口。
 
 ゲーム内の皮膜は実液体粒子の露出・隣接粒子の相対速度・再沈下に従う簡易物質状態とする。完全な地質/熱流体実験ではない。黒い絵を固定表示せず、液面に追随する冷却状態が流動で薄くなり、粘性に反映される。既存の水・溶岩接触による岩石化と蒸気、粒子数・保存・地形破壊を維持。ガスは実際の露出した高温液面から既存のガス粒子処理で出す。遠景を追加しない。
+
+
+### MAP-036 資料ベースの自然生態系と物質反応
+
+自然地形をランダムな素材の点在ではなく、連続した温度・湿度・地形と実際に根付く生態系から生成する。地形世代9のみ。旧濡れた洞窟・火山・湖の形状を上書きせず、旧保存スロットは変更しない。森は樹冠と幹だけでなく下層植生と土壌層、根、倒木を実粒子にする。湿地は浅い実流体水域・飽和土壌・低地の植物群落、砂漠は砂丘と礫原・疎植生、寒冷地は連続した積雪・凍土と低い植物、鍾乳洞は実際の岩天井・床から伸びる石灰岩堆積物と水域の縁。自然地表の無意味な規則的な金属タンクは原則配置せず、まれな遺構と敵遭遇は区別する。
+
+参照した一次資料：
+- [USDA NRCS — A Soil Profile](https://www.nrcs.usda.gov/resources/education-and-teaching-materials/a-soil-profile) 有機層・表土・下層・母材。
+- [NPS — Forests](https://www.nps.gov/kaww/learn/nature/forests.htm) 樹冠・下層・森林床、環境による樹種。
+- [NPS — Olympic Mosses](https://www.nps.gov/olym/learn/nature/mosses.htm) 湿潤な森林の苔、倒木・幹と根。
+- [NPS — Yosemite Wetland Vegetation](https://www.nps.gov/yose/learn/nature/wetlands.htm) 深水・抽水植物・飽和土壌・陸への勾配。
+- [USGS — Desert Features](https://pubs.usgs.gov/gip/deserts/features/) 砂丘・礫地・露出基岩、乾燥地の水域。
+- [NPS — Alpine Tundra Ecosystem](https://www.nps.gov/romo/learn/nature/alpine_tundra_ecosystem.htm)、[Yukon Plants](https://www.nps.gov/yuch/learn/nature/plants.htm) 寒冷地の積雪・凍土・低い植物。
+- [NPS — Solution Caves](https://www.nps.gov/subjects/caves/solution-caves.htm)、[Karst Landscapes](https://www.nps.gov/subjects/caves/karst-landscapes.htm) 地下水による石灰岩溶解、洞窟と堆積物。
+
+素材は互換IDを守り、泥12、礫13、腐葉土14、石灰岩15、雪16、灰17、錆18を追加。物理の硬さ・質量・結合・強度・熱特性、保存、攻撃と描画を共通エンジンに接続。水と土/灰→泥、酸と石灰岩/錆→溶解・気泡と中和、水分を保持した泥→乾燥・蒸気、雪→水、寒冷地では実液体表面から氷へ、溶岩と雪→冷えた岩と水、腐葉土・木・葉の燃焼→灰、湿潤で露出した鉄→錆。すべてゲーム内の簡易現象で実際の物理化学シミュレーション・実験手順ではない。物質の変化は実固体・実液体として保存され、酸化の途中経過も保存する。現象ラボ「自然素材・物質反応」で普通のシミュレーションによる6種類の実験を観察できる。
