@@ -7099,8 +7099,14 @@ function streamStep(){
   checkpoint();streamStart(p.x,p.y);persistProfile();return;
  }
  const x=s.x+p.x,y=s.y+p.y;
- if(x>=22&&x+p.w<=W-22&&y>=16&&y+p.h<=118){streamReturn(s,x,y);return}
- if(p.x<245||p.x>W-245||p.y<58||p.y>=90){
+ const returning=x>=22&&x+p.w<=W-22&&y>=16&&y+p.h<=118;
+ const recenter=p.x<245||p.x>W-245||p.y<58||p.y>=90;
+ // Swing contacts and their history use raster-local coordinates. Finish the
+ // current swing before rebasing whenever its surrounding raster is still safe.
+ // A real edge takes priority so an attack cannot strand the player off-map.
+ if(activeSwing&&(returning||recenter)&&p.x>=80&&p.x+p.w<=W-80&&p.y>=32&&p.y+p.h<=H-32){prefetchStream(s);return}
+ if(returning){streamReturn(s,x,y);return}
+ if(recenter){
   streamRecord(s);streamLoad(s,x,y);commitProfileSnapshot(profile);
  }
  prefetchStream(s);
