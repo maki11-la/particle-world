@@ -465,10 +465,12 @@
  }
  function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false,generation=4){
   if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
-  const right=left+w,bottom=top+h,halo=generation===8?760:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
+  const right=left+w,bottom=top+h,halo=generation===9?1000:generation===8?760:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
   const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m,0)};
-  const onRoad=x=>ps.some(p=>roadAt(p,x));
-  const urban=(x,y)=>onRoad(x)&&y<=WorldStream.naturalSurface(seed,x)+12;
+  const roadCache=new Map(),surfaceCache=new Map();
+  const onRoad=x=>{if(!roadCache.has(x))roadCache.set(x,ps.some(p=>roadAt(p,x)));return roadCache.get(x);};
+  const native=x=>{if(!surfaceCache.has(x))surfaceCache.set(x,WorldStream.naturalSurface(seed,x));return surfaceCache.get(x);};
+  const urban=(x,y)=>onRoad(x)&&y<=native(x)+12;
   const allowPlant=plant=>{if(generation>=7&&plant.buried)return true;for(let x=plant.left;x<plant.right;x++)if(onRoad(x))return false;return true};
   const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m,tint=0)=>{
    if(!urban(x,y))write(x,y,m,tint);
@@ -543,6 +545,7 @@
  const breach=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true),anchorFloors:(seed,left,width)=>wallAnchorFloors(seed,left,width,true),start:seed=>wallStart(seed,true),descriptors:(seed,left,right)=>wallDescriptors(seed,left,right,true)});
  const biomes=Object.freeze({...breach,textureFloors:biomeTextureFloors,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,7)});
  const lakes=Object.freeze({...biomes,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,8)});
+ const nature=Object.freeze({...lakes,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,9)});
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
- return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes});
+ return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature});
 });

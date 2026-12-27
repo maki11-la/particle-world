@@ -1,4 +1,4 @@
-# Particle World v2.0.4
+# Particle World v2.0.5
 
 本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
 
@@ -8,6 +8,8 @@ Play: https://maki11-la.github.io/particle-world/?scene=adventure
 - [都市マップ（都市戦闘）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=city)
 
 - [大湖の自然地形（新規生成世代8）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=lakes) — 最初から溜まった広い湖、火山岩に囲まれた溶岩湖。
+
+- [自然生態系（新規生成世代9）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=nature) — 実資料を参照した森林・草原・湿地・砂丘・寒冷地と石灰岩洞窟、新規の自然素材と物質反応。現象ラボ「自然素材・物質反応」でも試せる。
 
 各地形は本編とは別保存です。従来の生成済み世界の差分を変更しません。
 

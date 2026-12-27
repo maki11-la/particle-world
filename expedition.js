@@ -1103,8 +1103,8 @@ function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
 
 const terrainWidth=map.width*map.allRooms.length,terrainHeight=164,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
 // Liquid drops are transient. Only ice (11) joins the original solid IDs.
-function terrainMaterial(m){return m<=7||m===11}
-function readTerrain(data,bases,removed){
+function terrainMaterial(m,natural=false){return m>=0&&(m<=7||m===11||natural&&m>=12&&m<=18)}
+function readTerrain(data,bases,removed,natural=false){
  if(data==null)return null;
  if(!data||data.version!==1||!Number.isInteger(data.width))return false;
  const {width,height}=data;
@@ -1123,7 +1123,7 @@ function readTerrain(data,bases,removed){
   for(const r of list){
    if(!Array.isArray(r)||r.length!==3||!r.every(Number.isSafeInteger))return false;
    const [i,n,m]=r;
-   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||!terrainMaterial(m))return false;
+   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||!terrainMaterial(m,natural))return false;
    last=i+n-1;
    for(let j=i;j<=last;j++){if(mask[j])return false;mask[j]=flag===1?1:m+1;}
   }
@@ -1229,7 +1229,7 @@ function readWorld(data){
   if(!other?.home||rooms.has(other.home.room))return null;
   rooms.add(other.home.room);outposts.push(other);
  }
- const terrain=readTerrain(data.terrain,[base,...outposts],data.removed);
+ const terrain=readTerrain(data.terrain,[base,...outposts],data.removed,data.streamGeneration===9);
  if(terrain===false)return null;
  const clock=readClock(data.clock);
  if(!clock)return null;
@@ -1265,21 +1265,21 @@ function readWorld(data){
      !Object.prototype.hasOwnProperty.call(stock,key[2])||!r||!Number.isInteger(r.left)||r.left<0||r.left>stock[key[2]])return false;
    }
   }
-  if(ecology.thermal!==undefined&&(!Array.isArray(ecology.thermal)||!ecology.thermal.every(r=>r&&Number.isSafeInteger(r.x)&&Number.isSafeInteger(r.y)&&Number.isFinite(r.t)&&Number.isFinite(r.age))))return false;
-  if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)&&(d.restPool===undefined||data.streamGeneration===8&&d.m==='water'&&typeof d.restPool==='string'&&/^-?\d+,-?\d+$/.test(d.restPool))&&(d.skin===undefined||d.m===9&&data.streamGeneration===8&&Number.isFinite(d.skin)&&d.skin>=0&&d.skin<=1)))return false;
+  if(ecology.thermal!==undefined&&(!Array.isArray(ecology.thermal)||!ecology.thermal.every(r=>r&&Number.isSafeInteger(r.x)&&Number.isSafeInteger(r.y)&&Number.isFinite(r.t)&&Number.isFinite(r.age)&&(r.oxidation===undefined||data.streamGeneration===9&&Number.isInteger(r.oxidation)&&r.oxidation>=0&&r.oxidation<=36))))return false;
+  if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)&&(d.restPool===undefined||data.streamGeneration>=8&&d.m==='water'&&typeof d.restPool==='string'&&/^-?\d+,-?\d+$/.test(d.restPool))&&(d.skin===undefined||d.m===9&&data.streamGeneration>=8&&Number.isFinite(d.skin)&&d.skin>=0&&d.skin<=1)))return false;
   // Early streamed saves could accidentally capture the whole resident
   // object in `active`. It is a transient truth value, never world data.
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
  const streamGeneration=data.streamGeneration;
- if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8].includes(streamGeneration))return null;
+ if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8,9].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
   const key=(k,n)=>typeof k==='string'&&k.split(',').length===n&&k.split(',').every(x=>/^-?\d+$/.test(x)&&coord(Number(x)));
   if(!stream||!Array.isArray(stream.chunks)||!Array.isArray(stream.bonds)||
     (stream.at!==undefined&&(!Array.isArray(stream.at)||stream.at.length!==2||!stream.at.every(coord)))||
-    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&r[1][0]<=11&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1))||
+    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&(r[1][0]<=11||data.streamGeneration===9&&terrainMaterial(r[1][0],true))&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1))||
     !stream.bonds.every(b=>Array.isArray(b)&&key(b[0],3)&&/,[01]$/.test(b[0])&&Number.isFinite(b[1])))return null;
   if(stream.furniture!==undefined){
    const list=stream.furniture,ids=new Set(),occupied=new Set(),finite=n=>typeof n==='number'&&Number.isFinite(n);

@@ -71,3 +71,55 @@ for(const seed of seeds)for(let x=-1900;x<2300;x+=137){
 const legacyHash = crypto.createHash('sha256').update(raster(456,1240,100,620,180,2)).digest('hex');
 assert.equal(legacyHash,'11fbddd06b5b2793651b5dba487ebf68bd1b567841d9f5d3ebdf4cf2a81f7ec5','generation 2 raster compatibility');
 console.log('PASS natural-materials', {oldStone:fraction(old,2),stone:fraction(current,2),earth:fraction(current,1),sand:fraction(current,3),iron:fraction(current,6),ice:fraction(current,11),coincident,adjacentSame:same/edges,solidCells:total});
+
+// New natural material physics and reaction definitions (gen9).
+(()=>{
+'use strict';
+const assert=require('node:assert/strict');
+const vm=require('node:vm'),fs=require('node:fs');
+const game=require('../natural-materials');
+const {ids,solids,liquidContact,heatSolid,burnProducts,wetIronSteps,advanceWetIron}=game;
+const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST}=ids;
+assert.deepEqual(Object.values(ids),[12,13,14,15,16,17,18]);
+assert.equal(Object.keys(solids).length,7);
+for(const id of Object.values(ids)){
+ const m=solids[id];
+ assert.equal(m.id,id);assert.ok(m.name);
+ assert.equal(m.color.length,3);assert.ok(m.color.every(v=>Number.isInteger(v)&&v>=0&&v<=255));
+ for(const key of ['mass','resistance','hard','tough','rebound','compression','bending','heatFlow','heatSoftening','expansion','fractureSpeed','friction'])assert(Number.isFinite(m[key])&&m[key]>=0,key);
+ assert(m.mass>0&&m.tough>0&&m.compression>0&&m.fractureSpeed>0);
+ assert.equal(m.bond.length,4);assert(m.bond.every(v=>Number.isFinite(v)&&v>0));
+ assert(Object.isFrozen(m)&&Object.isFrozen(m.color)&&Object.isFrozen(m.bond));
+}
+assert(solids[MUD].mass===1.6+1);
+assert(solids[GRAVEL].bond[0]<solids[LIMESTONE].bond[0]);
+assert(solids[RUST].compression<390&&solids[RUST].hard<13);
+assert(solids[SNOW].mass<solids[GRAVEL].mass);
+assert(solids[HUMUS].burnTicks>0&&solids[HUMUS].ignitionHeat>0);
+assert.equal(liquidContact.water[MUD],undefined);
+assert.deepEqual(liquidContact.water[1],{product:0,other:MUD});
+assert.deepEqual(liquidContact.water[ASH],{product:0,other:MUD});
+assert.deepEqual(liquidContact[9][SNOW],{product:2,other:'water',gas:'steam'});
+assert.equal(liquidContact[9][MUD].other,1);
+assert.equal(liquidContact[9][HUMUS].heat,1);
+assert.deepEqual(liquidContact[10][LIMESTONE],{product:'water',other:0,gas:'bubbles'});
+assert.equal(heatSolid[SNOW].product,'water');assert(heatSolid[MUD].threshold>heatSolid[SNOW].threshold);
+assert.deepEqual(heatSolid[MUD],{threshold:.56,product:1,gas:'steam'});
+assert.equal(burnProducts[HUMUS],ASH);
+let progress=0;
+for(let i=0;i<wetIronSteps-1;i++){
+ const r=advanceWetIron(progress,true,true);assert.equal(r.product,undefined);progress=r.progress;
+}
+assert.equal(advanceWetIron(progress,false,true).progress,progress);
+assert.equal(advanceWetIron(progress,true,false).product,undefined);
+assert.deepEqual(advanceWetIron(progress,true,true),{progress:wetIronSteps,product:RUST});
+assert.deepEqual(advanceWetIron(-99,true,true),{progress:1,product:undefined});
+assert.equal(advanceWetIron(Infinity,false,false).progress,0);
+// Loading into a browser global yields the same pure immutable definitions.
+const scope=vm.createContext({});
+vm.runInContext(fs.readFileSync(require.resolve('../natural-materials'),'utf8'),scope);
+assert.equal(JSON.stringify(scope.NaturalMaterials.solids),JSON.stringify(solids));
+assert.equal(JSON.stringify(scope.NaturalMaterials.liquidContact),JSON.stringify(liquidContact));
+assert(Object.isFrozen(game)&&Object.isFrozen(liquidContact.water[1]));
+console.log('PASS natural solid material definitions, water uptake, melt/dry, dissolution, combustion, bounded oxidation, browser export');
+})();
