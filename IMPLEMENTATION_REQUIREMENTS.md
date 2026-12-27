@@ -672,3 +672,10 @@
 - [NPS — Solution Caves](https://www.nps.gov/subjects/caves/solution-caves.htm)、[Karst Landscapes](https://www.nps.gov/subjects/caves/karst-landscapes.htm) 地下水による石灰岩溶解、洞窟と堆積物。
 
 素材は互換IDを守り、泥12、礫13、腐葉土14、石灰岩15、雪16、灰17、錆18を追加。物理の硬さ・質量・結合・強度・熱特性、保存、攻撃と描画を共通エンジンに接続。水と土/灰→泥、酸と石灰岩/錆→溶解・気泡と中和、水分を保持した泥→乾燥・蒸気、雪→水、寒冷地では実液体表面から氷へ、溶岩と雪→冷えた岩と水、腐葉土・木・葉の燃焼→灰、湿潤で露出した鉄→錆。すべてゲーム内の簡易現象で実際の物理化学シミュレーション・実験手順ではない。物質の変化は実固体・実液体として保存され、酸化の途中経過も保存する。現象ラボ「自然素材・物質反応」で普通のシミュレーションによる6種類の実験を観察できる。
+
+
+### MAP-037 植生の自然な破断と生育環境の拡張
+
+- 植生は動ける背景という仕様を守る。根付きだけでなく切断・脱落した各木葉セルの植生タグを座標移動に引き継ぎ、キャラクターとは非衝突、武器・熱・水・構造に対して実体を維持する。人工木壁と地形は従来の固体。天然の葉/茎は小セル全部の結合切断/粉化を避け、連結した組織から破片を分離。旧保存の3要素チャンク差分と互換な任意タグを保存。汎用破片の剛体リンク・角運動量を保存再読込で復元するのは引き続き未実装。
+- gen10 `terrain=wild` のみ追加植生。温帯湿潤林の着生苔・地衣・シダ、倒木上の幼木、サラル属低木、湿った岩上の小型シダ・地衣、亜寒帯林のミズゴケ・ワタスゲ・トナカイゴケ・実のなる矮性低木。湖岸・湿地のガマ/スゲにイグサ・アヤメ・リュウキンカ・ハンノキを追加。乾燥地や寒冷地に温帯花を乱置せず、天然の固体基盤や枝に接続。深部の暗い洞窟は光合成植物を増やさない。水中植物は実水量と固体/液体の共存モデルが必要なため未実装。
+- 資料（形態・生育場所をゲームの16セル人物縮尺に翻案、厳密な生態モデルではない）：[NPS 温帯雨林](https://www.nps.gov/olym/learn/nature/temperate-rain-forests.htm)、[NPS 苔](https://www.nps.gov/olym/learn/nature/mosses.htm)、[NPS 森林の野花](https://home.nps.gov/mora/learn/nature/forest-wildflowers-white.htm)、[USFS Black Spruce](https://research.fs.usda.gov/silvics/black-spruce)、[NPS 地衣類](https://www.nps.gov/piro/learn/nature/lichens.htm)、[NPS 淡水植物](https://www.nps.gov/acad/learn/nature/freshwater-plants.htm)、[USDA 河畔植生](https://www.nrcs.usda.gov/plantmaterials/idpmctn11230.pdf)、[USDA 森林被害観測](https://www.fs.usda.gov/foresthealth/technology/pdfs/AerialSignaturesEast.pdf#page=45)。植生以外の岩・土・金属の破断見直しは別検証。
