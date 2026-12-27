@@ -61,6 +61,50 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   let fallback=await state();
   check('touchend fallback removes stale touch without releasing keyboard',()=>{assert.equal(fallback.right,false);assert.equal(fallback.left,true);assert.deepEqual(fallback.sources,['keyboard:ArrowLeft'])});
   await send('touchEnd');await page.keyboard.up('ArrowLeft');
+  // Mobile browser chrome may resize the viewport with no rotation and
+  // with the same real finger held down. The stick must keep its owner
+  // and the live simulation must still move, not just show a pressed UI.
+  await page.goto(h.url+'/?scene=adventure');
+  await run('touchMovement.set(true);enemies=[];adventure.moveTap=null;0');
+  await stick.scrollIntoViewIfNeeded();
+  const rs=await stick.boundingBox(),held={id:1,x:rs.x+rs.width*.69,y:rs.y+rs.height/2};
+  await send('touchStart',held);
+  const beforeResize=await state();
+  await page.evaluate(()=>{window.resizeSeen=false;window.addEventListener('resize',()=>window.resizeSeen=true,{once:true})});
+  await cdp.send('Emulation.setDeviceMetricsOverride',{width:390,height:794,deviceScaleFactor:1,mobile:true,screenWidth:390,screenHeight:844,screenOrientation:{type:'portraitPrimary',angle:0}});
+  await page.waitForFunction(()=>window.resizeSeen,null,{timeout:5000,polling:25});
+  const afterResize=await state();
+  await run('for(let i=0;i<5;i++)sim();draw();0');
+  const moved=await state();
+  check('same-orientation resize preserves held stick and actual walking',()=>{
+   assert.equal(beforeResize.right,true);assert.equal(afterResize.right,true);
+   assert.deepEqual(afterResize.sources,beforeResize.sources);assert.ok(moved.x>beforeResize.x);
+   assert.equal(moved.dash,0);
+  });
+  await send('touchEnd');
+  const released=await state();
+  check('release after viewport resize removes stick owner',()=>{assert.equal(released.right,false);assert.deepEqual(released.sources,[])});
+  // iOS can show native long-press callouts. Synthetic cancelable menu
+  // events verify the prevention hook; the contact itself is trusted CDP
+  // touch and still controls actual movement until its physical release.
+  for(const usingStick of [false,true]){
+   await run('touchMovement.set('+usingStick+');adventure.moveTap=null;dash=dodgeCooldown=0;0');
+   const button=usingStick?stick:right;
+   await button.scrollIntoViewIfNeeded();
+   const heldPoint=await point(button,1,usingStick?.19:0);
+   await send('touchStart',heldPoint);
+   const heldState=await state();
+   const prevented=await button.evaluate(el=>!el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})));
+   await run('for(let i=0;i<5;i++)sim();draw();0');
+   const afterMenu=await state();
+   check((usingStick?'stick':'arrow')+' long-press menu suppressed without releasing live touch',()=>{
+    assert.equal(heldState.right,true);assert.equal(prevented,true);assert.equal(afterMenu.right,true);
+    assert.deepEqual(afterMenu.sources,heldState.sources);assert.ok(afterMenu.x>heldState.x);
+   });
+   await send('touchEnd');
+   const ended=await state();
+   check((usingStick?'stick':'arrow')+' release after menu clears input',()=>{assert.equal(ended.right,false);assert.deepEqual(ended.sources,[])});
+  }
   check('no page errors',()=>assert.deepEqual(errors,[]));
   assert.deepEqual(failures,[]);
  }finally{await context.close();await h.close()}
