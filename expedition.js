@@ -1266,7 +1266,7 @@ function readWorld(data){
    }
   }
   if(ecology.thermal!==undefined&&(!Array.isArray(ecology.thermal)||!ecology.thermal.every(r=>r&&Number.isSafeInteger(r.x)&&Number.isSafeInteger(r.y)&&Number.isFinite(r.t)&&Number.isFinite(r.age))))return false;
-  if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)&&(d.restPool===undefined||data.streamGeneration===8&&d.m==='water'&&typeof d.restPool==='string'&&/^-?\d+,-?\d+$/.test(d.restPool))))return false;
+  if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)&&(d.restPool===undefined||data.streamGeneration===8&&d.m==='water'&&typeof d.restPool==='string'&&/^-?\d+,-?\d+$/.test(d.restPool))&&(d.skin===undefined||d.m===9&&data.streamGeneration===8&&Number.isFinite(d.skin)&&d.skin>=0&&d.skin<=1)))return false;
   // Early streamed saves could accidentally capture the whole resident
   // object in `active`. It is a transient truth value, never world data.
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;

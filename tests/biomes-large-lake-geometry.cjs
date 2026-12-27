@@ -27,12 +27,12 @@ for(const seed of [1,42,456,777,999]){
   }
   if(p.kind==='lava'){
    lava++;
-   assert.ok(E.climate(seed,p.x,p.f).geothermal>=.60,'actual geothermal basin');
+   assert.ok(p.crater?E.climate(seed,p.x,W.naturalSurface(seed,p.x)+20).geothermal>=.54:E.climate(seed,p.x,p.f).geothermal>=.60,'actual geothermal basin');
    let rock=0,solid=0;
    for(let y=p.f-20;y<=p.f+p.depth+6;y++)for(let x=p.leftBank-10;x<=p.rightBank+10;x++){
     const i=at(full,x,y);if(i<0)continue;
     assert.ok(!(full.t[i]&128),'no rooted vegetation in immediate hot zone');
-    if(full.m[i]){solid++;if([2,6].includes(full.m[i]))rock++;if(full.m[i]===2&&[16,17].includes(full.t[i]))basalt++;}
+    if(full.m[i]){solid++;if([2,6].includes(full.m[i]))rock++;if(full.m[i]===2&&[16,17,18,19].includes(full.t[i]))basalt++;}
    }
    assert.ok(solid&&rock/solid>=.95,'volcanic host is physical hard rock, not green/cold strata');
   }

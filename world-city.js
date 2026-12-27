@@ -465,7 +465,7 @@
  }
  function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false,generation=4){
   if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
-  const right=left+w,bottom=top+h,halo=generation===8?420:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
+  const right=left+w,bottom=top+h,halo=generation===8?760:generation===7?320:70,ps=plans(seed,left-halo,right+halo);
   const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m,0)};
   const onRoad=x=>ps.some(p=>roadAt(p,x));
   const urban=(x,y)=>onRoad(x)&&y<=WorldStream.naturalSurface(seed,x)+12;
