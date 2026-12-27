@@ -414,3 +414,35 @@ Targeted geometry: 65 wall descriptors across eight seeds; 528,000 exact overlap
 User requested thicker/higher walls that must be destroyed to advance, then cancelled an experimental darkness/visibility change. Separate generation-6 `?scene=adventure&terrain=breach` retains the original camera, brightness, resident dimensions, motion and native damage/rigid solver. Wooden barriers now measure 14×80 cells and masonry 18×82 (player height 16). The entire barrier is resident in the existing 164-cell stream window during a ground-level attack. Recessed timber joints and stacked material sections are genuine cells with real bond paths; they allow upper matter to detach and fragment under existing physics instead of an invisible health gate or increased attack power. The open intervals and prior city/natural/small-wall versions remain unchanged.
 
 Eight seeds: 65 walls, 880,000 overlapping absolute-world cells exact; intact walls have native grounded footings and no building shells. Seed456 ordinary walking blocked, normal double jump at intervals 5/10/15/20/25/30 ticks could not pass. Six ordinary F attacks released a native 789-cell body; the full wall footprint changed from 953 occupied cells to 117 remaining. The character walked to the other side at x1588, y86, grounded, HP88. Entire wall array and position match on reload; both earlier city and small-wall save bytes unchanged. Seed42 continuous physical progression in the AI-isolated fixture: first timber wall eight ordinary F swings, then masonry wall three native charged F swings; ordinary walking reached the far side alive, HP100, no player repositioning. Earlier very tall and unfragmented rubble variants were rejected because of clipped residency or stalled progression. Targeted old wall, city entry, terrain generation/version, city geometry and release fingerprint regressions passed. Browser mobile viewport verified; actual smartphone performance unmeasured. No remote writes.
+
+### 2026-12-27 · v2.0.2 自動生成時の停止
+
+粒子数・居住窓のサイズ・既存地形の生成規則・物理更新順・保存形式は維持。生成を予測して immutable な次の常駐窓だけを Web Worker に任せる。1つの進行中ジョブと1つの完成バッファを上限にし、間に合わない場合、Worker非対応、ホーム区画と重なる場合、新生成世代の未対応時は同じ同期パス。保存は従来通り同期的に記録し、readSave が同じJSON・同じstream差分を2回解析/検証する処理を1回にする。実際の全画面/実機の測定ではない。
+
+固定34窓の作成・記録・保存・描画（Linux headless Chromium、同じ seed・座標列・各窓近傍に最大400実粒子を変更。先行生成の待ちを測定区間の外に置く準備済みケース、全体FPSではない）：
+
+| 種類 | 同期時 p95 / 最大ms | 準備済み p95 / 最大ms |
+|---|---:|---:|
+| 厚壁 | 64.5 / 93.0 | 25.9 / 27.8 |
+| 自然 | 49.0 / 72.0 | 37.3 / 43.5 |
+| 都市 | 66.6 / 116.9 | 35.8 / 58.0 |
+
+別途同じ有効保存（184～261KB、各30回、交互実行）のNode検証平均は厚壁9.82→4.07ms、自然9.87→4.90ms、都市9.30→4.78ms。正規化した結果はdeep equal、異常セルの拒否も同一。tests/stream-save-reuse.cjs、tests/chunk-save-validation.cjs。
+
+ネイティブrAF・実重力で厚壁生成領域の空中 x5000,y-350 から y>=-40 まで落下、石ルーズ1600粒子・木剛体600セルを全試行で配置。CPU制限なし一試行の最大間隔100→66.6ms、p95 16.8ms同じ、平均54.3→57.1FPS。PCのCPU4倍スロットル別試行（実機スマホではない）最大333.3/250.0/300.1→166.6/183.4/133.3ms、p95 183.3/116.7/150.1→83.2/150.0/66.7ms、50ms以上18/18/21→7/10/7件、平均9.8/16.5/10.1→34.7/28.9/41.2FPS。終了位置やホスト負荷のばらつきがありp95は1試行悪化、スマホ目標未達・全面改修完了の根拠ではない。実ルートの最長停止は低下、先読みヒット13/12/13件、非同期ジョブが間に合わない時は同期fallback。
+
+tests/stream-prefetch.cjs で6生成モードの203,360セル、地面行、サイト記述の完全一致とWorker非対応fallbackを確認。旧生成のテストを引き続き実施。
+
+Gen7の深い水域追加後の負荷（\`tools/perf-biome-lake.cjs\`、seed42、実液体384滴の水域・周辺を含む最大400滴、PC/Linux Chromium 390×844、4秒ネイティブrAF）。CPU制限なし平均約54FPS/p95 16.8ms/最大250ms（3件≥50ms）。CPU4倍ストレス試験は一時5FPS、長時間フレーム残存、液体の実体化・再配置・初回高負荷が混在し定常のスマホ実測ではない。既存の密度・物理演算を変えず、新生成世代は独立した試作選択とする。深水域や低速端末の処理最適化は未完。
+
+同じ液体の位置で密度計算と圧力補正が連続するため、128滴以上では前者の順序・距離・方向をTypedArrayへ保持し、後者で再利用。上限16,384ペアで超過時は従来の全ペア走査へ戻る。全液体粒子・近傍・サブステップ・材質を保持。tests/water-pair-reuse.cjs で64/384/512滴、極端な密集も含め全液体の座標/速度/全状態JSON完全一致。PC同条件の短い交互試験中央値、384滴の非圧縮2.0→1.3ms、512滴1.7→1.4ms（密集384滴は同じ1.7ms）。ネイティブ湖の全体FPSは有意な改善をまだ確認できず、スマホ実機未検証。従来の液体保存・材質反応・生成水域再読込の回帰テスト合格。
+
+Gen7地質の再調整：5seed × 4位置 × 90セル深度窓の地下石率はY110 38→33%、Y180 79→47%、Y300 92→40%、Y440 92→41%、Y600/800 92→39%、Y1000 92→48%。空洞/固体マスク781.2万セル一致、境界177.8万セル一致。自然岩と鉱脈はレンガ/人工鉄と別のキャッシュテクスチャ。地質fillのみのPC交互40試行中央値8.01→14.53ms、p95 11.78→18.91ms、最大12.33→21.73ms。新地層の計算費用は増えるため、先読みと実機評価が重要。
+
+Gen7植生強化（湿潤洞窟）：苔地面接触42,654セル、根付きツタ2,110本、従来6,304/338。広域の空洞/固体マスクを一度作成し、基材の地層データだけ必要位置で評価する。PC Node、5seed×6窓（1240×164）、旧新を交互に各30試行した landscapeNatural の中央値15.55→12.95ms、p95 26.27→26.02ms、最大46.94→37.40ms。旧新の地形・植生の差を含む処理単体であり全体FPSと実機性能は未計測。密度を削らず植生を増やした。
+
+Gen7地下水域・多様植生追加：水域13→42（地下25）、溶岩14、地面接触苔53,824・ツタ2,664。共通占有マスク、候補水域の不変結果256件上限LRU、深度run長再利用、候補だけdetail nodeを列挙する最適化で増加を緩和。PC Node、3seed×20近接窓（同順序、1240×164、旧新交互）landscapeNatural中央値12.67→17.32ms、p95 27.20→44.80ms、最大58.42→73.96ms。別30窓の分散試験はホスト負荷差大、中央値33.66→65.08ms、p95 85.35→101.33ms。追加内容の同期fallback負荷増は残る。Worker先読み範囲・既存gen1〜6は変更なし。スマホの実測・全面最適化の合格を主張しない。
+
+追加植物の色はgen7のみ。203,360セルの再生成可能なUint8Arrayを使用し、WorkerのTransferableに含めて同期パスと一致。旧生成世代は追加配列なし。物理粒子や保存データの別管理を導入しない。
+
+背景寄りの植生判定：gen7既存203,360Bの色ラスタの上位ビットを使用し新規バッファなし。キャラ移動・接地・ジャンプ・敵の移動からは原位置の固定植生を除外。武器・熱・流体・物理は実素材を維持し、基礎土壌を置換した根は接地を保持。PC実ゲームの歩行・ジャンプ・攻撃、保存再読込および旧モード回帰を確認。スマホ実測未確認。

@@ -210,9 +210,9 @@
   }
   return out;
  }
- function fillTerrain(seed,left,top,w,h,eco,out,stride,offset){
+ function fillTerrain(seed,left,top,w,h,eco,out,stride,offset,generation=4){
   // v4 has a coherent temperate urban geology; cave geometry is unchanged.
-  WorldStream.fillNaturalTerrain(seed,left,top,w,h,eco,out,stride,offset,4);
+  WorldStream.fillNaturalTerrain(seed,left,top,w,h,eco,out,stride,offset,generation===7?7:4);
  }
  function landscape(seed,left,top,w,h,eco,write,home){
   if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
@@ -463,16 +463,16 @@
   }
   return out;
  }
- function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false){
+ function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false,generation=4){
   if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
-  const right=left+w,bottom=top+h,ps=plans(seed,left-70,right+70);
-  const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
+  const right=left+w,bottom=top+h,halo=generation===7?320:70,ps=plans(seed,left-halo,right+halo);
+  const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m,0)};
   const onRoad=x=>ps.some(p=>roadAt(p,x));
   const urban=(x,y)=>onRoad(x)&&y<=WorldStream.naturalSurface(seed,x)+12;
-  const allowPlant=plant=>{for(let x=plant.left;x<plant.right;x++)if(onRoad(x))return false;return true};
-  const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m)=>{
-   if(!urban(x,y))write(x,y,m);
-  },home,4,allowPlant).filter(s=>!urban(s.x,s.f));
+  const allowPlant=plant=>{if(generation===7&&plant.buried)return true;for(let x=plant.left;x<plant.right;x++)if(onRoad(x))return false;return true};
+  const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m,tint=0)=>{
+   if(!urban(x,y))write(x,y,m,tint);
+  },home,generation,allowPlant).filter(s=>!urban(s.x,s.f));
   if(top>165)return sites;
   for(const d of ps)for(let x=Math.max(left,d.start);x<Math.min(right,d.end);x++){
    const r=roadAt(d,x);if(!r)continue;
@@ -519,6 +519,19 @@
   for(const v of wallDescriptors(seed,left,left+width,breach))out.fill(v.floor,Math.max(0,v.x-left),Math.min(width,v.x+v.w-left));
   return out;
  }
+ // Render classification only: coordinate cutoff between actual
+ // constructed paving/wall cells and native subsurface. Generated once
+ // per horizontal resident window, never a per-frame world scan.
+ function biomeTextureFloors(seed,left,width){
+  const out=new Int16Array(width);
+  for(let i=0;i<width;i++)out[i]=WorldStream.naturalSurface(seed,left+i);
+  for(const d of plans(seed,left,left+width))for(let x=Math.max(d.start,left);x<Math.min(d.end,left+width);x++){
+   const r=roadAt(d,x);if(r)out[x-left]=Math.max(out[x-left],r.f+2);
+  }
+  for(const v of wallDescriptors(seed,left,left+width,true))
+   for(let x=Math.max(left,v.x);x<Math.min(left+width,v.x+v.w);x++)out[x-left]=Math.max(out[x-left],v.floor+2);
+  return out;
+ }
  function wallStart(seed,breach=false){
   const p=district(seed,0),first=wallDescriptors(seed,origin,origin+span,breach)[0];
   if(!first)return start(seed);
@@ -528,6 +541,7 @@
  }
  // New generation keeps the first experimental save reproducible.
  const breach=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true),anchorFloors:(seed,left,width)=>wallAnchorFloors(seed,left,width,true),start:seed=>wallStart(seed,true),descriptors:(seed,left,right)=>wallDescriptors(seed,left,right,true)});
+ const biomes=Object.freeze({...breach,textureFloors:biomeTextureFloors,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,7)});
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
- return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach});
+ return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes});
 });
