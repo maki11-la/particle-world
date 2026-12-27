@@ -4,6 +4,11 @@
 
 Play: https://maki11-la.github.io/particle-world/?scene=adventure
 
+- [素材地形（新しい自然地層）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=materials)
+- [都市マップ（都市戦闘）](https://maki11-la.github.io/particle-world/?scene=adventure&terrain=city)
+
+両方とも本編とは別保存です。従来の生成済み世界の差分を変更しません。
+
 A dependency-free Canvas 2D destruction/action loot game. The world is generated from a seed and uses a continuous surface, caves, slopes, balcony branches, enemy posts and a return point rather than the old fixed rooms.
 
 - Expedition controls: A/D or arrows to move, Space/W/up for double jump, Shift/K for a timed frontal parry (hold for partial guard), F/J for immediate melee combos, G for a weapon-specific ranged/special attack. Gunblade firing uses aim, discharge, recoil and recovery poses, with muzzle flash attached to the barrel. Charged melee attacks stay physical rather than releasing flying blades. Fast bullets use instant hitscan and square impact marks; slow rockets retain a visible moving projectile and explosion. The starter gunblade combines melee and shooting without changing weapons; hold F then release to shoot after the first slash. E interacts, I opens equipment, R resets. Attack direction is automatic in both combat modes; manual angle controls remain only in the separate material/destruction demos. Floor strikes chip exposed concrete locally without cutting deep foundation bonds. Other demos retain the original dodge/dash and weapon selection; the office destruction demo retains Z/X floor changes, C layer switch and its launcher. Touch controls remain available.

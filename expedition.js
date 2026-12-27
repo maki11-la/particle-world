@@ -1255,6 +1255,16 @@ function readWorld(data){
     r.item=holder.inventory[0];
    }
   }
+  if(ecology.cityServices!==undefined){
+   const services=ecology.cityServices;
+   if(!services||typeof services!=='object'||Array.isArray(services))return false;
+   const stock={power:3,purifier:0,water:24,gas:3};
+   for(const [id,r] of Object.entries(services)){
+    const key=id.split(',');
+    if(key.length!==3||!key.slice(0,2).every(v=>/^-?\d+$/.test(v)&&Number.isSafeInteger(Number(v)))||
+     !Object.prototype.hasOwnProperty.call(stock,key[2])||!r||!Number.isInteger(r.left)||r.left<0||r.left>stock[key[2]])return false;
+   }
+  }
   if(ecology.thermal!==undefined&&(!Array.isArray(ecology.thermal)||!ecology.thermal.every(r=>r&&Number.isSafeInteger(r.x)&&Number.isSafeInteger(r.y)&&Number.isFinite(r.t)&&Number.isFinite(r.age))))return false;
   if(!ecology.fluid.every(d=>d&&['water',8,9,10].includes(d.m)&&[d.x,d.y,d.vx,d.vy,d.t,d.burn].every(Number.isFinite)))return false;
   // Early streamed saves could accidentally capture the whole resident
@@ -1262,7 +1272,7 @@ function readWorld(data){
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
  const streamGeneration=data.streamGeneration;
- if(streamGeneration!==undefined&&![1,2].includes(streamGeneration))return null;
+ if(streamGeneration!==undefined&&![1,2,3,4,5,6].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
@@ -1271,6 +1281,30 @@ function readWorld(data){
     (stream.at!==undefined&&(!Array.isArray(stream.at)||stream.at.length!==2||!stream.at.every(coord)))||
     !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&r[1][0]<=11&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1))||
     !stream.bonds.every(b=>Array.isArray(b)&&key(b[0],3)&&/,[01]$/.test(b[0])&&Number.isFinite(b[1])))return null;
+  if(stream.furniture!==undefined){
+   const list=stream.furniture,ids=new Set(),occupied=new Set(),finite=n=>typeof n==='number'&&Number.isFinite(n);
+   if(streamGeneration!==4||!Array.isArray(list)||list.length>8192)return null;
+   for(const item of list){
+    if(!Array.isArray(item)||item.length!==2||typeof item[0]!=='string'||!/^\d+,-?\d+,[0-3],(?:desk|crate|barrel|chair)$/.test(item[0])||ids.has(item[0])||!Array.isArray(item[1])||item[1].length>128)return null;
+    ids.add(item[0]);let count=0;
+    for(const body of item[1]){
+     if(!body||!Array.isArray(body.cells)||!body.cells.length||(count+=body.cells.length)>128||!Array.isArray(body.pose)||body.pose.length!==10||!body.pose.every(finite)||!Array.isArray(body.links)||body.links.length>512||typeof body.debris!=='boolean')return null;
+     const [x,y,angle,vx,vy,omega,rest,scale,gx,gy]=body.pose;
+     if(![x,y,gx,gy].every(n=>Math.abs(n)<Number.MAX_SAFE_INTEGER-4096)||Math.abs(angle)>1e9||Math.abs(vx)>32||Math.abs(vy)>32||Math.abs(omega)>2||!Number.isSafeInteger(rest)||rest<0||scale<.5||scale>2||Math.abs(gx-x)>128||Math.abs(gy-y)>128)return null;
+     const references=new Set(),first=body.cells[0];
+     for(const c of body.cells){
+      if(!Array.isArray(c)||c.length!==8||![c[0],c[1],c[3],c[4]].every(coord)||![4,6].includes(c[2])||!finite(c[5])||c[5]<0||c[5]>1||!finite(c[6])||c[6]<0||!finite(c[7])||c[7]<-1||Math.abs(c[0]-x)>128||Math.abs(c[1]-y)>128||Math.abs(c[3]-first[3])>128||Math.abs(c[4]-first[4])>128)return null;
+      const pos=c[0]+','+c[1],ref=c[3]+','+c[4];if(occupied.has(pos)||references.has(ref))return null;occupied.add(pos);references.add(ref);
+     }
+     const edgeIds=new Set();
+     if(!body.links.every(l=>{
+      if(!Array.isArray(l)||l.length!==3||![l[0],l[1]].every(n=>Number.isInteger(n)&&n>=0&&n<body.cells.length)||l[0]===l[1]||!finite(l[2])||l[2]<0||l[2]>1)return false;
+      const a=body.cells[l[0]],b=body.cells[l[1]],id=Math.min(l[0],l[1])+','+Math.max(l[0],l[1]);
+      if(edgeIds.has(id)||Math.abs(a[3]-b[3])+Math.abs(a[4]-b[4])!==1)return false;edgeIds.add(id);return true;
+     }))return null;
+    }
+   }
+  }
  }
  return {version:2,seed,pipeState,...base,outposts,removed:data.removed.slice(),materials:{wood,metal},terrain,clock,...(stream?{stream}:{}),...(ecology?{ecology}:{}),...(streamGeneration!==undefined?{streamGeneration}:{})};
 }

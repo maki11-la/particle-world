@@ -36,14 +36,14 @@ const {harness}=require('./harness.cjs');
     search:for(let dy=-24;dy<=24;dy++)for(let dx=-24;dx<=24;dx++)if(get(p.x+dx,p.y+dy)===2&&cellOwner(p.x+dx+(p.y+dy)*W)===0){target=[s.x+p.x+dx,s.y+p.y+dy];put(p.x+dx,p.y+dy,0);break search;}
     persistProfile();return{first,deep,target,generation:profile.world.streamGeneration,warn:saveWarning,bytes:localStorage.getItem(saveKey).length,valid:!!Expedition.readSave(localStorage.getItem(saveKey))};})()`);
    console.log('natural route',seed,result);
-   assert.equal(result.generation,2);assert.ok(result.first.s&&result.first.y>165);assert.ok(!result.warn&&result.valid&&result.bytes<100000);assert.ok(result.target);
+   assert.equal(result.generation,3);assert.ok(result.first.s&&result.first.y>165);assert.ok(!result.warn&&result.valid&&result.bytes<100000);assert.ok(result.target);
    if(seed===456)assert.ok(result.deep.y>320);
    await boot(seed,'natural');
    const restored=await run(`(()=>{const s=adventure.stream;return {generation:profile.world.streamGeneration,x:s.x+p.x,y:s.y+p.y,edited:get(${result.target[0]}-s.x,${result.target[1]}-s.y),warn:saveWarning};})()`);
-   assert.deepEqual(restored,{generation:2,x:result.deep.x,y:result.deep.y,edited:0,warn:false});
+   assert.deepEqual(restored,{generation:3,x:result.deep.x,y:result.deep.y,edited:0,warn:false});
   }
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),legacyKey),legacy);
-  await boot(9876);assert.equal(await run('streamStart(1410,96);profile.world.streamGeneration'),2);
+  await boot(9876);assert.equal(await run('streamStart(1410,96);profile.world.streamGeneration'),3);
   assert.deepEqual(errors,[]);console.log('PASS actual natural descent, saved edit and position, separate legacy save, new default generation');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

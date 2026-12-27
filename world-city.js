@@ -1,0 +1,533 @@
+/* A city is a set of parcels and graded streets in the same world-coordinate
+ * particle plane. Every visible near wall, floor, stair and street is a
+ * real material cell; near decorative backing is intentionally absent.
+ * This module belongs to the separate generation-4 city save slot.
+ */
+(function(root,factory){
+ const api=factory(typeof module==='object'&&module.exports?require('./world-stream'):root.WorldStream);
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.WorldCity=api;
+})(globalThis,function(WorldStream){
+ 'use strict';
+ const origin=1240,span=692,cache=new Map();
+ // The simulation's unscaled player is 7 × 16 cells. Use 1.7 m for
+ // that standing height (one cell ≈ 10.6 cm). All construction numbers
+ // describe physical cells, not screen pixels or texture proportions.
+ const SCALE=Object.freeze({humanW:7,humanH:16,metresPerCell:1.7/16,
+  doorH:20,doorW:10,stairRiser:2,stairTread:3,deskH:7,benchH:9,
+  terraceW:11,slabH:3,windowSill:8,windowH:12,windowW:11});
+ const riseFor=kind=>kind==='residence'?28:kind==='office'?32:36;
+ const stairLanding=rise=>3+rise/SCALE.stairRiser*SCALE.stairTread;
+ function envelope(b){return {rise:b.rise,landing:stairLanding(b.rise),roof:b.floor-b.levels*b.rise};}
+ function hash(seed,x,salt){
+  let h=seed^Math.imul(x,0x9e3779b1)^salt;
+  h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);
+  return ((h^(h>>>16))>>>0)/4294967296;
+ }
+ function district(seed,k){
+  const key=seed+','+k;
+  if(cache.has(key))return cache.get(key);
+  const left=origin+k*span,right=left+span;
+  let plan=null;
+  if(k>=0){
+   const native=x=>WorldStream.naturalSurface(seed,x);
+   const terrain=[native(left+60),native(left+210),native(left+370),native(left+540)];
+   // Build in comparatively accessible terrain, with the first district
+   // guaranteed beside the original expedition so the city can be played.
+   const relief=Math.max(...terrain)-Math.min(...terrain);
+   if(k<=1||hash(seed,k,9871)>.48&&relief<=22){
+    const start=left+(k===0?12:28+Math.floor(hash(seed,k,9877)*30));
+    const end=right-24-Math.floor(hash(seed,k,9883)*36);
+    const gates=WorldStream.naturalPlan(seed,start-180,30,end-start+360,280).entrances
+      .filter(g=>g.x>start-100&&g.x<end+100).map(g=>g.x);
+    // Keep open approaches to the natural cave mouths. The exclusions also
+    // leave unbuilt green wedges between the street parcels.
+    const excluded=x=>gates.some(g=>Math.abs(g-x)<45);
+    const buildings=[];const roadLevel=Math.round([...terrain].sort((a,b)=>a-b).slice(1,3).reduce((a,b)=>a+b,0)/2);let cursor=start+18,i=0;
+    // Use the very same cave raster, not an altitude proxy. A high road
+    // over a ravine is not a valid embankment. Sample occupancy only;
+    // actual geology is filled by the versioned full terrain pass.
+    const sampleLeft=start-20,sampleWidth=end-start+40,sampleTop=55,sampleHeight=155;
+    const rock=new Uint8Array(sampleWidth*sampleHeight);
+    WorldStream.fillNaturalTerrain(seed,sampleLeft,sampleTop,sampleWidth,sampleHeight,{strataColumn:()=>()=>2},rock,sampleWidth,0,2);
+    function support(x,f){
+     const y=Math.max(f,native(x)),i=(y-sampleTop)*sampleWidth+x-sampleLeft;
+     // Preserve existing cavern lids: cutting through one does not produce
+     // a supported surface. Insist on a real connected soil/rock bearing layer.
+     for(let j=0;j<4;j++)if(!rock[i+j*sampleWidth])return -1;
+     return y;
+    }
+    while(cursor+82<end){
+     const id=k*32+i++;
+     const local=hash(seed,id,9901),kind=local<.3?'residence':local<.65?'workshop':'office',rise=riseFor(kind);
+     // Keep a genuine occupied room beyond the stair landing: min 25
+     // cells (about 2.65m), plus the exterior wall. Larger parcels have
+     // more of the actual full-height office/workshop interior.
+     const w=Math.max(stairLanding(rise)+29,72+Math.floor(hash(seed,id,9887)*46));
+     const alley=36+Math.floor(hash(seed,id,9893)*20);
+     if(cursor+w+12>=end)break;
+     if(gates.some(g=>g>cursor-52&&g<cursor+w+52)){
+      cursor+=22;continue;
+     }
+     const floor=roadLevel-2;
+     // A parcel must bear on continuous natural ground, including the
+     // two approaches to its entry and exterior balconies.
+     let grounded=true;
+     for(let x=cursor-6;x<cursor+w+7;x++)if(support(x,floor)<0){grounded=false;break;}
+     if(!grounded){cursor+=22;continue;}
+     // Each parcel has its own level pad, which blends into adjacent streets.
+     // All floor-to-floor rises have an open stairwell or exterior ledge.
+     const levels=kind==='workshop'?2:2+Math.floor(hash(seed,id,9917)*2);
+     buildings.push({x:cursor,w,floor,levels,kind,rise,id,mat:kind==='residence'?4:2});
+     cursor+=w+alley;
+    }
+    plan={start,end,gates,buildings,excluded,k,roadLevel};
+    const grades=new Int16Array(end-start),supports=new Int16Array(end-start);
+    grades.fill(-1);supports.fill(-1);
+    for(let x=start;x<end;x++){
+     if(excluded(x))continue;
+     const f=proposedGrade(seed,plan,x),base=support(x,f);
+     if(base>=0){grades[x-start]=f;supports[x-start]=base;}
+    }
+    // A road must join the untouched natural relief, not terminate above
+    // a void. Near an unsupportable section, taper the *valid* road back
+    // into its bearing surface. The protected open cave itself is never
+    // filled or given a false bridge deck.
+    const original=grades.slice(),distance=new Uint16Array(grades.length);
+    let d=0;
+    for(let i=0;i<original.length;i++){d=original[i]<0?0:d+1;distance[i]=d;}
+    d=0;
+    for(let i=original.length-1;i>=0;i--){d=original[i]<0?0:d+1;distance[i]=Math.min(distance[i],d);}
+    for(let i=0;i<grades.length;i++){
+     if(original[i]<0)continue;
+     const x=start+i;
+     if(buildings.some(b=>x>=b.x-5&&x<b.x+b.w+5))continue;
+     if(distance[i]<=13){
+      const f=blend(native(x),original[i],Math.max(0,(distance[i]-1)/13)),base=support(x,f);
+      if(base>=0){grades[i]=f;supports[i]=base;}
+      else{grades[i]=supports[i]=-1;}
+     }
+    }
+    plan.grades=grades;plan.supports=supports;
+   }
+  }
+  // Bounded memoization, never one entry for every explored city.
+  if(cache.size>=32)cache.delete(cache.keys().next().value);
+  cache.set(key,plan);return plan;
+ }
+ function plans(seed,left,right){
+  const list=[];
+  for(let k=Math.max(0,Math.floor((left-origin)/span));k<=Math.floor((right-1-origin)/span);k++){
+   const p=district(seed,k);if(p&&p.start<right&&p.end>left)list.push(p);
+  }
+  return list;
+ }
+ const blend=(a,b,t)=>Math.round(a+(b-a)*t);
+ function mirrored(seed,b){return hash(seed,b.id,9923)>.5}
+ function proposedGrade(seed,p,x){
+  const native=WorldStream.naturalSurface(seed,x);
+  // A near-horizontal street datum and raised two-cell sidewalks. Grade
+  // back toward natural terrain at district limits and protected cave mouths.
+  const boundary=Math.min(x-p.start,p.end-x,...p.gates.map(g=>Math.abs(g-x)-45));
+  const road=blend(native,p.roadLevel,Math.max(0,Math.min(1,boundary/28)));
+  for(const b of p.buildings){
+   if(x>=b.x-5&&x<b.x+b.w+5)return b.floor;
+   if(x>=b.x-12&&x<b.x-5)return blend(road,b.floor,(x-b.x+12)/7);
+   if(x>=b.x+b.w+5&&x<b.x+b.w+12)return blend(b.floor,road,(x-b.x-b.w-5)/7);
+  }
+  return road;
+ }
+ function roadAt(p,x){
+  const i=x-p.start;
+  if(i<0||i>=p.grades.length||p.grades[i]<0)return null;
+  return {f:p.grades[i],base:p.supports[i]};
+ }
+ function grade(seed,p,x){return roadAt(p,x)?.f??WorldStream.naturalSurface(seed,x);}
+ // Fictional game-service modules. Their compact cases and pipe segments
+ // are real destructible cells attached to the wall, not an actual utility
+ // engineering model. Each building gets its own independent game network.
+ const serviceStock=Object.freeze({power:3,purifier:0,water:24,gas:3});
+ function serviceGroup(seed,b){
+  const mirror=mirrored(seed,b),gx=u=>mirror?b.x+b.w-1-u:b.x+u;
+  const nodes=[];
+  function node(kind,u,y,w,h,linkStart,linkEnd,fuel=false,innerPier=false){
+   const cells=[],fuelCells=[],links=[],at=xx=>gx(innerPier?2*u+w-1-xx:xx);
+   for(let yy=y;yy<y+h;yy++)for(let xx=u;xx<u+w;xx++)cells.push([at(xx),yy,xx===u?4:6]);
+   // Visible short stylized conduits are ordinary cells on the wall,
+   // and their middle sections belong to the same game-state device.
+   for(let yy=linkStart;yy<linkEnd;yy++){const c=[at(u+w-1),yy,6];links.push(c);cells.push(c)}
+   // A generic combustible game casing, using the existing wood material.
+   // It has no special chemistry and can be extinguished by normal water.
+   if(fuel)for(let yy=y;yy<y+h;yy++)for(let xx=u-2;xx<u;xx++)fuelCells.push([gx(xx),yy,4]);
+   const id=b.x+','+b.floor+','+kind;
+   nodes.push({id,kind,cells,fuelCells,links,stock:serviceStock[kind],x:Math.min(at(u),at(u+w-1)),y,w,h,face:at(u),dir:(mirror?1:-1)*(innerPier?-1:1)});
+  }
+  // The ground story opens onto the street. Its two cases attach to
+  // the existing supported inner stair pier rather than the doorway.
+  const pier=stairLanding(b.rise)+3;
+  node('power',pier,b.floor-23,5,5,b.floor-18,b.floor-15,false,true);
+  node('purifier',pier,b.floor-15,5,4,b.floor-11,b.floor-10,false,true);
+  const f=b.floor-b.rise;
+  node('water',b.w-11,f-22,6,3,f-25,f-22);
+  node('gas',b.w-10,f-13,5,3,f-18,f-13,true);
+  return {id:b.x+','+b.floor,b,nodes};
+ }
+ function services(seed,left,right){
+  const out=[];
+  for(const p of plans(seed,left,right))for(const b of p.buildings)
+   if(b.x<right&&b.x+b.w>left)out.push(serviceGroup(seed,b));
+  return out;
+ }
+ // Detached foreground furniture: all dimensions are real grid cells.
+ // The clear band beyond the landing remains open on every floor.
+ function furniture(seed,left,right){
+  const out=[];
+  for(const district of plans(seed,left,right))for(const b of district.buildings){
+   const {rise,landing}=envelope(b),mirror=mirrored(seed,b);
+   const gx=u=>mirror?b.x+b.w-1-u:b.x+u;
+   function prop(level,kind,u,w,h){
+    const y=b.floor-level*rise,cells=[];
+    for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
+     let m=0;
+     if(kind==='desk')m=yy<2||xx===1||xx===w-2?4:0;
+     if(kind==='crate')m=yy===0||yy===h-1||xx===0||xx===w-1||Math.abs(xx-yy)<=1||Math.abs(xx-(w-1-yy))<=1?4:0;
+     if(kind==='barrel'){
+      const edge=yy===0||yy===h-1?1:0;
+      if(xx>=edge&&xx<w-edge)m=(yy===1||yy===h-2)&&(xx===edge||xx===w-edge-1)?6:4;
+     }
+     if(kind==='chair')m=xx===0&&yy<h-3||yy===h-4||yy===h-3||yy>h-3&&(xx===0||xx===w-1)?4:0;
+     if(m)cells.push([gx(u+xx),y-h+yy,m]);
+    }
+    const id=b.x+','+b.floor+','+level+','+kind;
+    if(cells.some(c=>c[0]>=left&&c[0]<right))out.push({id,kind,cells});
+   }
+   for(let level=0;level<b.levels;level++){
+    const kind=level===0?'desk':level===1?(b.kind==='workshop'?'barrel':b.kind==='office'?'chair':'crate'):'barrel';
+    const [w,h]=kind==='desk'?[b.kind==='workshop'?14:12,b.kind==='workshop'?9:7]:kind==='barrel'?[7,10]:kind==='chair'?[6,9]:[8,7];
+    const u=b.w-7-w;
+    if(u>=landing+10)prop(level,kind,u,w,h);
+    if(level===0&&u-10>=landing+10)prop(level,'barrel',u-10,7,10);
+   }
+  }
+  return out;
+ }
+ function fillTerrain(seed,left,top,w,h,eco,out,stride,offset){
+  // v4 has a coherent temperate urban geology; cave geometry is unchanged.
+  WorldStream.fillNaturalTerrain(seed,left,top,w,h,eco,out,stride,offset,4);
+ }
+ function landscape(seed,left,top,w,h,eco,write,home){
+  if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
+  const right=left+w,bottom=top+h,ps=plans(seed,left-70,right+70);
+  const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
+  const rect=(x,y,w,h,m)=>{
+   for(let yy=Math.max(y,top);yy<Math.min(y+h,bottom);yy++)
+    for(let xx=Math.max(x,left);xx<Math.min(x+w,right);xx++)write(xx,yy,m);
+  };
+  const urban=(x,y)=>ps.some(p=>roadAt(p,x)&&y<=WorldStream.naturalSurface(seed,x)+12);
+  // A natural tree is one physical organism. Refuse the entire plant
+  // if any of its root/canopy envelope crosses a street or a building;
+  // masking individual cells would leave unsupported half-trees.
+  const allowPlant=plant=>!ps.some(p=>{
+   for(let x=plant.left;x<plant.right;x++)if(roadAt(p,x))return true;
+   return p.buildings.some(b=>plant.right>b.x-16&&plant.left<b.x+b.w+16);
+  });
+  // Retain subterranean cave sites without reusing replaced urban sites.
+  const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m)=>{
+   if(!urban(x,y))write(x,y,m);
+  },home,4,allowPlant).filter(s=>!urban(s.x,s.f));
+  if(top>165)return sites;
+  function actor(x,f,kind){
+   if(x<left||x>=right||f<top||f>=bottom)return;
+   sites.push({x,y:f-18,f,id:x+','+f,kind:'urban',enemyKind:kind,enemyOnly:true,ruin:false});
+  }
+  for(const p of ps){
+   // Graded street. Only the shallow cut-and-fill and built fabric change;
+   // the underlying cavern network remains the natural generator's.
+   for(let x=Math.max(left,p.start);x<Math.min(right,p.end);x++){
+    const road=roadAt(p,x);if(!road)continue;
+    const {f,base}=road,native=WorldStream.naturalSurface(seed,x);
+    for(let y=Math.max(top,Math.min(f,native)-16);y<Math.min(bottom,f);y++)paint(x,y,0);
+    for(let y=Math.max(top,f);y<Math.min(bottom,Math.max(f+3,base+1));y++)
+     paint(x,y,y<=f+1?2:1);
+   }
+   for(let j=1;j<p.buildings.length;j++){
+    const a=p.buildings[j-1],b=p.buildings[j],lo=a.x+a.w,hi=b.x;
+    const cx=Math.floor((lo+hi)/2);
+    if(hi-lo<30||hi-lo>70||p.gates.some(v=>Math.abs(v-cx)<60)||Array.from({length:8},(_,i)=>cx-4+i).some(x=>!roadAt(p,x)))continue;
+    const f=grade(seed,p,cx);
+    // An approximately 85cm-wide, 40cm-high planter with a planted
+    // low shrub, not a miniature tree on a pavement tile.
+    for(const [px,hh] of [[cx-4,4],[cx+3,4]])rect(px,f-hh,1,hh,2);
+    rect(cx-3,f-1,6,1,2);rect(cx-3,f-3,6,2,1);
+    if(hash(seed,p.k*32+j,9931)>.5){rect(cx-1,f-7,2,4,4);rect(cx-3,f-10,6,4,5);rect(cx-2,f-12,4,2,5)}
+   }
+   for(const b of p.buildings){
+    const {x,w,floor,levels,kind,mat}=b;
+    if(x+w+18<left||x-18>=right)continue;
+    const {rise,landing,roof}=envelope(b);
+    if(floor+8<top||roof-14>=bottom)continue;
+    // Clear the building's section; the room side is framed on both
+    // faces. The first stair is an exterior stair, and a separate street
+    // doorway reaches the ground room without passing through the stair.
+    rect(x,roof-3,w,floor-roof+3,0);
+    rect(x,floor,w,2,2);
+    rect(x+1,floor+2,3,4,6);rect(x+w-4,floor+2,3,4,6);
+    // Actual opposite-side wall, supported through the first slab and
+    // the inner stair pier. The ground opening is a real doorway, not a
+    // picture of one. The upper section provides a continuous wall.
+
+    const mirror=mirrored(seed,b);
+    const localRect=(u,y,width,height,m)=>rect(mirror?x+w-u-width:x+u,y,width,height,m);
+    localRect(w-3,roof,3,floor-roof+5,6);
+    // Load-bearing wall cladding with steel reinforcement. The upper
+    // floors actually rest on this wall and the first stair landing pier.
+    localRect(w-5,roof,2,floor-roof,kind==='residence'?4:2);
+    localRect(w,roof,2,floor-roof,mat); // actual outer cladding
+    const groundDoorH=kind==='workshop'?24:SCALE.doorH;
+    localRect(w-5,floor-groundDoorH,7,groundDoorH-2,0);
+    // Real deep entrance tunnel and street porch. Its canopy is tied
+    // into the wall and first slab; the low thresholds rest on the road.
+    // The outer return frames the opening without sealing the passage.
+    localRect(w-11,floor-groundDoorH-3,16,3,mat);
+    localRect(w-11,floor-groundDoorH-2,16,2,6);
+    localRect(w+3,floor-groundDoorH-2,2,2,6);
+    localRect(w-6,floor-2,11,2,2);
+
+    // Window bays are actual recesses in the outer wall. The thin
+    // remaining shutter is a real destructible material strip, joined
+    // to the frame; breaking it opens the window through the wall.
+    // Keep service-bearing sections intact on the ground and first story.
+    for(let level=2;level<levels;level++){
+     const y=floor-level*rise,windowTop=y-SCALE.windowSill-SCALE.windowH;
+     localRect(w-5,windowTop,2,SCALE.windowH,0);
+     localRect(w-3,windowTop,3,SCALE.windowH,kind==='residence'?4:6);
+     localRect(w,windowTop,2,SCALE.windowH,0);
+     localRect(w-6,windowTop-1,8,1,6);localRect(w-6,y-SCALE.windowSill,8,1,mat);
+    }
+    // Ground foundation and the actual stair/stringer are independent
+    // material paths; no fictitious wall hanging over the stair entry.
+    // Reinforced footing and foundation columns. The first-floor landing
+    // is also supported by a continuous internal stair stringer, so the
+    // open ground entrance doesn't leave a suspended disconnected frame.
+    localRect(w-5,floor+2,5,6,2);
+    localRect(0,floor-1,4,1,2); // low, physically anchored entry threshold
+    localRect(landing,floor-rise,3,rise+6,6);
+    localRect(landing-2,floor-rise+4,2,rise-4,mat);
+    localRect(landing-2,floor+2,7,6,2);
+    // A second footing below the exterior stair is real occupied
+    // framing. Its top follows the underside, never the player's tread.
+    const brace=landing-12,braceStep=Math.floor((brace-3)/SCALE.stairTread);
+    const braceY=floor-(braceStep+1)*SCALE.stairRiser+1;
+    localRect(brace,braceY,3,floor-braceY+4,kind==='residence'?4:2);
+    localRect(brace-1,floor+2,5,4,2);
+    // 21cm risers and 32cm treads (the old 3-cell / 32cm risers
+    // were too high). A narrow diagonal stringer joins every step;
+    // its thickness is 3 cells and the nosing overlaps 1 cell.
+    const steps=rise/SCALE.stairRiser,run=SCALE.stairTread;
+    for(let step=0;step<steps;step++){
+     const y=floor-(step+1)*SCALE.stairRiser;
+     localRect(step*run+3,y,run+1,3,6);
+     localRect(step*run+3,y,run+1,1,kind==='residence'?4:2);
+    }
+    for(let level=1;level<=levels;level++){
+     const y=floor-level*rise;
+     localRect(landing,y,w-landing,2,level===levels?2:mat);
+     localRect(landing,y+2,w-landing,1,6);
+     // The actual room-side wall creates a recognizable enclosed room
+     // rather than a scaffold platform. Each aperture is open through
+     // the full wall thickness; the stair-side doorway remains passable.
+     // Upper residential windows have a low step-able sill, whereas
+     // office/workshop floors keep larger access bays for movement.
+     if(level<levels){
+      const ceiling=y-rise+SCALE.slabH,wallH=y-ceiling;
+      const sill=kind==='residence'&&level>1?3:0;
+      const openingH=Math.min(wallH-sill-3,kind==='workshop'?22:20);
+      const wallW=kind==='residence'?7:9;
+      localRect(landing,ceiling,wallW,wallH,mat);
+      localRect(landing,ceiling,2,wallH,6);
+      localRect(landing,y-sill-openingH,wallW,openingH,0);
+      localRect(landing,y-sill-openingH-2,wallW,2,6); // lintel
+      if(sill)localRect(landing,y-sill,wallW,sill,mat);
+      // Real masonry/sheet framing projects into the doorway at the
+      // header, while the full floor-width opening remains passable.
+      localRect(landing-1,ceiling,wallW+2,2,mat);
+
+     }
+     // A real compartment behind the open stair vestibule. Residential
+     // rooms share an aligned masonry/wood doorway on their occupied
+     // storeys; office and workshop keep lower open bays and may have a
+     // closed top-room partition. The actual timber door is breakable,
+     // not decorative backing or the only path to the roof.
+     if(level<levels&&w-landing>=48&&(kind==='residence'||level===levels-1)){
+      const partition=landing+19,ceiling=y-rise+SCALE.slabH;
+      localRect(partition,ceiling,6,y-ceiling,2);
+      localRect(partition,ceiling,6,3,6);
+      // A physical thinner timber panel spans the doorway only. The
+      // header remains actual stone/iron, and the panel can be knocked clear.
+      localRect(partition,y-SCALE.doorH,6,SCALE.doorH,4);
+     }
+     // A real outer terrace, connected to the continuous spine. Reaching
+     // it from the street outside means jumping around its open edge.
+     localRect(w,y,SCALE.terraceW,2,6);
+     // Guard rail on the cutaway exterior, supported by the real balcony.
+     // Leave a traversable route in the stair shaft, no hidden blockers.
+     localRect(w+SCALE.terraceW-1,y-8,1,8,6);
+     localRect(w+SCALE.terraceW-4,y-9,4,1,6);
+     // The damaged stairwell remains open at upper levels for jumps.
+     // Each ledge and beam touches the structural slab, not an invented
+     // collision plane. The first-floor stringer ends at the slab.
+     if(level>1){
+      localRect(landing-5,y,5,2,6);
+      // Severed upper stair: surviving two short treads cling to the
+      // landing, with the rest missing. The vertical opening stays clear.
+      localRect(landing-5,y+2,5,2,6);localRect(landing-8,y+3,4,3,2);
+      localRect(Math.floor(w*.72),y+3,2,3,mat);
+     }
+     if(level===levels){
+      localRect(landing,y-3,2,3,6);
+      if(kind==='residence'){
+       // A closed, hollow pitched roof section with overhanging eaves.
+       // The attic is actual air; the roof skin is material, joined
+       // to the slab at each eave. Its rise remains walkable.
+       const lo=landing-3,hi=w+2,mid=(lo+hi)/2,half=(hi-lo)/2;
+       for(let u=lo;u<=hi;u++){
+        const height=Math.max(1,Math.ceil(10*(1-Math.abs(u-mid)/half)));
+        localRect(u,y-height,1,Math.min(height,3),4);
+       }
+       localRect(lo,y-1,5,2,4);localRect(hi-4,y-1,5,2,4);
+      }else if(kind==='workshop'){
+       // Roof plant/housing rather than a copy of an apartment roof.
+       localRect(w-22,y-7,14,7,6);localRect(w-18,y-10,6,3,7);
+      }
+     }
+    }
+    // Independent foreground furniture is spawned by the native streamed rigid-body registry.
+    // The city service props are physically attached to the same wall.
+    // They do not fill the entry or stair route, and retain their actual
+    // material and owner when they or the entire building are detached.
+    for(const n of serviceGroup(seed,b).nodes){
+     for(const [xx,yy,m] of n.cells)paint(xx,yy,m);
+     for(const [xx,yy,m] of n.fuelCells)paint(xx,yy,m);
+    }
+    // No decorative background collision. Two enemy posts at distinct
+    // height/places use the pre-existing game encounter/save system.
+    if(roadAt(p,x-12))actor(x-12,grade(seed,p,x-12),kind==='workshop'?'shield':'scout');
+    actor(x+(mirror?6:w-22),floor-rise,kind==='office'?'gunner':'guard');
+   }
+  }
+  sites.sort((a,b)=>a.x-b.x||a.f-b.f);
+  return sites;
+ }
+ // No near decorative building/backing: the generated playable structures
+ // are real material cells, and distant visual ambience is separate.
+ // Per-resident-column classification for the physics anchor check.
+ // Above a city's graded base, structural cells must find a continuous
+ // connection to a genuine ground/footing cell; concrete/steel are not
+ // magically terrain just because they contain a two-dimensional bond.
+ // Only the real parcel footprint and its exterior terrace are covered;
+ // the rest of the streamed geology keeps its existing anchoring rules.
+ function anchorFloors(seed,left,width){
+  const out=new Int16Array(width);out.fill(-32768);
+  for(const district of plans(seed,left-SCALE.terraceW,left+width+SCALE.terraceW)){
+   for(const b of district.buildings){
+    const mirror=mirrored(seed,b);
+    const x0=Math.max(left,b.x-(mirror?SCALE.terraceW:0)),x1=Math.min(left+width,b.x+b.w+(mirror?0:SCALE.terraceW));
+    if(x0<x1)out.fill(b.floor,x0-left,x1-left);
+   }
+  }
+  return out;
+ }
+ function start(seed){
+  const p=district(seed,0);
+  // In the city entry mode, start on an actual clear street at the first
+  // parcel; the natural home can still be reached by moving left.
+  const b=p?.buildings[0],x=b?b.x+(mirrored(seed,b)?b.w+6:-12):origin+8;
+  let f=Infinity;for(let i=0;i<7;i++)f=Math.min(f,b?grade(seed,p,x+i):WorldStream.naturalSurface(seed,x+i));
+  return [x,f-17];
+ }
+ // Separate, opt-in generation-5 playfield. Reuse only the supported
+ // street grading and coherent geology. No building raster, no roof/room,
+ // no building-only props or service graph. Each wall has a real footing.
+ function wallDescriptors(seed,left,right,breach=false){
+  const out=[];
+  for(const d of plans(seed,left-12,right+12))for(const b of d.buildings){
+   const points=[b.x+21];
+   if(b.w>=94)points.push(b.x+b.w-22);
+   for(let i=0;i<points.length;i++){
+    const id=b.id*2+i,x=points[i],kind=i===0?'low':hash(seed,id,6173)>.48?'masonry':'timber';
+    const w=breach?(kind==='masonry'?18:14):(kind==='low'?10:kind==='masonry'?8:6),h=breach?(kind==='masonry'?82:80):(kind==='low'?9:kind==='masonry'?18:15);
+    if(x+w<=left||x>=right)continue;
+    const base=roadAt(d,x);
+    if(!base||Array.from({length:w},(_,j)=>roadAt(d,x+j)).some(r=>!r||r.f!==base.f))continue;
+    out.push({id,x,w,h,floor:base.f,kind,mat:kind==='timber'||breach&&kind==='low'?4:2});
+   }
+  }
+  return out;
+ }
+ function wallLandscape(seed,left,top,w,h,eco,write,home,breach=false){
+  if(home)return WorldStream.landscapeNatural(seed,left,top,w,h,eco,write,home,4);
+  const right=left+w,bottom=top+h,ps=plans(seed,left-70,right+70);
+  const paint=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)write(x,y,m)};
+  const onRoad=x=>ps.some(p=>roadAt(p,x));
+  const urban=(x,y)=>onRoad(x)&&y<=WorldStream.naturalSurface(seed,x)+12;
+  const allowPlant=plant=>{for(let x=plant.left;x<plant.right;x++)if(onRoad(x))return false;return true};
+  const sites=WorldStream.landscapeNatural(seed,left,top,w,h,eco,(x,y,m)=>{
+   if(!urban(x,y))write(x,y,m);
+  },home,4,allowPlant).filter(s=>!urban(s.x,s.f));
+  if(top>165)return sites;
+  for(const d of ps)for(let x=Math.max(left,d.start);x<Math.min(right,d.end);x++){
+   const r=roadAt(d,x);if(!r)continue;
+   const {f,base}=r,native=WorldStream.naturalSurface(seed,x);
+   for(let y=Math.max(top,Math.min(f,native)-16);y<Math.min(bottom,f);y++)paint(x,y,0);
+   for(let y=Math.max(top,f);y<Math.min(bottom,Math.max(f+3,base+1));y++)paint(x,y,y<=f+1?2:1);
+  }
+  const nearby=wallDescriptors(seed,left-16,right+16,breach);
+  for(const v of nearby){
+   for(let x=v.x;x<v.x+v.w;x++)for(let y=v.floor-v.h;y<v.floor;y++){
+    // A board or masonry slab uses its genuine native material; iron
+    // ties on timber edges are material cells too, never drawn overlays.
+    let m=v.kind==='timber'&&(x===v.x||x===v.x+v.w-1)&&(y===v.floor-2||y===v.floor-v.h+2)?6:v.mat;
+    if(breach){
+     const depth=v.floor-y,u=x-v.x;
+     // A real recessed construction joint, not a hidden health gate.
+     // The thick stacked upper wall carries through a shorter timber
+     // web. If severed, the ordinary connection solver releases the
+     // upper material, and its weight can fragment subsequent joints.
+     if(depth>=11&&depth<=23){m=u<5?4:0;}
+     else if(depth>23&&depth%(v.kind==='masonry'?12:20)<=1){
+      const center=Math.floor(v.w/2),span=v.kind==='masonry'?1:2;
+      m=u<center-span||u>=center+span?0:v.kind==='masonry'?4:m;
+     }
+    }
+    paint(x,y,m);
+   }
+   // Two buried footing rows are bonded to the real road substrate.
+   for(let x=v.x;x<v.x+v.w;x++)for(let y=v.floor;y<v.floor+2;y++)paint(x,y,2);
+  }
+  // Independent game encounters in the open lots. No actors materialize
+  // on a roof, inside a nonexistent room, or in a wall.
+  for(const d of ps)for(const b of d.buildings){
+   const x=b.x+Math.floor(b.w/2),r=roadAt(d,x);
+   if(!r||x<left||x>=right||r.f<top||r.f>=bottom)continue;
+   if(nearby.some(v=>v.x<x+16&&v.x+v.w>x-8))continue;
+   sites.push({x,y:r.f-18,f:r.f,id:x+','+r.f,kind:'urban',enemyKind:b.kind==='workshop'?'shield':'scout',enemyOnly:true,ruin:false});
+  }
+  sites.sort((a,b)=>a.x-b.x||a.f-b.f);
+  return sites;
+ }
+ function wallAnchorFloors(seed,left,width,breach=false){
+  const out=new Int16Array(width);out.fill(-32768);
+  for(const v of wallDescriptors(seed,left,left+width,breach))out.fill(v.floor,Math.max(0,v.x-left),Math.min(width,v.x+v.w-left));
+  return out;
+ }
+ function wallStart(seed,breach=false){
+  const p=district(seed,0),first=wallDescriptors(seed,origin,origin+span,breach)[0];
+  if(!first)return start(seed);
+  const x=first.x-23;
+  let f=Infinity;for(let i=0;i<SCALE.humanW;i++)f=Math.min(f,grade(seed,p,x+i));
+  return [x,f-17];
+ }
+ // New generation keeps the first experimental save reproducible.
+ const breach=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true),anchorFloors:(seed,left,width)=>wallAnchorFloors(seed,left,width,true),start:seed=>wallStart(seed,true),descriptors:(seed,left,right)=>wallDescriptors(seed,left,right,true)});
+ const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
+ return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach});
+});
