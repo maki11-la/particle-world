@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  const boot=async mode=>{await page.goto(h.url+'/?scene=adventure&seed=42&terrain='+mode);await page.waitForFunction(()=>window.__test?.run('!!adventure'))};
- await boot('nature');const old=await run('localStorage.getItem(saveKey)');await boot('wild');assert.equal(await run('profile.world.streamGeneration'),10);
+ await boot('nature');const old=await run('localStorage.getItem(saveKey)');await boot('wild-v2');assert.equal(await run('profile.world.streamGeneration'),10);
  const setup=await run(`(()=>{const s=adventure.stream;streamRecord(s);streamLoad(s,-4500,104);
  const forest={wood:0,leaves:0,humus:0,pass:0};
  for(let i=0;i<N;i++){if(cellMaterial(i)===4&&nativePlantAt(i))forest.wood++;if(cellMaterial(i)===5&&nativePlantAt(i)){forest.leaves++;if(!actorSolidAt(i%W,Math.floor(i/W)))forest.pass++;}if(cellMaterial(i)===HUMUS)forest.humus++;}
@@ -19,7 +19,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const world=[s.x+px,s.y+py];persistProfile();return{remain,world,valid:!!Expedition.readSave(localStorage.getItem(saveKey))};
  })()`);
  console.log('nature game',setup,result);assert.ok(result.remain<14*24&&result.valid,'real melee damages new material');
- await boot('wild');
+ await boot('wild-v2');
  const restore=await run(`(()=>{const s=adventure.stream,x=${result.world[0]}-s.x,y=${result.world[1]}-s.y;return [get(x,y),get(x+1,y),get(x+2,y),wetIronProgress.get(x+2+y*W)];})()`);
  assert.deepEqual(restore,[12,14,6,18]);assert.equal(await run('localStorage.getItem("particle-world-expedition-v2-seed-42-nature")'),old);assert.deepEqual(errors,[]);
  console.log('PASS actual gen10 entry, native plants, limestone hit, material and partial reaction persistence, isolated gen9 save');
