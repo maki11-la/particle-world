@@ -5,7 +5,7 @@ const {harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
   const run=s=>page.evaluate(s=>window.__test.run(s),s);
-  async function boot(seed,mode=''){await page.goto(h.url+'/?scene=adventure&seed='+seed+(mode?'&terrain='+mode:''));await page.waitForFunction(()=>window.__test?.run('!!adventure'));}
+  async function boot(seed,mode=''){await page.goto(h.url+'/?scene=adventure&seed='+seed+'&terrain='+(mode||'classic'));await page.waitForFunction(()=>window.__test?.run('!!adventure'));}
   // The original slot still runs its original generator. Keep its bytes
   // while testing a separate natural world with exactly the same seed.
   await boot(456,'legacy');

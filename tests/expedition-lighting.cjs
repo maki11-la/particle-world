@@ -6,7 +6,7 @@ const {harness}=require('./harness.cjs');
  p.on('pageerror',e=>errors.push(e.message));
  try{
   await p.addInitScript(()=>{Math.random=()=>.4;window.requestAnimationFrame=()=>0});
-  await p.goto(h.url+'/?scene=adventure&seed=10');
+  await p.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   const result=await run(`(()=>{
    // A controlled local wall uses the live terrain grid, not the retired hall.
    for(let x=12;x<100;x++)for(let y=12;y<105;y++)put(x,y,0);

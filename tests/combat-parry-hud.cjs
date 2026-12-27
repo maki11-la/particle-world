@@ -8,7 +8,7 @@ const {harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
   await page.setViewportSize({width:320,height:650});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   const hud=page.getByRole('group',{name:'パリィのタイミング'});
   const dodge=page.locator('#dodgeStatus');
   assert.ok(await hud.isVisible());assert.equal(await dodge.isVisible(),false);

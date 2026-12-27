@@ -22,7 +22,7 @@ function resourceDelta(start,end){
 }
 // Run after the FPS samples so movement does not perturb their workloads.
 async function inputToDraw(h){
- await h.page.goto(h.url+'/?scene=adventure&renderer='+renderer);
+ await h.page.goto(h.url+'/?scene=adventure&terrain=classic&renderer='+renderer);
  await h.page.evaluate(()=>window.__test.run(`
   window.inputProbe={samples:[],pending:null};
   window.addEventListener('keydown',e=>{

@@ -6,7 +6,7 @@ const {harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   const result=await page.evaluate(()=>window.__test.run(`(()=>{
    gamePaused=true;
    const baseline=typeof materialSurfaceShade==='undefined';

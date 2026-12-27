@@ -8,7 +8,7 @@ const {harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0});
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   await run(`(()=>{
    window.fixtureEnemy=(kind='guard',x=120)=>({id:100+enemies.length,kind,...enemyKinds[kind],x,y:78,
     max:300,hp:300,state:'wind',timer:30,vx:0,vy:0,remX:0,remY:0,dir:1,attackDir:1});

@@ -17,7 +17,7 @@ function checkLabels(labels){
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   // Capture actual text metrics at draw time, including one pixel of outline per side.
   await run(`window.captureDamage=()=>{
    const labels=[],fill=g.fillText;

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
- for(const mode of ['legacy','natural','city','walls','breach','biomes','lakes','nature','wild','mega']){
+ for(const mode of ['legacy','natural','city','walls','breach','biomes','lakes','nature','wild-v2','wild','mega']){
   await page.goto(h.url+'/?scene=adventure&terrain='+mode+'&seed=456');
   const fixture=await run(`(()=>{
    if(!adventure.stream)streamStart(1410,96);

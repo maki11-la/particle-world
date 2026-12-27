@@ -9,7 +9,7 @@ const {harness}=require('./harness.cjs');
   // Advance game frames explicitly: the pickup/attack fixture can otherwise
   // move the inventory button when a later objective changes its wrap.
   await h.page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   await run("enemies=[];profile.shards=0;profile.inventory=Array.from({length:36},(_,i)=>({id:'i'+i,base:'coat',level:1,rarity:0,affixes:[]}));Expedition.equip(profile,'i0');window.dropTest=(id,rarity,base='coat')=>{let d={item:{id,base,level:4,rarity,affixes:[]},x:p.x+3,y:p.y+6,vy:0};adventure.drops.push(d);collectDrop(d);};window.dropTest('rare',1);");
   assert.deepEqual(await run('[gamePaused,profile.inventory.length,adventure.drops.length,profile.inventory.at(-1).id]'),[false,37,0,'rare']);
   assert.equal(await h.page.locator('#expeditionDialog').evaluate(d=>d.open),false);

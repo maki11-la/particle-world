@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),M=require('../expedition.js'),{harnes
  try{
   await page.addInitScript(()=>requestAnimationFrame=()=>0);
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure&terrain=wild&seed=456');
+  await page.goto(h.url+'/?scene=adventure&terrain=wild-v2&seed=456');
   await page.waitForFunction(()=>window.__test?.run('!!adventure'));
   assert.deepEqual(await run('[profile.inventory.length,profile.level,profile.equipped.weapon,heldTool]'),[0,1,null,4]);
   await page.locator('#packOpen').click();

@@ -8,7 +8,7 @@ const capture=process.env.CAPTURE_PREFIX,baseline=!!process.env.SOURCE_REV;
  p.on('pageerror',e=>errors.push(e.message));
  try{
   await p.addInitScript(()=>{Math.random=()=>.4;window.requestAnimationFrame=()=>0});
-  await p.goto(h.url+'/?scene=adventure&seed=10');
+  await p.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   await run(`(()=>{
    window.poseFixture=(base,dir=1,parry=false)=>{
     expeditionInit();profile.inventory=[{id:'motion-test',base,level:1,rarity:0,affixes:[]}];

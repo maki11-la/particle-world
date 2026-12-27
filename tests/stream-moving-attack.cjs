@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const open=async page=>{
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
-  await page.goto(h.url+'/?scene=adventure&terrain=wild&seed=42');
+  await page.goto(h.url+'/?scene=adventure&terrain=wild-v2&seed=42');
   await page.waitForFunction(()=>window.__test?.run('!!adventure'));
   return s=>page.evaluate(s=>window.__test.run(s),s);
  };

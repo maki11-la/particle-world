@@ -65,7 +65,7 @@ const points=s=>m.skillTreeReport(s).available;
   const legacy=m.fresh();legacy.level=3;
   await page.addInitScript(saved=>{window.requestAnimationFrame=()=>1;if(!localStorage.getItem('particle-world-expedition-v2-seed-10'))localStorage.setItem('particle-world-expedition-v2-seed-10',saved)},JSON.stringify(legacy));
   await page.setViewportSize({width:320,height:740});
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   assert.deepEqual(await state(),[[],100,100,1]);
   await open();await summary.click();
   assert.match(await summary.innerText(),/残り 1 pt/);

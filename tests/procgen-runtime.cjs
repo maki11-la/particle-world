@@ -25,7 +25,7 @@ const parentOf = leaf => plan.edges.find(e => e[2] === 'spur' && e[1] === leaf.i
    window.requestAnimationFrame = () => 0; Math.random = () => .4;
    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(fixture));
   }, { key, fixture });
-  await page.goto(h.url + '/?scene=adventure&seed=' + SEED);
+  await page.goto(h.url + '/?scene=adventure&terrain=classic&seed=' + SEED);
   await run(`window.qaProcgen=()=>({room:adventure.room,wx:p.x+(adventure.stream?.x??0),cx:p.x+(adventure.stream?.x??0)+p.w/2-base0,
     foot:p.y+(adventure.stream?.y??0)+p.h,on:grounded(),result:battle.result,hp:battle.hp,
     plan:adventure.procgen?JSON.stringify(adventure.procgen):null});

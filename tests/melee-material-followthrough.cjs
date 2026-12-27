@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
- await page.goto(h.url+'/?scene=adventure&seed=456');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
+ await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=456');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  for(const [base,m,w,finish] of [['blade',1,1,true],['blade',4,1,true],['blade',6,1,false],['blade',4,6,false],['boostHammer',1,1,true],['boostHammer',6,1,false]]){
   await run(`(()=>{expeditionInit();enemies=[];p.x=83;p.y=96;p.dir=1;vy=xrem=yrem=recoil=0;

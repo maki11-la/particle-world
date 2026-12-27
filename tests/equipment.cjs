@@ -6,7 +6,7 @@ const {harness} = require('./harness.cjs');
  h.page.on('pageerror',e=>errors.push(e.message));
  const run = code => h.page.evaluate(code=>window.__test.run(code),code);
  try {
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   const hp = await run(`(()=>{
    gamePaused=true;
    const coats=[1,11].map(level=>({id:'coat'+level,base:'coat',level,rarity:0,affixes:[]}));

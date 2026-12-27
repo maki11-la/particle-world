@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:1104,height:504});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
- await page.goto(h.url+'/?scene=adventure&seed=42&terrain=wild');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
+ await page.goto(h.url+'/?scene=adventure&seed=42&terrain=wild-v2');await page.waitForFunction(()=>window.__test?.run('!!adventure'));
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  const sites=await run("WorldCity.wild.landscape(42,-9000,0,14000,236,WorldEcology,()=>{}).filter(s=>s.x===-2875||s.x===-4570||s.x===-4340)");
  assert.equal(sites.length,3);

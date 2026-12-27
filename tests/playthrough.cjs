@@ -12,7 +12,7 @@ const {harness}=require('./harness.cjs');
    let rng=seed;
    Math.random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
   },seed);
-  await h.page.goto(h.url+'/?scene=adventure&seed='+seed);
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic&seed='+seed);
   const plan=E.generateProcgenWorld(seed),posts=Object.values(E.procgenRoomEntries(plan).enemiesByRoom).flat().length;
   await h.page.evaluate(()=>window.__test.run(`
    (()=>{

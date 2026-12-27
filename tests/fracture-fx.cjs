@@ -4,7 +4,7 @@ const {harness}=require('./harness.cjs');
  const h=await harness(),errors=[];
  h.page.on('pageerror',e=>errors.push(e.message));
  try{
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   const result=await h.page.evaluate(()=>window.__test.run(`(()=>{
    expeditionInit();gamePaused=true;
    const grid=a.slice(),types=[];

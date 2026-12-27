@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
   const run=s=>page.evaluate(s=>window.__test.run(s),s);
-  const boot=()=>page.goto(h.url+'/?scene=adventure&seed=456');
+  const boot=()=>page.goto(h.url+'/?scene=adventure&terrain=classic&seed=456');
   for(const m of [2,4,6,7]){
    const results=[];
    for(const enabled of [false,true]){

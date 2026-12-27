@@ -4,7 +4,7 @@ const {harness}=require('./harness.cjs');
  const h=await harness();
  try{
   await h.page.addInitScript(()=>{let seed=117;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);requestAnimationFrame=()=>0});
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   const out=await h.page.evaluate(()=>window.__test.run(`(()=>{
    function settle(n){for(let k=0;k<n;k++)sim()}
    function debrisIn(x0,x1){

@@ -3,7 +3,7 @@ const {harness}=require('./harness.cjs');
 (async()=>{
  const h=await harness();
  try{
-  await h.page.goto(h.url+'/?scene=adventure');
+  await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   const out=await h.page.evaluate(()=>window.__test.run(`(()=>{
    function setup(fragCells,fragMaterial){
     expeditionInit();gamePaused=true;enemies=[];

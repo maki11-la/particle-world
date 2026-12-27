@@ -10,7 +10,7 @@ const {weaponVariants}=require('../expedition.js');
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>1});
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   const results={};
   for(const base of ['blade',...weaponVariants.map(w=>w.key)]){
    // Standard equip path plus a single, imminent, high-HP opponent.

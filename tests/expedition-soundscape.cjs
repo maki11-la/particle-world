@@ -36,7 +36,7 @@ const {harness}=require('./harness.cjs');
    };
   });
   await page.setViewportSize({width:390,height:844});
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   const tick=()=>run('frame(last||1)');
   const now=()=>run("({mode:expeditionAudio?.mode??null,live:audio?.nodes.filter(n=>n.loop&&n.started!==undefined&&n.stopped===undefined&&!n.disconnected).length??0})");
   async function expect(mode){assert.deepEqual(await now(),{mode,live:mode?1:0})}

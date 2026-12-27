@@ -22,7 +22,7 @@ const {harness}=require('./harness.cjs');
  })()`);
  try{
   await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;Math.random=()=>.4});
-  await page.goto(h.url+'/?scene=adventure&seed=10');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   await prepare();await wall(104);
   const over=await track(54);
   assert.ok(over.hop&&over.min<=88&&over.x>=133,JSON.stringify(over));

@@ -21,7 +21,7 @@ const {harness}=require('./harness.cjs');
    Object.defineProperty(document,'fullscreenEnabled',{value:false});
    Object.defineProperty(Element.prototype,'webkitRequestFullscreen',{value:undefined,configurable:true});
   });
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   await toggle.waitFor({state:'visible'});
   assert.ok((await toggle.boundingBox()).height>=40,'pause has a mobile tap target');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);

@@ -60,7 +60,7 @@ const starterSave=()=>{
  try{
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(saved=>{window.requestAnimationFrame=()=>1;if(!localStorage.getItem('particle-world-expedition-v2-seed-2654435769'))localStorage.setItem('particle-world-expedition-v2-seed-2654435769',saved)},JSON.stringify(initial));
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
   const before=await read();
   await page.locator('#packOpen').click();
   await page.getByRole('button',{name:'防具',exact:true}).click();

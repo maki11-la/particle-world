@@ -28,7 +28,7 @@ function seed(){
    if(manual&&!old){
     await page.goto(h.url+'/seed-ordinary');
     await page.evaluate(p=>localStorage.setItem('particle-world-expedition-v2-seed-10',JSON.stringify(p)),seed());
-    await page.goto(h.url+'/?scene=adventure&seed=10');
+    await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
     A.equal(await go('playLab'),false);
     const left=mode==='left';
     await go(`(()=>{

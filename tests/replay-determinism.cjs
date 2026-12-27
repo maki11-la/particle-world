@@ -16,7 +16,7 @@ const {harness}=require('./harness.cjs');
     },{seed,time});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(h.url+'/?scene=adventure&seed=10');
+    await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
     const run=code=>page.evaluate(code=>window.__test.run(code),code);
     const snapshot=await run(`(()=>{
      for(let i=0;i<6;i++)sim();
