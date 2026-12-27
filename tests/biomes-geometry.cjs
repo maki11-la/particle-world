@@ -37,7 +37,7 @@ for(const seed of [1,42,456,777,999]){
  }
  water+=pools.filter(p=>p.kind==='water').length;lava+=pools.filter(p=>p.kind==='lava').length;
  for(const p of pools){
-  assert.ok(p.stock>0&&p.stock<=384);
+  assert.ok(p.stock>0&&p.stock<=(p.kind==='water'?1200:384));
   const c=E.climate(seed,p.x,p.f);
   if(p.kind==='lava'){
    assert.ok(p.f>260&&c.geothermal>=.60);

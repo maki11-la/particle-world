@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
+(async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
+ await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
+ const run=s=>page.evaluate(s=>window.__test.run(s),s);
+ const boot=async()=>{await page.goto(h.url+'/?scene=adventure&seed=42&terrain=lakes');await page.waitForFunction(()=>window.__test?.run('!!adventure'))};
+ await boot();
+ const site=await run("WorldCity.lakes.landscape(profile.world.seed,-4000,40,9000,730,WorldEcology,()=>{}).find(s=>s.large&&s.kind==='water'&&s.x===-1107)");
+ const initial=await run(`(()=>{const site=${JSON.stringify(site)},s=adventure.stream;streamLoad(s,site.x-110,site.f-15);
+  const snapshot=JSON.stringify(adventure.waterDrops);for(let i=0;i<10;i++)waterRelax(adventure);if(snapshot!==JSON.stringify(adventure.waterDrops))throw Error('idle moved');
+  persistProfile();return {count:adventure.waterDrops.length,resting:s.sleepingLakes.has(site.id),persisted:profile.world.ecology.fluid.filter(d=>d.restPool===site.id).length,valid:!!Expedition.readSave(localStorage.getItem(saveKey))};
+ })()`);
+ assert.deepEqual(initial,{count:site.stock,resting:true,persisted:site.stock,valid:true});
+ await boot();
+ const woke=await run(`(()=>{const site=${JSON.stringify(site)},s=adventure.stream,restored=s.sleepingLakes.has(site.id),count=adventure.waterDrops.length,x=site.x-s.x,y=site.bed[site.x-site.leftBank]-s.y;
+  for(let i=x-3;i<=x+3;i++)for(let j=y;j<Math.min(H,y+7);j++)put(i,j,0);
+  const wake=!s.sleepingLakes.has(site.id);for(let i=0;i<30;i++)waterRelax(adventure);
+  const flow=adventure.waterDrops.filter(d=>d.y>y+.4).length;persistProfile();
+  return {restored,count,wake,flow,after:adventure.waterDrops.length,restFlags:profile.world.ecology.fluid.filter(d=>d.restPool===site.id).length,valid:!!Expedition.readSave(localStorage.getItem(saveKey))};
+ })()`);
+ console.log('rest/wake',initial,woke);assert.ok(woke.restored&&woke.wake&&woke.flow>0&&woke.count===site.stock&&woke.after===site.stock&&woke.restFlags===0&&woke.valid);
+ await boot();assert.equal(await run('adventure.stream.sleepingLakes.size'),0);assert.equal(await run('adventure.waterDrops.length'),site.stock);
+ assert.deepEqual(errors,[]);console.log('PASS stored quiescent lake wakes on real bed destruction, stays dynamic after reload');
+ }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});
