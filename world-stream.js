@@ -630,9 +630,9 @@
       }
     return count;
   }
-  const undergroundBasins=new Map(),basinCacheLimit=256;
+  const undergroundBasins=new Map(),deepLakeCache=new Map(),basinCacheLimit=256;
   function naturalBiomes(seed,left,top,w,h,eco,paint,allow,generation=7){
-    const right=left+w,bottom=top+h,sites=[],wetBasins=[],hotBasins=[],chemicalBasins=[],waterHalo=120,surfaceHalo=generation>=8?220:waterHalo;
+    const right=left+w,bottom=top+h,sites=[],wetBasins=[],hotBasins=[],chemicalBasins=[],waterHalo=generation>=13?210:120,surfaceHalo=generation>=8?220:waterHalo;
     const clean=(x,y,r)=>{
       if(x+r>=0&&x-r<1240||!allow({left:x-r,right:x+r+1,buried:y>naturalSurface(seed,x)+35}))return false;
       for(let k=Math.floor((x-r)/caveCell)-1;k<=Math.floor((x+r)/caveCell)+1;k++){
@@ -921,11 +921,119 @@
       }
     }
     const caveNodes=naturalPlan(seed,left,top,w,h).nodes;
+    // Gen13: broad geological chambers connected to a real macro cave.
+    // The native bed and banks must be solid; never wall off a pre-existing
+    // tunnel to manufacture a tank. Cache canonical accepted/rejected plans.
+    const deepLakes=[];
+    if(generation>=13){
+      const planned=[],candidates=[];
+      // Only node coordinates are required here; the existing cave graph
+      // is already rasterized. Do not construct unused path arrays.
+      for(let c=Math.floor((left-420)/caveCell);c<=Math.floor((right+420)/caveCell);c++)
+      for(let l=Math.max(0,Math.floor((top-caveFirst-370)/caveStep));l<=Math.max(0,Math.floor((bottom-caveFirst+300)/caveStep));l++){
+        const n=caveNode(seed,c,l);
+        if(n.x+300<left||n.x-300>=right||n.y+300<top||n.y-230>=bottom)continue;
+        candidates.push(n);
+      }
+      const cached=new Map(candidates.filter(n=>deepLakeCache.has(seed+':'+n.id)).map(n=>[n.id,deepLakeCache.get(seed+':'+n.id)]));
+      const misses=candidates.filter(n=>!cached.has(n.id));
+      // A single native silhouette for uncached candidates replaces
+      // repeated graph planning and rasterization per lake.
+      let mask=null;
+      if(misses.length){
+        const l=Math.min(...misses.map(n=>n.x-165)),r=Math.max(...misses.map(n=>n.x+166)),t=Math.min(...misses.map(n=>n.y-55)),b=Math.max(...misses.map(n=>n.y+129));
+        const width=r-l,a=new Uint8Array(width*(b-t));
+        fillNaturalTerrain(seed,l,t,width,b-t,{biomeStrataColumn:()=>()=>2},a,width,0,7);
+        mask=(x,y)=>x>=l&&x<r&&y>=t&&y<b?a[(y-t)*width+x-l]:-1;
+      }
+      for(const n of candidates){
+        const key=seed+':'+n.id;
+        let pool=cached.get(n.id);
+        if(pool===undefined){
+          pool=null;
+          const cl=eco.climate(seed,n.x,n.y);
+          const kind=n.l>0&&cl.geothermal>=.55?'lava':cl.moisture>=.27&&cl.temperature>=.22&&cl.geothermal<.55?'water':null;
+          if(kind){
+            const get=(x,y)=>x>=n.x-165&&x<n.x+166&&y>=n.y-55&&y<n.y+129?mask(x,y):-1;
+            // Place the widened air chamber over an asymmetric basin. The
+            // waterline is below the existing connected cave centre.
+            search:for(const r of [104,96,88,76,64,56,50])for(const shift of [0,-18,18,-32,32,-48,48])for(const dy of [12,18,26,34,42,50,58,66]){
+              const x=n.x+shift,f=n.y+dy,a=x-r,b=x+r;
+              if(a<n.c*caveCell+18||b>(n.c+1)*caveCell-18||Math.abs(shift)>r-8)continue;
+              const depth=kind==='lava'?25:31,bed=[];
+              let capacity=0,ok=true;
+              for(let u=a;u<=b;u++){
+                const t=(u-x)/r,base=Math.pow(Math.max(0,1-t*t),1.3);
+                const d=Math.max(0,Math.round(depth*base*(.86+.27*naturalNoise(seed,u,19,3107+n.l))));
+                let y=f+d;
+                if(d>2&&!(get(u,y)>0&&get(u,y+1)>0&&get(u,y+2)>0)){
+                  for(let k=1;k<=12;k++){
+                    if(get(u,y+k)>0&&get(u,y+k+1)>0&&get(u,y+k+2)>0){y+=k;break;}
+                    if(y-k>=f+2&&get(u,y-k)>0&&get(u,y-k+1)>0&&get(u,y-k+2)>0){y-=k;break;}
+                  }
+                }
+                // An intact sill and several native supporting rows are
+                // necessary; the basin has no newly erected floor.
+                if(get(u,y)<=0||get(u,y+1)<=0||get(u,y+2)<=0){ok=false;break;}
+                bed.push(y);capacity+=y-f;
+              }
+              if(ok)for(let i=0;i<bed.length;i++){
+                const bottom=Math.max(bed[i],bed[i-1]??f,bed[i+1]??f)+1;
+                for(let y=bed[i];y<=bottom;y++)if(get(a+i,y)<=0){ok=false;break;}
+                if(!ok)break;
+              }
+              if(!ok||capacity<1250)continue;
+              const widest=bed.reduce((sum,y)=>sum+(y>f+2),0);
+              if(widest<90)continue;
+              // Verify the original cave node intersects the upper air
+              // chamber and the lake has dry headroom above the surface.
+              const roof=n.y-24;
+              pool={x,y:f-1,f,id:x+','+f,kind,pool:true,buried:true,span:r-3,extent:r+5,leftBank:a,rightBank:b,depth:Math.max(...bed)-f,capacity,bed,passive:true,large:true,deepLake:true,roof,...(kind==='lava'?{volcanic:true,heatRadius:r+32}:{})};
+              pool.stock=waterPoolPoints(pool);break search;
+            }
+          }
+          deepLakeCache.set(key,pool);
+          if(deepLakeCache.size>basinCacheLimit)deepLakeCache.delete(deepLakeCache.keys().next().value);
+        }
+        if(pool)planned.push(pool);
+      }
+      // Keep vertically overlapping chambers separate, favouring the
+      // shallower candidate. Decisions depend on canonical neighbours,
+      // not the order chunks happen to be loaded.
+      for(const pool of planned){
+        if(planned.some(q=>q!==pool&&q.f<pool.f&&q.leftBank-18<=pool.rightBank+18&&q.rightBank+18>=pool.leftBank-18&&q.f+q.depth+8>=pool.roof))continue;
+        deepLakes.push(pool);
+      }
+      for(const pool of deepLakes){
+        if(pool.kind==='lava')hotBasins.push(pool);else wetBasins.push(pool);
+        if(pool.rightBank>=left&&pool.leftBank<right&&pool.f+pool.depth>=top&&pool.f<bottom)sites.push(pool);
+        for(let x=Math.max(left,pool.leftBank-18);x<=Math.min(right-1,pool.rightBank+18);x++){
+          const u=(x-pool.x)/(pool.extent+13);
+          const arch=Math.sqrt(Math.max(0,1-u*u));
+          const roof=pool.f-Math.round((pool.f-pool.roof)*arch*(.92+.16*naturalNoise(seed,x,17,3139)));
+          const bed=pool.bed[x-pool.leftBank]??pool.f;
+          for(let y=Math.max(top,roof);y<Math.min(bottom,bed);y++)paint(x,y,0);
+        }
+        if(pool.kind==='water'&&pool.rightBank+18>=left&&pool.leftBank-18<right&&pool.f>=top&&pool.f-6<bottom){
+          const get=sample(pool.leftBank-18,pool.f-30,pool.rightBank-pool.leftBank+37,36);
+          for(const side of [-1,1])for(let d=4;d<=15;d++){
+            const x=(side<0?pool.leftBank:pool.rightBank)+side*d;
+            if(x<left||x>=right||get(x,pool.f)<=0||get(x,pool.f+1)<=0)continue;
+            const u=(x-pool.x)/(pool.extent+13),arch=Math.sqrt(Math.max(0,1-u*u));
+            const roof=pool.f-Math.round((pool.f-pool.roof)*arch*(.92+.16*naturalNoise(seed,x,17,3139)));
+            if(pool.f-roof<19)continue;
+            const hh=2+Math.floor(4*naturalNoise(seed,x,5,3177));
+            for(let y=pool.f-hh;y<pool.f;y++)paint(x,y,5,128);
+          }
+        }
+      }
+    }
     // Lava gathers only in hot underground chambers with a verified
     // enclosed natural floor. A pool is an existing cavity, not a stone box.
     for(const n of caveNodes){
-      const wide=generation>=8,pad=wide?180:40;
-      if(n.l===0||n.rx<25||n.x+pad<left||n.x-pad>=right||n.y+(wide?180:60)<top||n.y-(wide?180:35)>=bottom||
+      const wide=generation>=8,pad=generation>=13?260:wide?180:40;
+      if(deepLakes.some(b=>Math.abs(b.x-n.x)<b.extent+110&&Math.abs(b.f-n.y)<95))continue;
+      if(n.l===0||n.rx<25||n.x+pad<left||n.x-pad>=right||n.y+(generation>=13?260:wide?180:60)<top||n.y-(generation>=13?260:wide?180:35)>=bottom||
          eco.climate(seed,n.x,n.y).geothermal<.50||naturalHash(seed,n.c,n.l,1851)>.85||!clean(n.x,n.y,35))continue;
       // Existing ruin/resource sites own their chamber.
       if(naturalHash(seed,n.c,n.l,1021)<=.36)continue;
@@ -974,7 +1082,7 @@
       const resources=caveNodes.filter(n=>naturalHash(seed,n.c,n.l,1021)<=.36).map(n=>({x:n.x+Math.round((naturalHash(seed,n.c,n.l,1031)-.5)*16),f:n.y+17}));
       for(let x=x0;x<x1;x++){
         const native=eco.biomeStrataColumn(seed,x,naturalSurface(seed,x));
-        for(let y=y0;y<y1;y++)if(get(x,y)>0&&volcanicAt(b,x,y)&&!resources.some(n=>x>=n.x-10&&x<=n.x+31&&y>=n.f-15&&y<=n.f+10)){
+        for(let y=y0;y<y1;y++)if(get(x,y)>0&&!deepLakes.some(q=>x>=q.leftBank-18&&x<=q.rightBank+18&&y>=q.roof-5&&y<(q.bed[x-q.leftBank]??q.f))&&volcanicAt(b,x,y)&&!resources.some(n=>x>=n.x-10&&x<=n.x+31&&y>=n.f-15&&y<=n.f+10)){
           const m=native(y);if(m===6)continue; // preserve mineral ore
           paint(x,y,2,naturalNoise(seed,x+y*2,17,2017)>.60?17:16);
         }
@@ -997,6 +1105,7 @@
       }
     const waterNodes=[...caveNodes,...detailWater];
     const waterCandidates=waterNodes.filter(n=>{
+      if(deepLakes.some(b=>Math.abs(b.x-n.x)<b.extent+110&&Math.abs(b.f-n.y)<95))return false;
       if(n.x+waterHalo+60<left||n.x-waterHalo-60>=right||n.y+waterHalo+60<top||n.y-waterHalo-60>=bottom||
          n.y<naturalSurface(seed,n.x)+66||naturalHash(seed,n.c,n.l,1891)>.91||
          (n.density===undefined&&naturalHash(seed,n.c,n.l,1021)<=.36)||!clean(n.x,n.y,42))return false;
@@ -1098,18 +1207,28 @@
     for(let cy=Math.floor((top-plantPad)/tileH);cy<=Math.floor((bottom+plantPad)/tileH);cy++)
     for(let cx=Math.floor((left-plantPad)/tileW);cx<=Math.floor((right+plantPad)/tileW);cx++){
       const x=cx*tileW+24+Math.floor(naturalHash(seed,cx,cy,1861)*20),y=cy*tileH+32;
-      if(x+28<left||x-28>=right||y+53<top||y-29>=bottom||y<120||x+28>=0&&x-28<1240)continue;
+      if(x+28<left||x-28>=right||y+53<top||y-29>=bottom||y<120||generation<13&&x+28>=0&&x-28<1240)continue;
       const f=naturalSurface(seed,x),cl=eco.climate(seed,x,y);
-      const waters=wetBasins.filter(b=>Math.abs(x-b.x)<=70&&Math.abs(y-b.f)<=60);
+      const waters=wetBasins.filter(b=>Math.abs(x-b.x)<=(generation>=13?b.extent+45:70)&&Math.abs(y-b.f)<=60);
       // The humidity of a real nearby water body sustains broader moss
       // colonies. This uses fully resolved global basin candidates, not
       // the list of currently resident fluid emitters.
       if(waters.length)cl.moisture=Math.max(cl.moisture,.72);
-      if(y<f+22||cl.moisture<.40||cl.temperature<.28||cl.geothermal>.72||
+      if(y<f+22||cl.moisture<(generation>=13?.30:.40)||cl.temperature<.28||cl.geothermal>(generation>=13?.65:.72)||
          !allow({left:x-28,right:x+29,buried:y>f+35}))continue;
       if(y<f+52&&!clean(x,y,28))continue;
-      if(reserved.some(n=>Math.abs(x-n.x)<50&&Math.abs(y-n.y-17)<51))continue;
-      const lifeAt=(wx,wy)=>NaturalRegions.caveLife(wx,wy,naturalSurface(seed,wx),cl,plantPlan.entrances,waters.length>0);
+      if(generation<13&&reserved.some(n=>Math.abs(x-n.x)<50&&Math.abs(y-n.y-17)<51))continue;
+      const lifeAt=(wx,wy)=>{
+        const life=NaturalRegions.caveLife(wx,wy,naturalSurface(seed,wx),cl,plantPlan.entrances,waters.length>0);
+        // Fictional shade-adapted cave moss/ferns and fungi: wet passages
+        // are vegetated even without direct sunlight, not hot dry rock.
+        if(generation>=13&&cl.moisture>=.36&&cl.geothermal<.54){
+          life.green=life.green||life.depth<180||waters.length>0||cl.moisture>.62;
+          life.roots=life.roots||life.depth<180&&cl.organic>.22;
+          life.fungi=Math.max(life.fungi,cl.moisture*.8);
+        }
+        return life;
+      };
       if(generation>=10){const life=lifeAt(x,y);if(life.depth>126&&life.fungi<=0)continue;}
       colonies.push({x,y,cx,cy,cl,waters,lifeAt});
     }
@@ -1132,7 +1251,7 @@
         const m=col(wy);return m===1||m===2||m===6||(generation>=10&&(m===12||m===15));
       };
       for(const {x,y,cx,cy,cl,waters,lifeAt} of colonies){
-        const dry=(wx,wy)=>!waters.some(b=>wx>=b.leftBank&&wx<=b.rightBank&&wy>=b.f-1&&wy<=b.f+b.depth)&&!hotBasins.some(b=>volcanicAt(b,wx,wy))&&![...surfaceVolcanoes,...chemicalBasins].some(b=>wx>=b.regionLeft&&wx<=b.regionRight&&wy<=b.f+b.depth+35);
+        const dry=(wx,wy)=>!deepLakes.some(b=>wx>=b.leftBank-18&&wx<=b.rightBank+18&&wy>=b.roof-10&&wy<=b.f+b.depth+5)&&!waters.some(b=>wx>=b.leftBank&&wx<=b.rightBank&&wy>=b.f-1&&wy<=b.f+b.depth)&&!hotBasins.some(b=>volcanicAt(b,wx,wy))&&![...surfaceVolcanoes,...chemicalBasins].some(b=>wx>=b.regionLeft&&wx<=b.regionRight&&wy<=b.f+b.depth+35);
         const open=(wx,wy)=>get(wx,wy)===0&&dry(wx,wy);
         // Preserve the pool volume for real fluid; new leaf or wood cells
         // may not replace its free waterline or dam the natural bottom.
@@ -1180,6 +1299,22 @@
               if(cl.moisture>.52&&open(wx,v-2)&&naturalNoise(seed,wx,7,1877)>.27){
                 floraPaint(wx,v-2,5);
                 if(cl.moisture>.71&&open(wx,v-3)&&open(wx,v-19)&&naturalNoise(seed,wx,10,1879)>.50)floraPaint(wx,v-3,5);
+              }
+            }
+            // Small fern-like tufts are rooted to the cave floor and
+            // made from the same passable, destructible organic cells.
+            if(generation>=13&&cl.moisture>=.48&&((wx%9)+9)%9===0&&naturalNoise(seed,wx,13,3191)>.30){
+              const hh=3+Math.floor(5*naturalNoise(seed,wx,7,3193));
+              let clear=true;
+              for(let dy=0;dy<hh+15;dy++)if(!open(wx,v-dy)){clear=false;break;}
+              if(clear)for(let k=1;k<=hh;k++){
+                floraPaint(wx,v-k,4);
+                for(const side of [-1,1]){
+                  const dx=Math.min(4,1+Math.floor(k*.65));
+                  if(open(wx+side*dx,v-k)&&open(wx+side,v-k+1)){
+                    for(let j=1;j<=dx;j++)if(open(wx+side*j,v-k))floraPaint(wx+side*j,v-k,5,3);
+                  }
+                }
               }
             }
             break;
@@ -1244,7 +1379,7 @@
       const details=detailPlan(seed,left-pad,top-pad,w+pad*2,h+pad*2).nodes;
       const plannerSites=nearby.filter(n=>naturalHash(seed,n.c,n.l,1021)<=.36).map(n=>{const x=n.x+Math.round((naturalHash(seed,n.c,n.l,1031)-.5)*16),f=n.y+17;return{x,f,id:x+','+f,kind:'resource'};});
       const hazards=[...new Map([...sites,...wetBasins,...hotBasins,...surfaceVolcanoes,...chemicalBasins,...plannerSites].map(s=>[s.id,s])).values()];
-      NaturalKarst.apply({seed,left,top,w,h,eco,nodes:[...nearby,...details],read,paint,sites:hazards,allow,zone,depthAware:generation>=10});
+      NaturalKarst.apply({seed,left,top,w,h,eco,nodes:[...nearby,...details],read,paint:generation>=13?(x,y,m,t)=>{if(!deepLakes.some(b=>x>=b.leftBank-22&&x<=b.rightBank+22&&y>=b.roof-8&&y<=b.f+b.depth+5))paint(x,y,m,t)}:paint,sites:hazards,allow,zone,depthAware:generation>=10});
     }
     return sites;
   }

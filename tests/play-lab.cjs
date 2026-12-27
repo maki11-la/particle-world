@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict');
 const E=require('../expedition.js');
 const {harness}=require('./harness.cjs');
-const capture=process.env.CAPTURE_PREFIX,key='particle-world-expedition-v2-seed-'+0x9e3779b9+'-gameplay-r2';
-const fixture=E.fresh();fixture.world.streamGeneration=12;fixture.shards=123456;
+const capture=process.env.CAPTURE_PREFIX,key='particle-world-expedition-v2-seed-'+0x9e3779b9+'-gameplay-r3';
+const fixture=E.fresh();fixture.world.streamGeneration=13;fixture.shards=123456;
 (async()=>{
  const h=await harness(),ctx=await h.browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[];
  const run=code=>p.evaluate(code=>window.__test.run(code),code);
