@@ -41,10 +41,10 @@ assert.ok(walls>30&&kinds.size===3);console.log('PASS actual wall raster no buil
   const oldKey=await run('saveKey');
   await run('persistProfile();0');
   const old=await page.evaluate(k=>localStorage.getItem(k),oldKey);
-  await page.locator('#wallsWorldDemo').click();await page.waitForURL('**/*terrain=walls');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+  await page.goto(h.url+'/?scene=adventure&seed=456&terrain=walls');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
   const initial=await run(`(()=>{const s=adventure.stream,ds=WorldCity.walls.descriptors(profile.world.seed,1240,2100);return {generation:s.generation,at:[s.x+p.x,s.y+p.y],key:saveKey,solid:rectOccupied(p.x,p.y),start:WorldCity.walls.start(profile.world.seed),valid:!!Expedition.readSave(localStorage.getItem(saveKey)),label:document.getElementById('battleStatus').textContent,ds,props:s.furniture.size,service:s.cityService?.nodes.length??0}})()`);
   assert.equal(initial.generation,5);assert.deepEqual(initial.at,initial.start);assert.ok(initial.valid&&!initial.solid&&initial.label.includes('壁地形'));assert.equal(initial.props,0);assert.equal(initial.service,0);assert.notEqual(initial.key,oldKey);
-  assert.equal(await page.locator('#wallsWorldDemo').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#wallsWorldDemo').count(),0,'legacy terrain is direct URL only');
   const low=initial.ds[0],wood=initial.ds[1];assert.equal(low.kind,'low');assert.equal(wood.kind,'timber');
   await run('enemies=[];adventure.stream.ecoSites=[];for(let i=0;i<5;i++)sim();snapExpeditionView();draw();0');await snap('walls-start');
   await page.keyboard.down('ArrowRight');await run('for(let i=0;i<30;i++)sim();draw();0');await page.keyboard.up('ArrowRight');
@@ -66,6 +66,6 @@ assert.ok(walls>30&&kinds.size===3);console.log('PASS actual wall raster no buil
   await run('persistProfile();0');await page.reload();await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
   const reload=await scan();assert.ok(reload.some((c,i)=>c.some((v,j)=>v!==before[i][j])),'wall damage remains after reload');
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),old,'former city save unchanged');
-  assert.deepEqual(errors,[]);console.log('PASS actual UI wall mode, ordinary jump and damage, independent save, reload, no building props');
+  assert.deepEqual(errors,[]);console.log('PASS direct legacy wall mode, ordinary jump and damage, independent save, reload, no building props');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
