@@ -1279,7 +1279,7 @@ function readWorld(data){
   const key=(k,n)=>typeof k==='string'&&k.split(',').length===n&&k.split(',').every(x=>/^-?\d+$/.test(x)&&coord(Number(x)));
   if(!stream||!Array.isArray(stream.chunks)||!Array.isArray(stream.bonds)||
     (stream.at!==undefined&&(!Array.isArray(stream.at)||stream.at.length!==2||!stream.at.every(coord)))||
-    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&(r[1][0]<=11||data.streamGeneration===9&&terrainMaterial(r[1][0],true))&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1))||
+    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&(r[1][0]<=11||data.streamGeneration===9&&terrainMaterial(r[1][0],true))&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1&&(r[1][3]===undefined||streamGeneration>=7&&Number.isInteger(r[1][3])&&(r[1][3]===0||[4,5].includes(r[1][0])&&r[1][3]>=128&&r[1][3]<=255))))||
     !stream.bonds.every(b=>Array.isArray(b)&&key(b[0],3)&&/,[01]$/.test(b[0])&&Number.isFinite(b[1])))return null;
   if(stream.furniture!==undefined){
    const list=stream.furniture,ids=new Set(),occupied=new Set(),finite=n=>typeof n==='number'&&Number.isFinite(n);
