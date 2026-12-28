@@ -11,7 +11,7 @@ const {harness}=require('./harness.cjs');
    await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
    await page.waitForFunction(()=>ElenMotion.load().naturalWidth>0,null,{polling:20});
    await page.evaluate(()=>window.__test.run('draw()'));
-   await page.waitForFunction(()=>{window.__test.run('draw()');return !!document.querySelector('#playfield div[aria-hidden=true] canvas')?.style.width});
+   await page.waitForFunction(()=>{window.__test.run('draw()');return !!document.querySelector('#playfield div[aria-hidden=true] canvas')?.style.width},null,{polling:20});
    await page.evaluate(()=>window.__test.run('draw()'));
    const projection=await page.evaluate(()=>window.__test.run(`(()=>{
     const r=c.getBoundingClientRect(),m=g.getTransform(),worldX=V/2+35,worldY=expeditionViewHeight/2-18;
