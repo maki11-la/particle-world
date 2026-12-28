@@ -1,6 +1,8 @@
 'use strict';
 // PERF-005: untouched lakes rest across the window edge; a disturbed lake
-// returns to rest only once settled, and edits/contact still win.
+// returns to rest only once settled, and edits/splashes still win.
+// PERF-007: a body does not displace parcels, so only its entry splash wakes
+// gen16+ water; staying or swimming in calm water does not.
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
@@ -17,21 +19,31 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  console.log('partial entry',first);
  assert.ok(first.resting&&first.partial&&first.still&&first.stored>0);assert.equal(first.stored+first.resident,site.stock);
  assert.ok(await run(enter(-14)),'rest survives a window move');
- // Player contact wakes it, keeps it awake, and leaving lets it settle.
+ // An entry splash wakes it; it settles around the submerged player, and
+ // swimming keeps it at rest until leaving and splashing in again.
  const settle=await run(`(()=>{const site=${S},s=adventure.stream,id=site.id,own=()=>adventure.waterDrops.filter(d=>d.x+s.x>site.leftBank-8&&d.x+s.x<site.rightBank+8&&d.y+s.y>site.f-9);
   const step=n=>{for(let i=0;i<n;i++){tick++;waterRelax(adventure);if(s.sleepingLakes.has(id))return i+1}return 0};
-  const count=adventure.waterDrops.length,home=[p.x,p.y];p.x=site.x-s.x;p.y=site.f-s.y+2;
-  tick++;waterRelax(adventure);const woke=!s.sleepingLakes.has(id);
-  for(const d of own())if(Math.abs(d.x+s.x-site.x)<10&&d.y+s.y<site.f+8)d.vy=-2.5;
-  const occupied=step(900);[p.x,p.y]=home;
-  let previous,settled=0;for(let i=0;i<1500&&!settled;i++){previous=adventure.waterDrops.map(d=>[d.x,d.y]);tick++;waterRelax(adventure);if(s.sleepingLakes.has(id))settled=i+1}
+  const count=adventure.waterDrops.length,home=[p.x,p.y];
+  // Same call order as sim(): advance, move the actor, then solve.
+  const move=(x,y,fall=0)=>{tick++;const ox=p.x,oy=p.y;p.x=x;p.y=y;prepareWaterEntry(ox,oy,fall);waterRelax(adventure)};
+  const cx=site.x-s.x,top=site.f-s.y,splash=()=>adventure.waterEntry.lastSplashTick;
+  p.x=cx;p.y=top-p.h-6;move(cx,top-p.h-5);const dry=s.sleepingLakes.has(id);
+  move(cx,top-p.h+6,3);const entry=splash()===tick,moved=own().some(d=>d.vx||d.vy),woke=!s.sleepingLakes.has(id);
+  let previous,settled=0;for(let i=0;i<1500&&!settled;i++){previous=adventure.waterDrops.map(d=>[d.x,d.y]);move(cx,top+4);if(s.sleepingLakes.has(id))settled=i+1}
   const jump=Math.max(...adventure.waterDrops.map((d,i)=>Math.hypot(d.x-previous[i][0],d.y-previous[i][1])));
   // Parcels splashed out of the basin may still move; the lake must not.
   const frozen=JSON.stringify(own());for(let i=0;i<60;i++){tick++;waterRelax(adventure)}
-  const still=frozen===JSON.stringify(own())&&s.sleepingLakes.has(id);persistProfile();
-  return{woke,occupied,settled,jump,still,count,after:adventure.waterDrops.length,flags:own().filter(d=>d.restPool===id).length,own:own().length,valid:!!Expedition.readSave(localStorage.getItem(saveKey))}})()`);
+  const still=frozen===JSON.stringify(own())&&s.sleepingLakes.has(id);persistProfile();const flags=own().filter(d=>d.restPool===id).length,rest=own().length;
+  let swim=0;const last=splash();for(let i=0;i<120;i++){move(cx+Math.round(Math.sin(i/9)*8),top+4+(i%5));if(!s.sleepingLakes.has(id))swim++}
+  const calmSwim=!swim&&splash()===last&&frozen===JSON.stringify(own());
+  for(let i=0;i<4;i++)move(cx,top-p.h-8);const out=s.sleepingLakes.has(id);
+  // Save above precedes the second dive; the live lake must react again.
+  move(cx,top-p.h+6,3);const again=splash()===tick&&!s.sleepingLakes.has(id);[p.x,p.y]=home;
+  // Leaving the page saves again, so let the second splash settle first.
+  const resettled=step(1500)>0;persistProfile();
+  return{dry,entry,moved,woke,calmSwim,out,again,resettled,settled,jump,still,count,after:adventure.waterDrops.length,flags,own:rest,valid:!!Expedition.readSave(localStorage.getItem(saveKey))}})()`);
  console.log('settle',settle);
- assert.ok(settle.woke&&settle.occupied===0&&settle.settled>=240&&settle.jump<1&&settle.still&&settle.valid);
+ assert.ok(settle.dry&&settle.entry&&settle.moved&&settle.woke&&settle.calmSwim&&settle.out&&settle.again&&settle.resettled&&settle.settled>=240&&settle.jump<1&&settle.still&&settle.valid);
  assert.equal(settle.after,settle.count);assert.equal(settle.flags,settle.own);
  // A settled lake saves/reloads at rest, then real bed damage wakes it for good.
  await boot();
@@ -48,5 +60,5 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await boot('&terrain=gameplay-v5');
  const old=await run(`(()=>{const s=adventure.stream;for(const q of WorldCity.reservoirs.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).filter(p=>p.pool&&p.large&&p.kind==='water'&&p.depth>30)){streamRecord(s);streamLoad(s,q.x,q.f-42);ecoPrimePools(s);if(q.f+q.depth+4>=s.y+H)return{generation:s.generation,resting:s.sleepingLakes.has(q.id)}}return null})()`);
  assert.deepEqual(old,{generation:15,resting:false});
- assert.deepEqual(errors,[]);console.log('PASS lake rest across window edge, settling, contact, edits, save and older worlds');
+ assert.deepEqual(errors,[]);console.log('PASS lake rest across window edge, settling, splash, swimming, edits, save and older worlds');
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});

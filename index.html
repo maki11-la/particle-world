@@ -3878,13 +3878,16 @@ function finishWaterEntry(q){
 function waterRelax(world,reusePairGeometry=true){
  let ds=world.waterDrops;if(!ds.length)return;
  const stream=world===adventure?world.stream:null;
+ const motion=world===adventure?adventure.waterEntry:null;
+ const impact=motion?.tick===tick&&!motion.done&&motion.x===p.x&&motion.y===p.y?motion:null;
  if(stream?.sleepingLakes?.size){
+  // Resting parcels skip the solver pass that normally detects an entry.
+  // Apply the splash first; the parcels it moves then wake their lake.
+  if(impact&&stream.generation>=16){for(const d of ds)probeWaterEntry(impact,d);finishWaterEntry(impact);}
   ds=awakeLakeDrops(stream,ds);
   if(!ds.length)return;
  }
- const motion=world===adventure?adventure.waterEntry:null;
- const impact=motion?.tick===tick&&!motion.done&&motion.x===p.x&&motion.y===p.y?motion:null;
- waterRelaxActive(ds,reusePairGeometry,true,impact);
+ waterRelaxActive(ds,reusePairGeometry,true,impact?.done?null:impact);
  if(stream?.sleepingLakes)settleLakes(stream,ds);
 }
 // Typed correction scratch preserves the original exact pair order, with
@@ -7098,7 +7101,8 @@ function lakeActorBounds(){
 }
 // A disturbed gen16+ lake returns to rest only after four seconds in which
 // its level is steady and only the solver's residual surface creep remains.
-// Edited, leaking, heated, occupied or partly loaded basins stay dynamic.
+// Edited, leaking, heated or partly loaded basins stay dynamic. A body does
+// not displace water parcels, so a calm occupied water lake may rest too.
 // Positions and parcel count are kept; every existing wake rule still applies.
 // Lava heats its own banks, so heat neither prevents nor ends its rest, and
 // its rest is not saved; terrain, contact, wind or lost parcels still wake it.
@@ -7113,8 +7117,8 @@ function settleLakes(s,ds){
   // Include the three-cell halo in which any unclaimed parcel wakes a lake.
   const l=site.leftBank-7-s.x,r=site.rightBank+7-s.x,t=site.f-8-s.y,b=site.f+site.depth+7-s.y;
   if(l<0||r>=W||t<0||b>=H||wind){calm.delete(site.id);continue;}
-  actors??=lakeActorBounds();
-  const near=actors.filter(q=>q.r>=l&&q.x<=r&&q.b>=t&&q.y<=b),members=[];
+  if(lava)actors??=lakeActorBounds();
+  const near=!lava?[]:actors.filter(q=>q.r>=l&&q.x<=r&&q.b>=t&&q.y<=b),members=[];
   let quiet=true,moving=0,level=0;
   for(const d of ds){
    if(d.x<l||d.x>r||d.y<t||d.y>b)continue;
@@ -7180,8 +7184,9 @@ function awakeLakeDrops(s,ds){
  const contact=s.generation>=13?new Map():null,actors=contact?lakeActorBounds():null;
  for(const [id,b] of s.sleepingLakes){
   if(contact){
-   const near=[];
-   for(const q of actors)if(overlaps(b,s.x+q.x,s.y+q.y,q.r-q.x,q.b-q.y))near.push(q);
+   // Gen16+ water is moved only by the entry splash, never by presence.
+   const near=[],still=s.generation>=16&&!s.lavaRest?.has(id);
+   if(!still)for(const q of actors)if(overlaps(b,s.x+q.x,s.y+q.y,q.r-q.x,q.b-q.y))near.push(q);
    if(near.length)contact.set(id,near);
   }else if(overlaps(b,s.x+p.x,s.y+p.y,p.w,p.h)||enemies.some(e=>e.hp&&overlaps(b,s.x+e.x,s.y+e.y,e.w,e.h))){wakeLake(s,id);continue;}
   blocks.push([id,b]);
