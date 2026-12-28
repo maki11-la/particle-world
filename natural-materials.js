@@ -21,8 +21,8 @@
  else root.NaturalMaterials=api;
 })(globalThis,function(){
  'use strict';
- const ids=Object.freeze({MUD:12,GRAVEL:13,HUMUS:14,LIMESTONE:15,SNOW:16,ASH:17,RUST:18,HEMATITE:19,COPPER_ORE:20,COAL:21,GOLD_ORE:22});
- const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST,HEMATITE,COPPER_ORE,COAL,GOLD_ORE}=ids;
+ const ids=Object.freeze({MUD:12,GRAVEL:13,HUMUS:14,LIMESTONE:15,SNOW:16,ASH:17,RUST:18,HEMATITE:19,COPPER_ORE:20,COAL:21,GOLD_ORE:22,BAKED:23});
+ const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST,HEMATITE,COPPER_ORE,COAL,GOLD_ORE,BAKED}=ids;
  const freeze=value=>{
   if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const v of Object.values(value))freeze(v);Object.freeze(value)}
   return value;
@@ -45,7 +45,11 @@
   [HEMATITE]:{id:HEMATITE,name:'赤鉄鉱',color:[153,75,58],mass:5.8,resistance:11,hard:10,tough:2.7,rebound:.11,compression:198,bending:220,bond:[12,30,8,.76],heatFlow:.105,heatSoftening:.30,expansion:.022,fractureSpeed:1.55,friction:.048},
   [COPPER_ORE]:{id:COPPER_ORE,name:'銅鉱石',color:[65,145,114],mass:5.1,resistance:8,hard:7.5,tough:2.4,rebound:.085,compression:139,bending:185,bond:[8,20,6,.70],heatFlow:.13,heatSoftening:.35,expansion:.027,fractureSpeed:1.35,friction:.045},
   [COAL]:{id:COAL,name:'石炭',color:[45,49,53],mass:1.9,resistance:4,hard:3,tough:1.7,rebound:.035,compression:48,bending:69,bond:[3.5,7,2.4,.55],heatFlow:.05,heatSoftening:.55,expansion:.012,fractureSpeed:1.06,friction:.065,burnTicks:62,ignitionHeat:.58},
-  [GOLD_ORE]:{id:GOLD_ORE,name:'含金石英',color:[211,179,101],mass:4.6,resistance:12,hard:10.5,tough:2.2,rebound:.12,compression:215,bending:230,bond:[12.5,31,7.8,.74],heatFlow:.095,heatSoftening:.26,expansion:.019,fractureSpeed:1.4,friction:.04}
+  [GOLD_ORE]:{id:GOLD_ORE,name:'含金石英',color:[211,179,101],mass:4.6,resistance:12,hard:10.5,tough:2.2,rebound:.12,compression:215,bending:230,bond:[12.5,31,7.8,.74],heatFlow:.095,heatSoftening:.26,expansion:.019,fractureSpeed:1.4,friction:.04},
+  // Country rock and sediment altered by prolonged heat beside lava: dark,
+  // hard but brittle, like a contact aureole. It conducts and retains heat,
+  // so the altered zone itself carries heat further. Never generated.
+  [BAKED]:{id:BAKED,name:'焼け岩',color:[124,66,46],mass:4.3,resistance:8,hard:8.5,tough:1.9,rebound:.08,compression:135,bending:190,bond:[7.5,16,5,.68],heatFlow:.17,heatSoftening:.32,expansion:.014,heatRetention:.10,fractureSpeed:1.5,friction:.042}
  });
  // Direct additions to the native contact table. Only consume a liquid
  // once; a wet cell already represented as mud cannot absorb a second
@@ -73,6 +77,8 @@
   [SNOW]:{threshold:.12,product:'water'},
   [MUD]:{threshold:.56,product:1,gas:'steam'}
  });
+ // Lava-side contact alteration (gen16+): occupancy is unchanged.
+ const bakeable=freeze([1,2,3,GRAVEL,LIMESTONE]);
  const burnProducts=freeze({[HUMUS]:ASH,[COAL]:ASH});
  // Call once per touched iron cell per thermal cadence, never per adjacent
  // water drop. Dry/nonexposed time does not fabricate or roll back corrosion.
@@ -84,5 +90,5 @@
   if(wet&&exposed&&progress<wetIronSteps)progress++;
   return {progress,product:progress===wetIronSteps?RUST:undefined};
  }
- return Object.freeze({ids,solids,liquidContact,heatSolid,burnProducts,wetIronSteps,advanceWetIron});
+ return Object.freeze({ids,solids,liquidContact,heatSolid,bakeable,burnProducts,wetIronSteps,advanceWetIron});
 });
