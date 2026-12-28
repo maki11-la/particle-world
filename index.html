@@ -7238,7 +7238,7 @@ function streamLoad(s,gx,gy){
  const actors=previous?enemies:[],drops=previous?adventure.drops:[];
  const priorDust=previous&&s.generation>=4?collapseDust.filter(d=>d.city):[];
  const newX=Math.floor((gx-W/2+155)/310)*310,newY=Math.floor((gy-66)/16)*16;
- const liveDebris=previous?streamLiveDebris(oldX,oldY,newX,newY):[];
+ const liveDebris=previous&&s.generation>=14?streamLiveDebris(oldX,oldY,newX,newY):[];
  streamClear();
  s.x=newX;s.y=newY;
  for(const d of priorDust){d.x+=oldX-s.x;d.y+=oldY-s.y;d.originX+=oldX-s.x;d.originY+=oldY-s.y;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)collapseDust.push(d)}
@@ -9940,7 +9940,7 @@ function groupStep(stackLoads=new Map()){
   let fixed=b.foundation?.length>0,moved=s.scale!==oldScale,fragments=null;
   if(fixed){s.vx=s.vy=s.omega=0;s.contact=null;let feet=new Set(b.foundation);fragments=supportFracture(s,(x,y)=>feet.has(x+(y-1)*W),true,stackLoads.get(b.id));if(facility?.unified&&tick%8===0&&!fragments&&!s.links.size&&localCold&&!stackLoads.get(b.id)?.size)b._safeFixed=b.foundation.length}
   else{
-   const playerBoundary=adventure&&!b.flora?(x,y)=>inside(x,y)&&body(x,y)&&(!cellMaterial(x+y*W)||cellOwner(x+y*W)===b.id):null;
+   const playerBoundary=adventure?.stream?.generation>=14&&b.debris&&!b.flora?(x,y)=>inside(x,y)&&body(x,y)&&(!cellMaterial(x+y*W)||cellOwner(x+y*W)===b.id):null;
    moved=stepRigid(s,blockedAt,undefined,undefined,playerBoundary)||moved;
    if(adventure?.stream?.generation>=4)emitCityRubbleDust(s,b);
    // Transfer a bounded normal impulse to the other rigid body at contact.
