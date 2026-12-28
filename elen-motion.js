@@ -18,12 +18,52 @@ const forward=[3,4,4,5,6,7,7];
 const tool={kind:'baton',name:'羊角の鉄棍',special:'baton',action:'強打',profile:'blunt',
  length,radius:length,weight:38,power:7,cooldown:20,duration,actorPower:18,
  pixels:Array.from({length:length+1},(_,lx)=>({lx,ly:0,material:6,head:true,color:lx>=8?'#ffad47':'#cbd6e0'}))};
+// A full running stride is 40 realized world cells (two steps). At the
+// normal 2-cell/tick run this is 20 ticks, instead of the former 8 ticks.
+// The contact intervals are shorter than the flight interval, based on
+// the visible supporting boots moving rearward. Using equal intervals
+// over this longer stride increases apparent foot slide; holding flight
+// too long makes the character look frozen in midair.
+const runCycle=40;
+const runSpans=[3.5,3,4,9.5,4,3,4,9];
+function createGait(){return {moving:false,distance:0,dir:0,still:0};}
+function resetGait(g){g.moving=false;g.distance=0;g.dir=0;g.still=0;}
+function stepGait(g,delta,dir,onGround,dashing,blocked){
+ if(!onGround||!dir||(delta&&Math.sign(delta)!==dir)){
+  resetGait(g);return;
+ }
+ if(!delta){
+  // Fractional walk speed can yield a zero-displacement tick. Keep its
+  // pose without advancing the cycle, but release immediately at walls.
+  if(blocked||g.dir!==dir||++g.still>2)resetGait(g);
+  return;
+ }
+ if(!g.moving||g.dir!==dir){
+  g.moving=true;g.dir=dir;g.distance=runSpans[0]; // first passing pose, not a split leap
+ }else g.distance=(g.distance+Math.abs(delta)/(dashing?1.2:1))%runCycle;
+ g.still=0;
+}
+function runSample(distance){
+ let phase=((distance%runCycle)+runCycle)%runCycle;
+ for(let k=0;k<runSpans.length;k++){
+  const span=runSpans[k];
+  if(phase<span){
+   const t=phase/span;
+   // Tiny visual root corrections keep contact nearer the supporting foot
+   // within each frame. They never alter the collider or combat sweep.
+   return {i:19+k,x:k%4===3?-.9+1.4*t:.5-Math.min(1.4,phase),
+    y:k%4===3?-.4*Math.sin(Math.PI*t):0};
+  }
+  phase-=span;
+ }
+ return {i:19,x:0,y:0};
+}
 function frame(s,move){
  if(!s){
   if(move.counter)return 7;
   if(move.air)return move.rising?28:29;
   if(move.guard)return 14;
-  if(move.moving)return 19+(Math.floor(Math.abs(move.distance)/2)%8);
+  if(move.moving)return runSample(move.distance).i;
   return 0;
  }
  if(s.recover){
@@ -100,6 +140,7 @@ function draw(g,player,cam,s,move){
  const image=load();
  if(!image.naturalWidth)return false;
  const i=frame(s,move),dir=s?.dir??player.dir;
+ const run=!s&&i>=19&&i<=26?runSample(move.distance):null;
  const active=s&&!s.recover&&s.prepAge>=s.prep;
  const rod=active?s.pose:pose(i);
  const x=player.x+player.w/2-cam,y=player.y+player.h;
@@ -113,15 +154,17 @@ function draw(g,player,cam,s,move){
   surface.clearRect(0,0,240,136);
   surface.save();surface.globalAlpha=g.globalAlpha;
   surface.translate(120,110);surface.scale(dir,1);
+  if(run)surface.translate(run.x/unit,run.y/unit);
   paint(surface,image,i,rod,move.fx);
   surface.restore();
  }else{
   g.save();g.translate(x,y);g.scale(dir*unit,unit);
+  if(run)g.translate(run.x/unit,run.y/unit);
   paint(g,image,i,rod,move.fx);g.restore();
  }
  return true;
 }
-const api={tool,load,hide,frame,pose,draw,forward,prep,duration,recover,rebound,frames};
+const api={tool,load,hide,frame,pose,draw,forward,prep,duration,recover,rebound,frames,runCycle,runSample,createGait,resetGait,stepGait};
 if(typeof module!=='undefined')module.exports=api;
 else root.ElenMotion=api;
 })(globalThis);
