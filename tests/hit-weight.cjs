@@ -23,6 +23,13 @@ const {harness}=require('./harness.cjs');
   const a=await melee(false),b=await melee(true);
   assert.ok(a.landed&&b.landed);
   assert.deepEqual([a.hitPause,a.hz.includes(3400),b.hitPause,b.hz.includes(1100)],[0,true,1,true]);
+  await h.page.waitForTimeout(600); // let earlier voices end; synthesis is capped
+  const breaking=await run(`(()=>{const e=enemies[0]={...enemies[0],id:3,hp:300,state:'approach',posture:undefined};delete e.postureUntil;let n=0,r;
+   while(!ExpeditionCombat.postureBroken(e,tick)&&n<20){heard=[];lastSoundAt=-1;hitPause=0;const random0=random;random=()=>.999;
+    hitEnemy({v:{kind:'sword',actorPower:5},hitOwners:new Set(),origin:{x:122,y:80},dir:1},e,{x:122,y:80,speed:1.25});random=random0;n++;r={hitPause,hz:heard.map(o=>o.hz)}}
+   return {...r,n,broken:ExpeditionCombat.postureBroken(e,tick)}})()`);
+  assert.ok(breaking.broken&&breaking.n>1,'posture breaks after several light hits');
+  assert.deepEqual([breaking.hitPause,breaking.hz.includes(1100)],[1,true],'the breaking hit is heavy');
   console.log('PASS hit weight: distinct light/heavy sound, pause only on heavy; feel on device unverified');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

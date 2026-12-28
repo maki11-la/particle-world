@@ -8610,7 +8610,7 @@ function hitEnemy(s,e,q){
  if(!actorLineClear(s.origin.x,s.origin.y,q.x,q.y))return false;
  s.hitOwners?.add(e.id);let power=s.v?.actorPower??(s.v?.kind==='hammer'?26:s.v?.kind==='axe'?19:s.v?.kind==='sword'?23:s.v?.kind==='spear'?15:8);
  let build=adventure?Expedition.stats(profile):{damage:0,crit:0,leech:0,fire:0};power+=build.damage*(s.v?.pellet?.2:1);if(s.finisher)power*=1.35;if(adventure&&s.v?.kind!=='bullet'&&s.v?.kind!=='launcher'&&s.charge>1)power*=Math.min(1.65,1+(s.charge-1)*.32);let critical=random()*100<Math.min(60,build.crit);if(critical)power*=1.6;const broken=adventure&&ExpeditionCombat.postureBroken(e,tick),stance=e.state==='broken'&&!broken?'approach':e.state;
- const shielded=adventure&&!broken&&e.kind==='shield'&&(stance==='approach'||stance==='wind')&&!s.finisher&&(s.origin.x-e.x-e.w*.5)*e.dir>=-1;if(shielded)power*=.40;let incomingVx=e.vx||0,incomingVy=e.vy||0,oldHP=e.hp,dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));if(broken)dealt+=Math.max(1,Math.round(dealt*.25));e.hp=Math.max(0,e.hp-dealt);const heavy=!!(critical||broken||s.finisher||s.charge>1.8);feelHit(e,oldHP,critical,s.charge||1,heavy);e.flash=9;e.vx=s.dir*(adventure?(s.finisher?4.4:s.v?.kind==='hammer'?2.5:1.45):(s.v?.kind==='hammer'?1.6:.85));if(adventure&&e.hp){if(s.finisher){e.vy=-.65;e.remY=0;}if(s.finisher||s.boost||Math.abs(e.vx)>=2.4)armActorImpact(e,30);}
+ const shielded=adventure&&!broken&&e.kind==='shield'&&(stance==='approach'||stance==='wind')&&!s.finisher&&(s.origin.x-e.x-e.w*.5)*e.dir>=-1;if(shielded)power*=.40;let incomingVx=e.vx||0,incomingVy=e.vy||0,oldHP=e.hp,dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));if(broken)dealt+=Math.max(1,Math.round(dealt*.25));e.hp=Math.max(0,e.hp-dealt);let heavy=!!(critical||broken||s.finisher||s.charge>1.8);feelHit(e,oldHP,critical,s.charge||1,heavy);e.flash=9;e.vx=s.dir*(adventure?(s.finisher?4.4:s.v?.kind==='hammer'?2.5:1.45):(s.v?.kind==='hammer'?1.6:.85));if(adventure&&e.hp){if(s.finisher){e.vy=-.65;e.remY=0;}if(s.finisher||s.boost||Math.abs(e.vx)>=2.4)armActorImpact(e,30);}
  if(adventure&&s.v?.special==='fist'&&s===activeSwing&&e.hp){e.vx=s.dir*(s.finisher?4.4:3.4);armActorImpact(e,30);}
  if(shielded){e.vx*=.25;feelNotice('SHIELD','#a6e1ff',20);}
  // Light hits build pressure during the boss's windup without moving the
@@ -8625,6 +8625,8 @@ function hitEnemy(s,e,q){
   const force=kind==='bullet'?(pellet?14:12):kind==='launcher'?28:kind==='hammer'?30:kind==='axe'?24:18;
   const pressure=force+(s.finisher?16:0)+(kind==='bullet'||kind==='launcher'?0:Math.min(14,Math.max(0,((s.charge||1)-1)*10)));
   addEnemyPressure(e,shielded?Math.ceil(pressure*.65):Math.round(pressure),pellet);
+  // The hit that breaks posture is heavy too, although the enemy was not broken when it landed.
+  if(!heavy&&ExpeditionCombat.postureBroken(e,tick)){heavy=true;if(strongFeel)hitPause=Math.max(hitPause,1)}
   if(ExpeditionCombat.hitChargerDrive(e,q,dealt)){
    e.attackFlash=0;
    feelNotice('脚部破壊：突進不能','#ffd399',52);
