@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.14</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.15</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,7 +18,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.14</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.15</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -7183,14 +7183,64 @@ function streamClear(){wetIronProgress.clear();
  for(const key of ['attackHold','aiming','shotQueued','flameF','flameG','flameP'])adventure[key]=held[key];
  chargeUI();if(adventure.aiming)document.getElementById('hitButton').textContent='離して射撃';
 }
+// Reloading the overlapping world must not turn a live falling body into
+// independent grains. The persistent terrain delta remains the authority:
+// only complete bodies whose cells still match are restored; no cell is
+// recreated or overwrites edited terrain. No work is performed per frame.
+function streamLiveDebris(oldX,oldY,newX,newY){
+ const entries=[];
+ for(const b of groups){
+  if(!b.debris||b.cityFurniture||b.foundation?.length||b.frontierDormant||!b.cells.length)continue;
+  let valid=true;
+  for(let j=0;j<b.cells.length;j++){
+   const i=b.cells[j],x=oldX+i%W,y=oldY+Math.floor(i/W);
+   if(x<newX||x>=newX+W||y<newY||y>=newY+H||streamHome(x,y)||cellOwner(i)!==b.id||cellMaterial(i)!==b.materials[j]){valid=false;break;}
+  }
+  if(!valid)continue;
+  const thermal=[];
+  if(heat.size||burning.size)for(let j=0;j<b.cells.length;j++){
+   const i=b.cells[j],t=heat.get(i),fire=burning.get(i);
+   if(t!==undefined||fire)thermal.push({j,t,fire});
+  }
+  entries.push({b,thermal});
+ }
+ return entries;
+}
+function restoreStreamLiveDebris(entries,dx,dy){
+ for(const {b,thermal} of entries){
+  const indices=Int32Array.from(b.cells,i=>i%W-dx+(Math.floor(i/W)-dy)*W);
+  if(!indices.every((i,j)=>i>=0&&i<N&&owner[i]===-1&&a[i]===b.materials[j]))continue;
+  const id=groups.length+1;
+  for(const i of indices)owner[i]=id;
+  b.id=id;b.cells=indices;b._support=b._band=b._viewSource=null;
+  const r=b.rigid;
+  if(r){
+   r.x-=dx;r.y-=dy;
+   if(Number.isFinite(r.gridX))r.gridX-=dx;if(Number.isFinite(r.gridY))r.gridY-=dy;
+   const shift=q=>({...q,x:q.x-dx,y:q.y-dy});
+   // These two arrays are distinct state-owned cells; translate in place
+   // to avoid allocating thousands of replacement objects at a rebase.
+   for(const c of r.ref){c.x-=dx;c.y-=dy;}
+   for(const c of r.current){c.x-=dx;c.y-=dy;}
+   if(r.prevPose)r.prevPose=shift(r.prevPose);
+   if(r._visual)r._visual={...r._visual,from:shift(r._visual.from),to:shift(r._visual.to)};
+   r._adjRef=r._cellSource=r._nodeSource=r._writtenCurrent=r.sleepSource=null;r.sleepFeet=null;
+   r.contact=r.actorContact=r.cityGroundContact=null;
+   writeGridScars(r);
+  }
+  for(const {j,t,fire} of thermal){const i=indices[j];if(t!==undefined)heat.set(i,t);if(fire)burning.set(i,fire);}
+  groups.push(b);
+ }
+}
 function streamLoad(s,gx,gy){
  streamDirtyTracker=null;
  const previous=s.initial,oldX=s.x,oldY=s.y,viewX=expViewX,viewY=expViewY;
  const actors=previous?enemies:[],drops=previous?adventure.drops:[];
  const priorDust=previous&&s.generation>=4?collapseDust.filter(d=>d.city):[];
+ const newX=Math.floor((gx-W/2+155)/310)*310,newY=Math.floor((gy-66)/16)*16;
+ const liveDebris=previous&&s.generation>=14?streamLiveDebris(oldX,oldY,newX,newY):[];
  streamClear();
- s.x=Math.floor((gx-W/2+155)/310)*310;
- s.y=Math.floor((gy-66)/16)*16;
+ s.x=newX;s.y=newY;
  for(const d of priorDust){d.x+=oldX-s.x;d.y+=oldY-s.y;d.originX+=oldX-s.x;d.originY+=oldY-s.y;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)collapseDust.push(d)}
  if(s.generation>=4&&s.cityAnchorX!==s.x){
   s.cityAnchorFloors=(s.generation===14?WorldCity.lush:s.generation===13?WorldCity.deep:s.generation===12?WorldCity.living:s.generation===11?WorldCity.mega:s.generation===10?WorldCity.wild:s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
@@ -7283,6 +7333,7 @@ function streamLoad(s,gx,gy){
  adventure.drops=[];
  for(const d of drops){d.x-=dx;d.y-=dy;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)adventure.drops.push(d);}
  if(previous)damageLabels=damageLabels.filter(d=>{d.x-=dx;d.y-=dy;return d.x>=0&&d.x<W&&d.y>=0&&d.y<H});
+ restoreStreamLiveDebris(liveDebris,dx,dy);
  ecoRestore();restoreLakeRest(s);ecoPrimePools(s);ecoWakeActors(s);cityServiceInit(s);
  cityFurnitureLoad(s);
  s.dirtyFlags.fill(0);s.dirtyCount=0;s.dirtyAll=false;streamDirtyTracker=s;
@@ -8743,8 +8794,35 @@ function publishRigidPose(s,from,now=tick){
  let span=Math.max(2,Math.min(8,now-(s._visual?.start??now-2)));
  s._visual={from,to:{x:s.x,y:s.y,angle:s.angle},start:now,span};
 }
-function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)===0,externalBlocked=(x,y)=>false){
- let changed=false;s.contact=null;const cityImpact=adventure?.stream?.generation>=4;if(cityImpact)s.cityGroundContact=null;let visualFrom=rigidVisualPose(s,tick);s.prevPose={x:s.x,y:s.y,angle:s.angle};let beforeY=s.y;
+// A player is a finite-mass actor, not an indestructible terrain cell.
+// Pure actor contacts transfer movement and combat feedback without feeding
+// the rigid-terrain fracture wave. Real rock/rigid contacts keep that wave.
+function playerDebrisImpact(s,hit,pushed){
+ if(s.lastActorImpact===tick)return;
+ s.lastActorImpact=tick;
+ const nx=hit.nx,ny=hit.ny,actorVelocity=ny?vy*ny:recoil*nx;
+ const relative=Math.max(0,hit.speed-actorVelocity);
+ const actorMass=80*R*R,share=s.weight/(s.weight+actorMass);
+ if(pushed){
+  const impulse=Math.max(-4.5*R,Math.min(4.5*R,actorVelocity+relative*share));
+  if(nx){s.vx-=nx*relative*(1-share);recoil=nx*impulse;}
+  if(ny){s.vy-=ny*relative*(1-share);vy=ny*impulse;yrem=0;p.on=grounded();}
+ }
+ // No enemy attack or auto-parry is fabricated for a falling object.
+ if(relative<1.5*R||!battle||battle.result||playerInv>0)return;
+ const power=Math.min(32,Math.ceil(Math.sqrt(s.weight*(1-share))*relative*.65/R));
+ const received=Expedition.incomingDamage(power,Expedition.stats(profile).armor,false);
+ feel.hp=Math.max(feel.hp,battle.hp);feel.hpWait=14;feel.combo=0;feel.until=0;
+ battle.hp=Math.max(0,battle.hp-received);playerStun=Math.max(playerStun,8);playerInv=24;
+ cancelPlayerAttack();
+ addDamageLabel('player',{x:p.x+p.w*.5,y:p.y-1,n:received,t:38,color:'#ffca92'});
+ battleNotice('落下物に衝突');
+ if(strongFeel)shake=Math.max(shake,Math.min(2.8,relative*.45));
+ if(!battle.hp){battle.result='lose';dash=0;recoil=0;pendingCharge=null;persistProfile();}
+ updateBattleHUD();
+}
+function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)===0,externalBlocked=(x,y)=>false,playerBoundary=null){
+ let changed=false;s.contact=null;s.actorContact=null;let actorAxis=0;const cityImpact=adventure?.stream?.generation>=4;if(cityImpact)s.cityGroundContact=null;let visualFrom=rigidVisualPose(s,tick);s.prevPose={x:s.x,y:s.y,angle:s.angle};let beforeY=s.y;
  if(s.gridX===undefined){s.gridX=s.x;s.gridY=s.y}
  if(s.grace>0)s.grace--;
  function pose(x,y,angle,normal=null,speed=0){
@@ -8759,6 +8837,23 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
    return s.current.map(c=>({...c,x:c.x+dx,y:c.y+dy}));
   }
   let cells=rasterMove(blockedAt,(c,xx,yy)=>{contact={c,xx,yy}});
+  if(!cells&&contact&&normal&&playerBoundary?.(contact.xx,contact.yy)){
+   // Preview the complete proposed pose with a one-cell player move.
+   // Do not move either body until both fit; blocked or pinned actors
+   // receive the impact while the rigid chunk stops, not a fracture.
+   const dx=Math.sign(normal.x),dy=Math.sign(normal.y),px=p.x,py=p.y;
+   const nx=px+dx,ny=py+dy,bounds=expeditionPlaneBounds();
+   const hit={x:contact.xx,y:contact.yy,m:contact.c.m,speed,nx:dx,ny:dy};
+   let candidate=null;
+   if((dx||dy)&&nx>=bounds.lo&&nx+p.w<=bounds.hi&&ny>=0&&ny+p.h<=H&&expeditionOccupancyAllowed(nx,ny)&&!rectOccupied(nx,ny)){
+    try{p.x=nx;p.y=ny;candidate=rasterMove(blockedAt);}finally{p.x=px;p.y=py;}
+    if(candidate&&tryMoveGrid(dx,dy))cells=candidate;
+   }
+   hit.pushed=!!cells;s.actorContact=hit;
+   playerDebrisImpact(s,hit,!!cells);actorAxis=dx?1:2;
+   if(!cells)return false;
+   // The next group update uses the reduced post-contact velocity.
+  }
   if(!cells&&contact&&inside(contact.xx,contact.yy)&&cellOwner(contact.xx+contact.yy*W)===-1){
    let candidate=rasterMove((xx,yy)=>blockedAt(xx,yy)&&!(inside(xx,yy)&&cellOwner(xx+yy*W)===-1&&get(xx,yy)&&!nativePlantAt(xx+yy*W)&&!externalBlocked(xx,yy)&&!body(xx,yy)));
    if(candidate){if(adventure){if(reserveLooseForPose(candidate.map(c=>c.x+c.y*W),s.x,externalBlocked))cells=candidate;else packed=true;}else{for(let c of candidate)yieldLoose(c.x+c.y*W,s.vx*.3,s.vy*.3,true);cells=candidate;}}
@@ -8785,19 +8880,20 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
   for(let k=0;k<n;k++){let x=s.x,y=s.y;if(pivot){let rx=x-pivot.x,ry=y-pivot.y;x=pivot.x+rx*Math.cos(da)-ry*Math.sin(da);y=pivot.y+rx*Math.sin(da)+ry*Math.cos(da)}
    if(!pose(x,y,s.angle+da,{x:Math.sign(da),y:0},Math.abs(turn)*s.radius)){
     // At an edge, try rolling/sliding away from the obstructing raster cell.
+    if(actorAxis){s.omega*=.70;break}
     let side=Math.sign(da),ok=false;for(let [ox,oy] of [[side*.35,0],[-side*.35,0],[0,-.35],[side*.35,-.35]])if(pose(x+ox,y+oy,s.angle+da)){ok=true;break}
     if(!ok){s.omega*=.70;break}
-   }accepted+=da;
+   }accepted+=da;if(actorAxis)break;
   }return accepted;
  }
  let dx=s.vx,hs=Math.ceil(Math.abs(dx)*2);
  for(let k=0;k<hs;k++){let step=dx/hs;if(!pose(s.x+step,s.y,s.angle,{x:Math.sign(dx),y:0},Math.abs(dx))){
    // Allow a moving grounded body to slide over a one-cell raster irregularity.
-   let ok=false;if(s.rest>0||Math.abs(s.vy)<.8)for(let lift of [.35,.70,1])if(pose(s.x+step,s.y-lift,s.angle)){ok=true;break}
+   let ok=false;if(!actorAxis&&(s.rest>0||Math.abs(s.vy)<.8))for(let lift of [.35,.70,1])if(pose(s.x+step,s.y-lift,s.angle)){ok=true;break}
    if(!ok){s.vx*=-.12;break}
-  }}
+  }if(actorAxis===1)break;}
  s.vy=Math.min(7*R,s.vy+.35*R);let dy=s.vy,steps=Math.ceil(Math.abs(dy)*2);
- for(let k=0;k<steps;k++){if(!pose(s.x,s.y+dy/steps,s.angle,{x:0,y:Math.sign(dy)},Math.abs(dy))){s.vy=dy>2?-dy*.22:0;break}}
+ for(let k=0;k<steps;k++){if(!pose(s.x,s.y+dy/steps,s.angle,{x:0,y:Math.sign(dy)},Math.abs(dy))){s.vy=dy>2?-dy*.22:0;break}if(actorAxis===2)break}
  let occupied=new Set(s.current.map(c=>c.x+c.y*W)),supports=s.current.filter(c=>!occupied.has(c.x+(c.y+1)*W)&&(!inside(c.x,c.y+1)||(blockedAt(c.x,c.y+1)&&!(get(c.x,c.y+1)&&cellOwner(c.x+(c.y+1)*W)===-1&&!externalBlocked(c.x,c.y+1)&&!body(c.x,c.y+1)))));
  if(facility?.unified)supports=supports.filter(c=>!inside(c.x,c.y+1)||get(c.x,c.y+1)&&cellOwner(c.x+(c.y+1)*W)>=0);
  if(supports.length){
@@ -9843,7 +9939,9 @@ function groupStep(stackLoads=new Map()){
   // Local damage can release a component; attached components cannot slide or fly.
   let fixed=b.foundation?.length>0,moved=s.scale!==oldScale,fragments=null;
   if(fixed){s.vx=s.vy=s.omega=0;s.contact=null;let feet=new Set(b.foundation);fragments=supportFracture(s,(x,y)=>feet.has(x+(y-1)*W),true,stackLoads.get(b.id));if(facility?.unified&&tick%8===0&&!fragments&&!s.links.size&&localCold&&!stackLoads.get(b.id)?.size)b._safeFixed=b.foundation.length}
-  else{moved=stepRigid(s,blockedAt)||moved;
+  else{
+   const playerBoundary=adventure?.stream?.generation>=14&&b.debris&&!b.flora?(x,y)=>inside(x,y)&&body(x,y)&&(!cellMaterial(x+y*W)||cellOwner(x+y*W)===b.id):null;
+   moved=stepRigid(s,blockedAt,undefined,undefined,playerBoundary)||moved;
    if(adventure?.stream?.generation>=4)emitCityRubbleDust(s,b);
    // Transfer a bounded normal impulse to the other rigid body at contact.
    // The source already lost velocity in stepRigid; do not inject it twice.
