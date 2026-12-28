@@ -2,6 +2,8 @@
 
 ## v2.0.0 cutover (2026-12-25)
 
+- [x] VIS-401 P0 通常探索の地形2倍描画・斜面補間・天然地層の片側2セル以内の粒状境界。既存物理・破壊・素材ID・タッチ座標・羊角サイズを維持し、カメラを12%寄せる。 — PR #189: 本編2倍描画とワールド固定の粒状境界・斜面補間、カメラ12%拡大。タッチ座標・羊角サイズ・HUD保持、1/2/4倍で移動履歴、素材境界、破壊復元が一致、関連14試験合格。PC描画初期試作1倍3.4→2倍4.0ms中央値、スマホ実機未測定。
+
 - [x] MAP-030 P0 Model tunnel roof bearing against grounded out-of-plane rock; retain front-plane clearance and local rock spalling without wholesale roof detachment. — 256/256 map seeds; local impact and explosion spalling, intact distant roof, skin removal, noncollidable backdrop, runtime, pipes, save round trip, playthrough and release consistency passed.
 
 - [x] MAP-029 P0 Generated world: remove invisible rear tile attack contact; preserve physical terrain and enemy hits. Regression reproduced before fix; action poses, procgen entry/runtime, chain sword and release fingerprints pass. Integration gate pending. — Removed invisible rear-panel attack contact; action poses, procgen entry/runtime, chain sword and release fingerprints passed.
