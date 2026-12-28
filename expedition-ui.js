@@ -495,7 +495,7 @@ window.createExpeditionUI=function(api){
   return panel;
  }
  function values(item){return !item||item.starter?{}:M.itemStats(item)}
- function action(item){return item?.base==='blade'?'斬撃 / 即着射撃':M.weaponVariants.find(w=>w.key===item?.base)?.action||''}
+ function action(item){if(item?.base==='ramStaff')return '羊角の冒険者に切替 / 横振り・強打';return item?.base==='blade'?'斬撃 / 即着射撃':M.weaponVariants.find(w=>w.key===item?.base)?.action||''}
  function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
  // Sorting and filtering build a separate view array. The owned inventory itself is never sorted or spliced here.
@@ -891,12 +891,12 @@ window.createExpeditionUI=function(api){
   const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
   const worn=node('section','gearCurrent');worn.append(weaponIcon(current));let wornText=node('div','gearInfo');wornText.append(node('small','','現在の装備'),node('b','',name(current)),node('span','gearHint',action(current)||Object.entries(values(current)).map(([k,v])=>(labels[k]||k)+' +'+v).join('　')||'なし'));worn.append(wornText);el.append(worn);
   if(packSlot==='weapon'&&!api.demoLab){
-   const row=node('div','starterWeaponPicker'),label=node('label','','初期武器（全8種）'),select=node('select');
+   const row=node('div','starterWeaponPicker'),label=node('label','','初期武器（全'+M.starterKeys.length+'種）'),select=node('select');
    row.style.cssText='display:grid;gap:6px;margin:8px 0';
    select.id='starterWeaponChoice';label.htmlFor=select.id;
-   select.setAttribute('aria-label','初期武器（全8種）');
+   select.setAttribute('aria-label','初期武器（全'+M.starterKeys.length+'種）');
    select.style.cssText='width:100%;min-height:42px;padding:4px 6px;font-size:13px';
-   for(const base of M.weaponKeys)select.add(new Option(base==='blade'?'ガンブレード':M.defs[base].name,base,false,base===starter.base));
+   for(const base of M.starterKeys)select.add(new Option(base==='blade'?'ガンブレード':M.defs[base].name,base,false,base===starter.base));
    const equipStarter=()=>{if(M.selectStarterWeapon(s,select.value)){packSelected=null;api.equipment();persist();pack()}};
    select.onchange=equipStarter;
    const button=node('button','','初期武器を装備');button.type='button';button.disabled=s.equipped.weapon===null;button.onclick=equipStarter;

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),M=require('../expedition.js'),{harness}=require('./harness.cjs');
 (async()=>{
- const bases=M.weaponKeys;
- assert.equal(bases.length,8);
+ const bases=M.starterKeys;
+ assert.deepEqual(bases,[...M.weaponKeys,'ramStaff']);
  const legacy=M.fresh(),raw=JSON.stringify(legacy);
  assert.deepEqual(M.readSave(raw),legacy);
  assert.equal(M.starterWeapon(legacy),'blade');
@@ -59,6 +59,6 @@ const assert=require('node:assert/strict'),M=require('../expedition.js'),{harnes
   await page.locator('#packOpen').click();
   assert.equal(await page.locator('#starterWeaponChoice').count(),0,'lab keeps its own all-weapons controller');
   assert.deepEqual(errors,[]);
-  console.log('PASS starter weapons: all eight available without loot, real UI/attack, reload, old saves, found gear and lab isolation');
+  console.log('PASS starter weapons: all starters available without loot, real UI/attack, reload, old saves, found gear and lab isolation');
  }finally{await h.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
