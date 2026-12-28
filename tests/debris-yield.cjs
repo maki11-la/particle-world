@@ -3,7 +3,13 @@ const {harness}=require('./harness.cjs');
 (async()=>{
  const h=await harness();
  try{
-  await h.page.addInitScript(()=>{let seed=117;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);requestAnimationFrame=()=>0});
+  // This fixture advances physics by fixed sim() ticks and seeds the RNG.
+  // The real-time maintenance budget otherwise changes which small rigid
+  // groups update on a tick based on unrelated host/GC load. Use a fixed
+  // monotonic cost per timing probe here, just as we fix the tick and RNG.
+  // The production scheduler, particle physics and all assertions stay
+  // untouched; real-time budget/performance tests retain the native clock.
+  await h.page.addInitScript(()=>{let seed=117;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);requestAnimationFrame=()=>0;let virtual=0;performance.now=()=>virtual+=.1});
   await h.page.goto(h.url+'/?scene=adventure&terrain=classic');
   const out=await h.page.evaluate(()=>window.__test.run(`(()=>{
    function settle(n){for(let k=0;k<n;k++)sim()}
