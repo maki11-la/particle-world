@@ -21,8 +21,8 @@
  else root.NaturalMaterials=api;
 })(globalThis,function(){
  'use strict';
- const ids=Object.freeze({MUD:12,GRAVEL:13,HUMUS:14,LIMESTONE:15,SNOW:16,ASH:17,RUST:18});
- const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST}=ids;
+ const ids=Object.freeze({MUD:12,GRAVEL:13,HUMUS:14,LIMESTONE:15,SNOW:16,ASH:17,RUST:18,HEMATITE:19,COPPER_ORE:20,COAL:21,GOLD_ORE:22});
+ const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST,HEMATITE,COPPER_ORE,COAL,GOLD_ORE}=ids;
  const freeze=value=>{
   if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const v of Object.values(value))freeze(v);Object.freeze(value)}
   return value;
@@ -38,7 +38,14 @@
   [LIMESTONE]:{id:LIMESTONE,name:'石灰岩',color:[177,171,150],mass:4.2,resistance:7,hard:6,tough:2.8,rebound:.07,compression:124,bending:250,bond:[7,17,5,.8],heatFlow:.092,heatSoftening:.38,expansion:.018,fractureSpeed:1.45,friction:.035},
   [SNOW]:{id:SNOW,name:'雪',color:[231,239,242],mass:.55,resistance:1,hard:.7,tough:1.1,rebound:.01,compression:9,bending:12,bond:[.8,1.7,.9,.34],heatFlow:.046,heatSoftening:.9,expansion:.005,fractureSpeed:1,friction:.045},
   [ASH]:{id:ASH,name:'灰',color:[116,110,103],mass:.42,resistance:0,hard:.5,tough:.8,rebound:.01,compression:5,bending:6,bond:[.5,1,.6,.28],heatFlow:.035,heatSoftening:.15,expansion:.009,fractureSpeed:.9,friction:.05},
-  [RUST]:{id:RUST,name:'錆',color:[159,75,41],mass:3.8,resistance:5,hard:4.5,tough:1.5,rebound:.04,compression:56,bending:96,bond:[4,8,3,.56],heatFlow:.085,heatSoftening:.45,expansion:.027,fractureSpeed:1.6,friction:.055}
+  [RUST]:{id:RUST,name:'錆',color:[159,75,41],mass:3.8,resistance:5,hard:4.5,tough:1.5,rebound:.04,compression:56,bending:96,bond:[4,8,3,.56],heatFlow:.085,heatSoftening:.45,expansion:.027,fractureSpeed:1.6,friction:.055},
+  // Ore cells are mineral-bearing host rock, not refined metal. Distinct
+  // mass, brittleness, bond strength and thermal response persist after
+  // they are detached. Coal can actually burn into the existing ash ID.
+  [HEMATITE]:{id:HEMATITE,name:'赤鉄鉱',color:[153,75,58],mass:5.8,resistance:11,hard:10,tough:2.7,rebound:.11,compression:198,bending:220,bond:[12,30,8,.76],heatFlow:.105,heatSoftening:.30,expansion:.022,fractureSpeed:1.55,friction:.048},
+  [COPPER_ORE]:{id:COPPER_ORE,name:'銅鉱石',color:[65,145,114],mass:5.1,resistance:8,hard:7.5,tough:2.4,rebound:.085,compression:139,bending:185,bond:[8,20,6,.70],heatFlow:.13,heatSoftening:.35,expansion:.027,fractureSpeed:1.35,friction:.045},
+  [COAL]:{id:COAL,name:'石炭',color:[45,49,53],mass:1.9,resistance:4,hard:3,tough:1.7,rebound:.035,compression:48,bending:69,bond:[3.5,7,2.4,.55],heatFlow:.05,heatSoftening:.55,expansion:.012,fractureSpeed:1.06,friction:.065,burnTicks:62,ignitionHeat:.58},
+  [GOLD_ORE]:{id:GOLD_ORE,name:'含金石英',color:[211,179,101],mass:4.6,resistance:12,hard:10.5,tough:2.2,rebound:.12,compression:215,bending:230,bond:[12.5,31,7.8,.74],heatFlow:.095,heatSoftening:.26,expansion:.019,fractureSpeed:1.4,friction:.04}
  });
  // Direct additions to the native contact table. Only consume a liquid
  // once; a wet cell already represented as mud cannot absorb a second
@@ -66,7 +73,7 @@
   [SNOW]:{threshold:.12,product:'water'},
   [MUD]:{threshold:.56,product:1,gas:'steam'}
  });
- const burnProducts=freeze({[HUMUS]:ASH});
+ const burnProducts=freeze({[HUMUS]:ASH,[COAL]:ASH});
  // Call once per touched iron cell per thermal cadence, never per adjacent
  // water drop. Dry/nonexposed time does not fabricate or roll back corrosion.
  // Completed rust is an ordinary persistent solid; partial progress is a

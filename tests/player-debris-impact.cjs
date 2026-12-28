@@ -40,7 +40,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   const rebase={changed:st.y!==oldTop,sameInstance:rb===r,sameWorld:JSON.stringify(before)===JSON.stringify(after),samePose:JSON.stringify(pose)===JSON.stringify([rb.x+st.x,rb.y+st.y,rb.angle,rb.vx,rb.vy,rb.omega]),scar:rb.links.get(edge.key),heat:heat.get(groups[0].cells[0]),count:groups[0].cells.length};
   return {generation:st.generation,lab:playLab,out,actual:{first,frames,stock:b.stock,rebases},rebase};
  })()`));
- assert.equal(result.generation,14);assert.equal(result.lab,false);
+ assert.equal(result.generation,15);assert.equal(result.lab,false);
  const [stone,wood,side,pinned,light,terrain]=result.out;
  for(const r of [stone,wood,side,pinned,light])for(const f of r.frames){
   assert.equal(f.count,r.stock,'no physical particles lost');

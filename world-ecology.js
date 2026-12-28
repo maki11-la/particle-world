@@ -266,6 +266,42 @@
     };
   }
 
+  // Gen15: mineral-bearing host rocks are distinct from manufactured
+  // iron (6). Ore bodies are global continuous fields confined to solid
+  // suitable host strata, not randomly painted cells or extra particles.
+  // Banded iron: https://pubs.usgs.gov/bul/b1693/html/bull971h.htm
+  // Hydrothermal copper and gold-bearing quartz:
+  // https://www.usgs.gov/publications/porphyry-and-epithermal-mineral-deposits
+  // Coal in sedimentary beds: https://www.usgs.gov/faqs/what-coal
+  function oreStrataColumn(seed,x,surface){
+    const legacy=depthStrataColumn(seed,x,surface);
+    const province=field(seed^6041,x,surface,760);
+    const dip=Math.round((field(seed^6051,x,surface,420)-.5)*65);
+    // Distinct scales produce common broad sedimentary seams, lenticular
+    // copper districts and sparse cross-cutting quartz veins.
+    const coalBed=bedFieldColumn(seed^7331,x,158,11);
+    const coalBasin=bedFieldColumn(seed^7333,x,480,160);
+    const thermal=bedFieldColumn(seed^401,x,40,40);
+    const copperDistrict=bedFieldColumn(seed^7341,x,360,150);
+    const copperStringer=bedFieldColumn(seed^7343,x,44,19);
+    const goldDistrict=bedFieldColumn(seed^7351,x,440,190);
+    const goldStringer=bedFieldColumn(seed^7353,x,18,48);
+    const fractureOffset=Math.round((field(seed^7355,x,surface,92)-.5)*46);
+    return y=>{
+      const m=legacy(y),depth=y-surface;
+      if(m===6)return 19;
+      if(depth<42||m!==2&&m!==15)return m;
+      const level=y+dip;
+      // A basin and a thin broad bed must both be present. Carbonate
+      // and sedimentary rock can host seams; hot crystalline zones do not.
+      if(depth<390&&coalBasin(level)>.44+.10*(1-province)&&coalBed(level)>.76&&
+        thermal(y)<.64)return 21;
+      if(depth>=70&&m===2&&copperDistrict(y)>.54&&copperStringer(y+fractureOffset)>.72)return 20;
+      if(depth>=190&&m===2&&goldDistrict(y)>.60&&goldStringer(y+fractureOffset)>.83)return 22;
+      return m;
+    };
+  }
+
   function urbanStrataColumn(seed, x, surface) {
     const relief = field(seed ^ 2201, x, 0, 216);
     const basin = Math.max(0, Math.min(1, (field(seed ^ 2213, x, 0, 384) - .60) * 3 + (surface - 116) / 28));
@@ -298,5 +334,5 @@
     return c.moisture < 0.43 || c.organic < 0.35 ? 'shrub' : 'grass';
   }
 
-  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, biomeStrataColumn, depthStrataColumn, urbanStrataColumn, resource, vegetation });
+  return Object.freeze({ climate, strata, strataColumn, naturalStrataColumn, biomeStrataColumn, depthStrataColumn, oreStrataColumn, urbanStrataColumn, resource, vegetation });
 });

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
- await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
+ await page.goto(h.url+'/?scene=adventure&terrain=gameplay-v4');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
  const report=await page.evaluate(()=>window.__test.run(`(()=>{
   const s=adventure.stream,out=[];
   for(const [kind,x,y,m] of [['water',-595,259,WATER],['lava',-221,546,LAVA]]){
