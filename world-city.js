@@ -596,5 +596,6 @@
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
  const lush=Object.freeze({...deep,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,14)});
  const reservoirs=Object.freeze({...lush,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,15)});
- return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega,living,deep,lush,reservoirs});
+ const bedrock=Object.freeze({...reservoirs,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,16)});
+ return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega,living,deep,lush,reservoirs,bedrock});
 });

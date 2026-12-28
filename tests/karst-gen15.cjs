@@ -91,7 +91,7 @@ console.log('PASS gen15 richer carbonate dripstone: material, true roots, 24-cel
   page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:844,height:390});
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
-  await page.goto(h.url+'/?scene=adventure');
+  await page.goto(h.url+'/?scene=adventure&terrain=gameplay-v5');
   await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
   const actual=await page.evaluate(()=>window.__test.run(`(()=>{
     const s=adventure.stream;streamRecord(s);streamLoad(s,-556,531);snapExpeditionView();draw();

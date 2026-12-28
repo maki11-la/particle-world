@@ -13,11 +13,19 @@ const frames=[
  [96,77,56,40,52],[96,118,38,151,20],[96,122,46,159,36],[96,99,59,137,53],
  [96,70,56,34,49],[96,68,65,34,59],[96,70,53,36,62],[96,68,56,35,66]
 ];
-const prep=20, duration=6, recover=21, rebound=23, length=9;
+const prep=20, duration=6, recover=21, rebound=23, length=15;
 const forward=[3,4,4,5,6,7,7];
+// Denser longitudinal samples cover the extended strike without gaps.
+// The enlarged head is a visible striking shape; during preparation and
+// rest its extra rows collapse to the original center line.
+const pixels=[];
+for(let lx=0;lx<=length;lx++){
+ const head=lx>=length-3,color=head?'#ffad47':'#cbd6e0';
+ pixels.push({lx,ly:0,material:6,head:true,color});
+ if(head)for(const ly of [-.85,.85])pixels.push({lx,ly,material:6,head:true,color});
+}
 const tool={kind:'baton',name:'羊角の鉄棍',special:'baton',action:'強打',profile:'blunt',
- length,radius:length,weight:38,power:7,cooldown:20,duration,actorPower:18,
- pixels:Array.from({length:length+1},(_,lx)=>({lx,ly:0,material:6,head:true,color:lx>=8?'#ffad47':'#cbd6e0'}))};
+ length,radius:length,weight:38,power:7,cooldown:20,duration,actorPower:18,pixels};
 // A full running stride is 72 realized world cells (two steps). At the
 // normal 2-cell/tick run this is 36 ticks: 3.33 steps/s, rather than
 // 6 steps/s in the first slower candidate (15 in the original).
@@ -82,8 +90,12 @@ function frame(s,move){
 const unit=16/88;
 function pose(i){
  const [pivot,x,y,u,v]=frames[i],dx=u-x,dy=v-y;
+ // Only the forward strike grows: keep the wind-up, resting grip,
+ // leg cycle and recoil frames as authored. The extra reach/width is
+ // drawn in paint() from this exact pose, not a hidden collision capsule.
+ const striking=i===6||i===7,multiplier=striking?1.55:1;
  return {angle:Math.atan2(dy,dx),reach:0,hx:(x-pivot)*unit-3.5,hy:(y-96)*unit+8,
-  scaleX:Math.hypot(dx,dy)*unit/length,scaleY:1};
+  scaleX:Math.hypot(dx,dy)*unit*multiplier/length,scaleY:striking?1:0};
 }
 let atlas;
 function load(){
@@ -125,7 +137,16 @@ function paint(g,image,i,rod,fx){
   const w=rod.scaleX*length/unit;
   g.fillStyle='#211e2c';g.fillRect(0,-2,w+2,4);
   g.fillStyle='#c6d4e2';g.fillRect(0,-1,w,2);
-  g.fillStyle='#ffa543';g.fillRect(Math.max(0,w-4),-2,5,4);
+  // The attack head grows along the same scaleY as the physical rows.
+  // Its contrasting outline makes the additional contact area readable.
+  const expanded=rod.scaleY||0;
+  if(expanded>0){
+   const headStart=w*(length-3)/length,halfHeight=2+4*expanded;
+   g.fillStyle='#211e2c';g.fillRect(headStart-1,-halfHeight-1,w-headStart+3,2*halfHeight+2);
+   g.fillStyle='#ffa543';g.fillRect(headStart,-halfHeight,w-headStart+1,2*halfHeight);
+   g.fillStyle='#ffe5b8';g.fillRect(headStart,-1,w-headStart+1,2);
+  }else{g.fillStyle='#ffa543';g.fillRect(Math.max(0,w-4),-2,5,4);}
+
   if(fx&&i===3){
    g.fillStyle='#fff7bd';g.fillRect(w-7,-.5,14,1);g.fillRect(w,-7,1,14);
   }

@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const fixtureOnly=!!process.env.ORE_FIXTURE_ONLY;
  if(!fixtureOnly){
   const natural=await run(`(()=>{let result={};const s=adventure.stream;streamRecord(s);streamLoad(s,-300,350);for(const m of [19,20,21,22]){let cells=0,exposed=0;for(let i=0;i<N;i++)if(cellMaterial(i)===m){cells++;if(neighborIndices(i).some(j=>!cellMaterial(j)))exposed++;}result[m]={cells,exposed};}return {generation:s.generation,result};})()`);
-  console.log('natural ore cells in resident',natural);assert.equal(natural.generation,15);assert.ok(Object.values(natural.result).filter(m=>m.cells>0&&m.exposed>0).length>=2);
+  console.log('natural ore cells in resident',natural);assert.equal(natural.generation,16);assert.ok(Object.values(natural.result).filter(m=>m.cells>0&&m.exposed>0).length>=2);
  }
  const results=[];
  for(let m of [19,20,21,22]){
@@ -37,5 +37,5 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   const restore=await run(`(()=>{const s=adventure.stream;return ${JSON.stringify(saved.positions)}.map(([x,y])=>get(x-s.x,y-s.y));})()`);
   assert.deepEqual(restore,[19,20,21,22]);
  }
- console.log('PASS actual exploration F attack, ore mass conservation, ownership, coal ash and gen15 save (integrated only)',JSON.stringify(results),burned);
+ console.log('PASS actual exploration F attack, ore mass conservation, ownership, coal ash and gen16 save (integrated only)',JSON.stringify(results),burned);
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});

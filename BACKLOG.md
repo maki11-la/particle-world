@@ -2,6 +2,8 @@
 
 ## v2.0.0 cutover (2026-12-25)
 
+- [ ] MAP-044 P0 湖底を自然な厚い地盤にし、倒壊の自重破壊・固体瓦礫の当たり判定と不透明描画・羊角の実攻撃範囲を改善。自然地形gen16の標準本編、既存地形の別保存、粒子数保存、材質差、衝突遮蔽、描画の相互動作試験。
+
 - [x] VIS-401 P0 通常探索の地形2倍描画・斜面補間・天然地層の片側2セル以内の粒状境界。既存物理・破壊・素材ID・タッチ座標・羊角サイズを維持し、カメラを12%寄せる。 — PR #189: 本編2倍描画とワールド固定の粒状境界・斜面補間、カメラ12%拡大。タッチ座標・羊角サイズ・HUD保持、1/2/4倍で移動履歴、素材境界、破壊復元が一致、関連14試験合格。PC描画初期試作1倍3.4→2倍4.0ms中央値、スマホ実機未測定。
 
 - [x] MAP-030 P0 Model tunnel roof bearing against grounded out-of-plane rock; retain front-plane clearance and local rock spalling without wholesale roof detachment. — 256/256 map seeds; local impact and explosion spalling, intact distant roof, skin removal, noncollidable backdrop, runtime, pipes, save round trip, playthrough and release consistency passed.

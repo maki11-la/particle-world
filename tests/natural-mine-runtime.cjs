@@ -5,14 +5,14 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
- assert.equal(await run('adventure.stream.generation'),15);
+ assert.equal(await run('adventure.stream.generation'),16);
  // These are real sites of the standard seed; do not install any fixture
  // materials, excavate cells, or change the generated landscape.
  const results=[];
  for(const site of [
   {kind:'mine',seed:2654435769,x:-987,y:451,l:-1005,r:-969,f:459},
   {kind:'ruin',seed:2654435769,x:-2128,y:264,l:-2139,r:-2117,f:272},
-  {kind:'mine',seed:42,x:-2439,y:783,l:-2482,r:-2397,f:791,large:true},
+  {kind:'mine',seed:42,x:-4835,y:787,l:-4873,r:-4797,f:795,large:true},
   {kind:'ruin',seed:2654435769,x:-4625,y:1377,l:-4655,r:-4596,f:1385,large:true}
  ]){
   await page.goto(h.url+'/?scene=adventure&seed='+site.seed);await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
    return {gen:s.generation,lab:playLab,clear,occupied,wood,iron,masonry,rooted,playerClear,valid:!!Expedition.readSave(JSON.stringify(profile)),dims:[p.w,p.h]};
   })()`);
   console.log('ordinary',site.kind,result);results.push(result);
-  assert.ok(result.gen===15&&!result.lab&&result.valid&&result.playerClear);
+  assert.ok(result.gen===16&&!result.lab&&result.valid&&result.playerClear);
   assert.deepEqual(result.dims,[7,16]);assert.equal(result.occupied,0);assert.equal(result.clear,site.r-site.l-5);
   assert.ok(result.rooted>=site.r-site.l-4);
   if(site.kind==='mine')assert.ok(result.wood>5&&result.iron>5,'actual timber and iron track');
