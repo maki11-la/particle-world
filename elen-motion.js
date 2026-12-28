@@ -92,7 +92,7 @@ function load(){
 }
 // Keep the small logical world canvas. Only this transparent sprite needs
 // the 96-pixel art resolution. Account for object-fit:contain letterboxing.
-let layer, surface, factor=0;
+let layer, surface, viewWidth=0, viewHeight=0, spriteSize=0;
 function attach(game){
  const host=game.parentElement;
  if(host?.id!=='playfield'||typeof ResizeObserver==='undefined')return;
@@ -106,9 +106,7 @@ function attach(game){
  surface=canvas.getContext('2d');
  const resize=new ResizeObserver(([entry])=>{
   const {width,height}=entry.contentRect;
-  factor=Math.min(width/game.width,height/game.height);
-  canvas.style.width=240*unit*factor+'px';
-  canvas.style.height=136*unit*factor+'px';
+  viewWidth=width;viewHeight=height;
  });
  resize.observe(game);
 }
@@ -146,8 +144,11 @@ function draw(g,player,cam,s,move){
  const rod=active?s.pose:pose(i);
  const x=player.x+player.w/2-cam,y=player.y+player.h;
  if(!layer)attach(g.canvas);
- if(surface&&factor>0){
-  const game=g.canvas,m=g.getTransform();
+ if(surface&&viewWidth>0&&viewHeight>0){
+  const game=g.canvas,m=g.getTransform(),factor=Math.min(viewWidth/game.width,viewHeight/game.height);
+  // Backing resolution is independent of logical world size and camera zoom.
+  const size=unit*factor*Math.abs(m.a);
+  if(size!==spriteSize){spriteSize=size;surface.canvas.style.width=240*size+'px';surface.canvas.style.height=136*size+'px';}
   const dx=(m.a*x+m.e-game.width/2)*factor,dy=(m.d*y+m.f-game.height/2)*factor;
   layer.hidden=false;
   layer.style.transform=game.style.transform;
