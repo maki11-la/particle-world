@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.22</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.23</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,7 +18,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.22</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.23</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -1442,7 +1442,7 @@ function worldBondGraph(sourceOwners=cellOwner){
   return neighborIndices(i).filter(j=>cellMaterial(j)&&sourceOwners(i)>=0&&sourceOwners(j)===sourceOwners(i)).map(j=>({to:j,key:gridKey(i,j),seed:stablePhysicsBond(i,j),axis:Math.abs(j-i)===1?0:1}))},
  damage:e=>Math.max(bondScars.get(e.key)||0,e.local?e.local.damage(e.edge):0),
  set:(e,v)=>{if(v>=1&&(bondScars.get(e.key)||0)<1){let i=Math.floor(e.key/N);topologyOwners.add(sourceOwners(i));
-  if(adventure&&(cellMaterial(i)===4||cellMaterial(i)===6)&&adventure.chipTick!==tick&&
+  if(adventure&&(cellMaterial(i)===4&&!coherentWood()||cellMaterial(i)===6)&&adventure.chipTick!==tick&&
      i%W>=cam&&i%W<cam+V){
    adventure.chipTick=tick;
    ExpeditionView.fracture(adventure.fx,cellMaterial(i)===4?'wood':'metal',i%W,Math.floor(i/W),tick,6);
@@ -1515,6 +1515,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
  }
  for(let c of candidates){
   if(emitted.length>=emitLimit)break;
+  if(coherentWood()&&cellMaterial(c.i)===4)continue;
   // Neighbours may already have been damaged by the preceding chip.
   let cost=0,edges=graph.edges(c.i).filter(e=>graph.damage(e)<1);
   for(let e of edges)cost+=(1-graph.damage(e))*bondCapacity(cellMaterial(c.i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(c.i),graph.node(e.to))*weakLineFactor(graph,c.i,e.to)*.48;
@@ -1695,17 +1696,30 @@ function remapBondScars(oldCells,newCells){
  for(let i of newCells)clearBondCell(i);
  for(let [k,v] of saved)bondScars.set(k,v);
 }
+function coherentWood(){return !!(adventure?.stream?.generation>=16);}
+// Wood fibres can carry fatigue without drawing a black crack at every bond.
+function woodCrackStroke(){g.strokeStyle='rgba(113,72,40,.62)';g.lineWidth=.26;}
 function drawBondCracks(smoothIds=new Set()){
  if(facility?.matte||!bondScars.size)return;
  // Render actual damaged bonds with contrasting edges, not a dark stain over the material.
- g.save();g.lineCap='round';
+ g.save();g.lineCap='round';const wood=coherentWood(),woodSegments=[];
  for(let pass=0;pass<(scene==='building'||battle?1:2);pass++){
   g.beginPath();g.strokeStyle=scene==='building'||battle?'rgba(35,44,52,.68)':pass===0?'#e2ddd0':'#16252d';g.lineWidth=scene==='building'||battle?.38:pass===0?1.2:.75;
   for(let [key,v] of bondScars){if(v<(scene==='building'||battle?.60:.20))continue;let i=Math.floor(key/N),j=key%N,x=i%W-cam,y=(i/W)|0;if(x<0||x>=V||!cellMaterial(i)||!cellMaterial(j)||cellOwner(i)!==cellOwner(j)||smoothIds.has(cellOwner(i)))continue;
+   if(wood&&(cellMaterial(i)===4||cellMaterial(j)===4)){
+    if(pass===0&&v>=.95&&cellMaterial(i)===4&&cellMaterial(j)===4){
+     if(j-i===1)woodSegments.push([x+1,y+.10,x+1,y+.90]);
+     else if(j-i===W)woodSegments.push([x+.18,y+1,x+.82,y+1]);
+    }continue;
+   }
    let len=.40+.60*Math.min(1,v/.65),pad=(1-len)*.5;
    if(j-i===1){g.moveTo(x+1,y+pad);g.lineTo(x+1,y+1-pad)}
    else if(j-i===W){g.moveTo(x+pad,y+1);g.lineTo(x+1-pad,y+1)}
   }g.stroke();
+ }
+ if(woodSegments.length){
+  g.beginPath();woodCrackStroke();
+  for(const [x1,y1,x2,y2] of woodSegments){g.moveTo(x1,y1);g.lineTo(x2,y2)}g.stroke();
  }g.restore();
 }
 function drawStress(){
@@ -2048,7 +2062,7 @@ function loosenFracturedCell(i,vx=0,vy=0){
  dirty=true;return true;
 }
 function yieldFragileRubble(i,vx,vy){
- if(scene==='building'||nativePlantAt(i))return false;
+ if(scene==='building'||nativePlantAt(i)||coherentWood()&&cellMaterial(i)===4)return false;
  if(cellOwner(i)<=0||cellDamage(i)<.38)return false;
  let b=groups.find(b=>b.id===cellOwner(i));if(!b||b.foundation?.length||b.cells.length>4||b.hasFlora)return false;
  if(!b.cells.every(j=>cellMaterial(j)&&cellOwner(j)===b.id))return false;
@@ -2513,6 +2527,15 @@ function meleeSoftYield(s,pose,origin,previous,prior,steps){
   const i=x+y*W;shape.add(i);if(!actorSolidAt(x,y))continue;
   const a=posePoint(s,c,previous,prior),m=cellMaterial(i),wall=properties[m],head=properties[c.material||s.v.head];
   const id=cellOwner(i),b=id>0?groups.find(b=>b.id===id):null;
+  // Wood is a bonded solid, not sand. Route the contact through the
+  // existing finite bond solver; the same swing can resume if a real
+  // piece moves out of its way.
+  if(m===4&&coherentWood()&&!nativePlantAt(i)){
+   // A one-cell sheet can still give way to a hard head. A piece with
+   // an actual two-dimensional wood section must fracture as a solid.
+   const wood=(xx,yy)=>inside(xx,yy)&&cellMaterial(xx+yy*W)===4&&cellOwner(xx+yy*W)===id;
+   if([-1,1].some(dx=>[-1,1].some(dy=>wood(x+dx,y)&&wood(x,y+dy)&&wood(x+dx,y+dy))))return false;
+  }
   if(id>0&&(!b?.debris||b.cells.length>128||b.construction||b.fixture||b.foundation?.length||[adventure.grab?.bodyId,adventure.tether?.bodyId,adventure.thrown?.bodyId].includes(id)))return false;
   if(!wall||!head||!weaponTerrainFace(i)||actorSolidAt(Math.round(a.x),Math.round(a.y))||head.hard<wall.hard*2||wall.tough>=head.tough||wall.rebound>.35||body(x,y))return false;
   if(b)debrisIds.add(id);
@@ -10770,7 +10793,7 @@ function finishPhysics(){
 // Render moving bodies from continuous local coordinates, while the collision grid
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha,batch=null){
- const ink=batch||g;
+ const ink=batch||g,wood=coherentWood();
  for(let b of bodies){let s=b.rigid,{x,y,angle}=rigidVisualPose(s,tick+Math.max(0,alpha*2-tick%2));
   if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let shade=adventure?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+(c.flora||0)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
    let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade+':'+(start.flora||0);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
@@ -10802,8 +10825,21 @@ function drawContinuousBodies(bodies,alpha,batch=null){
   if(adventure)drawFractureFaces(s);
   if(scene==='building'){ink.fillStyle='#637d8b';for(let c of s.ref)if(c.m===4&&buildingTint.has(c.artX+c.artY*W))ink.fillRect(c.rx-.5,c.ry-.5,1,1)}if(facility?.matte){if(!s.pipePropIds)s.pipePropIds=new Set(s.ref.filter(c=>facility.props[c.artProp]?.variant==='pipe').map(c=>c.artProp));if(s.pipePropIds.size)for(let c of s.ref){let f=facility.props[c.artProp];if(f?.variant!=='pipe')continue;let kind=pipeCellKind(f,c.artX+c.artY*W);ink.fillStyle=pipePalette[kind]||pipePalette.tube;ink.fillRect(c.rx-.5,c.ry-.5,1,1)}}if(facility?.matte){let pipes=facility.pipes||facility.props.filter(p=>p.variant==='pipe');for(let f of pipes){if(s.pipePropIds&&!s.pipePropIds.has(facility.props.indexOf(f)))continue;ink.fillStyle='#b4c7ce';for(let e of pipeRuptures(f,s)){let c=e.c;ink.fillRect(c.rx-.5+Math.max(0,e.dx)*.55,c.ry-.5+Math.max(0,e.dy)*.55,e.dx?.45:1,e.dy?.45:1)}}}if(facility?.art)drawFragmentArt(s);
   if(heat.size){for(let c of s.current){let t=heat.get(c.x+c.y*W)||0;if(t<=.12)continue;let ref=s.ref[c.bid];ink.fillStyle=batch?hotRGB(t):'rgb('+hotRGB(t).join(',')+')';ink.globalAlpha=Math.min(1,(t-.12)*1.7);ink.fillRect(ref.rx-.5,ref.ry-.5,1,1)}ink.globalAlpha=1}
-  if(s.links.size&&!facility?.matte&&scene!=='building'){g.strokeStyle='#26343a';g.lineWidth=.55;g.beginPath();let n=s.ref.length;
-   for(let [key,v] of s.links){if(v<.20)continue;let c=s.ref[Math.floor(key/n)],d=s.ref[key%n];if(!c||!d)continue;let mx=(c.rx+d.rx)*.5,my=(c.ry+d.ry)*.5,len=.5+.5*Math.min(1,v/.65);if(c.x!==d.x){g.moveTo(mx,my-len*.5);g.lineTo(mx,my+len*.5)}else{g.moveTo(mx-len*.5,my);g.lineTo(mx+len*.5,my)}}g.stroke();
+  if(s.links.size&&!facility?.matte&&scene!=='building'){g.strokeStyle='#26343a';g.lineWidth=.55;g.beginPath();let n=s.ref.length,woodSegments=[];
+   for(const [key,v] of s.links){
+    if(v<.20)continue;const c=s.ref[Math.floor(key/n)],d=s.ref[key%n];if(!c||!d)continue;
+    const mx=(c.rx+d.rx)*.5,my=(c.ry+d.ry)*.5;
+    if(wood&&(c.m===4||d.m===4)){
+     if(v>=.95&&c.m===4&&d.m===4){
+      if(c.x!==d.x)woodSegments.push([mx,my-.40,mx,my+.40]);
+      else woodSegments.push([mx-.32,my,mx+.32,my]);
+     }continue;
+    }
+    const len=.5+.5*Math.min(1,v/.65);
+    if(c.x!==d.x){g.moveTo(mx,my-len*.5);g.lineTo(mx,my+len*.5)}
+    else{g.moveTo(mx-len*.5,my);g.lineTo(mx+len*.5,my)}
+   }g.stroke();
+   if(woodSegments.length){g.beginPath();woodCrackStroke();for(const [x1,y1,x2,y2] of woodSegments){g.moveTo(x1,y1);g.lineTo(x2,y2)}g.stroke();}
   }
   if(!batch)g.restore()
  }
