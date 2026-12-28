@@ -930,7 +930,7 @@ function nativePlantAt(i){
 // loose sand/gravel/soil, plants or a flying chip. A grain already within
 // an actor can leave freely; never turn an occupied body cavity into a trap.
 function packedRubbleAt(x,y,i=x+y*W){
- if(!adventure?.stream||cellOwner(i)!==-1||kicks.has(i)||nativePlantAt(i))return false;
+ if(!(adventure?.stream?.generation>=16)||cellOwner(i)!==-1||kicks.has(i)||nativePlantAt(i))return false;
  const m=cellMaterial(i);
  if(!(m===2||m===4||m===6||m===ICE||m===LIMESTONE||m>=RUST))return false;
  const support=(xx,yy)=>{
@@ -9170,7 +9170,7 @@ function collisionFracture(s){
  // Reuse the connected-section solver with part of the existing finite
  // impact work; the ordinary local wave receives only the unused work.
  let work=scene==='building'?energy*.65:energy,section=null;
- if(adventure&&holder?.debris&&!holder.flora&&!authored&&hit.ny>0&&hit.terrain&&hit.speed>=3*R&&ratio>=1.8&&n>=64&&n<=1800){
+ if(adventure?.stream?.generation>=16&&holder?.debris&&!holder.flora&&!authored&&hit.ny>0&&hit.terrain&&hit.speed>=3*R&&ratio>=1.8&&n>=64&&n<=1800){
   section=chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,work*.65,hit.nx,hit.ny,'collapse',preview=>{
    const pieces=connectedFragments(s,preview);return !pieces||pieces.every(p=>p.cells.length>=5);
   });
@@ -10135,7 +10135,7 @@ function groupStep(stackLoads=new Map()){
    // Sleeping is safe only after a detached body's own load has been
    // checked or the stress has matured. Pending bearing cracks must not
    // stop progressing just because the first contact has lost its speed.
-   const bearingDue=!!(adventure&&b.debris&&!b.flora&&b.cells.length>=10&&b.cells.length<=5000*R*R&&tick%8===0&&
+   const bearingDue=!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora&&b.cells.length>=10&&b.cells.length<=5000*R*R&&tick%8===0&&
     (!s._supportSafe||s._supportSafe.cells!==s.current||s._supportSafe.version!==(s._bondVersion||0)||!s._supportSafe.detached));
    if(!bearingDue&&s.sleepVersion===(s._bondVersion||0)&&s.sleepFeet?.length&&s.sleepFeet.every(([i,id])=>cellMaterial(i)&&cellOwner(i)===id)){next.push(b);continue}
   }
@@ -10160,7 +10160,7 @@ function groupStep(stackLoads=new Map()){
      if(expeditionBodyImpulse(other,h.x,h.y,h.nx*j,h.ny*j))transferred.add(key);
     }
    }
-   fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id),!!(adventure&&b.debris&&!b.flora))}
+   fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id),!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora))}
   b.vx=s.vx;b.vy=s.vy;b.omega=s.omega;
   // Resting rubble stays a solid fragment; time alone does not change its material state.
   if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){for(let c of s.current)setCellDamage(b.cells[c.slot],Math.max(cellDamage(b.cells[c.slot]),c.fatigue||0));if(!facility?.unified||s._writtenBondVersion!==(s._bondVersion||0)||s._writtenCurrent!==s.current){writeGridScars(s);s._writtenBondVersion=s._bondVersion||0;s._writtenCurrent=s.current}
@@ -10324,7 +10324,7 @@ function dustStep(){
  }
  if(scene==='building'){for(let j=dust.length-1;j>=0;j--){let d=dust[j],x=Math.floor(d.x),y=Math.floor(d.y);if(!d.ash&&d.rest>8&&inside(x,y)&&!cellMaterial(x+y*W)&&!body(x,y)){put(x,y,d.m,-1);dust.splice(j,1)}}}
 }
-function drawDust(ink=g){if(ink===g)g.save();for(let d of dust){let x=d.x-cam;if(x<0||x>=V)continue;let col=d.ash?[90,87,81]:scene==='building'&&d.m===4?[174,181,185]:colors[d.m],size=scene==='building'&&!d.ash?1:d.size;ink.globalAlpha=d.ash?.72:1;ink.fillStyle=ink===g?'rgb('+col.join(',')+')':col;ink.fillRect(x-size*.5,d.y-size*.5,size,size)}if(ink===g)g.restore()}
+function drawDust(ink=g){if(ink===g)g.save();for(let d of dust){let x=d.x-cam;if(x<0||x>=V)continue;let col=d.ash?[90,87,81]:scene==='building'&&d.m===4?[174,181,185]:colors[d.m],size=scene==='building'&&!d.ash?1:d.size;ink.globalAlpha=!d.ash&&(scene==='building'||adventure?.stream?.generation>=16)?1:.72;ink.fillStyle=ink===g?'rgb('+col.join(',')+')':col;ink.fillRect(x-size*.5,d.y-size*.5,size,size)}if(ink===g)g.restore()}
 let hasLooseHint=true;
 function looseStep(){if(facility?.unified&&hasLooseHint&&!hasLooseOwner())hasLooseHint=false;if(facility?.unified&&!hasLooseHint)return;let roomBounds=adventure?.room?officeBounds():{lo:0,hi:W},lo=Math.max(1,roomBounds.lo,cam-30),hi=Math.min(W-2,roomBounds.hi-1,cam+V+30);
  const skipDepth=terrainBanks&&!terrainBanks.includesOwner(-1);
