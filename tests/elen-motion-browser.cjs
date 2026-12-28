@@ -1,13 +1,13 @@
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
- await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+ await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  // The offscreen canvas deliberately has no #playfield parent or resize
  // callback. The fallback must draw centered at the physical feet, never
  // reference frame-local coordinates that do not exist in this scope.
  await page.evaluate(()=>ElenMotion.load());
- await page.waitForFunction(()=>ElenMotion.load().naturalWidth>0);
+ await page.waitForFunction(()=>ElenMotion.load().naturalWidth>0,null,{polling:20});
  for(const dir of [-1,1]){
   const result=await page.evaluate(dir=>{const c=document.createElement('canvas');c.width=264;c.height=132;const ctx=c.getContext('2d');
    const drawn=ElenMotion.draw(ctx,{x:100,y:96,w:7,h:16,dir},0,null,{moving:false});let count=0,l=264,r=-1,t=132,b=-1;
@@ -17,7 +17,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  }
 
  await page.locator('#packOpen').click();await page.locator('#starterWeaponChoice').selectOption('ramStaff');await page.locator('#panelClose').click();
- await page.waitForFunction(()=>ElenMotion.load().naturalWidth>0);assert.equal(await run('heldTool'),23);
+ await page.waitForFunction(()=>ElenMotion.load().naturalWidth>0,null,{polling:20});assert.equal(await run('heldTool'),23);
  await run('draw();0');await page.waitForTimeout(120);await run('draw();0');
  await page.evaluate(()=>window.scrollTo(0,0));if(process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-standing.png'});
  await page.keyboard.press('KeyF');const frames=await run(`(()=>{const states=[];for(let j=0;j<44;j++){const s=activeSwing;states.push(s?ElenMotion.frame(s,{moving:false}):-1);sim();draw();}return states})()`);
