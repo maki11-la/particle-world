@@ -704,7 +704,7 @@
     return a;
   }
   function naturalBiomes(seed,left,top,w,h,eco,paint,allow,generation=7){
-    const right=left+w,bottom=top+h,sites=[],wetBasins=[],hotBasins=[],chemicalBasins=[],waterHalo=generation>=13?210:120,surfaceHalo=generation>=8?220:waterHalo;
+    const right=left+w,bottom=top+h,sites=[],wetBasins=[],hotBasins=[],chemicalBasins=[],waterHalo=generation>=16?320:generation>=13?210:120,surfaceHalo=generation>=16?320:generation>=8?220:waterHalo;
     const clean=(x,y,r)=>{
       if(x+r>=0&&x-r<1240||!allow({left:x-r,right:x+r+1,buried:y>naturalSurface(seed,x)+35}))return false;
       for(let k=Math.floor((x-r)/caveCell)-1;k<=Math.floor((x+r)/caveCell)+1;k++){
@@ -722,6 +722,16 @@
       const a=getSilhouette(seed,x,y,w,h,generation>=13);
       return (u,v)=>u>=x&&u<x+w&&v>=y&&v<y+h?a[(v-y)*w+u-x]:-1;
     };
+    // Gen16 reserves natural load-bearing rock below every wet column.
+    // Reserve about one character height; never manufacture a wall in an
+    // existing cave. The old generation keeps its old acceptance exactly.
+    const bedReserve=generation>=16?16:0;
+    const nativeBed=(get,x,y,old=3)=>{
+      const depth=bedReserve||old;
+      if(get.bedRun)return get.bedRun(x,y)>=depth;
+      for(let k=0;k<depth;k++)if(get(x,y+k)<=0)return false;
+      return true;
+    };
     // Gen15 excavates a deeper central trough only where native rock
     // continues below the accepted bed. The old sill, width and waterline
     // remain; no sealed wall is manufactured in pre-existing cave air.
@@ -730,16 +740,16 @@
     function deepenPool(pool,extra,limit,ceiling=Infinity){
       if(generation<15||!extra)return pool;
       const {leftBank:l,rightBank:r,f,x}=pool,old=pool.bed,bed=Array.from(old);
-      const maxY=f+pool.depth+extra+5;
+      const reserve=bedReserve||4,maxY=f+pool.depth+extra+reserve+1;
       const get=sample(l-1,f,bed.length+2,maxY-f+1);
       const caps=new Int32Array(bed.length);
       for(let i=0;i<bed.length;i++){
         const u=l+i,base=old[i],t=Math.abs(u-x)/Math.max(1,u<x?x-l:r-x);
-        const target=Math.min(ceiling-4,base+Math.round(extra*Math.pow(Math.max(0,1-t*t),2.4)));
+        const target=Math.min(ceiling-reserve,base+Math.round(extra*Math.pow(Math.max(0,1-t*t),2.4)));
         let cap=base;
-        for(let y=base;y<=target+3;y++){
+        for(let y=base;y<=target+reserve-1;y++){
           if(get(u,y)<=0)break;
-          cap=Math.max(base,y-3);
+          cap=Math.max(base,y-reserve+1);
         }
         caps[i]=cap;
       }
@@ -802,7 +812,7 @@
           const bankRadius=fallback?175:mega?226:giant?111:wide?83:generation>=10?53:38;
           const l=x-bankRadius-Math.floor(naturalHash(seed,c,0,2129)*10),r=x+bankRadius+1+Math.floor(naturalHash(seed,c,0,2131)*10);
           const f=Math.max(native,naturalSurface(seed,l),naturalSurface(seed,r))+(mega?1:12);
-          const checkRock=sample(l-6,f-2,r-l+13,mega?64:28),bed=[];
+          const checkRock=sample(l-6,f-2,r-l+13,(mega?64:28)+bedReserve),bed=[];
           // A slightly uneven bench at the bottom and rough banks. The
           // fluid plane is far below the rim and strictly inside the pit.
           // Wide caldera: more shoreline, not a deeper expensive fluid mass.
@@ -811,7 +821,7 @@
           for(let u=l;u<=r;u++){
             const t=u<x?(x-u)/(x-l):(u-x)/(r-x),q=Math.max(0,1-Math.max(0,(t-.25)/.75));
             const y=f+Math.round(bedDepth*Math.pow(q,.82)*(.91+.18*naturalNoise(seed,u,14,2135)));
-            if(checkRock(u,y)<=0||checkRock(u,y+1)<=0||checkRock(u,y+2)<=0||checkRock(u,y+3)<=0){valid=false;break;}
+            if(!nativeBed(checkRock,u,y,4)){valid=false;break;}
             bed.push(y);
           }
           // Also require real solid behind both near-vertical basin sides.
@@ -887,7 +897,7 @@
       if(cl.moisture<.40||cl.temperature<.32||!clean(x,f,r+6))return null;
       const lip=Math.max(naturalSurface(seed,x-r),naturalSurface(seed,x+r),f)+1;
       if(generation===7&&(x<left-waterHalo||x>=right+waterHalo||lip<top-waterHalo||lip>=bottom+waterHalo))return null;
-      const get=sample(x-r-2,lip-22,2*r+5,63),bed=[];
+      const get=sample(x-r-2,lip-22,2*r+5,63+bedReserve),bed=[];
       const shift=Math.round((naturalHash(seed,c,0,1817)-.5)*(large?28:14));
       for(let u=-r;u<=r;u++){
         const t=u<shift?(shift-u)/(r+shift):(u-shift)/(r-shift),flat=.10,edge=Math.max(0,(t-flat)/(1-flat));
@@ -895,7 +905,7 @@
         const y=Math.max(lip+depth,naturalSurface(seed,x+u));
         // Intact floor (including underground cavity check) and uncut
         // banks remain real, load-bearing material.
-        if(y>lip+34||get(x+u,y)<=0||get(x+u,y+1)<=0||get(x+u,y+2)<=0)return null;
+        if(y>lip+34||!nativeBed(get,x+u,y))return null;
         bed.push(y);
       }
       const capacity=bed.reduce((sum,y)=>sum+Math.max(0,y-lip),0);
@@ -953,10 +963,10 @@
         }
         if(blocked)continue;
         const f=Math.max(f0,naturalSurface(seed,x-r),naturalSurface(seed,x+r))+1;
-        const get=sample(x-r-2,f-26,2*r+5,52),bed=[];let valid=true;
+        const get=sample(x-r-2,f-26,2*r+5,52+bedReserve),bed=[];let valid=true;
         for(let u=-r;u<=r;u++){
           const d=Math.max(0,1-Math.abs(u/r)),y=Math.max(naturalSurface(seed,x+u),f+Math.round(7*Math.pow(d,.65)+naturalNoise(seed,x+u,7,2717)*1.8*d));
-          if(get(x+u,y)<=0||get(x+u,y+1)<=0||get(x+u,y+2)<=0){valid=false;break;}bed.push(y);
+          if(!nativeBed(get,x+u,y)){valid=false;break;}bed.push(y);
         }
         if(!valid)continue;
         const depth=Math.max(...bed)-f,capacity=bed.reduce((n,y)=>n+y-f,0);
@@ -988,13 +998,13 @@
           // deliberately keep the freshwater and hydrothermal zones apart.
           if(conflict||[x-r-34,x+r+34].some(u=>NaturalRegions.zone(seed,u,eco).name==='wetland'))continue;
           const f=Math.max(g,naturalSurface(seed,x-r),naturalSurface(seed,x+r))+1;
-          const get=sample(x-r-4,f-2,2*r+9,32),bed=[];let valid=true;
+          const get=sample(x-r-4,f-2,2*r+9,32+bedReserve),bed=[];let valid=true;
           const depth0=kind==='acid'?13+Math.floor(naturalHash(seed,c,0,2947)*4):6+Math.floor(naturalHash(seed,c,0,2947)*4);
           const offset=Math.round((naturalHash(seed,c,0,2949)-.5)*r*.4);
           for(let u=-r;u<=r;u++){
             const t=u<offset?(offset-u)/(offset+r):(u-offset)/(r-offset);
             const y=Math.max(naturalSurface(seed,x+u),f+Math.round(depth0*Math.pow(Math.max(0,1-t*t),1.4)*(.89+.22*naturalNoise(seed,x+u,11,2951))));
-            if(y>f+23||[0,1,2,3].some(i=>get(x+u,y+i)<=0)){valid=false;break;}
+            if(y>f+23||!nativeBed(get,x+u,y,4)){valid=false;break;}
             bed.push(y);
           }
           if(!valid)continue;
@@ -1038,6 +1048,11 @@
         }
       }
     }
+    // A later widened cave chamber must not carve into the reserved floor
+    // of an already planned surface basin. Inspect only painted coordinates:
+    // the surface planner is active throughout the reserve's Y band.
+    const surfaceBeds=bedReserve?[...surfaceVolcanoes,...wetBasins,...chemicalBasins].filter(p=>p.bed&&!p.buried):[];
+    const protectedSurfaceBed=(x,y)=>surfaceBeds.some(p=>x>=p.leftBank&&x<=p.rightBank&&y>=p.bed[x-p.leftBank]&&y<p.bed[x-p.leftBank]+bedReserve);
     const caveNodes=naturalPlan(seed,left,top,w,h).nodes;
     // Gen13: broad geological chambers connected to a real macro cave.
     // The native bed and banks must be solid; never wall off a pre-existing
@@ -1050,10 +1065,10 @@
       for(let c=Math.floor((left-420)/caveCell);c<=Math.floor((right+420)/caveCell);c++)
       for(let l=Math.max(0,Math.floor((top-caveFirst-370)/caveStep));l<=Math.max(0,Math.floor((bottom-caveFirst+300)/caveStep));l++){
         const n=caveNode(seed,c,l);
-        if(n.x+300<left||n.x-300>=right||n.y+300<top||n.y-230>=bottom)continue;
+        if(n.x+(bedReserve?420:300)<left||n.x-(bedReserve?420:300)>=right||n.y+(bedReserve?400:300)<top||n.y-(bedReserve?320:230)>=bottom)continue;
         candidates.push(n);
       }
-      const deepKey=n=>seed+':'+(generation>=15?'15:':'')+n.id;
+      const deepKey=n=>seed+':'+(generation>=16?'16:':generation>=15?'15:':'')+n.id;
       const cached=new Map(candidates.filter(n=>deepLakeCache.has(deepKey(n))).map(n=>[n.id,deepLakeCache.get(deepKey(n))]));
       const kinds=new Map();
       const misses=candidates.filter(n=>{
@@ -1066,13 +1081,20 @@
       });
       // A single native silhouette for uncached candidates replaces
       // repeated graph planning and rasterization per lake.
-      let mask=null;
+      let mask=null,bedRuns=null;
       if(misses.length){
-        const l=Math.min(...misses.map(n=>n.x-165)),r=Math.max(...misses.map(n=>n.x+166)),t=Math.min(...misses.map(n=>n.y-55)),b=Math.max(...misses.map(n=>n.y+129));
+        const l=Math.min(...misses.map(n=>n.x-165)),r=Math.max(...misses.map(n=>n.x+166)),t=Math.min(...misses.map(n=>n.y-55)),b=Math.max(...misses.map(n=>n.y+129+bedReserve));
         const width=r-l,a=new Uint8Array(width*(b-t));
         fillSilhouette(seed,l,t,width,b-t,a);
         deepMask={left:l,top:t,right:r,bottom:b,width,height:b-t,mask:a};
         mask=(x,y)=>x>=l&&x<r&&y>=t&&y<b?a[(y-t)*width+x-l]:-1;
+        if(bedReserve){
+          // One bounded reverse row pass replaces repeated 16-cell scans
+          // for the hundreds of candidate shapes at the same cave node.
+          const runs=new Uint8Array(a.length),last=a.length-width;
+          for(let i=a.length-1;i>=0;i--)if(a[i])runs[i]=i>=last?1:Math.min(bedReserve,runs[i+width]+1);
+          bedRuns=(x,y)=>x>=l&&x<r&&y>=t&&y<b?runs[(y-t)*width+x-l]:0;
+        }
       }
       for(const n of candidates){
         const key=deepKey(n);
@@ -1081,17 +1103,18 @@
           pool=null;
           const kind=kinds.get(n.id);
           if(kind){
-            const get=(x,y)=>x>=n.x-165&&x<n.x+166&&y>=n.y-55&&y<n.y+129?mask(x,y):-1;
+            const get=(x,y)=>x>=n.x-165&&x<n.x+166&&y>=n.y-55&&y<n.y+129+bedReserve?mask(x,y):-1;
+            if(bedRuns)get.bedRun=(x,y)=>x>=n.x-165&&x<n.x+166&&y>=n.y-55&&y+bedReserve<=n.y+129+bedReserve?bedRuns(x,y):0;
             // Place the widened air chamber over an asymmetric basin. The
             // waterline is below the existing connected cave centre.
-            search:for(const r of [104,96,88,76,64,56,50])for(const shift of [0,-18,18,-32,32,-48,48]){
+            search:for(const r of (bedReserve?[104,96,88,76,64,56,50,48]:[104,96,88,76,64,56,50]))for(const shift of (bedReserve?[0,-18,18,-32,32,-48,48,-8,8,-24,24,-40,40,-56,56]:[0,-18,18,-32,32,-48,48])){
               const x=n.x+shift,a=x-r,b=x+r;
               if(a<n.c*caveCell+18||b>(n.c+1)*caveCell-18||Math.abs(shift)>r-8)continue;
               const depth=kind==='lava'?25:kind==='acid'?30:31,shape=new Uint8Array(2*r+1);
               shape.fill(255);
               // The shape is invariant across candidate waterlines. Compute
               // its columns lazily so rejected early beds stay cheap.
-              for(const dy of [12,18,26,34,42,50,58,66]){
+              for(const dy of (bedReserve?[12,18,26,34,42,50,58,66,8,22,30,38,46,54,62,70,74]:[12,18,26,34,42,50,58,66])){
                 const f=n.y+dy,bed=[];
                 let capacity=0,ok=true;
                 for(let u=a;u<=b;u++){
@@ -1101,20 +1124,25 @@
                     d=shape[u-a]=Math.max(0,Math.round(depth*base*(.86+.27*naturalNoise(seed,u,19,3107+n.l))));
                   }
                   let y=f+d;
-                  if(d>2&&!(get(u,y)>0&&get(u,y+1)>0&&get(u,y+2)>0)){
+                  if(d>2&&!nativeBed(get,u,y)){
                     for(let k=1;k<=12;k++){
-                      if(get(u,y+k)>0&&get(u,y+k+1)>0&&get(u,y+k+2)>0){y+=k;break;}
-                      if(y-k>=f+2&&get(u,y-k)>0&&get(u,y-k+1)>0&&get(u,y-k+2)>0){y-=k;break;}
+                      if(nativeBed(get,u,y+k)){y+=k;break;}
+                      if(y-k>=f+2&&nativeBed(get,u,y-k)){y-=k;break;}
                     }
                   }
                   // An intact sill and several native supporting rows are
                   // necessary; the basin has no newly erected floor.
-                  if(get(u,y)<=0||get(u,y+1)<=0||get(u,y+2)<=0){ok=false;break;}
+                  if(!nativeBed(get,u,y)){ok=false;break;}
                   bed.push(y);capacity+=y-f;
                 }
                 if(ok)for(let i=0;i<bed.length;i++){
-                  const bottom=Math.max(bed[i],bed[i-1]??f,bed[i+1]??f)+1;
-                  for(let y=bed[i];y<=bottom;y++)if(get(a+i,y)<=0){ok=false;break;}
+                  const bottom=Math.max(bed[i],bed[i-1]??f,bed[i+1]??f)+(bedReserve?bedReserve-1:1);
+                  if(bedReserve){
+                    // The entire sloping side needs support; check its start
+                    // and the final reserve band without changing ownership.
+                    for(let y=bed[i];y<=bottom-bedReserve;y++)if(get(a+i,y)<=0){ok=false;break;}
+                    if(ok&&!nativeBed(get,a+i,bottom-bedReserve+1))ok=false;
+                  }else for(let y=bed[i];y<=bottom;y++)if(get(a+i,y)<=0){ok=false;break;}
                   if(!ok)break;
                 }
                 if(!ok||capacity<1250)continue;
@@ -1136,20 +1164,23 @@
       // Keep vertically overlapping chambers separate, favouring the
       // shallower candidate. Decisions depend on canonical neighbours,
       // not the order chunks happen to be loaded.
+      const roofFloor=p=>p.roof-(bedReserve?Math.ceil((p.f-p.roof)*.08)+1:0);
       for(const pool of planned){
-        if(planned.some(q=>q!==pool&&(generation<15||q.kind!=='acid'||pool.kind==='acid')&&q.f<pool.f&&q.leftBank-18<=pool.rightBank+18&&q.rightBank+18>=pool.leftBank-18&&q.f+q.depth+8>=pool.roof))continue;
+        if(planned.some(q=>q!==pool&&(generation<15||q.kind!=='acid'||pool.kind==='acid')&&q.f<pool.f&&q.leftBank-18<=pool.rightBank+18&&q.rightBank+18>=pool.leftBank-18&&q.f+q.depth+(bedReserve||8)>=roofFloor(pool)))continue;
         // Added acid pockets must not displace a previously valid water
         // or magma lake regardless of which candidate sits higher.
-        if(generation>=15&&pool.kind==='acid'&&planned.some(q=>q.kind!=='acid'&&q.leftBank-18<=pool.rightBank+18&&q.rightBank+18>=pool.leftBank-18&&q.f+q.depth+8>=pool.roof&&pool.f+pool.depth+8>=q.roof))continue;
+        if(generation>=15&&pool.kind==='acid'&&planned.some(q=>q.kind!=='acid'&&q.leftBank-18<=pool.rightBank+18&&q.rightBank+18>=pool.leftBank-18&&q.f+q.depth+(bedReserve||8)>=roofFloor(pool)&&pool.f+pool.depth+(bedReserve||8)>=roofFloor(q)))continue;
         deepLakes.push(pool);
       }
       if(generation>=15)for(let i=0;i<deepLakes.length;i++){
         const p=deepLakes[i];
         const below=deepLakes.filter(q=>q.f>p.f&&q.leftBank-18<=p.rightBank+18&&q.rightBank+18>=p.leftBank-18);
-        const ceiling=Math.min(Infinity,...below.map(q=>q.roof-8));
+        const ceiling=Math.min(Infinity,...below.map(q=>roofFloor(q)-(bedReserve||8)));
         deepLakes[i]=deepenPool(p,p.kind==='lava'?25:30,Math.min(Math.round(p.capacity*1.65),p.capacity+2200),ceiling);
       }
+      const protectsBed=(p,x,y)=>x>=p.leftBank&&x<=p.rightBank&&y>=p.bed[x-p.leftBank]&&y<p.bed[x-p.leftBank]+bedReserve;
       for(const pool of deepLakes){
+        const reservedAbove=bedReserve?deepLakes.filter(p=>p!==pool&&p.f<pool.f&&p.rightBank>=pool.leftBank-18&&p.leftBank<=pool.rightBank+18):[];
         const acidBed=pool.kind==='acid'?sample(pool.leftBank,pool.f,pool.bed.length,pool.depth+4):null;
         if(pool.kind==='lava')hotBasins.push(pool);else if(pool.kind==='acid')chemicalBasins.push(pool);else wetBasins.push(pool);
         if(pool.rightBank>=left&&pool.leftBank<right&&pool.f+pool.depth>=top&&pool.f<bottom)sites.push(pool);
@@ -1158,7 +1189,7 @@
           const arch=Math.sqrt(Math.max(0,1-u*u));
           const roof=pool.f-Math.round((pool.f-pool.roof)*arch*(.92+.16*naturalNoise(seed,x,17,3139)));
           const bed=pool.bed[x-pool.leftBank]??pool.f;
-          for(let y=Math.max(top,roof);y<Math.min(bottom,bed);y++)paint(x,y,0);
+          for(let y=Math.max(top,roof);y<Math.min(bottom,bed);y++)if(!bedReserve||!protectedSurfaceBed(x,y)&&!reservedAbove.some(p=>protectsBed(p,x,y)))paint(x,y,0);
           if(pool.kind==='acid'&&x>=pool.leftBank&&x<=pool.rightBank){
             const i=x-pool.leftBank,edge=Math.max(bed,pool.bed[i-1]??pool.f,pool.bed[i+1]??pool.f);
             for(let y=bed;y<edge+3;y++)if(acidBed(x,y)>0)paint(x,y,13,20+Math.floor(naturalNoise(seed,x+y*2,8,3187)*3));
@@ -1200,7 +1231,7 @@
          eco.climate(seed,n.x,n.y).geothermal<.50||naturalHash(seed,n.c,n.l,1851)>.85||!clean(n.x,n.y,35))continue;
       // Existing ruin/resource sites own their chamber.
       if(naturalHash(seed,n.c,n.l,1021)<=.36)continue;
-      const r=wide?42:24,startY=wide?4:11,limit=wide?20:12,get=sample(n.x-r-2,n.y-8,2*r+5,wide?77:65);
+      const r=wide?42:24,startY=wide?4:11,limit=wide?20:12,get=sample(n.x-r-2,n.y-8,2*r+5,(wide?77:65)+bedReserve);
       let best=null;
       for(let y=n.y+startY;y<=n.y+40;y++){
         let a=n.x,b=n.x;
@@ -1212,7 +1243,7 @@
         for(let x=a;x<=b&&ok;x++){
           let f=y;
           while(f<y+limit&&get(x,f)===0)f++;
-          if(f===y+limit||get(x,f)<=0||get(x,f+1)<=0){ok=false;break}
+          if(f===y+limit||!nativeBed(get,x,f,2)){ok=false;break}
           if((x===a&&Array.from({length:f-y},(_,i)=>get(x-1,y+i)).some(m=>m<=0))||(x===b&&Array.from({length:f-y},(_,i)=>get(x+1,y+i)).some(m=>m<=0))){ok=false;break}
           capacity+=f-y;bed.push(f);
         }
@@ -1280,7 +1311,7 @@
     // occupancy matters here, never the exact rock composition.
     const r=48;
     let waterMask=null;
-    const resolved=new Map(),misses=[],key=n=>seed+':'+n.id;
+    const resolved=new Map(),misses=[],key=n=>seed+':'+(generation>=16?'16:':'')+n.id;
     // Cache only accepted descriptors (and rejected null candidates).
     // Refresh the eviction order without mutating the candidate itself.
     for(const n of waterCandidates){
@@ -1295,7 +1326,7 @@
     }
     if(misses.length){
       const sl=Math.min(left-62,...misses.map(n=>n.x-r-2)),sr=Math.max(right+62,...misses.map(n=>n.x+r+3));
-      const st=Math.min(top-90,...misses.map(n=>n.y-20)),sb=Math.max(bottom+110,...misses.map(n=>n.y+70));
+      const st=Math.min(top-90,...misses.map(n=>n.y-20)),sb=Math.max(bottom+110,...misses.map(n=>n.y+70+bedReserve));
       const sw=sr-sl,sh=sb-st;
       if(contains(deepMask,sl,st,sw,sh))waterMask=deepMask;
       else{
@@ -1306,7 +1337,7 @@
       const get=(x,y)=>x>=sl&&x<sr&&y>=st&&y<sb?readMask(waterMask,x,y):-1;
     const runs=new Uint8Array((2*r+5)*83);
     for(const n of misses){
-      const cell=(x,y)=>x>=n.x-r-2&&x<n.x+r+3&&y>=n.y-16&&y<n.y+67?get(x,y):-1;
+      const cell=(x,y)=>x>=n.x-r-2&&x<n.x+r+3&&y>=n.y-16&&y<n.y+67+bedReserve?get(x,y):-1;
       const bx=n.x-r-2,by=n.y-16,bw=2*r+5,bh=83;
       for(let yy=bh-1;yy>=0;yy--)for(let xx=0;xx<bw;xx++){
         const i=yy*bw+xx;
@@ -1329,7 +1360,7 @@
           let capacity=0,depth=0,ok=true;
           for(let x=start;x<=b&&ok;x++){
             const f=y+runAt(x,y);
-            if(f===y+25||cell(x,f)<=0||cell(x,f+1)<=0){ok=false;break}
+            if(f===y+25||!nativeBed(cell,x,f,2)){ok=false;break}
             // At the edges, the bank has to remain sealed all the way
             // down to the native floor. No liquid above a blocked chute.
             if(x===start||x===b){
@@ -1368,9 +1399,10 @@
     // to remember a drained spring across chunk transitions, with no
     // artificial tank or painted water.
     if(generation>=15){
-      const springs=naturalPlan(seed,left-160,top-160,w+320,h+320).nodes;
+      const springPad=bedReserve?260:160,springHalo=bedReserve?225:60,sourceHalo=bedReserve?260:80;
+      const springs=naturalPlan(seed,left-springPad,top-springPad,w+springPad*2,h+springPad*2).nodes;
       for(const n of springs){
-        if(n.x+60<left||n.x-60>=right||n.y+60<top||n.y-60>=bottom)continue;
+        if(n.x+springHalo<left||n.x-springHalo>=right||n.y+springHalo<top||n.y-springHalo>=bottom)continue;
         const cl=eco.climate(seed,n.x,n.y);
         if(cl.moisture<.41||cl.geothermal>.55||naturalHash(seed,n.c,n.l,3251)>.75)continue;
         const get=sample(n.x-55,n.y-56,111,116);
@@ -1387,7 +1419,7 @@
             break search;
           }
         }
-        if(source&&source.x>=left-80&&source.x<right+80&&source.y>=top-80&&source.y<bottom+80)sites.push(source);
+        if(source&&source.x>=left-sourceHalo&&source.x<right+sourceHalo&&source.y>=top-sourceHalo&&source.y<bottom+sourceHalo)sites.push(source);
       }
     }
     const floraPaint=(x,y,m,tint=0)=>paint(x,y,m,128|tint);

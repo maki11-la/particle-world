@@ -4,8 +4,8 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
- assert.equal(await run('adventure.stream.generation'),15);
- const sites=await run(`WorldCity.reservoirs.landscape(profile.world.seed,-1200,100,1800,900,WorldEcology,()=>{}).filter(p=>p.deepLake||p.spring)`);
+ assert.equal(await run('adventure.stream.generation'),16);
+ const sites=await run(`WorldCity.bedrock.landscape(profile.world.seed,-1200,100,1800,900,WorldEcology,()=>{}).filter(p=>p.deepLake||p.spring)`);
  for(const kind of ['water','lava','acid']){
   const site=sites.filter(p=>p.kind===kind&&p.pool&&p.depth>=30).sort((a,b)=>Math.abs(a.x+202)+a.f-Math.abs(b.x+202)-b.f)[0];
   assert.ok(site,kind+' exists in ordinary exploration');
@@ -27,6 +27,6 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  // Re-enter actual new-generation freshwater and verify the previous real splash mechanism.
  const water=sites.filter(p=>p.kind==='water'&&p.pool&&p.depth>=30).sort((a,b)=>Math.abs(a.x+202)+a.f-Math.abs(b.x+202)-b.f)[0];
  const entry=await run(`(()=>{const site=${JSON.stringify(water)},s=adventure.stream;streamRecord(s);streamLoad(s,site.x-3,site.f-p.h-16);ecoPrimePools(s);enemies=[];battle.result=null;vy=3.8;xrem=yrem=0;for(let k=0;k<12;k++){sim();const q=adventure.waterEntry;if(q?.lastSplashTick===tick)return {affected:q.lastSplashCount,minVy:Math.min(...q.near.map(d=>d.vy))};}return null})()`);
- assert.ok(entry&&entry.affected>=3&&entry.affected<=32&&entry.minVy<-.45);console.log('gen15 retained actual water entry splash',entry);
+ assert.ok(entry&&entry.affected>=3&&entry.affected<=32&&entry.minVy<-.45);console.log('gen16 retained actual water entry splash',entry);
  assert.deepEqual(errors,[]);console.log('PASS actual ordinary gameplay deep water/lava/acid filled first view, finite spring emission/save');
  }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});

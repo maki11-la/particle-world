@@ -4,8 +4,8 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
- assert.equal(await run('adventure.stream.generation'),15);
- const sites=await run(`[...WorldCity.reservoirs.landscape(profile.world.seed,-1200,100,1800,900,WorldEcology,()=>{}).filter(p=>p.deepLake),...WorldCity.reservoirs.landscape(profile.world.seed,-5500,0,8500,236,WorldEcology,()=>{}).filter(p=>p.kind==='oil'&&p.pool)]`);
+ assert.equal(await run('adventure.stream.generation'),16);
+ const sites=await run(`[...WorldCity.bedrock.landscape(profile.world.seed,-1200,100,1800,900,WorldEcology,()=>{}).filter(p=>p.deepLake),...WorldCity.bedrock.landscape(profile.world.seed,-5500,0,8500,236,WorldEcology,()=>{}).filter(p=>p.kind==='oil'&&p.pool)]`);
  for(const kind of ['water','lava','acid','oil']){
   const site=sites.filter(p=>p.kind===kind&&p.pool&&p.stock>=512).sort((a,b)=>Math.abs(a.x+202)+a.f-Math.abs(b.x+202)-b.f)[0];
   assert.ok(site,kind+' native pool');
@@ -45,5 +45,5 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   for(const result of report.stats){assert.ok(result.covered>500&&result.changed/result.covered>.65&&result.colors>24,'varied color, not a solid fill');assert.equal(result.zeroExtra,0,'never extends past previous liquid contour');assert.equal(result.solidDelta,0,'no new coverage in solid cells');assert.equal(result.maxAlpha,0,'same exact alpha and contour');}
   if(process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-'+kind+'.png'});
  }
- assert.deepEqual(errors,[]);console.log('PASS normal gen15 native lakes, 4 textures, dense/sparse contour and input parity, unchanged gen14');
+ assert.deepEqual(errors,[]);console.log('PASS normal gen16 native lakes, 4 textures, dense/sparse contour and input parity, unchanged gen14');
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.20</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.21</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,11 +18,11 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.20</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.21</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=41252731c9b65536"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=3dce32d7562ebeaf"></script><script src="world-city.js?v=a0a1125af221d6a0"></script><script src="natural-materials.js?v=2298d8f67f824d48"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=717c12133d36aed4"></script><script src="expedition.js?v=bd9c7cbd96a2e0e4"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=80ea51854a5eb28d"></script><script src="elen-motion.js?v=3ebf2f702ffba02b"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=41252731c9b65536"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=231ebcae82a59a6c"></script><script src="world-city.js?v=f5be2f5bbb24cf2b"></script><script src="natural-materials.js?v=2298d8f67f824d48"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=2b64b162435a7558"></script><script src="expedition.js?v=cd44525325c0f9a0"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=80ea51854a5eb28d"></script><script src="elen-motion.js?v=04c3ef77c6c3de38"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -924,7 +924,24 @@ function nativePlantAt(i){
  if(!(floraTag(i)&128))return false;
  const m=cellMaterial(i);return m===4||m===5;
 }
-function actorSolidAt(x,y){if(!inside(x,y))return get(x,y)!==0;const i=x+y*W;return !!cellMaterial(i)&&cellOwner(i)>=0&&!nativePlantAt(i)}
+// Even after a cohesive chunk breaks into individual cells, a packed pile
+// of its hard rubble is a real obstruction. Read only the existing raster:
+// no collision mask in the backdrop and no collision for decorative dust,
+// loose sand/gravel/soil, plants or a flying chip. A grain already within
+// an actor can leave freely; never turn an occupied body cavity into a trap.
+function packedRubbleAt(x,y,i=x+y*W){
+ if(!(adventure?.stream?.generation>=16)||cellOwner(i)!==-1||kicks.has(i)||nativePlantAt(i))return false;
+ const m=cellMaterial(i);
+ if(!(m===2||m===4||m===6||m===ICE||m===LIMESTONE||m>=RUST))return false;
+ const support=(xx,yy)=>{
+  if(!inside(xx,yy))return get(xx,yy)!==0;
+  const n=xx+yy*W;return !!cellMaterial(n)&&!nativePlantAt(n)&&!kicks.has(n);
+ };
+ if(!support(x,y+1)||!support(x-1,y+1)||!support(x+1,y+1))return false;
+ if(body(x,y))return false;
+ return !enemies.some(e=>e.hp>0&&x>=e.x&&x<e.x+e.w&&y>=e.y&&y<e.y+e.h);
+}
+function actorSolidAt(x,y){if(!inside(x,y))return get(x,y)!==0;const i=x+y*W;return !!cellMaterial(i)&&!nativePlantAt(i)&&(cellOwner(i)>=0||packedRubbleAt(x,y,i))}
 function rectOccupied(x,y){for(let j=y;j<y+p.h;j++)for(let i=x;i<x+p.w;i++)if(actorSolidAt(i,j))return true;return false}
 function yieldLoose(i,vx=0,vy=0,relocate=false){
  if(!cellMaterial(i)||cellOwner(i)!==-1)return;
@@ -1001,7 +1018,7 @@ function pressFeet(){
  let pressed=new Set();
  for(let j=0;j<p.w;j++){
   let x=p.x+(j%2===0?j/2:p.w-1-Math.floor(j/2)),i=x+y*W;
-  if(pressed.has(i)||!cellMaterial(i)||cellOwner(i)!==-1)continue;
+  if(pressed.has(i)||!cellMaterial(i)||cellOwner(i)!==-1||packedRubbleAt(x,y,i))continue;
   let side=x<p.x+p.w/2?-1:1,prev=new Set([i-1,i+1].filter(k=>cellMaterial(k)));
   if(pressGrain(x,y,p.x,p.y,side,true)){for(let k of [i-1,i+1])if(!prev.has(k)&&cellMaterial(k))pressed.add(k)}
  }
@@ -1012,7 +1029,7 @@ function overheadLoad(){
  let ids=new Set(),weight=0,parts=[],count=0;
  if(p.y<=0)return {weight:Infinity,parts:[],blocked:true};
  for(let x=p.x;x<p.x+p.w;x++){let i=x+(p.y-1)*W;if(!cellMaterial(i)||nativePlantAt(i))continue;
-  if(cellOwner(i)===-1)continue;
+  if(cellOwner(i)===-1){if(packedRubbleAt(x,p.y-1,i))return {weight:Infinity,parts:[],blocked:true};continue;}
   let id=cellOwner(i);if(ids.has(id))continue;ids.add(id);
   let b=groups.find(b=>b.id===id);
   if(!b||b.foundation?.length||b.cells.length>12)return {weight:Infinity,parts:[],blocked:true};
@@ -1054,7 +1071,7 @@ function tryMove(dx,dy){
 function settledFooting(x,y){
  const id=cellOwner(x+y*W);
  if(id===0)return actorSolidAt(x,y);
- if(id<0)return false;
+ if(id<0)return packedRubbleAt(x,y);
  const b=groups.find(group=>group.id===id);
  return !!b&&(!!b.foundation?.length||b.rigid?.rest>=6);
 }
@@ -1069,14 +1086,15 @@ function debrisStepFooting(x,y,width){
   if(!actorSolidAt(i,y))continue;
   if(!settledFooting(i,y))return false;
   const id=cellOwner(i+y*W);
-  if(id>0){const b=groups.find(group=>group.id===id);if(b?.debris&&!b.foundation?.length)debris=true}
+  if(id<0)debris=true;
+  else if(id>0){const b=groups.find(group=>group.id===id);if(b?.debris&&!b.foundation?.length)debris=true}
  }
  return debris;
 }
 // A short step above walking height needs a real, stable deck, not a
 // floating prop. Only inspect the rows/columns newly occupied by the body.
 function stableLedgeFooting(x,y,width,all=true){
- let last=-1,stable=false;
+ let last=null,stable=false;
  for(let i=x;i<x+width;i++){
   if(!actorSolidAt(i,y)){if(all)return false;continue;}
   const id=cellOwner(i+y*W);
@@ -1509,7 +1527,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
 // Material-test fracture: choose a connected cross-section near the actual
 // contact, pay the remaining bond work, and keep the resulting solid pieces.
 // All numbers are fictional game tuning, not structural engineering data.
-function chunkFracture(graph,ids,origin,budget,ux,uy,mode='blunt'){
+function chunkFracture(graph,ids,origin,budget,ux,uy,mode='blunt',validateSplit=null){
  const node=graph.node(origin);if(!node||ids.length<12)return {cracked:0,spent:0,touched:0};
  const cells=ids.map(i=>({i,c:graph.node(i)})).filter(v=>v.c);
  let edges=[],set=new Set(ids),front=null;
@@ -1519,7 +1537,8 @@ function chunkFracture(graph,ids,origin,budget,ux,uy,mode='blunt'){
   if(front&&(front.has(i)||front.has(e.to)))cap*=.62;
   edges.push({i,j:e.to,e,cost:Math.max(.2,cap)*(1-graph.damage(e))});
  }
- let minSize=Math.max(6,Math.min(18,Math.floor(ids.length*.12))),best=null,metal=node.m===6;
+ let minSize=mode==='collapse'?Math.max(10,Math.floor(ids.length*.16)):Math.max(6,Math.min(18,Math.floor(ids.length*.12))),best=null,metal=node.m===6;
+ const candidates=validateSplit?[]:null;
  const seed=grainVariation(stablePhysicsCell(Math.round(node.x),Math.round(node.y))),angle=Math.atan2(uy,ux);
  // Search local, mildly irregular sections, not a prescribed break animation.
  // Sections have to split off a meaningful chunk of the actual bond graph.
@@ -1546,16 +1565,27 @@ function chunkFracture(graph,ids,origin,budget,ux,uy,mode='blunt'){
    let alignment=Math.abs(nx*ux+ny*uy),preference=mode==='edge'?alignment:1-alignment;
    let score=cost*(1+Math.abs(offset)/(12*R))*(1.18-.18*preference)/(0.65+Math.min(.35,balance));
    if(!best||score<best.score)best={cut,cost,score};
+   if(candidates)candidates.push({cut,cost,score});
   }
  }
  if(!best)return {cracked:0,spent:0,touched:0};
  // Do not turn a small hit into an instant cut. Subcritical work is stored
  // on the bonds; no individual surface cell is deliberately knocked out.
- let work=Math.min(budget,best.cost),fraction=work/Math.max(.001,best.cost),cracked=0;
- for(let {e} of best.cut){let old=graph.damage(e),v=fraction>=.999999?1:Math.min(.999,old+(1-old)*fraction);
-  graph.set(e,v);if(v===1&&old<1)cracked++;
+ // A compressive cut may be topologically irregular. Test only the
+ // four cheapest real cross-sections; reject any that would isolate
+ // dust-sized pieces, and return their work to the ordinary local wave.
+ for(const candidate of candidates?candidates.sort((a,b)=>a.score-b.score).slice(0,4):[best]){
+  let work=Math.min(budget,candidate.cost),fraction=work/Math.max(.001,candidate.cost),cracked=0;
+  if(fraction>=.999999&&validateSplit){
+   const keys=new Set(candidate.cut.map(({e})=>e.key));
+   if(!validateSplit({...graph,damage:e=>keys.has(e.key)?1:graph.damage(e)}))continue;
+  }
+  for(let {e} of candidate.cut){let old=graph.damage(e),v=fraction>=.999999?1:Math.min(.999,old+(1-old)*fraction);
+   graph.set(e,v);if(v===1&&old<1)cracked++;
+  }
+  return {cracked,spent:work,touched:candidate.cut.length};
  }
- return {cracked,spent:work,touched:best.cut.length};
+ return {cracked:0,spent:0,touched:0};
 }
 function matteChunkImpact(origin,force,dir,ux,uy,mode,charge){
  let b=groups.find(b=>b.id===cellOwner(origin));if(!b)return null;
@@ -4252,7 +4282,7 @@ const mainGameplay=!requestedTerrain||requestedTerrain==='wild'||requestedTerrai
 // The improved wild landscape intentionally starts a fresh revision at the
 // same URL; keep previous saves intact rather than applying old grid deltas
 // to a newly shaped lake or stratum. New sessions continue saving normally.
-const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam+(mainGameplay?'-gameplay-r5':requestedTerrain==='gameplay-v4'?'-gameplay-r4':requestedTerrain==='gameplay-v3'?'-gameplay-r3':requestedTerrain==='gameplay-v2'?'-gameplay-r2':requestedTerrain==='gameplay-v1'?'-gameplay-r1':requestedTerrain==='mega'?'-mega-r1':requestedTerrain==='wild-v2'?'-wild-r2':['natural','materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain)?'-'+requestedTerrain:'');
+const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam+(mainGameplay?'-gameplay-r6':requestedTerrain==='gameplay-v5'?'-gameplay-r5':requestedTerrain==='gameplay-v4'?'-gameplay-r4':requestedTerrain==='gameplay-v3'?'-gameplay-r3':requestedTerrain==='gameplay-v2'?'-gameplay-r2':requestedTerrain==='gameplay-v1'?'-gameplay-r1':requestedTerrain==='mega'?'-mega-r1':requestedTerrain==='wild-v2'?'-wild-r2':['natural','materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain)?'-'+requestedTerrain:'');
 
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 // The current main game starts with the ram-staff avatar. Legacy saves
@@ -4277,7 +4307,7 @@ try{
 profile.world.seed=worldSeedParam;
 // Old saves without a generation marker have the old home baseline.
 // New worlds stamp the version even before their first exterior visit.
-profile.world.streamGeneration??=profile.world.stream?1:requestedTerrain==='legacy'?1:newStationTerrain?(mainGameplay?15:requestedTerrain==='gameplay-v4'?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3):2;
+profile.world.streamGeneration??=profile.world.stream?1:requestedTerrain==='legacy'?1:newStationTerrain?(mainGameplay?16:requestedTerrain==='gameplay-v5'?15:requestedTerrain==='gameplay-v4'?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3):2;
 // Save the physical landscape independently of run progress. The fixed
 // ground layer is a delta against its original flat stone floor. Rigid
 // bodies use compact runs, retaining separate body identity and supports.
@@ -5417,7 +5447,7 @@ function expeditionInit(resume=false){
  // condition and checkpoints cover unvisited rooms too.
  if(adventure.procgen)for(const room of Expedition.frontierRooms.slice(0,4))
   if(!adventure.states.has(room.id))adventure.states.set(room.id,buildExpeditionRoomState(room,adventure.procgenEnemies.get(room.id)??[]));
- if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);else if(firstCity){checkpoint();streamStart(...(profile.world.streamGeneration===15?WorldCity.reservoirs:profile.world.streamGeneration===14?WorldCity.lush:profile.world.streamGeneration===13?WorldCity.deep:profile.world.streamGeneration===12?WorldCity.living:profile.world.streamGeneration===11?(requestedTerrain==='gameplay-v1'?WorldCity.wild:WorldCity.mega):profile.world.streamGeneration===10?WorldCity.wild:profile.world.streamGeneration===9?WorldCity.nature:profile.world.streamGeneration===8?WorldCity.lakes:profile.world.streamGeneration===7?WorldCity.biomes:profile.world.streamGeneration===6?WorldCity.breach:profile.world.streamGeneration===5?WorldCity.walls:WorldCity).start(profile.world.seed));battleNotice(profile.world.streamGeneration>=11?'自然環境':profile.world.streamGeneration===10?'自然環境（最新版）':profile.world.streamGeneration===9?'自然生態系':profile.world.streamGeneration===8?'大湖・自然地形':profile.world.streamGeneration===7?'自然・破壊進行':profile.world.streamGeneration===6?'破壊進行':profile.world.streamGeneration===5?'壁地形':'都市地区');updateBattleHUD();}persistProfile();
+ if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);else if(firstCity){checkpoint();streamStart(...(profile.world.streamGeneration===16?WorldCity.bedrock:profile.world.streamGeneration===15?WorldCity.reservoirs:profile.world.streamGeneration===14?WorldCity.lush:profile.world.streamGeneration===13?WorldCity.deep:profile.world.streamGeneration===12?WorldCity.living:profile.world.streamGeneration===11?(requestedTerrain==='gameplay-v1'?WorldCity.wild:WorldCity.mega):profile.world.streamGeneration===10?WorldCity.wild:profile.world.streamGeneration===9?WorldCity.nature:profile.world.streamGeneration===8?WorldCity.lakes:profile.world.streamGeneration===7?WorldCity.biomes:profile.world.streamGeneration===6?WorldCity.breach:profile.world.streamGeneration===5?WorldCity.walls:WorldCity).start(profile.world.seed));battleNotice(profile.world.streamGeneration>=11?'自然環境':profile.world.streamGeneration===10?'自然環境（最新版）':profile.world.streamGeneration===9?'自然生態系':profile.world.streamGeneration===8?'大湖・自然地形':profile.world.streamGeneration===7?'自然・破壊進行':profile.world.streamGeneration===6?'破壊進行':profile.world.streamGeneration===5?'壁地形':'都市地区');updateBattleHUD();}persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -7359,7 +7389,7 @@ function streamLoad(s,gx,gy){
  s.x=newX;s.y=newY;
  for(const d of priorDust){d.x+=oldX-s.x;d.y+=oldY-s.y;d.originX+=oldX-s.x;d.originY+=oldY-s.y;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)collapseDust.push(d)}
  if(s.generation>=4&&s.cityAnchorX!==s.x){
-  s.cityAnchorFloors=(s.generation===15?WorldCity.reservoirs:s.generation===14?WorldCity.lush:s.generation===13?WorldCity.deep:s.generation===12?WorldCity.living:s.generation===11?WorldCity.mega:s.generation===10?WorldCity.wild:s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
+  s.cityAnchorFloors=(s.generation===16?WorldCity.bedrock:s.generation===15?WorldCity.reservoirs:s.generation===14?WorldCity.lush:s.generation===13?WorldCity.deep:s.generation===12?WorldCity.living:s.generation===11?WorldCity.mega:s.generation===10?WorldCity.wild:s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
   if(s.generation>=7)s.biomeTextureFloors=(s.generation>=12?WorldCity.living:WorldCity.biomes).textureFloors(profile.world.seed,s.x,W);
  }
  if(!previous){
@@ -7379,7 +7409,7 @@ function streamLoad(s,gx,gy){
  // newer generation is explicitly implemented in the worker, fall back.
  const hx0=Math.max(0,-s.x),hx1=Math.min(W,W-s.x);
  const hy0=Math.max(0,-s.y),hy1=Math.min(H,expeditionViewHeight-s.y);
- const prepared=(s.generation>15||hx0<hx1&&hy0<hy1)?null:window.ParticleWorldPrefetch?.take({seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H});
+ const prepared=(s.generation>16||hx0<hx1&&hy0<hy1)?null:window.ParticleWorldPrefetch?.take({seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H});
  s.climates=null;
  if(prepared){a.set(prepared.material);ground.set(prepared.ground);s.ecoSites=prepared.sites;s.plantTint=prepared.plantTint||null;}
  else {
@@ -7405,7 +7435,7 @@ function streamLoad(s,gx,gy){
  }
  for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(a[x+y*W]){ground[x]=y;break}
  s.plantTint=s.generation>=7?(s.plantTint?.length===N?s.plantTint:new Uint8Array(N)):null;if(s.plantTint)s.plantTint.fill(0);
- s.ecoSites=(s.generation===15?WorldCity.reservoirs.landscape:s.generation===14?WorldCity.lush.landscape:s.generation===13?WorldCity.deep.landscape:s.generation===12?WorldCity.living.landscape:s.generation===11?WorldCity.mega.landscape:s.generation===10?WorldCity.wild.landscape:s.generation===9?WorldCity.nature.landscape:s.generation===8?WorldCity.lakes.landscape:s.generation===7?WorldCity.biomes.landscape:s.generation===6?WorldCity.breach.landscape:s.generation===5?WorldCity.walls.landscape:s.generation===4?WorldCity.landscape:s.generation>=2?WorldStream.landscapeNatural:WorldStream.landscape)(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m,tint=0)=>{
+ s.ecoSites=(s.generation===16?WorldCity.bedrock.landscape:s.generation===15?WorldCity.reservoirs.landscape:s.generation===14?WorldCity.lush.landscape:s.generation===13?WorldCity.deep.landscape:s.generation===12?WorldCity.living.landscape:s.generation===11?WorldCity.mega.landscape:s.generation===10?WorldCity.wild.landscape:s.generation===9?WorldCity.nature.landscape:s.generation===8?WorldCity.lakes.landscape:s.generation===7?WorldCity.biomes.landscape:s.generation===6?WorldCity.breach.landscape:s.generation===5?WorldCity.walls.landscape:s.generation===4?WorldCity.landscape:s.generation>=2?WorldStream.landscapeNatural:WorldStream.landscape)(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m,tint=0)=>{
   if(!streamHome(wx,wy)){const i=wx-s.x+(wy-s.y)*W;a[i]=m;if(s.plantTint)s.plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===GRAVEL||m===MUD)&&tint>=20&&tint<=23||m===HUMUS&&tint>=24&&tint<=27)?tint:0;}
  },undefined,s.generation);
  }
@@ -7463,7 +7493,7 @@ function streamLoad(s,gx,gy){
  refreshExpeditionContext();
 }
 function streamStart(gx,gy){
- const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:mainGameplay?15:requestedTerrain==='gameplay-v4'?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
+ const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:mainGameplay?16:requestedTerrain==='gameplay-v5'?15:requestedTerrain==='gameplay-v4'?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
  profile.world.streamGeneration=generation;
  const home={water:adventure.waterDrops?.filter(d=>!d.eco)||[],heat:new Map(heat),burning:new Map(burning),molten:new Map(molten),a,owner,terrainBanks,damageTiles,denseDamage,ground,groups,enemies,drops:adventure.drops,phase:adventure.phase,scars:new Map(bondScars)};
  const data=profile.world.stream;
@@ -7491,7 +7521,7 @@ function streamReturn(s,x,y){
  cam=Math.round(expViewTarget());snapExpeditionView();persistProfile();
 }
 function prefetchStream(s){
- const api=window.ParticleWorldPrefetch;if(!api||s.generation>15)return;
+ const api=window.ParticleWorldPrefetch;if(!api||s.generation>16)return;
  let gx=s.x+p.x,gy=s.y+p.y;
  const dir=(keys.right?1:0)-(keys.left?1:0);
  if(vy>0&&p.y>=70)gy=s.y+90;
@@ -8324,10 +8354,17 @@ function collectSweptTerrain(s,previous,prior,steps,physical=false){
    const i=x+y*W;if(i===last)continue;last=i;
    if(!cellMaterial(i))continue;
    if(cellOwner(i)===-1){
+    const packed=packedRubbleAt(x,y,i);
     if(!s.sweptTerrainSeen.has(i)){s.sweptTerrainSeen.add(i);
      if(adventure&&s.softYieldCount){kicks.set(i,{vx:Math.max(-3,Math.min(3,dx*steps*.25)),vy:Math.max(-3,Math.min(3,dy*steps*.25)),rx:0,ry:0});}
-     else yieldLoose(i,dx*steps*.25,dy*steps*.25,true);
+     else{
+      yieldLoose(i,dx*steps*.25,dy*steps*.25,true);
+      // A trapped chip still receives momentum. Do not let a rejected
+      // contact transmit through the packed pile to the wall behind it.
+      if(packed&&packedRubbleAt(x,y,i))yieldLoose(i,dx*steps*.25,dy*steps*.25);
+     }
     }
+    if(packed)break;
     continue;
    }
    // Stop at the first solid, even if this face has already been hit.
@@ -8811,7 +8848,7 @@ function revalidateHeld(force=0,cut=null){
 // unsupported side. The strength is supplied by actual adjacent material cells.
 const loadStrength={1:{compression:55,bending:180},2:{compression:170,bending:410},3:{compression:12,bending:18},4:{compression:110,bending:650},5:{compression:16,bending:65},6:{compression:390,bending:1800},7:{compression:80,bending:240},[ICE]:{compression:65,bending:145}};
 for(const m of naturalSolids)loadStrength[m.id]=m;
-function weakestSection(cells,supports,linkFactor=()=>1,extraLoad=()=>0){
+function weakestSection(cells,supports,linkFactor=()=>1,extraLoad=()=>0,bearing=0){
  if(cells.length<3||cells.length>5000*R*R||!supports.length)return null;
  const numeric=!!facility?.unified,key=(x,y)=>numeric?x+y*(W+2):x+','+y,map=new Map(cells.map(c=>[key(c.x,c.y),c]));let best=null;
  for(let axis of ['x','y']){
@@ -8834,6 +8871,11 @@ function weakestSection(cells,supports,linkFactor=()=>1,extraLoad=()=>0){
    let farHigh=sh<pos,w=farHigh?total-w0:w0,m=farHigh?mx-m0:m0;
    if(w<=0||w>=total)continue;
    let jointX=joint[k]/count[k],capacity=force[k]*(axis==='y'&&farHigh?.75:1),bc=bend[k]*(1+(max[k]-min[k])*.65),lever=Math.abs(m-w*jointX),ratio=Math.max(w/capacity,lever/bc);
+   // Detached rubble has no intact foundation to distribute an overloaded
+   // bearing. Its unsupported flanks shear away under the concentrated
+   // compressive reaction. Use the actual weight fraction and real bearing
+   // contacts; a broad or lightly loaded support supplies no extra stress.
+   if(axis==='x'&&bearing>1&&w/total>=.08)ratio=Math.max(ratio,1+(bearing-1)*Math.min(1.4,w/total*3.4));
    if(!best||ratio>best.ratio)best={axis,pos,ratio,weight:w,moment:lever,farHigh,jointX};
   }
  }
@@ -8852,17 +8894,28 @@ function heldWeightStep(){
  let cells=heldParts.flatMap(b=>b.cells.map(c=>({x:b.x+c.x,y:b.y+c.y,m:b.m}))),cut=weakestSection(cells,[heldAnchor]);
  if(loadMatures(heldLoad,cut)){revalidateHeld(0,cut);heldLoad={};cutNotice='自重で破断：支える部位が耐えられない';noticeTime=150;document.getElementById('assemblyHint').textContent=cutNotice}
 }
-function supportFracture(s,blockedBelow,fixed=false,loads=null){
+function supportFracture(s,blockedBelow,fixed=false,loads=null,detached=false){
  if(tick%8!==0||Math.abs(s.vx)>.7||Math.abs(s.vy)>.8||Math.abs(s.omega)>.06||s.grace>0)return null;
  let cacheable=!s.current.some(c=>c.heat>0),cache=s._supportSafe;
  let sameLoads=cache&&cache.loadValues.size===(loads?.size||0)&&[...cache.loadValues].every(([i,v])=>loads?.get(i)===v);
- if(cacheable&&cache&&cache.cells===s.current&&sameLoads&&cache.version===(s._bondVersion||0)&&cache.fixed===fixed&&cache.feet.every(c=>blockedBelow(c.x,c.y+1)===c.supported))return null;
+ if(cacheable&&cache&&cache.cells===s.current&&sameLoads&&cache.version===(s._bondVersion||0)&&cache.fixed===fixed&&cache.detached===detached&&cache.feet.every(c=>blockedBelow(c.x,c.y+1)===c.supported))return null;
  let cells=s.current,own=new Set(cells.map(c=>c.x+c.y*W));
  let supports=cells.filter(c=>!own.has(c.x+(c.y+1)*W)&&blockedBelow(c.x,c.y+1));
- let graph=rigidBondGraph(s),cut=weakestSection(cells,supports,(c,d)=>{let e=graph.edges(c.bid).find(e=>e.to===d.bid);return e?1-graph.damage(e):0},c=>loads?.get(c.x+c.y*W)||0);
+ // Integrate sustained bearing stress from the same mass and compression
+ // capacities used by crushContacts. This is not an extra impact or a
+ // blanket reduction to rock/wood strength: only released debris with
+ // an actual overloaded support can use this lateral shear path.
+ const external=c=>loads?.get(c.x+c.y*W)||0;
+ let bearing=0;
+ if(detached&&supports.length&&cells.length>=10){
+  const weight=cells.reduce((n,c)=>n+mass[c.m]+external(c),0);
+  const carrying=supports.reduce((n,c)=>n+loadStrength[c.m].compression*1.30*heatStrength(c.m,heatValue(c))*fatigueStrength(fatigueValue(c)),0);
+  bearing=weight/Math.max(1,carrying);
+ }
+ let graph=rigidBondGraph(s),cut=weakestSection(cells,supports,(c,d)=>{let e=graph.edges(c.bid).find(e=>e.to===d.bid);return e?1-graph.damage(e):0},external,bearing);
  // Game-scale margin: transient local damage should not immediately snap a whole building.
  if(cut&&fixed)cut.ratio/=facility?.officeFloors?24:adventure?12:1.45;
- if(!cut||cut.ratio<=1){if(cacheable)s._supportSafe={cells:s.current,loadValues:new Map(loads||[]),feet:cells.filter(c=>!own.has(c.x+(c.y+1)*W)).map(c=>({x:c.x,y:c.y,supported:!!blockedBelow(c.x,c.y+1)})),version:s._bondVersion||0,fixed};return null}
+ if(!cut||cut.ratio<=1){if(cacheable)s._supportSafe={cells:s.current,loadValues:new Map(loads||[]),feet:cells.filter(c=>!own.has(c.x+(c.y+1)*W)).map(c=>({x:c.x,y:c.y,supported:!!blockedBelow(c.x,c.y+1)})),version:s._bondVersion||0,fixed,detached};return null}
  // A section only estimates load. Individual crossing bonds accumulate damage;
  // the whole structure is never sliced by assigning region labels.
  let crossing=[];
@@ -8884,7 +8937,13 @@ function supportFracture(s,blockedBelow,fixed=false,loads=null){
  // would leave a part under 5 cells while a large part (>=10) remains, or the
  // body is small rubble (<=9 cells) that would only crumble further, the
  // section holds and the bond damage from this pass is undone.
- if(parts&&parts.some(p=>p.cells.length<5)&&(Math.max(...parts.map(p=>p.cells.length))>=10||s.current.length<=9)){crossing.forEach(({e},k)=>graph.set(e,saved[k]));return null}
+ if(parts&&parts.some(p=>p.cells.length<5)&&(Math.max(...parts.map(p=>p.cells.length))>=10||s.current.length<=9)){
+  crossing.forEach(({e},k)=>graph.set(e,saved[k]));
+  // A geometrically forbidden powder split is stable until its load,
+  // supports or scars change. Do not keep trying it on sleeping rubble.
+  if(detached&&cacheable)s._supportSafe={cells:s.current,loadValues:new Map(loads||[]),feet:cells.filter(c=>!own.has(c.x+(c.y+1)*W)).map(c=>({x:c.x,y:c.y,supported:!!blockedBelow(c.x,c.y+1)})),version:s._bondVersion||0,fixed,detached};
+  return null;
+ }
  for(let [bid,v] of wears)graph.wear?.(bid,v);
  fractureSound(broken,firstBreak.m,firstBreak.x,firstBreak.y);
  if(parts){cascadeCount++;cutNotice='荷重で亀裂がつながり分離';noticeTime=150}
@@ -9105,8 +9164,20 @@ function collisionFracture(s){
  if(n<2||cascadeBudget<=0)return null;
  // Authored construction parts may still shatter into small rubble on a hard
  // landing; terrain-derived debris must split into >=5-cell fragments.
- let authored=groups.some(b=>b.rigid===s&&b.construction);
- let result=facility?.matte?chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,energy,hit.nx,hit.ny):waveDamage(graph,[seed.bid],scene==='building'?energy*.65:energy,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false,scene==='building',Infinity,authored?0:5);
+ let holder=groups.find(b=>b.rigid===s),authored=holder?.construction;
+ // A falling coherent slab landing under its own weight should split
+ // along loaded sections, not just shed five-cell chips at the contact.
+ // Reuse the connected-section solver with part of the existing finite
+ // impact work; the ordinary local wave receives only the unused work.
+ let work=scene==='building'?energy*.65:energy,section=null;
+ if(adventure?.stream?.generation>=16&&holder?.debris&&!holder.flora&&!authored&&hit.ny>0&&hit.terrain&&hit.speed>=3*R&&ratio>=1.8&&n>=64&&n<=1800){
+  section=chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,work*.65,hit.nx,hit.ny,'collapse',preview=>{
+   const pieces=connectedFragments(s,preview);return !pieces||pieces.every(p=>p.cells.length>=5);
+  });
+  work=Math.max(0,work-section.spent);
+ }
+ let result=facility?.matte?chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,energy,hit.nx,hit.ny):waveDamage(graph,[seed.bid],work,Math.min(24,Math.ceil(hit.speed*3)),hit.nx,hit.ny,0,false,scene==='building',Infinity,authored?0:5);
+ if(section)result.cracked+=section.cracked;
  if(!result.cracked)return null;
  fractureSound(result.cracked,seed.m,seed.x,seed.y);
  let parts=connectedFragments(s,graph);if(!parts)return null;
@@ -10061,7 +10132,12 @@ function groupStep(stackLoads=new Map()){
    // Authored construction and fixtures keep their solid small parts.
    if(adventure&&b.debris&&b.cells.length<=4&&!b.construction&&!b.fixture&&!b.flora){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
    if(s.sleepSource!==s.current){let own=new Set(b.cells);s.sleepSource=s.current;s.sleepVersion=s._bondVersion||0;s.sleepFeet=s.current.map(c=>c.x+(c.y+1)*W).filter(i=>i<N&&!own.has(i)&&cellMaterial(i)&&cellOwner(i)>=0).map(i=>[i,cellOwner(i)])}
-   if(s.sleepVersion===(s._bondVersion||0)&&s.sleepFeet?.length&&s.sleepFeet.every(([i,id])=>cellMaterial(i)&&cellOwner(i)===id)){next.push(b);continue}
+   // Sleeping is safe only after a detached body's own load has been
+   // checked or the stress has matured. Pending bearing cracks must not
+   // stop progressing just because the first contact has lost its speed.
+   const bearingDue=!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora&&b.cells.length>=10&&b.cells.length<=5000*R*R&&tick%8===0&&
+    (!s._supportSafe||s._supportSafe.cells!==s.current||s._supportSafe.version!==(s._bondVersion||0)||!s._supportSafe.detached));
+   if(!bearingDue&&s.sleepVersion===(s._bondVersion||0)&&s.sleepFeet?.length&&s.sleepFeet.every(([i,id])=>cellMaterial(i)&&cellOwner(i)===id)){next.push(b);continue}
   }
   let expand=0;for(let c of s.current){let i=c.x+c.y*W,t=localCold?0:heat.get(i)||0;c.fatigue=cellDamage(i);s.ref[c.bid].fatigue=c.fatigue;c.heat=t;s.ref[c.bid].heat=t;expand+=(expansion[c.m]||0)*t}let wanted=1+Math.min(expand/s.current.length,.34/s.radius);let oldScale=s.scale||1;s.scale=b.foundation?.length?1:wanted;let rod=facility?.matte&&activeSwing?.rod?rodBox(activeSwing,activeSwing.pose,activeSwing.origin):null;let blockedAt=(x,y)=>!inside(x,y)||(roomBounds&&(x<roomBounds.lo||x>=roomBounds.hi))||(!b.flora&&body(x,y))||(cellMaterial(x+y*W)&&cellOwner(x+y*W)!==b.id)||(rod&&cellOwner(x+y*W)!==b.id&&rodCell(rod,x,y))||(hammerCells&&cellOwner(x+y*W)!==b.id&&hammerCells.has(x+y*W));
   if(s.scale!==oldScale){let candidate=rasterPose(s,s.x,s.y,s.angle,blockedAt);if(candidate){s.current=candidate;s.gridX=s.x;s.gridY=s.y}else s.scale=oldScale}
@@ -10084,7 +10160,7 @@ function groupStep(stackLoads=new Map()){
      if(expeditionBodyImpulse(other,h.x,h.y,h.nx*j,h.ny*j))transferred.add(key);
     }
    }
-   fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id))}
+   fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id),!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora))}
   b.vx=s.vx;b.vy=s.vy;b.omega=s.omega;
   // Resting rubble stays a solid fragment; time alone does not change its material state.
   if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){for(let c of s.current)setCellDamage(b.cells[c.slot],Math.max(cellDamage(b.cells[c.slot]),c.fatigue||0));if(!facility?.unified||s._writtenBondVersion!==(s._bondVersion||0)||s._writtenCurrent!==s.current){writeGridScars(s);s._writtenBondVersion=s._bondVersion||0;s._writtenCurrent=s.current}
@@ -10248,7 +10324,7 @@ function dustStep(){
  }
  if(scene==='building'){for(let j=dust.length-1;j>=0;j--){let d=dust[j],x=Math.floor(d.x),y=Math.floor(d.y);if(!d.ash&&d.rest>8&&inside(x,y)&&!cellMaterial(x+y*W)&&!body(x,y)){put(x,y,d.m,-1);dust.splice(j,1)}}}
 }
-function drawDust(ink=g){if(ink===g)g.save();for(let d of dust){let x=d.x-cam;if(x<0||x>=V)continue;let col=d.ash?[90,87,81]:scene==='building'&&d.m===4?[174,181,185]:colors[d.m],size=scene==='building'&&!d.ash?1:d.size;ink.globalAlpha=scene==='building'&&!d.ash?1:.72;ink.fillStyle=ink===g?'rgb('+col.join(',')+')':col;ink.fillRect(x-size*.5,d.y-size*.5,size,size)}if(ink===g)g.restore()}
+function drawDust(ink=g){if(ink===g)g.save();for(let d of dust){let x=d.x-cam;if(x<0||x>=V)continue;let col=d.ash?[90,87,81]:scene==='building'&&d.m===4?[174,181,185]:colors[d.m],size=scene==='building'&&!d.ash?1:d.size;ink.globalAlpha=!d.ash&&(scene==='building'||adventure?.stream?.generation>=16)?1:.72;ink.fillStyle=ink===g?'rgb('+col.join(',')+')':col;ink.fillRect(x-size*.5,d.y-size*.5,size,size)}if(ink===g)g.restore()}
 let hasLooseHint=true;
 function looseStep(){if(facility?.unified&&hasLooseHint&&!hasLooseOwner())hasLooseHint=false;if(facility?.unified&&!hasLooseHint)return;let roomBounds=adventure?.room?officeBounds():{lo:0,hi:W},lo=Math.max(1,roomBounds.lo,cam-30),hi=Math.min(W-2,roomBounds.hi-1,cam+V+30);
  const skipDepth=terrainBanks&&!terrainBanks.includesOwner(-1);
