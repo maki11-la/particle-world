@@ -1,0 +1,127 @@
+// Local pixel coordinates: foot pivot, grip, visible rod tip. The pivot
+// follows the simulated player, so the lunge never teleports through terrain.
+(function(root){
+'use strict';
+const frames=[
+ [71,82,42,108,22],[70,46,47,26,39],[71,44,46,5,45],[68,30,32,4,11],
+ [84,69,49,29,47],[89,120,52,122,52],[97,143,52,173,58],[101,148,51,185,51],
+ [110,138,46,157,40],[112,128,45,128,45],[113,91,30,70,20],[123,92,35,62,32],
+ [137,111,43,76,49],[134,111,54,80,69],
+ [96,100,46,118,28],[96,92,50,92,30],[96,99,60,112,41],[96,111,57,133,48],
+ // free movement: the staff is a separate layer
+ [96,88,56,118,37],[96,88,57,51,64],[96,90,60,52,64],[96,90,62,53,62],
+ [96,77,56,40,52],[96,118,38,151,20],[96,122,46,159,36],[96,99,59,137,53],
+ [96,70,56,34,49],[96,68,65,34,59],[96,70,53,36,62],[96,68,56,35,66]
+];
+const prep=20, duration=6, recover=21, rebound=23, length=9;
+const forward=[3,4,4,5,6,7,7];
+const tool={kind:'baton',name:'羊角の鉄棍',special:'baton',action:'強打',profile:'blunt',
+ length,radius:length,weight:38,power:7,cooldown:20,duration,actorPower:18,
+ pixels:Array.from({length:length+1},(_,lx)=>({lx,ly:0,material:6,head:true,color:lx>=8?'#ffad47':'#cbd6e0'}))};
+function frame(s,move){
+ if(!s){
+  if(move.counter)return 7;
+  if(move.air)return move.rising?28:29;
+  if(move.guard)return 14;
+  if(move.moving)return 19+(Math.floor(Math.abs(move.distance)/2)%8);
+  return 0;
+ }
+ if(s.recover){
+  const n=s.recoverTotal-s.recover;
+  if(s.wallBlocked)return n<4?14:n<11?15:n<18?16:17;
+  return n<2?8:n<4?9:n<7?10:n<10?11:n<16?12:13;
+ }
+ if(s.prepAge<s.prep){
+  const n=s.prepAge/s.prep;
+  return n<.1?0:n<.3?1:n<.55?2:3;
+ }
+ return forward[Math.min(duration,s.age)];
+}
+// World grid size per art pixel. grip() is 3.5 cells ahead of body center.
+const unit=16/88;
+function pose(i){
+ const [pivot,x,y,u,v]=frames[i],dx=u-x,dy=v-y;
+ return {angle:Math.atan2(dy,dx),reach:0,hx:(x-pivot)*unit-3.5,hy:(y-96)*unit+8,
+  scaleX:Math.hypot(dx,dy)*unit/length,scaleY:1};
+}
+let atlas;
+function load(){
+ if(!atlas){atlas=new Image();atlas.src='assets/elen/ram-v1.png';}
+ return atlas;
+}
+// Keep the small logical world canvas. Only this transparent sprite needs
+// the 96-pixel art resolution. Account for object-fit:contain letterboxing.
+let layer, surface, factor=0;
+function attach(game){
+ const host=game.parentElement;
+ if(host?.id!=='playfield'||typeof ResizeObserver==='undefined')return;
+ layer=document.createElement('div');
+ layer.style.cssText='position:absolute;inset:1px;pointer-events:none;overflow:hidden';
+ layer.setAttribute('aria-hidden','true');
+ const canvas=document.createElement('canvas');
+ canvas.width=240;canvas.height=136;
+ canvas.style.cssText='position:absolute;left:50%;top:50%;max-height:none;border:none;background:transparent;border-radius:0;pointer-events:none;image-rendering:pixelated';
+ layer.append(canvas);game.after(layer);
+ surface=canvas.getContext('2d');
+ const resize=new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect;
+  factor=Math.min(width/game.width,height/game.height);
+  canvas.style.width=240*unit*factor+'px';
+  canvas.style.height=136*unit*factor+'px';
+ });
+ resize.observe(game);
+}
+function hide(){if(layer&&!layer.hidden)layer.hidden=true}
+function paint(g,image,i,rod,fx){
+ const [pivot,x,y]=frames[i];
+ const sx=i%6*192,sy=Math.floor(i/6)*96;
+ g.save();
+ g.translate(-pivot,-96);
+ g.imageSmoothingEnabled=false;
+ g.drawImage(image,sx,sy,192,96,0,0,192,96);
+ if(i!==9){
+  g.save();
+  g.translate(pivot+(rod.hx+3.5)/unit,96+(rod.hy-8)/unit);
+  g.rotate(rod.angle);
+  const w=rod.scaleX*length/unit;
+  g.fillStyle='#211e2c';g.fillRect(0,-2,w+2,4);
+  g.fillStyle='#c6d4e2';g.fillRect(0,-1,w,2);
+  g.fillStyle='#ffa543';g.fillRect(Math.max(0,w-4),-2,5,4);
+  if(fx&&i===3){
+   g.fillStyle='#fff7bd';g.fillRect(w-7,-.5,14,1);g.fillRect(w,-7,1,14);
+  }
+  g.restore();
+  // The hand occludes the grip. The far arm stays behind the coat.
+  if(i!==5)g.drawImage(image,sx+x-3,sy+y-3,6,6,x-3,y-3,6,6);
+ }
+ g.restore();
+}
+function draw(g,player,cam,s,move){
+ const image=load();
+ if(!image.naturalWidth)return false;
+ const i=frame(s,move),dir=s?.dir??player.dir;
+ const active=s&&!s.recover&&s.prepAge>=s.prep;
+ const rod=active?s.pose:pose(i);
+ const x=player.x+player.w/2-cam,y=player.y+player.h;
+ if(!layer)attach(g.canvas);
+ if(surface&&factor>0){
+  const game=g.canvas,m=g.getTransform();
+  const dx=(m.a*x+m.e-game.width/2)*factor,dy=(m.d*y+m.f-game.height/2)*factor;
+  layer.hidden=false;
+  layer.style.transform=game.style.transform;
+  surface.canvas.style.transform='translate(-50%,-80.88235%) translate('+dx+'px,'+dy+'px)';
+  surface.clearRect(0,0,240,136);
+  surface.save();surface.globalAlpha=g.globalAlpha;
+  surface.translate(120,110);surface.scale(dir,1);
+  paint(surface,image,i,rod,move.fx);
+  surface.restore();
+ }else{
+  g.save();g.translate(x,y);g.scale(dir*unit,unit);
+  paint(g,image,i,rod,move.fx);g.restore();
+ }
+ return true;
+}
+const api={tool,load,hide,frame,pose,draw,forward,prep,duration,recover,rebound,frames};
+if(typeof module!=='undefined')module.exports=api;
+else root.ElenMotion=api;
+})(globalThis);

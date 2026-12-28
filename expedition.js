@@ -22,6 +22,9 @@ const weaponVariants=[
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
 const gearKeys=Object.keys(defs);
 const weaponKeys=gearKeys.filter(k=>defs[k].slot==='weapon');
+// A starter-only motion set: keep the eight loot rolls and catalog unchanged.
+defs.ramStaff={name:'羊角の鉄棍',slot:'weapon',tool:23,damage:0,starterOnly:true};
+const starterKeys=Object.freeze([...weaponKeys,'ramStaff']);
 const otherKeys=gearKeys.filter(k=>defs[k].slot!=='weapon'&&!defs[k].unique);
 // Set membership lives on base keys, never on rolled instances or save data.
 const gearSets=[
@@ -1353,10 +1356,10 @@ function skillTreeReport(s){
 function fresh(){return {version:2,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
 function readGearCatalog(keys){
  return Array.isArray(keys)&&keys.length<=gearKeys.length&&new Set(keys).size===keys.length&&
-  keys.every(key=>typeof key==='string'&&Object.hasOwn(defs,key))?keys.slice():null;
+  keys.every(key=>gearKeys.includes(key))?keys.slice():null;
 }
 function discoverGear(s,base){
- if(typeof base!=='string'||!Object.hasOwn(defs,base)||s.gearCatalog.includes(base))return;
+ if(!gearKeys.includes(base)||s.gearCatalog.includes(base))return;
  // Replace rather than mutate, so a failed transaction can restore the old ledger.
  s.gearCatalog=[...s.gearCatalog,base];
 }
@@ -1435,9 +1438,9 @@ function incomingDamage(power,armor,guarding=false){
 }
 // All unrolled base weapons are available as starters without inventory,
 // set bonuses, or salvage rewards. A found weapon remains a real gear item.
-function starterWeapon(s){return weaponKeys.includes(s.starterWeapon)?s.starterWeapon:'blade'}
+function starterWeapon(s){return starterKeys.includes(s.starterWeapon)?s.starterWeapon:'blade'}
 function selectStarterWeapon(s,base){
- if(!weaponKeys.includes(base))return false;
+ if(!starterKeys.includes(base))return false;
  if(base==='blade')delete s.starterWeapon;else s.starterWeapon=base;
  s.equipped.weapon=null;return true;
 }
@@ -1477,7 +1480,7 @@ function transfer(s,id,deposit){
 }
 // Fixed recipes reuse the existing item schema and stats; material costs are atomic.
 function recipe(s,base){
- if(!Object.hasOwn(defs,base)||defs[base].unique)return null;
+ if(!Object.hasOwn(defs,base)||defs[base].starterOnly||defs[base].unique)return null;
  const slot=defs[base].slot;
  return slot==='weapon'?{wood:1,metal:3}:slot==='armor'?{wood:3,metal:1}:{wood:1,metal:2};
 }
@@ -1535,7 +1538,7 @@ function restoreItems(s,items){
   if(!i||typeof i.id!=='string'||i.id.length>80||ids.has(i.id))continue;
   ids.add(i.id);
   if(retiredWeapons.has(i.base)){s.shards=Math.min(999999,s.shards+2+Math.floor(number(i.rarity,0,2,0))*3);continue;}
-  if(!Object.hasOwn(defs,i.base))continue;
+  if(!gearKeys.includes(i.base))continue;
   // Missing flags are valid v1 gear. Reject malformed flags instead of silently unlocking a saved item.
   if((i.favorite!==undefined&&typeof i.favorite!=='boolean')||(i.locked!==undefined&&typeof i.locked!=='boolean'))continue;
   const unique=!!defs[i.base].unique,rarity=unique||i.rarity===legendaryRarity?legendaryRarity:Math.floor(number(i.rarity,0,2,0));
@@ -1562,7 +1565,7 @@ function restoreParsed(v,verifiedWorld=null){
  // Legacy profiles reveal only carried gear and player-owned storage.
  s.gearCatalog=catalog??[...new Set([...s.inventory,...allBases(s.world).filter(ownedBase).flatMap(b=>b.storage)].map(i=>i.base))];
  for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
- if(weaponKeys.includes(v.starterWeapon)&&v.starterWeapon!=='blade')s.starterWeapon=v.starterWeapon;
+ if(starterKeys.includes(v.starterWeapon)&&v.starterWeapon!=='blade')s.starterWeapon=v.starterWeapon;
  }catch{}return s;
 }
 function readWall(entries=[]){
@@ -1586,7 +1589,7 @@ function readSave(raw){
  try{
   const v=JSON.parse(raw);
   if(!v||v.version!==2||!Array.isArray(v.inventory)||v.inventory.length>inventoryLimit||
-     (v.starterWeapon!==undefined&&!weaponKeys.includes(v.starterWeapon))||
+     (v.starterWeapon!==undefined&&!starterKeys.includes(v.starterWeapon))||
      !v.equipped||!v.appearance||!['level','xp','runs','shards'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0))return null;
   const world=readWorld(v.world);
   if(!world||v.gearCatalog!==undefined&&!readGearCatalog(v.gearCatalog))return null;
@@ -1651,5 +1654,5 @@ function readSave(raw){
  }catch{return null}
 }
 
-const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,starterWeapon,selectStarterWeapon,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,starterKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,starterWeapon,selectStarterWeapon,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
