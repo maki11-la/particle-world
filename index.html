@@ -3974,7 +3974,7 @@ let waterRenderCache=null;
 function drawGameWater(world=facility){
  if(!world?.waterDrops?.length)return;
  let top=officeViewY(),height=world.officeFloors?60*R:H;
- const sleeping=world===adventure&&world.stream?.sleepingLakes?.size&&world.waterDrops.every(d=>world.stream.sleepingLakes.has(d.restPool));
+ const sleeping=world===adventure&&world.stream?.sleepingLakes?.size&&world.waterDrops.every(d=>d.m===WATER&&world.stream.sleepingLakes.has(d.restPool));
  let key=[world===adventure?'home':'office',cam,top,V,height,sleeping?'rest:'+world.waterDrops.length:Math.floor(tick/3)].join(':');
  if(!waterRenderCache||waterRenderCache.key!==key){
   let cache=waterRenderCache||{canvas:document.createElement('canvas')};
@@ -6855,7 +6855,7 @@ function ecoStore(){
  if(s?.wokenLakes?.size)for(const r of saved)if(s.wokenLakes.has(r.restPool))delete r.restPool;
  for(const d of adventure.waterDrops||[]){
   if(d.spent||!s&&!d.eco)continue;
-  saved.push({x:(s?.x||0)+d.x,y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true,...(d.restPool&&s?.sleepingLakes?.has(d.restPool)?{restPool:d.restPool}:{}),...(d.m===LAVA&&Number.isFinite(d.skin)?{skin:d.skin}:{})});
+  saved.push({x:(s?.x||0)+d.x,y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true,...(d.restPool&&d.m!==LAVA&&s?.sleepingLakes?.has(d.restPool)?{restPool:d.restPool}:{}),...(d.m===LAVA&&Number.isFinite(d.skin)?{skin:d.skin}:{})});
  }
  world.ecology.fluid=saved;
 }
@@ -7029,11 +7029,13 @@ function cityServiceStatus(s){
 // The freshly filled large water lake is in a quiescent hydrostatic state.
 // The drops are still real, drawn and saved individually. Do not integrate
 // a motionless reservoir before anything touches it; when disturbed the
-// complete unmodified liquid solver resumes. Lava is always active.
-function wakeLakeAt(s,wx,wy){
- for(const [id,b] of s.sleepingLakes||[])if(wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b){wakeLake(s,id);}
+// complete unmodified liquid solver resumes. Lava starts active; in gen16+
+// only its motion may rest after settling (see settleLakes). Its heat,
+// reactions, cooling skin and smoke are updateHeat work and never pause.
+function wakeLakeAt(s,wx,wy,thermal=false){
+ for(const [id,b] of s.sleepingLakes||[])if(!(thermal&&s.lavaRest?.has(id))&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b){wakeLake(s,id);}
 }
-function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){(s.wokenLakes??=new Set()).add(id);waterRenderCache=null;}}
+function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
 function wakeAllLakes(s){for(const id of s.sleepingLakes?.keys()||[])wakeLake(s,id);}
 function registerLakeRest(s,site){
  if(s.generation<8||site.kind!=='water'||!site.large)return false;
@@ -7071,13 +7073,16 @@ function lakeActorBounds(){
 // its level is steady and only the solver's residual surface creep remains.
 // Edited, leaking, heated, occupied or partly loaded basins stay dynamic.
 // Positions and parcel count are kept; every existing wake rule still applies.
+// Lava heats its own banks, so heat neither prevents nor ends its rest, and
+// its rest is not saved; terrain, contact, wind or lost parcels still wake it.
 const lakeCalmInterval=30,lakeCalmChecks=8;
 function settleLakes(s,ds){
  if(!(s?.generation>=16)||tick%lakeCalmInterval||!ds.length)return;
  const calm=s.lakeCalm??=new Map(),hot=heat.size||burning.size||flameAir.size||molten.size;
  let actors=null;
  for(const site of s.ecoSites||[]){
-  if(site.kind!=='water'||!site.large||s.sleepingLakes.has(site.id))continue;
+  const lava=site.kind==='lava'&&site.pool&&!!site.bed,material=lava?LAVA:WATER,rest=liquids[material].temperature;
+  if(!lava&&(site.kind!=='water'||!site.large)||s.sleepingLakes.has(site.id))continue;
   // Include the three-cell halo in which any unclaimed parcel wakes a lake.
   const l=site.leftBank-7-s.x,r=site.rightBank+7-s.x,t=site.f-8-s.y,b=site.f+site.depth+7-s.y;
   if(l<0||r>=W||t<0||b>=H||wind){calm.delete(site.id);continue;}
@@ -7087,11 +7092,11 @@ function settleLakes(s,ds){
   for(const d of ds){
    if(d.x<l||d.x>r||d.y<t||d.y>b)continue;
    const speed=Math.hypot(d.vx,d.vy);
-   if(d.m!==WATER||d.spent||d.t!==0||speed>.6||near.some(q=>d.x>=q.x&&d.x<=q.r&&d.y>=q.y&&d.y<=q.b)){quiet=false;break;}
+   if(d.m!==material||d.spent||d.t!==rest||speed>.6||near.some(q=>d.x>=q.x&&d.x<=q.r&&d.y>=q.y&&d.y<=q.b)){quiet=false;break;}
    if(speed>.15)moving++;
    level+=d.y;members.push(d);
   }
-  if(quiet&&hot)for(const m of [heat,burning,flameAir,molten])for(const i of m.keys()){
+  if(quiet&&hot&&!lava)for(const m of [heat,burning,flameAir,molten])for(const i of m.keys()){
    const x=i%W,y=Math.floor(i/W);if(x>=l&&x<=r&&y>=t&&y<=b){quiet=false;break;}
   }
   if(!quiet||!members.length||moving>members.length*.01){calm.delete(site.id);continue;}
@@ -7101,11 +7106,15 @@ function settleLakes(s,ds){
   if(++state.checks<lakeCalmChecks)continue;
   calm.delete(site.id);
   // Edits since the last save are not in s.edited yet.
-  let dirty=s.dirtyAll;
-  for(let y=t;y<=b&&!dirty;y++)for(let x=l;x<=r&&!dirty;x++)dirty=!!s.dirtyFlags[x+y*W];
+  let dirty=!lava&&s.dirtyAll;
+  if(!lava)for(let y=t;y<=b&&!dirty;y++)for(let x=l;x<=r&&!dirty;x++)dirty=!!s.dirtyFlags[x+y*W];
   if(dirty)continue;
   const inLake=q=>q.x>=l+s.x&&q.x<=r+s.x&&q.y>=t+s.y&&q.y<=b+s.y;
-  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q))||!registerLakeRest(s,site))continue;
+  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q))||!lava&&!registerLakeRest(s,site))continue;
+  if(lava){
+   const box={l:site.leftBank-7,r:site.rightBank+7,t:site.f-8,b:site.f+site.depth+7};
+   s.sleepingLakes.set(site.id,box);(s.lavaRest??=new Map()).set(site.id,{b:box,count:members.length});
+  }
   for(const d of members){d.vx=d.vy=0;d.restPool=site.id;}
   s.wokenLakes?.delete(site.id);waterRenderCache=null;
  }
@@ -7116,13 +7125,21 @@ function restoreLakeRest(s){
  const ids=new Set(adventure.waterDrops.filter(d=>d.restPool).map(d=>d.restPool));
  for(const site of s.ecoSites||[])if(ids.has(site.id))registerLakeRest(s,site);
  for(const d of adventure.waterDrops)if(d.restPool&&!s.sleepingLakes.has(d.restPool)){s.wokenLakes.add(d.restPool);delete d.restPool;}
+ // Lava rest is session state, not save data. It is earned with the whole
+ // pool resident, so any later resident part of that pool is also settled.
+ for(const [id,rest] of s.lavaRest||[]){
+  const {b}=rest,own=adventure.waterDrops.filter(d=>d.m===LAVA&&s.x+d.x>=b.l&&s.x+d.x<=b.r&&s.y+d.y>=b.t&&s.y+d.y<=b.b);
+  if(own.some(d=>d.vx||d.vy)){s.lavaRest.delete(id);continue;}
+  for(const d of own)d.restPool=id;
+  rest.count=own.length;s.sleepingLakes.set(id,b);
+ }
 }
 function awakeLakeDrops(s,ds){
  const blocks=[];
  // Direct physical actor contact, heat, or other fluid must wake the full
  // connected reservoir. Use conservative bounds including a solver halo.
  if(heat.size||burning.size||flameAir.size||molten.size){
-  for(const x of [heat,burning,flameAir,molten])for(const i of x.keys())wakeLakeAt(s,s.x+i%W,s.y+Math.floor(i/W));
+  for(const x of [heat,burning,flameAir,molten])for(const i of x.keys())wakeLakeAt(s,s.x+i%W,s.y+Math.floor(i/W),true);
  }
  if(wind)wakeAllLakes(s);
  const overlaps=(b,x,y,w,h)=>x+w>=b.l&&x<=b.r&&y+h>=b.t&&y<=b.b;
@@ -7140,16 +7157,20 @@ function awakeLakeDrops(s,ds){
   }else if(overlaps(b,s.x+p.x,s.y+p.y,p.w,p.h)||enemies.some(e=>e.hp&&overlaps(b,s.x+e.x,s.y+e.y,e.w,e.h))){wakeLake(s,id);continue;}
   blocks.push([id,b]);
  }
+ const lavaCount=s.lavaRest?.size?new Map():null;
  for(const d of ds){
+  if(lavaCount&&d.m===LAVA&&d.restPool)lavaCount.set(d.restPool,(lavaCount.get(d.restPool)||0)+1);
   const near=contact?.get(d.restPool);
   if(near&&s.sleepingLakes.has(d.restPool)&&near.some(r=>d.x>=r.x&&d.x<=r.r&&d.y>=r.y&&d.y<=r.b))wakeLake(s,d.restPool);
-  if(d.restPool&&s.sleepingLakes.has(d.restPool)&&(d.vx||d.vy||d.t!==0||d.spent||d.m!==WATER||!gameWaterFree(Math.floor(d.x),Math.floor(d.y)))){
+  if(d.restPool&&s.sleepingLakes.has(d.restPool)&&(d.vx||d.vy||d.t!==liquids[d.m].temperature||d.spent||d.m!==(s.lavaRest?.has(d.restPool)?LAVA:WATER)||!gameWaterFree(Math.floor(d.x),Math.floor(d.y)))){
    wakeLake(s,d.restPool);
   }
   if(!d.restPool||!s.sleepingLakes.has(d.restPool)){
    for(const [id,b] of blocks)if(overlaps(b,s.x+d.x-3,s.y+d.y-3,6,6)){wakeLake(s,id);}
   }
  }
+ // A parcel consumed by a reaction leaves a void in otherwise still lava.
+ if(lavaCount)for(const [id,rest] of [...s.lavaRest])if((lavaCount.get(id)||0)!==rest.count)wakeLake(s,id);
  // Clear stale flags before persistence; after waking, no reservoir state
  // is silently re-frozen by a chunk move or reload.
  let active=null;

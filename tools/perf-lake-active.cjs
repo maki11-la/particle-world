@@ -29,5 +29,8 @@ const N=+process.env.TICKS||60;
    await run('wakeAllLakes(adventure.stream)');await measure('just woken');
    await run('for(let i=0;i<600;i++){tick++;waterRelax(adventure)}');await measure('600 ticks after contact');
   }
+  if(kind==='lava'){
+   await run('for(let i=0;i<900;i++){enemies=[];tick++;updateHeat();waterRelax(adventure)}');await measure('after 900 ticks');
+  }
  }
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});
