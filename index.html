@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.15</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.17</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,11 +18,11 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.15</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.17</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=41252731c9b65536"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=0c098f84be92e871"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=6caf34224a9445be"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="world-stream.js?v=47e10bc7826ef029"></script><script src="world-city.js?v=80a9efec832101f7"></script><script src="natural-materials.js?v=c9c674b564e31125"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=f166dc1677b2a274"></script><script src="expedition.js?v=0bd50faf644296e1"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=80ea51854a5eb28d"></script><script src="elen-motion.js?v=d70a3e184e9e8d44"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=41252731c9b65536"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=15c958c81fcee883"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=3dce32d7562ebeaf"></script><script src="world-city.js?v=a0a1125af221d6a0"></script><script src="natural-materials.js?v=2298d8f67f824d48"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=717c12133d36aed4"></script><script src="expedition.js?v=bd9c7cbd96a2e0e4"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=80ea51854a5eb28d"></script><script src="elen-motion.js?v=d70a3e184e9e8d44"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -3944,10 +3944,77 @@ function renderGameWater(target,world=facility,batch=null){
  }
 }
 let denseLiquidRenderScratch=null;
-function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=true){
+// Gen15 liquid pigment atlas. Opaque 1-cell pixels are generated once, then
+// used directly as the existing density contour's fillStyle: no overlay
+// outside the true raster, no extra particles or per-frame pixel shading.
+const liquidPigmentTiles=new Map(),liquidPigmentPatterns=new WeakMap();
+let liquidPigmentField=null;
+function liquidPigment(target,kind,world,top,shade=0){
+ const key=kind+':'+shade,width=128,height=kind===LAVA?64:256;
+ let tile=liquidPigmentTiles.get(key);
+ if(!tile){
+  tile=document.createElement('canvas');tile.width=width;tile.height=height;
+  const ctx=tile.getContext('2d'),im=ctx.createImageData(width,height),data=im.data,tau=2*Math.PI;
+  const magma=['',[40,38,40],[82,64,58],[255,204,73],[255,112,36],[217,68,19],[166,45,21]];
+  // Evaluate trigonometry on one small shared periodic field. Subsequent
+  // material/skin palettes only recolor it, so first sight of a lava lake
+  // need not synthesize six different noise fields in the game loop.
+  if(!liquidPigmentField){
+   liquidPigmentField=new Float32Array(width*64*4);
+   for(let y=0;y<64;y++)for(let x=0;x<width;x++){
+    const u=x/width,v=y/64,phase=tau*(v*4+.13*Math.sin(tau*u*3)+.06*Math.cos(tau*(u*7-v)));
+    const long=Math.cos(phase),cross=Math.sin(tau*(u*3-v*2+.14*Math.sin(phase)));
+    const swirl=Math.sin(tau*(u*2+v+.13*Math.sin(tau*(u*4-v*2))));
+    const ridge=Math.max(0,(long-.66)/.34)*Math.max(0,(cross+.32)/1.32),i=4*(x+y*width);
+    liquidPigmentField[i]=long;liquidPigmentField[i+1]=cross;liquidPigmentField[i+2]=swirl;liquidPigmentField[i+3]=ridge;
+   }
+  }
+  const field=liquidPigmentField;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const j=4*(x+(y&63)*width),long=field[j],cross=field[j+1],swirl=field[j+2],ridge=field[j+3];
+   const fleck=((x*73+y*151+(x*y*19))&15)/15-.5;
+   const depth=Math.min(1,y/68);let r,g,b;
+   if(kind===WATER){
+    const tone=long*5+swirl*6+ridge*27+fleck*3;
+    r=45-depth*20+tone*.8;g=145-depth*53+tone;b=166-depth*45+tone*.94;
+   }else if(kind===ACID){
+    const shimmer=Math.max(0,cross*.7+swirl*.3)*13+ridge*22, tone=long*4+fleck*5;
+    r=117-depth*44+shimmer+tone;g=190-depth*62+shimmer+tone;b=49-depth*20+shimmer*.45+tone;
+   }else if(kind===OIL){
+    const sheen=Math.pow(Math.max(0,swirl),3)*Math.max(0,cross+.24);
+    r=38-depth*12+long*5+sheen*34+ridge*14;
+    g=29-depth*8+long*4+sheen*17+ridge*14+Math.max(0,-cross)*7;
+    b=24-depth*3+swirl*7+sheen*30+ridge*9;
+   }else{
+    const base=magma[shade]||[230,70,24],flow=(long+swirl)*.5;
+    const seam=Math.max(0,(Math.abs(cross+swirl)-1.32)/.68),glow=ridge*18+seam*20;
+    if(shade===1||shade===2){
+     r=base[0]+flow*6+seam*12;g=base[1]+flow*5+seam*3;b=base[2]+fleck*6;
+    }else{
+     r=base[0]+flow*13+glow;g=base[1]+flow*12+glow*1.2;b=base[2]+flow*4+glow*.25;
+    }
+   }
+   const i=4*(x+y*width);data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;
+  }
+  ctx.putImageData(im,0,0);liquidPigmentTiles.set(key,tile);
+ }
+ let cache=liquidPigmentPatterns.get(target);
+ if(!cache)liquidPigmentPatterns.set(target,cache=new Map());
+ let pattern=cache.get(key);
+ if(!pattern){pattern=target.createPattern(tile,'repeat');if(!pattern)return null;cache.set(key,pattern);}
+ // Horizontal coordinates survive stream-window rebasing. Vertical pigment
+ // becomes darker below the actual visible liquid extent, not below any
+ // authored lake plane. Existing velocity streaks follow the moving drops.
+ const x=((world.stream.x+cam)%width+width)%width;
+ if(typeof pattern.setTransform==='function'&&typeof DOMMatrix==='function')pattern.setTransform(new DOMMatrix().translate(-x,top));
+ return pattern;
+}
+function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=true,richMaterials=true){
  const g=target;
  if(!ds.length)return;
  const volcanic=style===liquids[LAVA]&&world===adventure&&world.stream?.generation>=8;
+ const pigment=richMaterials&&!batch&&world===adventure&&world.stream?.generation>=15;
+ const material=ds[0].m??WATER;let pigmentTop=H;
  // Reconstruct a continuous free surface from the particle density field.
  // A compact marching-triangle contour is clipped to the actual solid grid.
  const stride=V+4,iso=.43,dense=fast&&!batch&&world===adventure&&world.stream?.generation>=10&&ds.length>=512;
@@ -3964,6 +4031,7 @@ function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=
  const value=k=>dense?(field[k]||0):(field.get(k)||0);
  for(let p of ds){
   let x=p.x-cam,y=p.y;if(x<-2||x>V+2||world.officeFloors&&(y<officeViewY()-2||y>officeViewY()+60*R+2))continue;
+  if(pigment)pigmentTop=Math.min(pigmentTop,Math.max(0,Math.floor(y-2)));
   for(let iy=Math.floor(y-1.7);iy<=Math.ceil(y+1.7);iy++)for(let ix=Math.floor(x-1.7);ix<=Math.ceil(x+1.7);ix++){
    if(ix<0||ix>V||iy<0||iy>H)continue;
    let r2=((ix-x)**2+(iy-y)**2)/2.89;if(r2>=1)continue;
@@ -4008,7 +4076,7 @@ function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=
   if(cuts.length===2)edges.push(cuts);
  }
  g.save();
- g.fillStyle=style.fill;g.lineWidth=.35*R;g.strokeStyle=style.edge;g.lineCap='round';
+ g.fillStyle=pigment?liquidPigment(g,material,world,pigmentTop)||style.fill:style.fill;g.lineWidth=.35*R;g.strokeStyle=style.edge;g.lineCap='round';
  if(batch){
   batch.begin(V,60*R,officeViewY(),R>1?2:1);
   batch.fillStyle=style.fill;batch.globalAlpha=style.opacity??.73;
@@ -4060,18 +4128,25 @@ function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=
   const {y:tops,skin}=VolcanicSurface.surfaceColumns(ds,cam,V,LAVA,expViewYPixel-3,expViewYPixel+expeditionViewHeight+3);
   g.globalAlpha=.9;
   const shades=dense?scratch?.shade??new Uint8Array(stride*H):null,shadeColors=['','#282629','#52403a','#ffcc49','#ff7024','#d94413','#a62d15'];
+  // Keep the physical cooled-skin mask and depth-band classification, but
+  // give the existing six colors different internal molten/skin pigments.
+  if(pigment)for(let i=1;i<shadeColors.length;i++)shadeColors[i]=liquidPigment(g,LAVA,world,pigmentTop,i)||shadeColors[i];
+  const shadePaths=pigment&&typeof Path2D==='function'?shadeColors.map(()=>new Path2D()):null;
   for(const k of cells){
    const x=k%stride,y=Math.floor(k/stride),d=y+.5-tops[x];
    if(!Number.isFinite(d)||d<-.8||cellMaterial(x+cam+y*W))continue;
    if((value(k)+value(k+1)+value(k+stride)+value(k+stride+1))*.25<.62)continue;
    const shade=d<1.55&&skin[x]>.38?skin[x]>.72?1:2:d<1.1?3:d<3?4:d<7?5:6;
-   if(dense)shades[k]=shade;else{g.fillStyle=shadeColors[shade];g.fillRect(x,y,1,1);}
+   if(dense)shades[k]=shade;else if(shadePaths)shadePaths[shade].rect(x,y,1,1);else{g.fillStyle=shadeColors[shade];g.fillRect(x,y,1,1);}
   }
   if(dense)for(let y=minY;y<=maxY;y++)for(let x=0;x<V;){
    const shade=shades[x+y*stride];if(!shade){x++;continue;}
    const l=x;while(x<V&&shades[x+y*stride]===shade)x++;
-   g.fillStyle=shadeColors[shade];g.fillRect(l,y,x-l,1);
+   if(shadePaths)shadePaths[shade].rect(l,y,x-l,1);else{g.fillStyle=shadeColors[shade];g.fillRect(l,y,x-l,1);}
   }
+  // Disjoint integer-cell masks: one path fill per pigment rather than
+  // switching patterned fillStyle for every cell/horizontal run.
+  if(shadePaths)for(let i=1;i<shadePaths.length;i++){g.fillStyle=shadeColors[i];g.fill(shadePaths[i]);}
   // Dark/bright surface line traces the true density edge, so the old
   // continuous yellow waterline cannot obscure the cooled pieces.
   g.lineWidth=.75;g.lineCap='butt';
@@ -4176,7 +4251,7 @@ const mainGameplay=!requestedTerrain||requestedTerrain==='wild'||requestedTerrai
 // The improved wild landscape intentionally starts a fresh revision at the
 // same URL; keep previous saves intact rather than applying old grid deltas
 // to a newly shaped lake or stratum. New sessions continue saving normally.
-const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam+(mainGameplay?'-gameplay-r4':requestedTerrain==='gameplay-v3'?'-gameplay-r3':requestedTerrain==='gameplay-v2'?'-gameplay-r2':requestedTerrain==='gameplay-v1'?'-gameplay-r1':requestedTerrain==='mega'?'-mega-r1':requestedTerrain==='wild-v2'?'-wild-r2':['natural','materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain)?'-'+requestedTerrain:'');
+const saveKey='particle-world-expedition-v2-seed-'+worldSeedParam+(mainGameplay?'-gameplay-r5':requestedTerrain==='gameplay-v4'?'-gameplay-r4':requestedTerrain==='gameplay-v3'?'-gameplay-r3':requestedTerrain==='gameplay-v2'?'-gameplay-r2':requestedTerrain==='gameplay-v1'?'-gameplay-r1':requestedTerrain==='mega'?'-mega-r1':requestedTerrain==='wild-v2'?'-wild-r2':['natural','materials','city','walls','breach','biomes','lakes','nature'].includes(requestedTerrain)?'-'+requestedTerrain:'');
 
 let profile=Expedition.fresh(),expeditionUI=null,adventure=null,gamePaused=false,saveWarning=false;
 const backupKey=saveKey+'-backup';
@@ -4197,7 +4272,7 @@ try{
 profile.world.seed=worldSeedParam;
 // Old saves without a generation marker have the old home baseline.
 // New worlds stamp the version even before their first exterior visit.
-profile.world.streamGeneration??=profile.world.stream?1:requestedTerrain==='legacy'?1:newStationTerrain?(mainGameplay?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3):2;
+profile.world.streamGeneration??=profile.world.stream?1:requestedTerrain==='legacy'?1:newStationTerrain?(mainGameplay?15:requestedTerrain==='gameplay-v4'?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3):2;
 // Save the physical landscape independently of run progress. The fixed
 // ground layer is a delta against its original flat stone floor. Rigid
 // bodies use compact runs, retaining separate body identity and supports.
@@ -5337,7 +5412,7 @@ function expeditionInit(resume=false){
  // condition and checkpoints cover unvisited rooms too.
  if(adventure.procgen)for(const room of Expedition.frontierRooms.slice(0,4))
   if(!adventure.states.has(room.id))adventure.states.set(room.id,buildExpeditionRoomState(room,adventure.procgenEnemies.get(room.id)??[]));
- if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);else if(firstCity){checkpoint();streamStart(...(profile.world.streamGeneration===14?WorldCity.lush:profile.world.streamGeneration===13?WorldCity.deep:profile.world.streamGeneration===12?WorldCity.living:profile.world.streamGeneration===11?(requestedTerrain==='gameplay-v1'?WorldCity.wild:WorldCity.mega):profile.world.streamGeneration===10?WorldCity.wild:profile.world.streamGeneration===9?WorldCity.nature:profile.world.streamGeneration===8?WorldCity.lakes:profile.world.streamGeneration===7?WorldCity.biomes:profile.world.streamGeneration===6?WorldCity.breach:profile.world.streamGeneration===5?WorldCity.walls:WorldCity).start(profile.world.seed));battleNotice(profile.world.streamGeneration>=11?'自然環境':profile.world.streamGeneration===10?'自然環境（最新版）':profile.world.streamGeneration===9?'自然生態系':profile.world.streamGeneration===8?'大湖・自然地形':profile.world.streamGeneration===7?'自然・破壊進行':profile.world.streamGeneration===6?'破壊進行':profile.world.streamGeneration===5?'壁地形':'都市地区');updateBattleHUD();}persistProfile();
+ if(cp)resumeRooms(cp);else expEnter(Expedition.frontierRooms[Math.floor(adventure.procgen.start.x/310)].id,adventure.procgen.start.x%310);applyEquipment(true);if(cp){battle.hp=Math.min(cp.hp,battle.max);updateBattleHUD()}syncExpeditionLauncher();document.getElementById('dashButton').textContent='パリィ';expeditionUI.mode(true);refreshExpeditionContext();expeditionUI.objective(Expedition.map.name+' — '+expRoom().description);syncPrimaryDemo('adventure');ecoRestore();if(cp&&profile.world.stream?.at)streamStart(...profile.world.stream.at);else if(firstCity){checkpoint();streamStart(...(profile.world.streamGeneration===15?WorldCity.reservoirs:profile.world.streamGeneration===14?WorldCity.lush:profile.world.streamGeneration===13?WorldCity.deep:profile.world.streamGeneration===12?WorldCity.living:profile.world.streamGeneration===11?(requestedTerrain==='gameplay-v1'?WorldCity.wild:WorldCity.mega):profile.world.streamGeneration===10?WorldCity.wild:profile.world.streamGeneration===9?WorldCity.nature:profile.world.streamGeneration===8?WorldCity.lakes:profile.world.streamGeneration===7?WorldCity.biomes:profile.world.streamGeneration===6?WorldCity.breach:profile.world.streamGeneration===5?WorldCity.walls:WorldCity).start(profile.world.seed));battleNotice(profile.world.streamGeneration>=11?'自然環境':profile.world.streamGeneration===10?'自然環境（最新版）':profile.world.streamGeneration===9?'自然生態系':profile.world.streamGeneration===8?'大湖・自然地形':profile.world.streamGeneration===7?'自然・破壊進行':profile.world.streamGeneration===6?'破壊進行':profile.world.streamGeneration===5?'壁地形':'都市地区');updateBattleHUD();}persistProfile();
  document.getElementById('toolResult').textContent=Expedition.map.story;
 }
 function rewardEnemy(e){
@@ -7026,6 +7101,14 @@ function ecoStep(){
   if(s&&tick%12===0){
    if(!site.passive&&rec.x===undefined)ecoEnemy(site,rec);
   }
+  if(site.spring&&s?.generation>=15){
+   if(rec.left>0&&tick%12===0&&ds.length<8192&&gameWaterFree(x,y)){
+    // A spring is a finite groundwater reservoir, not an airborne spawner.
+    // One drop per 12 ticks, emitted only at the generated rock mouth.
+    ds.push({...liquidDrop(WATER,x+.5,y+.5,(site.direction||0)*.16,.10),eco:true});rec.left--;
+   }
+   continue;
+  }
   if(site.enemyOnly||!rec.left||site.kind==='ice'||ds.length>=(s?.generation>=7?512:96))continue;
   if(site.pool){
    // Materialize the finite pre-existing basin in small bounded batches
@@ -7271,7 +7354,7 @@ function streamLoad(s,gx,gy){
  s.x=newX;s.y=newY;
  for(const d of priorDust){d.x+=oldX-s.x;d.y+=oldY-s.y;d.originX+=oldX-s.x;d.originY+=oldY-s.y;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)collapseDust.push(d)}
  if(s.generation>=4&&s.cityAnchorX!==s.x){
-  s.cityAnchorFloors=(s.generation===14?WorldCity.lush:s.generation===13?WorldCity.deep:s.generation===12?WorldCity.living:s.generation===11?WorldCity.mega:s.generation===10?WorldCity.wild:s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
+  s.cityAnchorFloors=(s.generation===15?WorldCity.reservoirs:s.generation===14?WorldCity.lush:s.generation===13?WorldCity.deep:s.generation===12?WorldCity.living:s.generation===11?WorldCity.mega:s.generation===10?WorldCity.wild:s.generation===9?WorldCity.nature:s.generation===8?WorldCity.lakes:s.generation===7?WorldCity.biomes:s.generation===6?WorldCity.breach:s.generation===5?WorldCity.walls:WorldCity).anchorFloors(profile.world.seed,s.x,W);s.cityAnchorX=s.x;
   if(s.generation>=7)s.biomeTextureFloors=(s.generation>=12?WorldCity.living:WorldCity.biomes).textureFloors(profile.world.seed,s.x,W);
  }
  if(!previous){
@@ -7291,7 +7374,7 @@ function streamLoad(s,gx,gy){
  // newer generation is explicitly implemented in the worker, fall back.
  const hx0=Math.max(0,-s.x),hx1=Math.min(W,W-s.x);
  const hy0=Math.max(0,-s.y),hy1=Math.min(H,expeditionViewHeight-s.y);
- const prepared=(s.generation>14||hx0<hx1&&hy0<hy1)?null:window.ParticleWorldPrefetch?.take({seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H});
+ const prepared=(s.generation>15||hx0<hx1&&hy0<hy1)?null:window.ParticleWorldPrefetch?.take({seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H});
  s.climates=null;
  if(prepared){a.set(prepared.material);ground.set(prepared.ground);s.ecoSites=prepared.sites;s.plantTint=prepared.plantTint||null;}
  else {
@@ -7317,7 +7400,7 @@ function streamLoad(s,gx,gy){
  }
  for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(a[x+y*W]){ground[x]=y;break}
  s.plantTint=s.generation>=7?(s.plantTint?.length===N?s.plantTint:new Uint8Array(N)):null;if(s.plantTint)s.plantTint.fill(0);
- s.ecoSites=(s.generation===14?WorldCity.lush.landscape:s.generation===13?WorldCity.deep.landscape:s.generation===12?WorldCity.living.landscape:s.generation===11?WorldCity.mega.landscape:s.generation===10?WorldCity.wild.landscape:s.generation===9?WorldCity.nature.landscape:s.generation===8?WorldCity.lakes.landscape:s.generation===7?WorldCity.biomes.landscape:s.generation===6?WorldCity.breach.landscape:s.generation===5?WorldCity.walls.landscape:s.generation===4?WorldCity.landscape:s.generation>=2?WorldStream.landscapeNatural:WorldStream.landscape)(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m,tint=0)=>{
+ s.ecoSites=(s.generation===15?WorldCity.reservoirs.landscape:s.generation===14?WorldCity.lush.landscape:s.generation===13?WorldCity.deep.landscape:s.generation===12?WorldCity.living.landscape:s.generation===11?WorldCity.mega.landscape:s.generation===10?WorldCity.wild.landscape:s.generation===9?WorldCity.nature.landscape:s.generation===8?WorldCity.lakes.landscape:s.generation===7?WorldCity.biomes.landscape:s.generation===6?WorldCity.breach.landscape:s.generation===5?WorldCity.walls.landscape:s.generation===4?WorldCity.landscape:s.generation>=2?WorldStream.landscapeNatural:WorldStream.landscape)(profile.world.seed,s.x,s.y,W,H,WorldEcology,(wx,wy,m,tint=0)=>{
   if(!streamHome(wx,wy)){const i=wx-s.x+(wy-s.y)*W;a[i]=m;if(s.plantTint)s.plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===GRAVEL||m===MUD)&&tint>=20&&tint<=23||m===HUMUS&&tint>=24&&tint<=27)?tint:0;}
  },undefined,s.generation);
  }
@@ -7375,7 +7458,7 @@ function streamLoad(s,gx,gy){
  refreshExpeditionContext();
 }
 function streamStart(gx,gy){
- const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:mainGameplay?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
+ const generation=profile.world.streamGeneration??(profile.world.stream?1:requestedTerrain==='legacy'?1:mainGameplay?15:requestedTerrain==='gameplay-v4'?14:requestedTerrain==='gameplay-v3'?13:requestedTerrain==='gameplay-v2'?12:requestedTerrain==='mega'||requestedTerrain==='gameplay-v1'?11:requestedTerrain==='wild-v2'?10:requestedTerrain==='nature'?9:requestedTerrain==='lakes'?8:requestedTerrain==='biomes'?7:requestedTerrain==='breach'?6:requestedTerrain==='walls'?5:requestedTerrain==='city'?4:3);
  profile.world.streamGeneration=generation;
  const home={water:adventure.waterDrops?.filter(d=>!d.eco)||[],heat:new Map(heat),burning:new Map(burning),molten:new Map(molten),a,owner,terrainBanks,damageTiles,denseDamage,ground,groups,enemies,drops:adventure.drops,phase:adventure.phase,scars:new Map(bondScars)};
  const data=profile.world.stream;
@@ -7403,7 +7486,7 @@ function streamReturn(s,x,y){
  cam=Math.round(expViewTarget());snapExpeditionView();persistProfile();
 }
 function prefetchStream(s){
- const api=window.ParticleWorldPrefetch;if(!api||s.generation>14)return;
+ const api=window.ParticleWorldPrefetch;if(!api||s.generation>15)return;
  let gx=s.x+p.x,gy=s.y+p.y;
  const dir=(keys.right?1:0)-(keys.left?1:0);
  if(vy>0&&p.y>=70)gy=s.y+90;
@@ -7444,6 +7527,12 @@ function streamRegionLabel(){
   const x=s.x+p.x,y=s.y+p.y,d=y-WorldStream.naturalSurface(profile.world.seed,x);
   const site=s.ecoSites.find(q=>(q.crater||q.naturalSeep)&&x>=q.regionLeft&&x<=q.regionRight&&y>=q.f-90&&y<=q.f+q.depth+18);
   if(site)return site.crater?'火山・溶岩湖':site.kind==='acid'?'酸性池・鉱物変質帯':'天然油湧出地';
+  if(s.generation>=15){
+   const reservoir=s.ecoSites.find(q=>q.deepLake&&x>=q.leftBank-22&&x<=q.rightBank+22&&y>=q.f-40&&y<=q.f+q.depth);
+   if(reservoir)return (reservoir.kind==='acid'?'地下酸性池':reservoir.kind==='lava'?'地下溶岩湖':'地下湖')+'・深さ'+reservoir.depth+'セル';
+   const spring=s.ecoSites.find(q=>q.spring&&Math.abs(x-q.x)<28&&y>=q.y-16&&y<q.y+48);
+   if(spring)return '湧水洞窟';
+  }
   if(d>=180)return '深層・'+Math.round(d)+'セル';
   if(d>=80)return '地下洞窟・'+Math.round(d)+'セル';
   if(d>10)return '浅層・'+Math.round(d)+'セル';

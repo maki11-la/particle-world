@@ -1106,8 +1106,8 @@ function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
 
 const terrainWidth=map.width*map.allRooms.length,terrainHeight=164,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
 // Liquid drops are transient. Only ice (11) joins the original solid IDs.
-function terrainMaterial(m,natural=false){return m>=0&&(m<=7||m===11||natural&&m>=12&&m<=18)}
-function readTerrain(data,bases,removed,natural=false){
+function terrainMaterial(m,natural=false,ores=false){return m>=0&&(m<=7||m===11||natural&&m>=12&&m<=18||ores&&m>=19&&m<=22)}
+function readTerrain(data,bases,removed,natural=false,ores=false){
  if(data==null)return null;
  if(!data||data.version!==1||!Number.isInteger(data.width))return false;
  const {width,height}=data;
@@ -1126,7 +1126,7 @@ function readTerrain(data,bases,removed,natural=false){
   for(const r of list){
    if(!Array.isArray(r)||r.length!==3||!r.every(Number.isSafeInteger))return false;
    const [i,n,m]=r;
-   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||!terrainMaterial(m,natural))return false;
+   if(i<=last||i<0||n<1||i+n>terrainSize||m<min||!terrainMaterial(m,natural,ores))return false;
    last=i+n-1;
    for(let j=i;j<=last;j++){if(mask[j])return false;mask[j]=flag===1?1:m+1;}
   }
@@ -1232,7 +1232,7 @@ function readWorld(data){
   if(!other?.home||rooms.has(other.home.room))return null;
   rooms.add(other.home.room);outposts.push(other);
  }
- const terrain=readTerrain(data.terrain,[base,...outposts],data.removed,data.streamGeneration>=9);
+ const terrain=readTerrain(data.terrain,[base,...outposts],data.removed,data.streamGeneration>=9,data.streamGeneration>=15);
  if(terrain===false)return null;
  const clock=readClock(data.clock);
  if(!clock)return null;
@@ -1275,14 +1275,14 @@ function readWorld(data){
   for(const list of [ecology.fluid,ecology.thermal||[]])for(const r of list)if(r.active!==undefined)r.active=!!r.active;
  }
  const streamGeneration=data.streamGeneration;
- if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8,9,10,11,12,13,14].includes(streamGeneration))return null;
+ if(streamGeneration!==undefined&&![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].includes(streamGeneration))return null;
  const stream=data.stream;
  if(stream!==undefined){
   const coord=n=>Number.isSafeInteger(n)&&Math.abs(n)<Number.MAX_SAFE_INTEGER-4096;
   const key=(k,n)=>typeof k==='string'&&k.split(',').length===n&&k.split(',').every(x=>/^-?\d+$/.test(x)&&coord(Number(x)));
   if(!stream||!Array.isArray(stream.chunks)||!Array.isArray(stream.bonds)||
     (stream.at!==undefined&&(!Array.isArray(stream.at)||stream.at.length!==2||!stream.at.every(coord)))||
-    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&(r[1][0]<=11||data.streamGeneration>=9&&terrainMaterial(r[1][0],true))&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1&&(r[1][3]===undefined||streamGeneration>=7&&Number.isInteger(r[1][3])&&(r[1][3]===0||[4,5].includes(r[1][0])&&r[1][3]>=128&&r[1][3]<=255))))||
+    !stream.chunks.every(c=>Array.isArray(c)&&key(c[0],2)&&Array.isArray(c[1])&&c[1].every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=0&&r[0]<4960&&Array.isArray(r[1])&&Number.isInteger(r[1][0])&&r[1][0]>=0&&(r[1][0]<=11||data.streamGeneration>=9&&terrainMaterial(r[1][0],true,data.streamGeneration>=15))&&[0,1].includes(r[1][1])&&Number.isFinite(r[1][2])&&r[1][2]>=0&&r[1][2]<=1&&(r[1][3]===undefined||streamGeneration>=7&&Number.isInteger(r[1][3])&&(r[1][3]===0||[4,5].includes(r[1][0])&&r[1][3]>=128&&r[1][3]<=255))))||
     !stream.bonds.every(b=>Array.isArray(b)&&key(b[0],3)&&/,[01]$/.test(b[0])&&Number.isFinite(b[1])))return null;
   if(stream.furniture!==undefined){
    const list=stream.furniture,ids=new Set(),occupied=new Set(),finite=n=>typeof n==='number'&&Number.isFinite(n);
