@@ -3043,7 +3043,7 @@ function drawHeldTool(q){
  else if(v.custom){for(let part of heldParts)for(let c of part.cells){g.fillStyle='rgb('+colors[part.m].join(',')+')';g.fillRect(part.x+c.x,part.y+c.y,1,1)}}
  g.restore();
 }
-function drawFighter(){if(facility?.art||((battle||scene==="building")&&grounded())){g.save();let cx=p.x+p.w*.5-cam,cy=p.y+p.h;g.fillStyle='rgba(0,0,0,.40)';g.beginPath();g.ellipse(cx,cy,p.w*.75,1.4*R,0,0,Math.PI*2);g.fill();g.restore()}
+function drawFighter(){if(!(adventure&&heldTool===23)&&(facility?.art||((battle||scene==="building")&&grounded()))){g.save();let cx=p.x+p.w*.5-cam,cy=p.y+p.h;g.fillStyle='rgba(0,0,0,.40)';g.beginPath();g.ellipse(cx,cy,p.w*.75,1.4*R,0,0,Math.PI*2);g.fill();g.restore()}
  if(adventure&&heldTool===23&&ElenMotion.draw(g,p,cam,activeSwing,{
   air:!grounded(),rising:vy<0,guard:adventure.parryUntil>tick,
   moving:elenGait.moving&&(!!keys.left!==!!keys.right||!!dash),distance:elenGait.distance,counter:counterActive(),fx:strongFeel

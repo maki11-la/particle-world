@@ -18,14 +18,15 @@ const forward=[3,4,4,5,6,7,7];
 const tool={kind:'baton',name:'羊角の鉄棍',special:'baton',action:'強打',profile:'blunt',
  length,radius:length,weight:38,power:7,cooldown:20,duration,actorPower:18,
  pixels:Array.from({length:length+1},(_,lx)=>({lx,ly:0,material:6,head:true,color:lx>=8?'#ffad47':'#cbd6e0'}))};
-// A full running stride is 40 realized world cells (two steps). At the
-// normal 2-cell/tick run this is 20 ticks, instead of the former 8 ticks.
+// A full running stride is 72 realized world cells (two steps). At the
+// normal 2-cell/tick run this is 36 ticks: 3.33 steps/s, rather than
+// 6 steps/s in the first slower candidate (15 in the original).
 // The contact intervals are shorter than the flight interval, based on
 // the visible supporting boots moving rearward. Using equal intervals
 // over this longer stride increases apparent foot slide; holding flight
 // too long makes the character look frozen in midair.
-const runCycle=40;
-const runSpans=[3.5,3,4,9.5,4,3,4,9];
+const runCycle=72;
+const runSpans=[7,6,7,16,7,6,7,16];
 function createGait(){return {moving:false,distance:0,dir:0,still:0};}
 function resetGait(g){g.moving=false;g.distance=0;g.dir=0;g.still=0;}
 function stepGait(g,delta,dir,onGround,dashing,blocked){
@@ -51,8 +52,8 @@ function runSample(distance){
    const t=phase/span;
    // Tiny visual root corrections keep contact nearer the supporting foot
    // within each frame. They never alter the collider or combat sweep.
-   return {i:19+k,x:k%4===3?-.9+1.4*t:.5-Math.min(1.4,phase),
-    y:k%4===3?-.4*Math.sin(Math.PI*t):0};
+   return {i:19+k,x:k%4===3?-1.3+2*t:.7-2*t,
+    y:k%4===3?-.35*Math.sin(Math.PI*t):0};
   }
   phase-=span;
  }

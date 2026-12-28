@@ -5,8 +5,8 @@ for(let i=0;i<60;i++){
  M.stepGait(g,2,1,true,false,false);
  assert.ok(M.frame(null,g)>=19&&M.frame(null,g)<=26);
 }
-assert.equal(M.runCycle,40);
-assert.deepEqual(M.runSample(0),M.runSample(40));
+assert.equal(M.runCycle,72);
+assert.deepEqual(M.runSample(0),M.runSample(72));
 const hold=g.distance;
 M.stepGait(g,0,1,true,false,false);assert.equal(g.distance,hold);assert.equal(g.moving,true);
 M.stepGait(g,0,1,true,false,true);assert.equal(M.frame(null,g),0);
@@ -19,8 +19,8 @@ assert.equal(M.frame(null,{...g,air:true,rising:false}),29);
 // Contact frame samples advance relative to the floor at approximately
 // the rate their support boot recedes. Flight phases absorb the longer
 // stride instead of holding planted boots through that extra displacement.
-for(let d=0;d<40;d+=.25){
- const r=M.runSample(d);assert.ok(Math.abs(r.x)<=.91&&Math.abs(r.y)<=.41);
+for(let d=0;d<72;d+=.25){
+ const r=M.runSample(d);assert.ok(Math.abs(r.x)<=1.31&&Math.abs(r.y)<=.41);
 }
 (async()=>{
  const h=await harness(),errors=[];
@@ -43,6 +43,15 @@ for(let d=0;d<40;d+=.25){
    return run;
   };
   const run=await open(h.page,false);
+  const shadow=()=>run(`(()=>{const orig=g.ellipse;let n=0;g.ellipse=function(x,y,rx,ry,...args){
+   if(x===p.x+p.w*.5-cam&&y===p.y+p.h&&rx===p.w*.75&&ry===1.4*R)n++;
+   return orig.call(this,x,y,rx,ry,...args)};
+   try{drawFighter();return n}finally{g.ellipse=orig}
+  })()`);
+  assert.equal(await shadow(),0,'ram actor does not draw legacy black feet ellipse');
+  await h.page.locator('#packOpen').click();await h.page.locator('#starterWeaponChoice').selectOption('blade');await h.page.locator('#panelClose').click();
+  assert.equal(await shadow(),1,'other actor keeps its existing shadow');
+  await h.page.locator('#packOpen').click();await h.page.locator('#starterWeaponChoice').selectOption('ramStaff');await h.page.locator('#panelClose').click();
   const physical=async(page,fn)=>{
    await page.keyboard.down('KeyD');
    const a=await fn(`(()=>{poseRows=[];const out=[];for(let i=0;i<44;i++){sim();draw();out.push({x:p.x+adventure.stream.x,y:p.y+adventure.stream.y,vy,hp:battle.hp,ground:grounded()})}
@@ -55,9 +64,9 @@ for(let d=0;d<40;d+=.25){
   assert.equal(new Set(after.poses.map(p=>p.i)).size,8);
   const transitions=r=>r.filter((p,i)=>i&&p.i!==r[i-1].i).length;
   // The former distance/2 schedule advanced on every 2-cell run tick.
-  assert.ok(transitions(after.poses)<=19&&transitions(after.poses)<(after.poses.length-1)/2);
+  assert.ok(transitions(after.poses)<=12&&transitions(after.poses)<(after.poses.length-1)/2);
   let dwell=1,maxDwell=1;for(let i=1;i<after.poses.length;i++){dwell=after.poses[i].i===after.poses[i-1].i?dwell+1:1;maxDwell=Math.max(maxDwell,dwell)}
-  assert.ok(maxDwell<=5,'no long frozen flight pose during normal running');
+  assert.ok(maxDwell<=8,'no long frozen flight pose during normal running');
   assert.equal(await run('ElenMotion.frame(null,elenGait)'),0,'release returns idle');
   console.log('normal movement', {ticks:44,oldTransitions:after.poses.length-1,newTransitions:transitions(after.poses),delta:after.out.at(-1).x-after.out[0].x});
   // Turning resets the gait to the passing pose, and then continues the
@@ -106,8 +115,8 @@ for(let d=0;d<40;d+=.25){
    const b=await loc.boundingBox(),pt={x:b.x+b.width/2,y:b.y+b.height/2,id:1};
    const cdp=await context.newCDPSession(page);
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
-   const m=await mr(`(()=>{poseRows=[];const start=p.x;for(let i=0;i<20;i++){sim();draw()}return{delta:p.x-start,poses:poseRows.slice()}})()`);
-   assert.equal(m.delta,40);assert.equal(new Set(m.poses.map(p=>p.i)).size,8);
+   const m=await mr(`(()=>{poseRows=[];const start=p.x;for(let i=0;i<36;i++){sim();draw()}return{delta:p.x-start,poses:poseRows.slice()}})()`);
+   assert.equal(m.delta,72);assert.equal(new Set(m.poses.map(p=>p.i)).size,8);
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await mr('sim();draw()');
    assert.equal(await mr('ElenMotion.frame(null,elenGait)'),0);
   }finally{await context.close()}
