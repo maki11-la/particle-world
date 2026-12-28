@@ -1894,10 +1894,13 @@ function playSound(t,{volume,len,hz,q,attack,ring,tail,ringVolume,ringLen,ringTy
   return false;
  }
 }
-function swingSound(force=1,m=0){
+function swingSound(force=1,m=0,weight){
  if(!canPlaySound())return;
  const t=audio.currentTime;if(t-lastSoundAt<.018)return;
  const volume=Math.min(.22,.045+force*.025);
+ // Enemy hits pass a weight so light and heavy stay apart after the volume cap.
+ if(weight){const heavy=weight==='heavy';if(playSound(t,{volume:heavy?.22:.11,len:heavy?.16:.07,hz:heavy?1100:3400,q:heavy?2:3,attack:heavy?.006:.004,
+  ring:heavy?130:620,tail:heavy?55:480,ringVolume:heavy?.18:.05,ringLen:heavy?.26:.08,ringType:heavy?'sine':'triangle'}))lastSoundAt=t;return}
  if(playSound(t,{volume,len:m?.15:.10,hz:m===6?2600:m===2?1200:m===7?420:m?650:1500,q:m===6?3:.65,attack:.008,
   ring:m?(m===6?420:Math.max(75,155-force*6)):0,tail:m===6?180:48,ringVolume:volume*.70,ringLen:.14,ringType:m===6?'triangle':'sine'}))lastSoundAt=t;
 }
@@ -2001,9 +2004,9 @@ function traceSwing(s){
  const root=posePoint(s,{lx:battle?s.trailBase:tip.lx*.42,ly:battle?0:tip.ly*.42},s.pose,s.origin);
  swingTrail.push({x:end.x,y:end.y,rx:root.x,ry:root.y,t:9});if(swingTrail.length>18)swingTrail.shift();
 }
-function impactFeel(hit,force,m){
+function impactFeel(hit,force,m,weight){
  if(!hit||(!hit.solid&&!hit.f))return;
- return contactFeedback(hit,m||4,force);
+ return contactFeedback(hit,m||4,force,weight);
 }
 function drawAttackFeel(){
  if(facility?.unified)return;drawContactFlashes();if(facility?.matte)return;
@@ -2194,11 +2197,11 @@ function hammerContactFrame(q){
 // always give the same response, regardless of which object caused it.
 // Shared impact strength controls sound and camera response only.
 // Never spawn a universal dust/spark effect from a contact.
-function contactFeedback(hit,m,force){
+function contactFeedback(hit,m,force,weight){
  let value=Math.max(0,Number.isFinite(force)?force:0),strength=Math.min(1,Math.pow(value/18,1.35));
  if(value<=.02)return {strength:0,volume:0,shake:0};
  let volume=.45+strength*6.1,amplitude=.15+strength*2.3;
- swingSound(volume,m);
+ swingSound(volume,m,weight);
  if(strongFeel)shake=Math.max(shake,amplitude);
  if(facility?.unified){let count=emitContactLight(hit,m,strength),elastic=hit.elasticRecorded?0:recordElasticContact(hit,value);return {strength,volume,shake:amplitude,particles:count,elastic}}
  let fx=addContactFlash(hit,strength,m);
@@ -8199,11 +8202,11 @@ function actorLineClear(x1,y1,x2,y2){const n=Math.max(1,Math.ceil(Math.hypot(x2-
 function battleNotice(t){battle.notice=t;battle.noticeT=90}
 // Actor/reward feedback only: no new structural physics, bounded cosmetic states.
 function feelNotice(text,color='#ffe5a0',life=76){feel.notices.push({text,color,t:life,life});if(feel.notices.length>3)feel.notices.shift()}
-function feelHit(enemy,oldHP,critical,charge){
+function feelHit(enemy,oldHP,critical,charge,heavy=critical||charge>1.8){
  if(!battle)return;
  enemy.hpTrail=Math.max(enemy.hpTrail??oldHP,oldHP);enemy.hpWait=12;
  feel.combo=tick<=feel.until?feel.combo+1:1;feel.until=tick+110;
- if(strongFeel){hitPause=Math.max(hitPause,adventure?(critical||charge>1.8?1:0):(critical||charge>1.8?3:2));if(!enemy.hp&&!enemies.some(e=>e.hp>0))feel.slow=adventure?90:220}
+ if(strongFeel){hitPause=Math.max(hitPause,adventure?(heavy?1:0):(critical||charge>1.8?3:2));if(!enemy.hp&&!enemies.some(e=>e.hp>0))feel.slow=adventure?90:220}
 }
 function feelStep(wasGrounded,fallSpeed,wasDash){
  if(!battle)return;
@@ -8607,7 +8610,7 @@ function hitEnemy(s,e,q){
  if(!actorLineClear(s.origin.x,s.origin.y,q.x,q.y))return false;
  s.hitOwners?.add(e.id);let power=s.v?.actorPower??(s.v?.kind==='hammer'?26:s.v?.kind==='axe'?19:s.v?.kind==='sword'?23:s.v?.kind==='spear'?15:8);
  let build=adventure?Expedition.stats(profile):{damage:0,crit:0,leech:0,fire:0};power+=build.damage*(s.v?.pellet?.2:1);if(s.finisher)power*=1.35;if(adventure&&s.v?.kind!=='bullet'&&s.v?.kind!=='launcher'&&s.charge>1)power*=Math.min(1.65,1+(s.charge-1)*.32);let critical=random()*100<Math.min(60,build.crit);if(critical)power*=1.6;const broken=adventure&&ExpeditionCombat.postureBroken(e,tick),stance=e.state==='broken'&&!broken?'approach':e.state;
- const shielded=adventure&&!broken&&e.kind==='shield'&&(stance==='approach'||stance==='wind')&&!s.finisher&&(s.origin.x-e.x-e.w*.5)*e.dir>=-1;if(shielded)power*=.40;let incomingVx=e.vx||0,incomingVy=e.vy||0,oldHP=e.hp,dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));if(broken)dealt+=Math.max(1,Math.round(dealt*.25));e.hp=Math.max(0,e.hp-dealt);feelHit(e,oldHP,critical,s.charge||1);e.flash=9;e.vx=s.dir*(adventure?(s.finisher?4.4:s.v?.kind==='hammer'?2.5:1.45):(s.v?.kind==='hammer'?1.6:.85));if(adventure&&e.hp){if(s.finisher){e.vy=-.65;e.remY=0;}if(s.finisher||s.boost||Math.abs(e.vx)>=2.4)armActorImpact(e,30);}
+ const shielded=adventure&&!broken&&e.kind==='shield'&&(stance==='approach'||stance==='wind')&&!s.finisher&&(s.origin.x-e.x-e.w*.5)*e.dir>=-1;if(shielded)power*=.40;let incomingVx=e.vx||0,incomingVy=e.vy||0,oldHP=e.hp,dealt=Math.max(3,Math.round(power*Math.min(1.12,Math.max(.65,q.speed/1.25))));if(broken)dealt+=Math.max(1,Math.round(dealt*.25));e.hp=Math.max(0,e.hp-dealt);const heavy=!!(critical||broken||s.finisher||s.charge>1.8);feelHit(e,oldHP,critical,s.charge||1,heavy);e.flash=9;e.vx=s.dir*(adventure?(s.finisher?4.4:s.v?.kind==='hammer'?2.5:1.45):(s.v?.kind==='hammer'?1.6:.85));if(adventure&&e.hp){if(s.finisher){e.vy=-.65;e.remY=0;}if(s.finisher||s.boost||Math.abs(e.vx)>=2.4)armActorImpact(e,30);}
  if(adventure&&s.v?.special==='fist'&&s===activeSwing&&e.hp){e.vx=s.dir*(s.finisher?4.4:3.4);armActorImpact(e,30);}
  if(shielded){e.vx*=.25;feelNotice('SHIELD','#a6e1ff',20);}
  // Light hits build pressure during the boss's windup without moving the
@@ -8629,7 +8632,7 @@ function hitEnemy(s,e,q){
   }
  }
  if(build.leech)battle.hp=Math.min(battle.max,battle.hp+build.leech);if(build.fire){heatAt(q.x,q.y);igniteAt(q.x,q.y)}if(!e.hp){let ux=q.contactUx??q.ux??s.dir,uy=q.contactUy??q.uy??0,len=Math.hypot(ux,uy)||1,j=contactImpulse(s.impactForce??weaponContactForce(s,q.contactSpeed??q.speed));defeatEnemy(e,{x:q.x,y:q.y,vx:incomingVx,vy:incomingVy,jx:j*ux/len,jy:j*uy/len});battleNotice('撃破！');}
- if(s.v?.kind!=='bullet'){impactFeel({...q,solid:true},Math.max(1,power/5),6);if(adventure)expeditionBurst(q.x,q.y,critical?'#fff1a5':'#8ce1ef',critical?18:10);}addDamageLabel(e.id,{x:e.x+e.w*.5,y:e.y-5,n:dealt,t:38,critical,color:critical?'#fff3b5':'#ffdf82'});document.getElementById('toolResult').textContent=(s.v?.name||'素手')+'｜敵に命中 '+dealt+' DAMAGE';return true;
+ if(s.v?.kind!=='bullet'){impactFeel({...q,solid:true},Math.max(1,power/5),6,heavy?'heavy':'light');if(adventure)expeditionBurst(q.x,q.y,critical?'#fff1a5':'#8ce1ef',critical?18:10);}addDamageLabel(e.id,{x:e.x+e.w*.5,y:e.y-5,n:dealt,t:38,critical,color:critical?'#fff3b5':'#ffdf82'});document.getElementById('toolResult').textContent=(s.v?.name||'素手')+'｜敵に命中 '+dealt+' DAMAGE';return true;
 }
 function enemyAttackBox(e){return ExpeditionCombat.enemyAttackBox(e)}
 // A launched construct carries a bounded momentum budget until it actually collides.
