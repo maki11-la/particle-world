@@ -92,7 +92,7 @@ const naturalSolids=Object.values(NaturalMaterials.solids),wetIronProgress=new M
 const liquids={
  [WATER]:{density:1,viscosity:.055,temperature:0,drag:.996,fill:'#3185a0',edge:'#69afb9',highlight:'#d4f4ed'},
  [OIL]:{density:.72,viscosity:.095,temperature:0,drag:.94,fill:'#91521a',edge:'#e89d32',highlight:'#ffe491'},
- [LAVA]:{density:2.7,viscosity:.24,temperature:1,drag:.83,fill:'#ef3615',edge:'#ff8220',highlight:'#fff386'},
+ [LAVA]:{density:2.7,viscosity:.40,temperature:1,drag:.60,fill:'#ef3615',edge:'#ff8220',highlight:'#fff386'},
  [ACID]:{density:1.1,viscosity:.067,temperature:0,drag:.994,fill:'#66be27',edge:'#c1ef42',highlight:'#f1ffaf'}
 };
 const kicks=new Map(),resistance=[0,2,9,0,2,1,17,3,0,0,0,3];
@@ -7102,7 +7102,9 @@ function settleLakes(s,ds){
   if(!quiet||!members.length||moving>members.length*.01){calm.delete(site.id);continue;}
   level=level/members.length+s.y;
   const state=calm.get(site.id);
-  if(!state||Math.abs(level-state.level)>.05){calm.set(site.id,{level,checks:0});continue;}
+  // Slow leaks through a narrow hole barely change speed or level, but do
+  // change the number of parcels inside the basin.
+  if(!state||state.count!==members.length||Math.abs(level-state.level)>.05){calm.set(site.id,{level,count:members.length,checks:0});continue;}
   if(++state.checks<lakeCalmChecks)continue;
   calm.delete(site.id);
   // Edits since the last save are not in s.edited yet.
