@@ -116,7 +116,7 @@ function draw(g,player,cam,s,move){
   paint(surface,image,i,rod,move.fx);
   surface.restore();
  }else{
-  g.save();g.translate(pivot+(rod.hx+3.5)/unit,96+(rod.hy-8)/unit);g.scale(dir*unit,unit);
+  g.save();g.translate(x,y);g.scale(dir*unit,unit);
   paint(g,image,i,rod,move.fx);g.restore();
  }
  return true;
