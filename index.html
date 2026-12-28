@@ -3917,10 +3917,77 @@ function renderGameWater(target,world=facility,batch=null){
  }
 }
 let denseLiquidRenderScratch=null;
-function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=true){
+// Gen15 liquid pigment atlas. Opaque 1-cell pixels are generated once, then
+// used directly as the existing density contour's fillStyle: no overlay
+// outside the true raster, no extra particles or per-frame pixel shading.
+const liquidPigmentTiles=new Map(),liquidPigmentPatterns=new WeakMap();
+let liquidPigmentField=null;
+function liquidPigment(target,kind,world,top,shade=0){
+ const key=kind+':'+shade,width=128,height=kind===LAVA?64:256;
+ let tile=liquidPigmentTiles.get(key);
+ if(!tile){
+  tile=document.createElement('canvas');tile.width=width;tile.height=height;
+  const ctx=tile.getContext('2d'),im=ctx.createImageData(width,height),data=im.data,tau=2*Math.PI;
+  const magma=['',[40,38,40],[82,64,58],[255,204,73],[255,112,36],[217,68,19],[166,45,21]];
+  // Evaluate trigonometry on one small shared periodic field. Subsequent
+  // material/skin palettes only recolor it, so first sight of a lava lake
+  // need not synthesize six different noise fields in the game loop.
+  if(!liquidPigmentField){
+   liquidPigmentField=new Float32Array(width*64*4);
+   for(let y=0;y<64;y++)for(let x=0;x<width;x++){
+    const u=x/width,v=y/64,phase=tau*(v*4+.13*Math.sin(tau*u*3)+.06*Math.cos(tau*(u*7-v)));
+    const long=Math.cos(phase),cross=Math.sin(tau*(u*3-v*2+.14*Math.sin(phase)));
+    const swirl=Math.sin(tau*(u*2+v+.13*Math.sin(tau*(u*4-v*2))));
+    const ridge=Math.max(0,(long-.66)/.34)*Math.max(0,(cross+.32)/1.32),i=4*(x+y*width);
+    liquidPigmentField[i]=long;liquidPigmentField[i+1]=cross;liquidPigmentField[i+2]=swirl;liquidPigmentField[i+3]=ridge;
+   }
+  }
+  const field=liquidPigmentField;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const j=4*(x+(y&63)*width),long=field[j],cross=field[j+1],swirl=field[j+2],ridge=field[j+3];
+   const fleck=((x*73+y*151+(x*y*19))&15)/15-.5;
+   const depth=Math.min(1,y/68);let r,g,b;
+   if(kind===WATER){
+    const tone=long*5+swirl*6+ridge*27+fleck*3;
+    r=45-depth*20+tone*.8;g=145-depth*53+tone;b=166-depth*45+tone*.94;
+   }else if(kind===ACID){
+    const shimmer=Math.max(0,cross*.7+swirl*.3)*13+ridge*22, tone=long*4+fleck*5;
+    r=117-depth*44+shimmer+tone;g=190-depth*62+shimmer+tone;b=49-depth*20+shimmer*.45+tone;
+   }else if(kind===OIL){
+    const sheen=Math.pow(Math.max(0,swirl),3)*Math.max(0,cross+.24);
+    r=38-depth*12+long*5+sheen*34+ridge*14;
+    g=29-depth*8+long*4+sheen*17+ridge*14+Math.max(0,-cross)*7;
+    b=24-depth*3+swirl*7+sheen*30+ridge*9;
+   }else{
+    const base=magma[shade]||[230,70,24],flow=(long+swirl)*.5;
+    const seam=Math.max(0,(Math.abs(cross+swirl)-1.32)/.68),glow=ridge*18+seam*20;
+    if(shade===1||shade===2){
+     r=base[0]+flow*6+seam*12;g=base[1]+flow*5+seam*3;b=base[2]+fleck*6;
+    }else{
+     r=base[0]+flow*13+glow;g=base[1]+flow*12+glow*1.2;b=base[2]+flow*4+glow*.25;
+    }
+   }
+   const i=4*(x+y*width);data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;
+  }
+  ctx.putImageData(im,0,0);liquidPigmentTiles.set(key,tile);
+ }
+ let cache=liquidPigmentPatterns.get(target);
+ if(!cache)liquidPigmentPatterns.set(target,cache=new Map());
+ let pattern=cache.get(key);
+ if(!pattern){pattern=target.createPattern(tile,'repeat');if(!pattern)return null;cache.set(key,pattern);}
+ // Horizontal coordinates survive stream-window rebasing. Vertical pigment
+ // becomes darker below the actual visible liquid extent, not below any
+ // authored lake plane. Existing velocity streaks follow the moving drops.
+ const x=((world.stream.x+cam)%width+width)%width;
+ if(typeof pattern.setTransform==='function'&&typeof DOMMatrix==='function')pattern.setTransform(new DOMMatrix().translate(-x,top));
+ return pattern;
+}
+function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=true,richMaterials=true){
  const g=target;
  if(!ds.length)return;
  const volcanic=style===liquids[LAVA]&&world===adventure&&world.stream?.generation>=8;
+ const pigment=richMaterials&&!batch&&world===adventure&&world.stream?.generation>=15;
+ const material=ds[0].m??WATER;let pigmentTop=H;
  // Reconstruct a continuous free surface from the particle density field.
  // A compact marching-triangle contour is clipped to the actual solid grid.
  const stride=V+4,iso=.43,dense=fast&&!batch&&world===adventure&&world.stream?.generation>=10&&ds.length>=512;
@@ -3937,6 +4004,7 @@ function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=
  const value=k=>dense?(field[k]||0):(field.get(k)||0);
  for(let p of ds){
   let x=p.x-cam,y=p.y;if(x<-2||x>V+2||world.officeFloors&&(y<officeViewY()-2||y>officeViewY()+60*R+2))continue;
+  if(pigment)pigmentTop=Math.min(pigmentTop,Math.max(0,Math.floor(y-2)));
   for(let iy=Math.floor(y-1.7);iy<=Math.ceil(y+1.7);iy++)for(let ix=Math.floor(x-1.7);ix<=Math.ceil(x+1.7);ix++){
    if(ix<0||ix>V||iy<0||iy>H)continue;
    let r2=((ix-x)**2+(iy-y)**2)/2.89;if(r2>=1)continue;
@@ -3981,7 +4049,7 @@ function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=
   if(cuts.length===2)edges.push(cuts);
  }
  g.save();
- g.fillStyle=style.fill;g.lineWidth=.35*R;g.strokeStyle=style.edge;g.lineCap='round';
+ g.fillStyle=pigment?liquidPigment(g,material,world,pigmentTop)||style.fill:style.fill;g.lineWidth=.35*R;g.strokeStyle=style.edge;g.lineCap='round';
  if(batch){
   batch.begin(V,60*R,officeViewY(),R>1?2:1);
   batch.fillStyle=style.fill;batch.globalAlpha=style.opacity??.73;
@@ -4033,18 +4101,25 @@ function renderLiquidSurface(target,world,batch,ds,style,fast=true,reuseScratch=
   const {y:tops,skin}=VolcanicSurface.surfaceColumns(ds,cam,V,LAVA,expViewYPixel-3,expViewYPixel+expeditionViewHeight+3);
   g.globalAlpha=.9;
   const shades=dense?scratch?.shade??new Uint8Array(stride*H):null,shadeColors=['','#282629','#52403a','#ffcc49','#ff7024','#d94413','#a62d15'];
+  // Keep the physical cooled-skin mask and depth-band classification, but
+  // give the existing six colors different internal molten/skin pigments.
+  if(pigment)for(let i=1;i<shadeColors.length;i++)shadeColors[i]=liquidPigment(g,LAVA,world,pigmentTop,i)||shadeColors[i];
+  const shadePaths=pigment&&typeof Path2D==='function'?shadeColors.map(()=>new Path2D()):null;
   for(const k of cells){
    const x=k%stride,y=Math.floor(k/stride),d=y+.5-tops[x];
    if(!Number.isFinite(d)||d<-.8||cellMaterial(x+cam+y*W))continue;
    if((value(k)+value(k+1)+value(k+stride)+value(k+stride+1))*.25<.62)continue;
    const shade=d<1.55&&skin[x]>.38?skin[x]>.72?1:2:d<1.1?3:d<3?4:d<7?5:6;
-   if(dense)shades[k]=shade;else{g.fillStyle=shadeColors[shade];g.fillRect(x,y,1,1);}
+   if(dense)shades[k]=shade;else if(shadePaths)shadePaths[shade].rect(x,y,1,1);else{g.fillStyle=shadeColors[shade];g.fillRect(x,y,1,1);}
   }
   if(dense)for(let y=minY;y<=maxY;y++)for(let x=0;x<V;){
    const shade=shades[x+y*stride];if(!shade){x++;continue;}
    const l=x;while(x<V&&shades[x+y*stride]===shade)x++;
-   g.fillStyle=shadeColors[shade];g.fillRect(l,y,x-l,1);
+   if(shadePaths)shadePaths[shade].rect(l,y,x-l,1);else{g.fillStyle=shadeColors[shade];g.fillRect(l,y,x-l,1);}
   }
+  // Disjoint integer-cell masks: one path fill per pigment rather than
+  // switching patterned fillStyle for every cell/horizontal run.
+  if(shadePaths)for(let i=1;i<shadePaths.length;i++){g.fillStyle=shadeColors[i];g.fill(shadePaths[i]);}
   // Dark/bright surface line traces the true density edge, so the old
   // continuous yellow waterline cannot obscure the cooled pieces.
   g.lineWidth=.75;g.lineCap='butt';
