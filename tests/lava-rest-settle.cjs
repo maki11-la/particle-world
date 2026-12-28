@@ -1,0 +1,42 @@
+'use strict';
+// PERF-006: settled lava stops moving, while heat/skin/reactions continue.
+const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
+(async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
+ await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
+ const run=s=>page.evaluate(s=>window.__test.run(s),s);
+ const boot=async(q='')=>{await page.goto(h.url+'/?scene=adventure'+q);await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'))};
+ await boot();
+ const site=await run("WorldCity.bedrock.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).find(p=>p.id==='-1342,358'&&p.kind==='lava')");assert.ok(site?.bed);
+ await page.evaluate(site=>window.__test.run(`window.__lava=(()=>{const site=${JSON.stringify(site)},s=adventure.stream,id=site.id;
+  const own=()=>adventure.waterDrops.filter(d=>d.m===LAVA&&d.x+s.x>=site.leftBank-7&&d.x+s.x<=site.rightBank+7&&d.y+s.y>=site.f-8&&d.y+s.y<=site.f+site.depth+7);
+  const step=()=>{enemies=[];tick++;updateHeat();waterRelax(adventure)},asleep=()=>s.sleepingLakes.has(id);
+  const enter=(dx=0,dy=0)=>{streamRecord(s);streamLoad(s,site.leftBank-14+dx,site.f-20+dy);ecoPrimePools(s);enemies=[];p.x=p.y=0};
+  const settle=n=>{for(let i=1;i<=n;i++){step();if(asleep())return i}return 0};
+  return{site,s,id,own,step,asleep,enter,settle}})()`),site);
+ const rest=await run(`(()=>{const L=window.__lava;L.enter();const initially=L.asleep(),at=L.settle(900),pos=()=>JSON.stringify(L.own().map(d=>[d.x,d.y,d.vx,d.vy])),before=pos();
+  // Remove shore heat and skin: both must be restored by still lava.
+  heat.clear();for(const d of L.own())d.skin=0;for(let i=0;i<60;i++)L.step();
+  const skins=L.own().filter(d=>d.skin>.2).length;persistProfile();const saved=JSON.parse(localStorage.getItem(saveKey)).world.ecology.fluid.filter(d=>d.m===LAVA);
+  return{initially,at,asleep:L.asleep(),still:before===pos(),count:L.own().length,heat:heat.size,skins,flagged:saved.filter(d=>d.restPool).length,valid:!!Expedition.readSave(localStorage.getItem(saveKey))}})()`);
+ console.log('lava rest',rest);
+ assert.ok(!rest.initially&&rest.at>=240&&rest.asleep&&rest.still&&rest.heat>20&&rest.skins>10&&rest.valid);assert.equal(rest.count,site.stock);assert.equal(rest.flagged,0);
+ const moved=await run(`(()=>{const L=window.__lava;L.enter(0,-60);const partial=L.own().length,a=L.asleep();L.enter();for(let i=0;i<12;i++)L.step();return{partial,a,b:L.asleep(),count:L.own().length}})()`);
+ console.log('window moves',moved);assert.ok(moved.a&&moved.b&&moved.partial>0&&moved.partial<site.stock&&moved.count===site.stock);
+ const wakes=await run(`(()=>{const L=window.__lava,{site,s}=L,out={};
+  const again=()=>{p.x=p.y=0;const n=L.settle(1500);if(!n&&!L.asleep())throw Error('did not settle again')};
+  p.x=site.x-s.x;p.y=site.f-s.y+4;L.step();out.contact=!L.asleep();out.occupied=L.settle(400);again();
+  L.own()[50].spent=true;adventure.waterDrops=adventure.waterDrops.filter(d=>!d.spent);L.step();out.consumed=!L.asleep();again();
+  const top=Math.min(...L.own().filter(d=>Math.abs(d.x+s.x-site.x)<3).map(d=>d.y));
+  adventure.waterDrops.push(liquidDrop(WATER,site.x-s.x,top-2));L.step();out.water=!L.asleep();again();
+  const x=site.x-s.x,y=site.bed[site.x-site.leftBank]-s.y;for(let i=x-3;i<=x+3;i++)for(let j=y;j<y+7;j++)put(i,j,0);
+  out.dug=!L.asleep();for(let i=0;i<60;i++)L.step();out.flow=L.own().filter(d=>Math.abs(d.x-x)<4&&d.y>y+.4).length;
+  // A narrow shaft leaks slowly: never freeze while parcels keep leaving.
+  for(let j=y;j<Math.min(H,y+30);j++)for(let i=x;i<x+2;i++)put(i,j,0);
+  const counts=[];out.frozenLeak=false;for(let i=1;i<=720;i++){L.step();if(i%60===0){counts.push(L.own().length);if(L.asleep()&&counts.length>4&&counts.at(-5)!==counts.at(-1))out.frozenLeak=true}}
+  out.leaked=counts[0]-counts.at(-1);out.total=adventure.waterDrops.filter(d=>d.m===LAVA).length;return out})()`);
+ console.log('lava wakes',wakes);assert.ok(wakes.contact&&wakes.occupied===0&&wakes.consumed&&wakes.water&&wakes.dug&&wakes.flow>0&&wakes.leaked>0&&!wakes.frozenLeak);
+ await boot('&terrain=gameplay-v5');
+ const old=await run(`(()=>{const s=adventure.stream,q=WorldCity.reservoirs.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).filter(q=>q.kind==='lava'&&q.pool&&q.stock>500).sort((a,b)=>a.stock-b.stock)[0];streamRecord(s);streamLoad(s,q.leftBank-14,q.f-20);ecoPrimePools(s);p.x=p.y=0;for(let i=0;i<800;i++){enemies=[];tick++;updateHeat();waterRelax(adventure)}return{generation:s.generation,resting:s.sleepingLakes.has(q.id)}})()`);
+ assert.deepEqual(old,{generation:15,resting:false});assert.deepEqual(errors,[]);
+ console.log('PASS settled lava motion rests while heat and crust continue; contact, loss, water and terrain wake it');
+}finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});
