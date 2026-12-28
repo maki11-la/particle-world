@@ -3857,7 +3857,8 @@ function waterRelax(world,reusePairGeometry=true){
  }
  const motion=world===adventure?adventure.waterEntry:null;
  const impact=motion?.tick===tick&&!motion.done&&motion.x===p.x&&motion.y===p.y?motion:null;
- return waterRelaxActive(ds,reusePairGeometry,true,impact);
+ waterRelaxActive(ds,reusePairGeometry,true,impact);
+ if(stream?.sleepingLakes)settleLakes(stream,ds);
 }
 // Typed correction scratch preserves the original exact pair order, with
 // double precision state, while avoiding object property work per pair.
@@ -7037,12 +7038,77 @@ function wakeAllLakes(s){for(const id of s.sleepingLakes?.keys()||[])wakeLake(s,
 function registerLakeRest(s,site){
  if(s.generation<8||site.kind!=='water'||!site.large)return false;
  const b={l:site.leftBank-4,r:site.rightBank+4,t:site.f-5,b:site.f+site.depth+4};
- if(b.l<s.x||b.r>=s.x+W||b.t<s.y||b.b>=s.y+H)return false;
+ const partial=b.l<s.x||b.r>=s.x+W||b.t<s.y||b.b>=s.y+H;
+ // Approaching a deep lake from above first loads only its upper part. In
+ // gen16+ an untouched lake may rest across the window edge; cells outside
+ // the raster cannot change there, so their stored deltas are sufficient.
+ if(partial&&(s.generation<16||lakeStoredEdit(s,b)))return false;
  // A previously edited, leaking or occupied basin is not a rest candidate.
  for(let y=Math.max(0,b.t-s.y);y<=Math.min(H-1,b.b-s.y);y++)for(let x=Math.max(0,b.l-s.x);x<=Math.min(W-1,b.r-s.x);x++){
   const i=x+y*W;if(s.edited[i]||owner[i]!==0)return false;
  }
  s.sleepingLakes.set(site.id,b);return true;
+}
+function lakeStoredEdit(s,b){
+ for(let cy=Math.floor(b.t/32);cy<=Math.floor(b.b/32);cy++)for(let cx=Math.floor(b.l/155);cx<=Math.floor(b.r/155);cx++){
+  for(const i of s.changes.get(cx+','+cy)?.keys()||[]){
+   const x=cx*155+i%155,y=cy*32+Math.floor(i/155);
+   if(x>=b.l&&x<=b.r&&y>=b.t&&y<=b.b)return true;
+  }
+ }
+ return false;
+}
+// Bounds used by both waking and settling: actors touching actual water.
+function lakeActorBounds(){
+ const entry=adventure.waterEntry;
+ return [p,...enemies.filter(e=>e.hp)].map(e=>{
+  const prior=e===p&&entry?.tick===tick?entry:null;
+  const x=Math.min(e.x,prior?.x0??e.x)-2,y=Math.min(e.y,prior?.y0??e.y)-2;
+  return {x,y,r:Math.max(e.x,prior?.x0??e.x)+e.w+2,b:Math.max(e.y,prior?.y0??e.y)+e.h+2};
+ });
+}
+// A disturbed gen16+ lake returns to rest only after four seconds in which
+// its level is steady and only the solver's residual surface creep remains.
+// Edited, leaking, heated, occupied or partly loaded basins stay dynamic.
+// Positions and parcel count are kept; every existing wake rule still applies.
+const lakeCalmInterval=30,lakeCalmChecks=8;
+function settleLakes(s,ds){
+ if(!(s?.generation>=16)||tick%lakeCalmInterval||!ds.length)return;
+ const calm=s.lakeCalm??=new Map(),hot=heat.size||burning.size||flameAir.size||molten.size;
+ let actors=null;
+ for(const site of s.ecoSites||[]){
+  if(site.kind!=='water'||!site.large||s.sleepingLakes.has(site.id))continue;
+  // Include the three-cell halo in which any unclaimed parcel wakes a lake.
+  const l=site.leftBank-7-s.x,r=site.rightBank+7-s.x,t=site.f-8-s.y,b=site.f+site.depth+7-s.y;
+  if(l<0||r>=W||t<0||b>=H||wind){calm.delete(site.id);continue;}
+  actors??=lakeActorBounds();
+  const near=actors.filter(q=>q.r>=l&&q.x<=r&&q.b>=t&&q.y<=b),members=[];
+  let quiet=true,moving=0,level=0;
+  for(const d of ds){
+   if(d.x<l||d.x>r||d.y<t||d.y>b)continue;
+   const speed=Math.hypot(d.vx,d.vy);
+   if(d.m!==WATER||d.spent||d.t!==0||speed>.6||near.some(q=>d.x>=q.x&&d.x<=q.r&&d.y>=q.y&&d.y<=q.b)){quiet=false;break;}
+   if(speed>.15)moving++;
+   level+=d.y;members.push(d);
+  }
+  if(quiet&&hot)for(const m of [heat,burning,flameAir,molten])for(const i of m.keys()){
+   const x=i%W,y=Math.floor(i/W);if(x>=l&&x<=r&&y>=t&&y<=b){quiet=false;break;}
+  }
+  if(!quiet||!members.length||moving>members.length*.01){calm.delete(site.id);continue;}
+  level=level/members.length+s.y;
+  const state=calm.get(site.id);
+  if(!state||Math.abs(level-state.level)>.05){calm.set(site.id,{level,checks:0});continue;}
+  if(++state.checks<lakeCalmChecks)continue;
+  calm.delete(site.id);
+  // Edits since the last save are not in s.edited yet.
+  let dirty=s.dirtyAll;
+  for(let y=t;y<=b&&!dirty;y++)for(let x=l;x<=r&&!dirty;x++)dirty=!!s.dirtyFlags[x+y*W];
+  if(dirty)continue;
+  const inLake=q=>q.x>=l+s.x&&q.x<=r+s.x&&q.y>=t+s.y&&q.y<=b+s.y;
+  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q))||!registerLakeRest(s,site))continue;
+  for(const d of members){d.vx=d.vy=0;d.restPool=site.id;}
+  s.wokenLakes?.delete(site.id);waterRenderCache=null;
+ }
 }
 function restoreLakeRest(s){
  s.sleepingLakes=new Map();s.wokenLakes=new Set();
@@ -7065,17 +7131,11 @@ function awakeLakeDrops(s,ds){
  // parcels. In streamed gen13+ worlds, test the actual local water
  // contact (including the swept player bounds), not the broad box.
  // Terrain edits, heat, wind and other fluid wake rules remain unchanged.
- const contact=s.generation>=13?new Map():null,entry=adventure.waterEntry;
- const actors=[p,...enemies.filter(e=>e.hp)];
+ const contact=s.generation>=13?new Map():null,actors=contact?lakeActorBounds():null;
  for(const [id,b] of s.sleepingLakes){
   if(contact){
    const near=[];
-   for(const e of actors){
-    const prior=e===p&&entry?.tick===tick?entry:null;
-    const x=Math.min(e.x,prior?.x0??e.x)-2,y=Math.min(e.y,prior?.y0??e.y)-2;
-    const w=Math.max(e.x,prior?.x0??e.x)+e.w+2-x,h=Math.max(e.y,prior?.y0??e.y)+e.h+2-y;
-    if(overlaps(b,s.x+x,s.y+y,w,h))near.push({x,y,r:x+w,b:y+h});
-   }
+   for(const q of actors)if(overlaps(b,s.x+q.x,s.y+q.y,q.r-q.x,q.b-q.y))near.push(q);
    if(near.length)contact.set(id,near);
   }else if(overlaps(b,s.x+p.x,s.y+p.y,p.w,p.h)||enemies.some(e=>e.hp&&overlaps(b,s.x+e.x,s.y+e.y,e.w,e.h))){wakeLake(s,id);continue;}
   blocks.push([id,b]);
