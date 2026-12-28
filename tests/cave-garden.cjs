@@ -70,10 +70,10 @@ console.log('PASS 5 seeds cave garden, unchanged solid and liquid descriptors, e
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
- await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+ await page.goto(h.url+'/?scene=adventure&terrain=gameplay-v4');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  const actual=await run(`(()=>{const s=adventure.stream;streamRecord(s);streamLoad(s,${target.x},${target.y});snapExpeditionView();draw();let flora=0,blocked=0,visible=0,humus=0,green=0;for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++){const i=x+y*W;if(s.floraTint[i]&128){flora++;if(actorSolidAt(x,y))blocked++;}}for(let y=expViewYPixel;y<expViewYPixel+expeditionViewHeight;y++)for(let x=expViewPixel;x<expViewPixel+V;x++){const i=x+y*W;if(s.floraTint[i]&128)visible++;if(a[i]===14&&s.plantTint[i]>=24&&s.plantTint[i]<=27){humus++;if(s.plantTint[i]<27)green++;}}return{generation:s.generation,flora,blocked,visible,humus,green,grounded:grounded(),valid:!!Expedition.readSave(JSON.stringify(profile)),lab:playLab}})()`);
  assert.equal(actual.generation,14);assert.ok(actual.flora>=6&&!actual.blocked&&actual.grounded&&actual.valid&&!actual.lab&&actual.visible>100&&actual.humus>100&&actual.green>100);
- console.log('PASS actual normal gameplay rooted cave vegetation is passable',actual);
+ console.log('PASS actual gen14 gameplay rooted cave vegetation is passable',actual);
  if(process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-lush.png'});
  const fixture=await run(`(()=>{const s=adventure.stream,q={seed:profile.world.seed,generation:s.generation,left:s.x,top:s.y,w:W,h:H};window.gardenQ=q;window.gardenExpected={a:Array.from(s.initial),t:Array.from(s.plantTint),sites:JSON.stringify(s.ecoSites)};ParticleWorldPrefetch.stop();ParticleWorldPrefetch.request(q);return q})()`);
  await page.waitForFunction(()=>ParticleWorldPrefetch.available(window.gardenQ),null,{timeout:10000,polling:20});

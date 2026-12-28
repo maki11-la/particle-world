@@ -37,7 +37,9 @@
   function carbonate(seed,x,y){
     return .79*field(seed,x,y,730,440,2753)+.21*field(seed,x,y,270,210,2757);
   }
-  function hazard(b,x,y,pad=0) {
+  function hazard(b,x,y,pad=0,rich=false) {
+    if(rich&&b.pool&&x>=finite(b.leftBank,b.x)-pad&&x<=finite(b.rightBank,b.x)+pad&&
+      y>=b.f-pad&&y<=b.f+finite(b.depth,0)+pad)return true;
     if(b.kind==='lava'||b.volcanic||b.crater){
       if(b.crater&&x>=b.regionLeft-pad&&x<=b.regionRight+pad&&y<=b.f+b.depth+72+pad)return true;
       const r=finite(b.heatRadius,65);
@@ -53,15 +55,20 @@
   function wetNear(sites,x,y){
     return sites.some(b=>b.kind==='water'&&b.pool&&b.buried&&Math.abs(b.x-x)<80&&Math.abs(b.f-y)<54);
   }
-  function acceptance(seed,n,eco,sites,zone,allow){
-    if(!Number.isFinite(n.x)||!Number.isFinite(n.y)||n.y<175||n.rx<29||n.ry<24)return false;
+  function acceptance(seed,n,eco,sites,zone,allow,rich=false){
+    if(!Number.isFinite(n.x)||!Number.isFinite(n.y)||n.y<175||n.rx<(rich?24:29)||n.ry<(rich?22:24))return false;
     const radX=Math.min(64,Math.ceil(n.rx+13)),radY=Math.min(56,Math.ceil(n.ry+13));
     if(n.x+radX>=0&&n.x-radX<1240)return false;
     const cl=eco.climate(seed,n.x,n.y),wet=wetNear(sites,n.x,n.y);
     const z=zone?zone(n.x):null,zoneName=typeof z==='string'?z:z?.name;
-    if((zoneName==='desert'||zoneName==='tundra')&&!wet)return false;
-    if(finite(cl.geothermal)>.65||finite(cl.temperature,.5)<.24||finite(cl.moisture,.5)<(wet?.27:.43))return false;
-    if(carbonate(seed,n.x,n.y)<(wet?.36:.40))return false;
+    // Deep sheltered cave moisture is measured locally for the rich
+    // generation, not rejected solely by the surface climate region.
+    if(!rich&&(zoneName==='desert'||zoneName==='tundra')&&!wet)return false;
+    if(finite(cl.geothermal)>.65||finite(cl.temperature,.5)<.24||finite(cl.moisture,.5)<(rich?(wet?.25:.32):(wet?.27:.43)))return false;
+    // New generation checks the actual carbonate roof/floor at every
+    // emitted column; a second unrelated province-noise threshold would
+    // hide real limestone caves. Older worlds keep their historical gate.
+    if(!rich&&carbonate(seed,n.x,n.y)<(wet?.36:.40))return false;
     if(sites.some(b=>(b.kind==='lava'||b.volcanic||b.crater)&&hazard(b,n.x,n.y,radX*.6)))return false;
     return allow({left:n.x-radX,right:n.x+radX+1,top:n.y-radY,bottom:n.y+radY+1,buried:true,type:'karst',x:n.x,f:n.y});
   }
@@ -75,7 +82,7 @@
     if(!mineral(read(x,t-1))||!mineral(read(x,b+1))||read(x,t-2)<=0||read(x,b+2)<=0)return null;
     return {t,b,gap:b-t+1};
   }
-  function aroundNode(seed,n,read,blocked,emit,window,depthAware){
+  function aroundNode(seed,n,read,blocked,emit,window,depthAware,rich=false){
     const r=Math.min(64,Math.ceil(n.rx+13)),ry=Math.min(56,Math.ceil(n.ry+13));
     const y0=Math.max(n.y-ry,window.top),y1=Math.min(n.y+ry+1,window.bottom);
     const x0=Math.max(n.x-r,window.left),x1=Math.min(n.x+r+1,window.right);
@@ -100,37 +107,41 @@
         // Gravel at the actual exposed cave floor. It remains solid
         // substrate until disturbed; no fictitious floating grains.
         const depth=1+Math.floor(field(seed,x,span.b,10,75,2773)*3);
-        for(let y=span.b+1;y<=span.b+depth;y++)if(!blocked(x,y)&&mineral(read(x,y))){
+        for(let y=span.b+1;y<=span.b+depth;y++)if(!blocked(x,y)&&mineral(read(x,y))&&(!rich||read(x,y)!==LIMESTONE)){
           emit(x,y,GRAVEL);counts.gravel++;
         }
       }
     }
     return counts;
   }
-  function formations(seed,n,read,blocked,emit,others,window,depthAware){
+  function formations(seed,n,read,blocked,emit,others,window,depthAware,rich=false){
     const details=[];
     // Fixed canonical candidate spacing. Real local spans, not template
     // ellipses, set the attachment and length of each rock formation.
-    const radius=Math.min(47,n.rx-7), c=Math.floor(n.x/11);
-    for(let k=Math.floor((n.x-radius)/11);k<=Math.floor((n.x+radius)/11);k++){
-      const x=k*11+2+Math.floor(hash(seed,k,n.y,2783)*7);
+    const radius=Math.min(47,n.rx-7),spacing=rich?7:11;
+    for(let k=Math.floor((n.x-radius)/spacing);k<=Math.floor((n.x+radius)/spacing);k++){
+      const x=k*spacing+2+Math.floor(hash(seed,k,n.y,2783)*(rich?3:7));
       if(Math.abs(x-n.x)>radius||Math.abs(x-n.x)<5||x+5<window.left||x-5>=window.right)continue;
       const center=airSpan(read,x,n.y);if(!center||center.gap<MIN_CLEAR+5)continue;
       const roll=hash(seed,k,n.y,2791);
-      if(roll<.19)continue;
+      if(roll<(rich?.07:.19))continue;
       for(const ceiling of [true,false]){
-        if(ceiling?roll<.25:hash(seed,k,n.y,2795)<.36)continue;
-        const maxLen=Math.min(ceiling?15:10,Math.floor((center.gap-MIN_CLEAR)/2),
+        if(ceiling?roll<(rich?.09:.25):hash(seed,k,n.y,2795)<(rich?.17:.36))continue;
+        const maxLen=Math.min(ceiling?(rich?22:15):(rich?16:10),Math.floor((center.gap-MIN_CLEAR)/2),
           ceiling?n.y-11-center.t:center.b-(n.y+12));
         if(maxLen<3)continue;
-        const len=Math.min(maxLen,4+Math.floor(hash(seed,k,n.y,ceiling?2797:2799)*(ceiling?12:8)));
-        const half=ceiling?1+Math.floor(hash(seed,k,n.y,2801)*2):2+Math.floor(hash(seed,k,n.y,2803)*2);
+        // Prefer long thin ceiling dripstone and rounded, wider floor mounds.
+        // Occasional soda straws are narrow calcite tubes in silhouette.
+        const slender=rich&&ceiling&&hash(seed,k,n.y,2813)<.29;
+        const len=Math.min(maxLen,(rich?3:4)+Math.floor(hash(seed,k,n.y,ceiling?2797:2799)*(rich?(ceiling?21:15):(ceiling?12:8))));
+        const half=rich?(ceiling?(slender?0:1+Math.floor(hash(seed,k,n.y,2801)*3)):1+Math.floor(hash(seed,k,n.y,2803)*4)):
+          ceiling?1+Math.floor(hash(seed,k,n.y,2801)*2):2+Math.floor(hash(seed,k,n.y,2803)*2);
         const root=ceiling?center.t:center.b, cells=[];
         if(depthAware&&read(x,root+(ceiling?-1:1))!==LIMESTONE)continue;
         for(let d=-half;d<=half;d++){
           const xx=x+d,span=airSpan(read,xx,n.y);if(!span)continue;
           const at=ceiling?span.t:span.b;
-          if(Math.abs(at-root)>2)continue;
+          if(Math.abs(at-root)>2||rich&&(read(xx,at+(ceiling?-1:1))!==LIMESTONE||blocked(xx,at+(ceiling?-1:1))))continue;
           const shape=Math.max(1,Math.round(len*Math.pow(Math.max(0,1-Math.abs(d)/(half+1)),ceiling?1.5:.7)));
           const safeLen=Math.min(shape,Math.floor((span.gap-MIN_CLEAR)/2),
             ceiling?n.y-11-span.t:span.b-(n.y+12));
@@ -152,7 +163,7 @@
     }
     return details;
   }
-  function apply({seed,left,top,w,h,eco,nodes,read,paint,sites=[],allow=free,zone=null,depthAware=false}){
+  function apply({seed,left,top,w,h,eco,nodes,read,paint,sites=[],allow=free,zone=null,depthAware=false,richDripstone=false}){
     const right=left+w,bottom=top+h,window={left,top,right,bottom};
     if(!w||!h||bottom<170||typeof read!=='function'||typeof paint!=='function')return {chambers:[],formations:[],rock:0,gravel:0,rimstone:0};
     const emit=(x,y,m)=>{if(x>=left&&x<right&&y>=top&&y<bottom)paint(x,y,m,0)};
@@ -163,19 +174,20 @@
     const uniq=new Map();
     for(const n of candidates)uniq.set(n.id??n.x+','+n.y,n);
     const all=[...uniq.values()].sort((a,b)=>a.x-b.x||a.y-b.y);
-    const chosen=all.filter(n=>acceptance(seed,n,eco,sites,zone,allow));
+    const chosen=all.filter(n=>acceptance(seed,n,eco,sites,zone,allow,richDripstone));
     const priority=n=>hash(seed,n.x,n.y,2807);
     const out={chambers:[],formations:[],rock:0,gravel:0,rimstone:0};
     for(const n of chosen){
       if(n.x+65<left||n.x-65>=right||n.y+57<top||n.y-57>=bottom)continue;
-      const blockers=sites.filter(b=>Math.abs(b.x-n.x)<245&&Math.abs(finite(b.f,b.y)-n.y)<245);
-      const blocked=(x,y)=>blockers.some(b=>hazard(b,x,y,b.pool?1:2));
-      const c=aroundNode(seed,n,read,blocked,emit,window,depthAware);
+      const blockers=sites.filter(b=>Math.abs(b.x-n.x)<245&&Math.abs(finite(b.f,b.y)-n.y)<245||
+        richDripstone&&b.pool&&finite(b.leftBank,b.x)<n.x+70&&finite(b.rightBank,b.x)>=n.x-70&&finite(b.f,b.y)<n.y+65&&finite(b.f,b.y)+finite(b.depth)>=n.y-65);
+      const blocked=(x,y)=>blockers.some(b=>hazard(b,x,y,b.pool?1:2,richDripstone));
+      const c=aroundNode(seed,n,read,blocked,emit,window,depthAware,richDripstone);
       out.rock+=c.rock;out.gravel+=c.gravel;
       if(c.rock)out.chambers.push({id:n.id,x:n.x,y:n.y});
       const neighbor=chosen.some(q=>n!==q&&priority(q)<priority(n)&&
         Math.abs(q.x-n.x)<Math.min(47,n.rx-7)+Math.min(47,q.rx-7)+9&&Math.abs(q.y-n.y)<Math.min(47,n.ry)+Math.min(47,q.ry)+5);
-      if(!neighbor)out.formations.push(...formations(seed,n,read,blocked,emit,all,window,depthAware));
+      if(!neighbor||richDripstone)out.formations.push(...formations(seed,n,read,blocked,emit,all,window,depthAware,richDripstone));
     }
     // Rimstone is carbonate deposition on the actual flooded floor and
     // side rock. Never add solids to the fluid volume; no water is deleted

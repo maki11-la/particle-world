@@ -4,7 +4,7 @@ try{
  await page.setViewportSize({width:390,height:844});
  await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
- await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+ await page.goto(h.url+'/?scene=adventure&terrain=gameplay-v4');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  const site=await run(`WorldCity.deep.landscape(profile.world.seed,-1000,140,1600,1000,WorldEcology,()=>{}).filter(s=>s.kind==='water'&&s.deepLake).sort((a,b)=>Math.abs(a.x+202)+a.f-Math.abs(b.x+202)-b.f)[0]`);
  assert.ok(site.stock>1000);
  // The normal generated bank is inside the old padded wake AABB but

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const E=require('../expedition.js');
 const {harness}=require('./harness.cjs');
 const capture=process.env.CAPTURE_PREFIX,baseline=!!process.env.SOURCE_REV;
-const fixture=E.fresh();fixture.world.streamGeneration=14;
+const fixture=E.fresh();fixture.world.streamGeneration=15;
 for(const id of ['boostHammer','harpoon','gravityGun'])fixture.inventory.push({id,base:id,rarity:0,level:1,affixes:[]});
 (async()=>{
  const h=await harness(),p=h.page,errors=[];
@@ -13,7 +13,7 @@ for(const id of ['boostHammer','harpoon','gravityGun'])fixture.inventory.push({i
   await p.setViewportSize({width:390,height:844});
   await p.addInitScript(f=>{
    Math.random=()=>.4;window.requestAnimationFrame=()=>0;
-   if(!localStorage.getItem('particle-world-expedition-v2-seed-2654435769-gameplay-r4'))localStorage.setItem('particle-world-expedition-v2-seed-2654435769-gameplay-r4',JSON.stringify(f));
+   if(!localStorage.getItem('particle-world-expedition-v2-seed-2654435769-gameplay-r5'))localStorage.setItem('particle-world-expedition-v2-seed-2654435769-gameplay-r5',JSON.stringify(f));
   },fixture);
   const looks=[];
   for(let clothing=0;clothing<3;clothing++){
