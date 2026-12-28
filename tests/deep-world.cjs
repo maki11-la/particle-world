@@ -49,7 +49,7 @@ console.log('PASS underground lakes and vegetation, canonical seams',{basins,sea
 try{
  await page.setViewportSize({width:390,height:844});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
- await page.goto(h.url+'/?scene=adventure');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
+ await page.goto(h.url+'/?scene=adventure&terrain=gameplay-v3');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'));
  assert.equal(await run('adventure.stream.generation'),13);
  const sites=await run(`WorldCity.deep.landscape(profile.world.seed,-1000,140,1600,1000,WorldEcology,()=>{}).filter(p=>p.deepLake)`);
  for(const kind of ['water','lava']){

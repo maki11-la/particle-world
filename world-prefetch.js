@@ -10,8 +10,8 @@ function raster(q){
  // Match streamLoad's pre-landscape ground calculation, not the roof of
  // a generated building, and retain actual final landscape cells.
  for(let x=0;x<w;x++)for(let y=0;y<h;y++)if(material[x+y*w]){ground[x]=y;break}
- const landscape=generation===13?WorldCity.deep.landscape:generation===12?WorldCity.living.landscape:generation===11?WorldCity.mega.landscape:generation===10?WorldCity.wild.landscape:generation===9?WorldCity.nature.landscape:generation===8?WorldCity.lakes.landscape:generation===7?WorldCity.biomes.landscape:generation===6?WorldCity.breach.landscape:generation===5?WorldCity.walls.landscape:generation===4?WorldCity.landscape:generation>=2?WorldStream.landscapeNatural:WorldStream.landscape;
- const sites=landscape(seed,left,top,w,h,WorldEcology,(x,y,m,tint=0)=>{const i=x-left+(y-top)*w;material[i]=m;if(plantTint)plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===12||m===13)&&tint>=20&&tint<=23)?tint:0},undefined,generation);
+ const landscape=generation===14?WorldCity.lush.landscape:generation===13?WorldCity.deep.landscape:generation===12?WorldCity.living.landscape:generation===11?WorldCity.mega.landscape:generation===10?WorldCity.wild.landscape:generation===9?WorldCity.nature.landscape:generation===8?WorldCity.lakes.landscape:generation===7?WorldCity.biomes.landscape:generation===6?WorldCity.breach.landscape:generation===5?WorldCity.walls.landscape:generation===4?WorldCity.landscape:generation>=2?WorldStream.landscapeNatural:WorldStream.landscape;
+ const sites=landscape(seed,left,top,w,h,WorldEcology,(x,y,m,tint=0)=>{const i=x-left+(y-top)*w;material[i]=m;if(plantTint)plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===12||m===13)&&tint>=20&&tint<=23||m===14&&tint>=24&&tint<=27)?tint:0},undefined,generation);
  return {key:key(q),material,ground,sites,plantTint};
 }
 if(typeof document==='undefined'){
@@ -25,7 +25,7 @@ if(typeof document==='undefined'){
  return;
 }
 const url=document.currentScript?.src;
-const urls=['world-ecology.js','natural-regions.js','natural-forest.js','natural-wetlands.js','natural-karst.js','world-stream.js','world-city.js'].map(name=>Array.from(document.scripts).find(s=>s.src&&new URL(s.src,location.href).pathname.endsWith('/'+name))?.src);
+const urls=['world-ecology.js','natural-regions.js','natural-forest.js','natural-wetlands.js','natural-karst.js','natural-cave-garden.js','world-stream.js','world-city.js'].map(name=>Array.from(document.scripts).find(s=>s.src&&new URL(s.src,location.href).pathname.endsWith('/'+name))?.src);
 let worker=null,disabled=false,pending=null,desired=null,ready=null;
 const metrics={requests:0,hits:0,misses:0,failed:0};
 function stop(){
