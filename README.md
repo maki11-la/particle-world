@@ -1,4 +1,4 @@
-# Particle World v2.0.17
+# Particle World v2.0.18
 
 本編とは別に [現象ラボ](PLAY_LAB.md) で、敵・粒子・水・火を同じゲームエンジンに自由配置できます。
 
