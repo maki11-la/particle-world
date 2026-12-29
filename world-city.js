@@ -607,7 +607,7 @@
 // solid wood to stand on.
 // One world tree the size of a town: about 300 m wide and 240 m tall for a
 // 150 cm (16 cell) actor. x is the trunk's foot, heights are cells above it.
-const WORLD_TREE=Object.freeze({x:-2100,base:210,neck:130,trunk:520,top:2600,left:-3900,right:-300});
+const WORLD_TREE=Object.freeze({x:-2100,base:235,neck:145,trunk:600,top:2600,left:-3900,right:-300});
 const TINT=Object.freeze({green:1,yellow:2,pink:3,red:4,brown:5,teal:6,ochre:7,purple:8,gold:9,white:12,orange:13,
   stoneLedge:15,darkWood:16,stone:17,darkStone:18,autumn:19,deep:20,lime:21,blossom:22,vine:23,edge:24,glow:25});
 // Boughs: [x, height, direction as a share of a half turn, length, radius].
@@ -635,14 +635,27 @@ function worldTreeShapes(seed){
   // The crown grows by space colonisation: branch tips reach for points
   // scattered through the whole crown, so it fills evenly and no central pole
   // runs through it. The short trunk splays into five great limbs.
-  const stem=(i,up)=>{const whole=half(up),splay=Math.max(0,up-260);
-    return Math.sin(up/(150+i*23)+i*2.3)*whole*.34+(i-2)*(whole*.3+splay*splay/620)};
+  const stem=up=>Math.sin(up/260)*18+up*up/24000;
   const nodes=[],STEP=28,CELL=90;
-  for(let i=0;i<5;i++){let parent=-1;
-    for(let up=T.trunk-100;up<=T.trunk+40;up+=STEP){nodes.push({x:stem(i,up),y:up,parent,children:0,root:i});parent=nodes.length-1;if(nodes.length>1&&nodes[parent].parent>=0)nodes[nodes[parent].parent].children++}}
-  const points=[];
-  while(points.length<4600){const x=(rnd()*2-1)*1720,y=430+rnd()*2170,dx=x/1720,dy=(y-1420)/1180;
-    if(dx*dx+dy*dy<=1&&!(y<760&&Math.abs(x)<420))points.push({x,y})}
+  // Great limbs leave the short trunk at uneven heights and angles, crooked:
+  // [start height, mid x, mid y, end x, end y, girth].
+  for(const [start,mx,my,ex,ey,R] of [[430,-620,700,-1400,940,92],[560,560,640,1330,860,80],
+    [600,-520,1180,-930,1650,100],[520,330,1140,880,1700,94],[590,-190,1350,60,2180,112],[560,180,900,420,1330,60]]){
+    const sx=stem(start),n=Math.ceil((Math.hypot(mx-sx,my-start)+Math.hypot(ex-mx,ey-my))/STEP);
+    let parent=-1,jx=0,jy=0;
+    for(let i=0;i<=n;i++){
+      const q=i/n;jx=jx*.82+(rnd()-.5)*34;jy=jy*.82+(rnd()-.5)*30;
+      nodes.push({x:(1-q)*(1-q)*sx+2*q*(1-q)*mx+q*q*ex+jx*Math.min(1,q*5),y:(1-q)*(1-q)*start+2*q*(1-q)*my+q*q*ey+jy*Math.min(1,q*5),
+        parent,children:0,limb:R+(14-R)*Math.pow(q,.8)});
+      if(parent>=0)nodes[parent].children++;parent=nodes.length-1;
+    }
+  }
+  // The crown is a few billowing masses of unequal size: [x, y, rx, ry].
+  const lobes=[[-1350,1040,470,320],[-930,1640,580,420],[30,2150,640,400],[800,1810,560,400],[1330,1020,460,330],
+    [-440,1420,450,330],[420,1360,500,340],[1140,1450,330,250],[-1500,1500,290,210],[-360,1900,420,300]];
+  const points=[],total=lobes.reduce((n,l)=>n+l[2]*l[3],0);
+  for(const [cx,cy,rx,ry] of lobes){let left=Math.round(3800*rx*ry/total);
+    while(left){const x=rnd()*2-1,y=rnd()*2-1;if(x*x+y*y<=1){points.push({x:cx+x*rx,y:cy+y*ry});left--}}}
   const grid=new Map(),cell=(x,y)=>Math.floor(x/CELL)+','+Math.floor(y/CELL);
   const file=i=>{const key=cell(nodes[i].x,nodes[i].y);if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)};
   nodes.forEach((_,i)=>file(i));
@@ -666,14 +679,14 @@ function worldTreeShapes(seed){
       const vx=px+(rnd()-.5)*.9,vy=py+.08+(rnd()-.5)*.9,l=Math.hypot(vx,vy)||1;
       const x=n.x+vx/l*STEP,y=n.y+vy/l*STEP;
       if((grid.get(cell(x,y))||[]).some(j=>(nodes[j].x-x)**2+(nodes[j].y-y)**2<100))continue;
-      nodes.push({x,y,parent:i,children:0,root:n.root});n.children++;file(nodes.length-1);grew=true;
+      nodes.push({x,y,parent:i,children:0});n.children++;file(nodes.length-1);grew=true;
     }
     if(!grew)break;
   }
   // Girth follows the load: a limb is as thick as all the twigs it carries.
   const area=nodes.map(()=>0);
   for(let i=nodes.length-1;i>=0;i--){if(!area[i])area[i]=1;const up=nodes[i].parent;if(up>=0)area[up]+=area[i]}
-  const girth=i=>Math.min(56,2+Math.pow(area[i],.5)*1.35);
+  const girth=i=>Math.max(nodes[i].limb||0,Math.min(48,2+Math.pow(area[i],.5)*1.35));
   for(let i=0;i<nodes.length;i++){
     const n=nodes[i];if(n.parent<0)continue;
     const m=nodes[n.parent];
@@ -685,20 +698,13 @@ function worldTreeShapes(seed){
   for(let i=0;i<nodes.length;i++){
     const n=nodes[i];if(n.parent<0||n.y<T.trunk+80)continue;
     const m=nodes[n.parent],along=Math.atan2(n.y-m.y,n.x-m.x);
-    if(!n.children)clump(n.x,n.y+8,30+rnd()*24,18+rnd()*14);
+    if(!n.children)clump(n.x,n.y+8,40+rnd()*34,26+rnd()*20);
     if(area[i]<40&&rnd()<.42){
       const [x,y]=twig(n.x,n.y,along+(rnd()<.5?1:-1)*(.7+rnd()*.9),34+rnd()*52,3.5);
       const [fx,fy]=twig(x,y,along+(rnd()-.5)*2.4,20+rnd()*30,2.5);
       clump(x,y+5,22+rnd()*18,14+rnd()*10);if(rnd()<.5)clump(fx,fy+5,20+rnd()*16,13+rnd()*9);
     }
   }
-  // Bend the whole crown so no bough runs straight like the rib of a fan.
-  const bend=(x,y)=>{const k=Math.max(0,Math.min(1,(y-T.trunk)/260));
-    return [x+k*(Math.sin(y/97+x/410)*46+Math.sin(y/43+x/131)*15),y+k*(Math.sin(x/113+y/520)*42+Math.sin(x/47)*12)]};
-  for(const m of limbs){[m.ax,m.ay]=bend(m.ax,m.ay);[m.bx,m.by]=bend(m.bx,m.by)}
-  for(const c of leaves)[c.x,c.up]=bend(c.x,c.up);
-  for(const c of vines)[c.x,c.up]=bend(c.x,c.up);
-  for(const c of fruits)[c.x,c.up]=bend(c.x,c.up).map(Math.round);
   // Roots spread over the ground like hills.
   for(const [from,to,r] of [[-150,-560,44],[-70,-300,36],[80,330,38],[160,600,46]])
     limb([from*.7,150],[from*1.6,26],[to,-14],r,7,false);
@@ -749,12 +755,11 @@ function worldTree(seed,left,top,w,h,write){
   };
   for(const m of tree.limbs)capsule(m);
   const boughs=solid.slice();
-  for(let v=Math.max(v0,-20);v<=Math.min(v1+2,T.trunk-40);v++){
-    const whole=tree.half(v);
-    for(let i=0;i<5;i++){
-      const middle=tree.stem(i,v),thick=whole*(.13+.04*Math.sin(v/97+i))+(v<150?(150-v)*.28:0)+(noise(v>>3,i)-.5)*7;
-      for(let u=Math.max(u0,Math.ceil(middle-thick));u<=Math.min(u1,middle+thick);u++)mark(u,v);
-    }
+  // One stout, gnarled trunk with buttresses flaring into the ground.
+  for(let v=Math.max(v0,-20);v<=Math.min(v1+2,T.trunk);v++){
+    const whole=tree.half(v)*(v>T.trunk-110?1-(v-T.trunk+110)/300:1),flare=v<170?(170-v)*(170-v)/190:0,middle=tree.stem(v);
+    const lo=middle-whole-flare-(noise(v>>4,3)-.5)*26,hi=middle+whole+flare+(noise(v>>4,8)-.5)*26;
+    for(let u=Math.max(u0,Math.ceil(lo));u<=Math.min(u1,hi);u++)mark(u,v);
   }
   for(let y=2;y<h+2;y++)for(let x=0;x<w;x++)if(solid[x+y*w]){
     const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&(v>T.trunk||Math.abs(u)>tree.half(v)+3)&&(!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
