@@ -711,6 +711,61 @@ function worldTree(seed,left,top,w,h,write){
     const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&Math.abs(u)>tree.half(v)+3&&(!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
     set(u,v,top?footing:wood);
   }
+  // The trunk is lived in and grown over. Items sit on a jittered grid so no
+  // stretch of bark is left bare; shelves are painted over them afterwards.
+  const oval=(u,v,rx,ry,paint)=>{for(let dy=-ry-1;dy<=ry+1;dy++)for(let dx=-rx-1;dx<=rx+1;dx++){const d=dx*dx/(rx*rx)+dy*dy/(ry*ry);if(d<=1.12)paint(u+dx,v+dy,d,dx,dy)}};
+  for(let row=0,up=62;up<T.trunk-60;row++,up+=50){
+    const w=tree.half(up)-22,columns=Math.max(1,Math.round(w*2/82));
+    for(let col=0;col<columns;col++){
+      const u=Math.round(-w+(col+.5)*w*2/columns+(noise(row,col+31)-.5)*34),v=up+Math.round((noise(col,row+57)-.5)*30);
+      if(misses(u-40,v-130,u+40,v+40))continue;
+      const kind=Math.floor(noise(row*7+3,col*13+5)*6);
+      if(kind===0){
+        // A round window with a warm light, a wooden frame and a flower box.
+        const r=9+Math.floor(noise(u,v)*6);
+        oval(u,v,r+4,r+4,(x,y,d)=>leaf(x,y,d>.62?TINT.darkWood:TINT.glow));
+        for(let d=-r;d<=r;d++){leaf(u+d,v,TINT.darkWood);leaf(u,v+d,TINT.darkWood)}
+        for(let dx=-r-3;dx<=r+3;dx++){for(let d=0;d<4;d++)leaf(u+dx,v-r-5-d,10);
+          if(noise(u+dx,v)>.45)leaf(u+dx,v-r-4,noise(u+dx>>1,v)>.5?TINT.red:TINT.lime)}
+      }else if(kind===1){
+        // An arched door under a shingled awning.
+        for(let dy=-22;dy<=14;dy++)for(let dx=-11;dx<=11;dx++){
+          if(dy>3&&dx*dx+(dy-3)*(dy-3)>121)continue;
+          leaf(u+dx,v+dy,Math.abs(dx)>8||dy>3&&dx*dx+(dy-3)*(dy-3)>64?TINT.stone:dx%5===0?TINT.darkWood:TINT.teal);
+        }
+        oval(u,v+4,4,4,(x,y,d)=>leaf(x,y,d>.6?TINT.darkWood:TINT.glow));leaf(u+5,v-8,TINT.gold);leaf(u+6,v-8,TINT.gold);
+        for(let t=0;t<9;t++)for(let dx=-19+t;dx<=19-t;dx++)leaf(u+dx,v+17+t,(dx+t*3)%7===0||t===0?TINT.darkWood:TINT.red);
+        for(let d=0;d<=8;d++)leaf(u-16,v+16-d,TINT.darkWood);
+        oval(u-16,v+3,4,5,(x,y,d)=>leaf(x,y,d>.55?TINT.orange:TINT.glow));
+      }else if(kind===2){
+        // A deep hollow ringed by swollen bark.
+        const rx=13+Math.floor(noise(u,v)*12),ry=18+Math.floor(noise(v,u)*16);
+        oval(u,v,rx,ry,(x,y,d)=>set(x,y,d>.8?4<<8|128:5<<8|128|(d>.56?10:TINT.darkWood)));
+        if(noise(u,v+1)>.4)for(const side of [-1,1]){leaf(u+side*4,v-4,TINT.glow);leaf(u+side*4+1,v-4,TINT.glow)}
+        for(let dx=-rx;dx<=rx;dx+=3)for(let d=0;d<3+noise(u+dx,v)*9;d++)leaf(u+dx,v-ry+3-d,d%3?TINT.vine:TINT.green);
+      }else if(kind===3){
+        // Bracket mushrooms in a stepped cluster.
+        for(const [dx,dy,r] of [[0,0,15],[12,-17,9],[-13,13,8]]){
+          const cap=noise(u,v)>.5?TINT.orange:TINT.pink;
+          for(let y=0;y<=r*.6;y++){const half=Math.round(r*Math.sqrt(1-(y/(r*.62))**2));
+            for(let x=-half;x<=half;x++)leaf(u+dx+x,v+dy+y,y<2?TINT.white:noise(u+x>>1,v+y>>1)<.16?TINT.white:cap)}
+          for(let x=-r+3;x<=r-3;x+=3)for(let y=1;y<4;y++)leaf(u+dx+x,v+dy-y,TINT.white);
+        }
+      }else if(kind===4){
+        // Moss with small flowers, trailing downwards.
+        oval(u,v,26,17,(x,y,d)=>{if(d+(noise(x>>2,y>>2)-.5)*.9<.8)leaf(x,y,noise(x>>1,y>>1)>.62?TINT.lime:noise(x>>3,y>>3)>.5?TINT.green:TINT.deep)});
+        for(let dx=-22;dx<=22;dx+=4){const length=noise(u+dx,v)*34;for(let d=0;d<length;d++)leaf(u+dx+(d>>3&1),v-13-d,TINT.vine)}
+        for(let i=0;i<7;i++){const x=u+Math.round((noise(i,u)-.5)*38),y=v+Math.round((noise(i,v)-.5)*22),tone=[TINT.white,TINT.blossom,TINT.gold,TINT.purple][(i+row)%4];
+          for(const [a,b] of [[-1,0],[1,0],[0,1],[0,-1]])leaf(x+a,y+b,tone);leaf(x,y,TINT.gold)}
+      }else{
+        // A burl with growth rings, and a long ivy strand beside it.
+        oval(u,v,15,13,(x,y,d)=>set(x,y,Math.floor(Math.sqrt(d)*7)&1?4<<8|128:5<<8|128|TINT.darkWood));
+        for(let d=0;d<120;d++){const x=u+22+Math.round(Math.sin(d/13+row)*6),y=v+28-d;
+          leaf(x,y,TINT.vine);leaf(x+1,y,TINT.vine);
+          if(d%7===0){const side=d%14?1:-1;for(const [a,b] of [[2,0],[3,0],[3,1],[4,1],[3,-1]])leaf(x+side*a,y+b,d%21?TINT.green:TINT.lime)}}
+      }
+    }
+  }
   // Trunk shelves are bark knots overgrown with leaves and ivy. The two top
   // rows stay bare enough to read; everything else hangs from or frames them.
   const tuft=(u,v,rx,ry,low)=>{
@@ -726,7 +781,7 @@ function worldTree(seed,left,top,w,h,write){
     for(let dx=-sh.half;dx<=sh.half;dx++){
       set(sh.x+dx,sh.up,footing);set(sh.x+dx,sh.up-1,footing);
       const deep=3+Math.round((1-dx*dx/(sh.half*sh.half))*3+noise(sh.x+dx>>2,sh.up)*3);
-      for(let d=2;d<deep;d++)leaf(sh.x+dx,sh.up-d,d<4?TINT.brown:TINT.darkWood);
+      for(let d=2;d<deep;d++)leaf(sh.x+dx,sh.up-d,d<4?10:TINT.darkWood);
     }
     // Clumps of leaves bulge below and beyond both ends.
     for(let dx=-sh.half,i=0;dx<=sh.half;dx+=11,i++){
