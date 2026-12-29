@@ -12,11 +12,11 @@ module.exports=(tx)=>`(()=>{const step=()=>{enemies=[];battle.hp=battle.max;sim(
  const t0=performance.now();
  while(open.length&&n<500&&performance.now()-t0<150000){
   open.sort((a,b)=>(a.y+Math.abs(a.x-(${tx}))*.3)-(b.y+Math.abs(b.x-(${tx}))*.3));const s=open.shift();n++;
-  if(ground-(s.y+p.h)>=230){best=s;break}
+  if(ground-(s.y+p.h)>=430){best=s;break}
   for(const [dir,jump,delay] of [[-1,0,0],[1,0,0],[0,1,0],[-1,1,0],[1,1,0],[-1,1,8],[1,1,8],[-1,1,16],[1,1,16]]){
    place(s);if(!act(dir,jump,delay,jump?90:10))continue;
    const [x,y]=abs(),key=Math.round(x/7)+','+Math.round(y/6);
-   if(seen.has(key)||Math.abs(x-(${tx}))>170)continue;seen.add(key);
+   if(seen.has(key)||Math.abs(x-(${tx}))>260)continue;seen.add(key);
    const q={x,y,path:[...s.path,[dir,jump,delay]]};open.push(q);if(y<best.y)best=q;
   }
  }
