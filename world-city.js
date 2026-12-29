@@ -610,7 +610,7 @@ const TREE_W=460,TREE_TOP=380,TREE_DEPTH=40,TREE_H=TREE_TOP+TREE_DEPTH;
 const treeCache=new Map();
 // Plant tints. 14 and 15 are the one-way footings the actor can land on.
 const TINT=Object.freeze({green:1,yellow:2,pink:3,red:4,brown:5,teal:6,ochre:7,purple:8,gold:9,white:12,orange:13,
-  stoneLedge:15,darkWood:16,stone:17,darkStone:18,autumn:19,deep:20,lime:21,blossom:22,vine:23});
+  stoneLedge:15,darkWood:16,stone:17,darkStone:18,autumn:19,deep:20,lime:21,blossom:22,vine:23,edge:24,glow:25});
 // Boughs: [x, height, direction as a share of a half turn, length, radius].
 const CROWNS=Object.freeze({
   broad:[[-4,58,.92,82,9],[1,86,.72,90,11],[3,96,.49,94,12],[3,92,.26,92,11],[5,68,.07,80,8]],
@@ -636,7 +636,17 @@ function buildGiantTree(seed,index){
   const kind=TREE_KINDS[index%TREE_KINDS.length],size=[1,.9,1.06,.94][(index+(index>>2))&3];
   const grid=new Uint8Array(TREE_W*TREE_H),wood=[],clumps=[],steps=[],shelves=[];
   const set=(x,up,v)=>{const gx=x+TREE_W/2,gy=TREE_TOP-up;if(gx>=0&&gx<TREE_W&&gy>=0&&gy<TREE_H)grid[gx+gy*TREE_W]=v};
-  const plant=(x,up,tint)=>set(x,up,tint+1),leafFooting=(x,up,tint)=>set(x,up,128+tint+1),mossy=leafFooting;
+  const plant=(x,up,tint)=>set(x,up,tint+1),leafFooting=(x,up,tint)=>set(x,up,128+tint+1);
+  const petals=[TINT.white,TINT.gold,TINT.blossom,TINT.purple,TINT.red];
+  const deco=(x,up)=>{
+    const roll=noise(x*3+1,up*5+2);
+    if(roll<.10)for(let d=1;d<=1+(roll*100&3);d++)plant(x+(d>2?1:0),up+d,TINT.lime);
+    else if(roll>.975){
+      const tone=petals[Math.floor(noise(x,up)*petals.length)];
+      for(let d=1;d<=3;d++)plant(x,up+d,TINT.vine);
+      for(const [dx,dy] of [[0,4],[-1,4],[1,4],[0,5],[0,3]])plant(x+dx,up+dy,dx||dy!==4?tone:TINT.gold);
+    }
+  };
   function limb(a,c,b,r0,r1){
     const n=Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]));
     const at=q=>[(1-q)*(1-q)*a[0]+2*q*(1-q)*c[0]+q*q*b[0],(1-q)*(1-q)*a[1]+2*q*(1-q)*c[1]+q*q*b[1]];
@@ -674,7 +684,7 @@ function buildGiantTree(seed,index){
         // Separate little leaves at the rim, clustered shades inside.
         const rim=Math.abs(dx)>half-4||Math.abs(dy)>ry-2;
         const tint=shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main,deck=Math.round(cy+ry*.35);
-        if((y===deck||y===deck-1)&&Math.abs(dx)<half-2)leafFooting(x,y,tint);
+        if((y===deck||y===deck-1)&&Math.abs(dx)<half-2){leafFooting(x,y,y===deck?TINT.edge:tint);if(y===deck)deco(x,y)}
         else if(!rim||noise(x>>1,y>>1)<.5)plant(x,y,tint);
       }
     }
@@ -709,15 +719,16 @@ function buildGiantTree(seed,index){
   // gentler boughs keep their bark, with a few tufts of moss.
   for(const [x,y,r] of steps){
     const gx=Math.round(x),gy=Math.round(y+r);
-    for(let t=0;t<2;t++)set(gx,gy-t,67);
-    if(noise(gx>>2,9)<.3)mossy(gx,gy,TINT.vine);
+    leafFooting(gx,gy,TINT.edge);set(gx,gy-1,67);
+    deco(gx,gy);
   }
   // Leafy side shoots grow where the bark would be too high to reach.
   const shoot=(x,up,side,length)=>{
     // A forked stem leaves the bark and lifts gently into its leaf tuft.
     for(let d=0;d<=length;d++){
       const q=d/length,surface=up-Math.round(3*(1-q)*(1-q)),thick=d<length*.3?5:d<length*.65?4:3;
-      for(let t=0;t<thick;t++)set(x+side*d,surface-t,t<2?67:64);
+      for(let t=1;t<thick;t++)set(x+side*d,surface-t,t<2?67:64);
+      leafFooting(x+side*d,surface,TINT.edge);if(d>12)deco(x+side*d,surface);
       if(d>length*.5){const rise=Math.round((d-length*.5)*.6);set(x+side*d,surface+rise,64);set(x+side*d,surface+rise-1,64);
         if(d%6===0)for(let dx=-4;dx<=4;dx++)for(let dy=-2;dy<=2;dy++)if(dx*dx+dy*dy*4<=17)plant(x+side*d+dx,surface+rise+dy,kind.leaves[(d+dy)%3]);}
     }
@@ -728,13 +739,50 @@ function buildGiantTree(seed,index){
         const xx=cx+dx,y=up+dy,shade=noise(xx>>2,y>>2)-dy/6*.45;
         if(Math.abs(dx)>half-3&&noise(xx>>1,y>>1)>.5)continue;
         const tint=shade>.72?kind.leaves[2]:shade<.18?kind.leaves[1]:tone;
-        if(dy===0||dy===-1)leafFooting(xx,y,tint);else plant(xx,y,tint);
+        if(dy===0){leafFooting(xx,y,TINT.edge);deco(xx,y)}else if(dy===-1)leafFooting(xx,y,tint);else if(dy<0||noise(xx,y)<.35)plant(xx,y,tint);
       }
     }
   };
   for(const [x,y,side] of shelves)shoot(x,y,side,26);
   for(const [side,up,out] of [[1,24,36],[-1,42,34],[1,62,32],[-1,82,30],[1,102,28]])
     shoot(side*flip*10+Math.round(lean*.2*up/96),Math.round(up*size),side*flip,out-4);
+  // Ivy winds up the trunk.
+  for(const phase of [0,P])for(let up=2;up<k(100);up++){
+    const x=Math.round(Math.sin(up/13+phase+index)*(18-up*.07)+lean*.2*up/96);
+    plant(x,up,TINT.vine);plant(x+1,up,TINT.vine);
+    if(up%5===0){const s=up%10?1:-1;for(const [dx,dy] of [[1,0],[2,0],[2,1],[3,1],[2,-1]])plant(x+s*dx,up+dy,up%15?TINT.green:TINT.lime);}
+    if(up%23===7)for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1],[0,0]])plant(x+dx*2,up+dy*2,dx||dy?petals[index%petals.length]:TINT.gold);
+  }
+  // Paper lanterns hang on cords below the broad boughs.
+  const hang=steps.filter(v=>v[1]>55&&Math.abs(v[0])>40);
+  for(let i=0;i<7&&hang.length;i++){
+    const [bx,by,r]=hang[Math.floor(rnd()*hang.length)],x=Math.round(bx),top=Math.round(by-r),cord=7+Math.floor(rnd()*14);
+    for(let d=0;d<=cord;d++)plant(x,top-d,TINT.darkWood);
+    for(let dy=0;dy<11;dy++){
+      const half=dy===0||dy===10?2:dy===1||dy===9?3:4;
+      for(let dx=-half;dx<=half;dx++)plant(x+dx,top-cord-dy,dy===0||dy===10?TINT.darkWood:Math.abs(dx)===half||dx===0?TINT.orange:Math.abs(dy-5)<3?TINT.glow:TINT.gold);
+    }
+    for(let d=11;d<15;d++)plant(x,top-cord-d,TINT.red);
+  }
+  // Nests with eggs rest on two of the boughs.
+  for(let i=0;i<2&&hang.length;i++){
+    const [bx,by,r]=hang[Math.floor(rnd()*hang.length)],x=Math.round(bx),up=Math.round(by+r);
+    for(let dy=1;dy<=4;dy++)for(let dx=-7;dx<=7;dx++)if(Math.abs(dx)>=7-dy*1.6||dy<3)plant(x+dx,up+dy,(dx+dy)%3?TINT.brown:TINT.darkWood);
+    for(const ex of [-3,1,4])for(const [dx,dy] of [[0,3],[1,3],[0,4],[1,4],[0,5]])plant(x+ex+dx-1,up+dy,TINT.white);
+  }
+  // Toadstools cluster at the foot; flowers spread between the roots.
+  for(const [x,h,rad] of [[-34,8,6],[-27,5,4],[31,11,7],[41,6,4]]){
+    for(let d=1;d<=h;d++)for(let dx=-1;dx<=1;dx++)plant(x+dx,d,TINT.white);
+    for(let dy=0;dy<=rad*.7;dy++)for(let dx=-rad;dx<=rad;dx++)if(dx*dx/(rad*rad)+dy*dy/(rad*rad*.5)<=1)
+      plant(x+dx,h+dy,dy>0&&noise(x+dx>>1,h+dy>>1)<.22?TINT.white:index%3===1?TINT.purple:index%3===2?TINT.orange:TINT.red);
+  }
+  for(let x=-64;x<=64;x++){
+    const roll=noise(x*7,index);
+    if(Math.abs(x)<22)continue;
+    for(let d=1;d<=1+Math.floor(roll*4);d++)plant(x,d,roll<.5?TINT.green:TINT.lime);
+    if(roll>.82){const tone=petals[Math.floor(noise(x,index+3)*petals.length)],up=2+Math.floor(roll*4);
+      for(const [dx,dy] of [[0,0],[-1,0],[1,0],[0,1],[0,-1]])plant(x+dx,up+dy,dx||dy?tone:TINT.gold);}
+  }
   // The ground is riddled with caves, so each tree holds its own earth.
   for(let d=1;d<=34;d++){
     const half=Math.round(52*Math.sqrt(1-(d/36)*(d/36))+noise(d,index)*5);
@@ -783,13 +831,31 @@ function ruins(seed,left,top,w,h,write,pool){
       for(let dx=-9;dx<=9;dx++)for(let t=0;t<5;t++)put(cx+dx,f-r.floors*32-3-t,5,t?TINT.stone:TINT.darkStone,false);
       for(let d=0;d<40;d++){const x=cx-side*(5+Math.round(Math.sin(d/6)*2));put(x,f-r.floors*32+d,5,TINT.vine,false);if(d%6===3)put(x-side,f-r.floors*32+d,5,TINT.green,false)}
     }
+    // Torn banners, burning braziers and a ram watching from the top.
+    for(const side of [-1,1]){
+      const cx=r.x+side*(r.half-13),hangUp=r.floors*30-3;
+      for(let dy=0;dy<24;dy++)for(let dx=-5;dx<=5;dx++){
+        if(dy>18&&Math.abs(dx)<(dy-18))continue;
+        put(cx+dx,f-hangUp+dy,5,Math.abs(dx)===5||dy===2?TINT.gold:Math.abs(dx)+Math.abs(dy-10)<4?TINT.glow:TINT.red,false);
+      }
+      const px=r.x+side*r.half,cap=r.floors*32+8;
+      for(let dy=0;dy<4;dy++)for(let dx=-4;dx<=4;dx++)put(px+dx,f-cap-dy+3,5,TINT.darkWood,false);
+      if(side<0)for(let dy=0;dy<13;dy++){const half=Math.round((1-Math.abs(dy-4)/10)*5);
+        for(let dx=-half;dx<=half;dx++)put(px+dx,f-cap-4-dy,5,dy>8?TINT.red:Math.abs(dx)<2&&dy<7?TINT.glow:dy<9?TINT.gold:TINT.orange,false);}
+      else{
+        for(let dy=0;dy<9;dy++)for(let dx=-5;dx<=5;dx++)if(dy<6||Math.abs(dx)<4)put(px+dx,f-cap-4-dy,5,TINT.stone,false);
+        for(const s of [-1,1])for(const [dx,dy] of [[4,8],[5,9],[6,9],[7,8],[7,7],[7,6],[6,5],[5,6]])
+          for(let t=0;t<2;t++)put(px+s*dx,f-cap-4-dy-t,5,TINT.white,false);
+        for(const s of [-2,2])put(px+s,f-cap-10,5,TINT.glow,false);
+      }
+    }
     for(let level=1;level<=r.floors;level++){
       const up=level*30,gap=level%2?-1:1;
       for(let dx=-r.half;dx<=r.half;dx++){
         // Each floor has one collapsed end; moss drips from its edge.
         if(dx*gap>r.half*.55&&level<r.floors)continue;
         const x=r.x+dx;
-        put(x,f-up,5,64|TINT.stoneLedge,false);put(x,f-up+1,5,64|TINT.stoneLedge,false);
+        put(x,f-up,5,64|TINT.edge,false);put(x,f-up+1,5,64|TINT.stoneLedge,false);
         put(x,f-up+2,5,TINT.darkStone,false);
         if(noise(x,level)<.2)for(let d=3;d<3+Math.floor(noise(x,level+9)*7);d++)put(x,f-up+d,5,TINT.vine,false);
       }
