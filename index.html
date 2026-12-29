@@ -836,7 +836,7 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
   }else {q[0]=i;mark[i]=serial;}
   while(head<tail){
    const j=q[head++],x=j%W;
-   if(old===0&&terrainAnchor(j,solidWest))anchored=true;
+   if(old===0&&!anchored&&terrainAnchor(j,solidWest))anchored=true;
    const ref=links?.worldToRef.get(j);
    if(ref!==undefined){
     for(let d=0;d<4;d++){
