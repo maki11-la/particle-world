@@ -678,6 +678,7 @@ function worldTree(seed,left,top,w,h,write){
   if(v1<-80||v0>T.top+160)return;
   const noise=(x,y)=>{let n=Math.imul(x*374761393+y*668265263^seed,0x85ebca6b);return ((n^(n>>>13))>>>0)%1000/1000};
   const out=new Uint16Array(w*h),set=(u,v,code)=>{const x=u-u0,y=v1-v;if(x>=0&&x<w&&y>=0&&y<h)out[x+y*w]=code};
+  const stand=(u,v,tint)=>{set(u,v,5<<8|192|tint);set(u,v-1,5<<8|192|tint)};
   const leaf=(u,v,tint)=>set(u,v,5<<8|128|tint),wood=4<<8|128,footing=4<<8|192;
   const misses=(a,b,c,d)=>a>u1||c<u0||b>v1||d<v0;
   for(const c of tree.leaves){
@@ -704,9 +705,8 @@ function worldTree(seed,left,top,w,h,write){
       if(ex*ex+ey*ey<=r*r)mark(u,v);
     }
   };
-  for(const m of tree.limbs)if(m.walk)capsule(m);
+  for(const m of tree.limbs)capsule(m);
   const boughs=solid.slice();
-  for(const m of tree.limbs)if(!m.walk)capsule(m);
   for(let v=Math.max(v0,-20);v<=Math.min(v1+2,T.trunk);v++){
     const whole=tree.half(v);
     for(let i=0;i<5;i++){
@@ -733,7 +733,7 @@ function worldTree(seed,left,top,w,h,write){
         oval(u,v,r+4,r+4,(x,y,d)=>leaf(x,y,d>.62?TINT.darkWood:TINT.glow));
         for(let d=-r;d<=r;d++){leaf(u+d,v,TINT.darkWood);leaf(u,v+d,TINT.darkWood)}
         for(let dx=-r-3;dx<=r+3;dx++){for(let d=0;d<4;d++)leaf(u+dx,v-r-5-d,10);
-          if(noise(u+dx,v)>.45)leaf(u+dx,v-r-4,noise(u+dx>>1,v)>.5?TINT.red:TINT.lime)}
+          stand(u+dx,v-r-5,10);if(noise(u+dx,v)>.45)leaf(u+dx,v-r-4,noise(u+dx>>1,v)>.5?TINT.red:TINT.lime)}
       }else if(kind===1){
         // An arched door under a shingled awning.
         for(let dy=-22;dy<=14;dy++)for(let dx=-11;dx<=11;dx++){
@@ -742,6 +742,7 @@ function worldTree(seed,left,top,w,h,write){
         }
         oval(u,v+4,4,4,(x,y,d)=>leaf(x,y,d>.6?TINT.darkWood:TINT.glow));leaf(u+5,v-8,TINT.gold);leaf(u+6,v-8,TINT.gold);
         for(let t=0;t<9;t++)for(let dx=-19+t;dx<=19-t;dx++)leaf(u+dx,v+17+t,(dx+t*3)%7===0||t===0?TINT.darkWood:TINT.red);
+        for(let dx=-19;dx<=19;dx++)stand(u+dx,v+17+Math.min(8,19-Math.abs(dx)),TINT.red);
         for(let d=0;d<=8;d++)leaf(u-16,v+16-d,TINT.darkWood);
         oval(u-16,v+3,4,5,(x,y,d)=>leaf(x,y,d>.55?TINT.orange:TINT.glow));
       }else if(kind===2){
@@ -749,6 +750,7 @@ function worldTree(seed,left,top,w,h,write){
         const rx=13+Math.floor(noise(u,v)*12),ry=18+Math.floor(noise(v,u)*16);
         oval(u,v,rx,ry,(x,y,d)=>set(x,y,d>.8?4<<8|128:5<<8|128|(d>.56?10:TINT.darkWood)));
         if(noise(u,v+1)>.4)for(const side of [-1,1]){leaf(u+side*4,v-4,TINT.glow);leaf(u+side*4+1,v-4,TINT.glow)}
+        for(let dx=-rx+3;dx<=rx-3;dx++)stand(u+dx,v-Math.round(ry*Math.sqrt(1-dx*dx/(rx*rx)))+2,10);
         for(let dx=-rx;dx<=rx;dx+=3)for(let d=0;d<3+noise(u+dx,v)*9;d++)leaf(u+dx,v-ry+3-d,d%3?TINT.vine:TINT.green);
       }else if(kind===3){
         // Bracket mushrooms in a stepped cluster.
@@ -756,17 +758,20 @@ function worldTree(seed,left,top,w,h,write){
           const cap=noise(u,v)>.5?TINT.orange:TINT.pink;
           for(let y=0;y<=r*.6;y++){const half=Math.round(r*Math.sqrt(1-(y/(r*.62))**2));
             for(let x=-half;x<=half;x++)leaf(u+dx+x,v+dy+y,y<2?TINT.white:noise(u+x>>1,v+y>>1)<.16?TINT.white:cap)}
+          for(let x=-r+2;x<=r-2;x++)stand(u+dx+x,v+dy+Math.floor(r*.62*Math.sqrt(1-(x/r)**2)),cap);
           for(let x=-r+3;x<=r-3;x+=3)for(let y=1;y<4;y++)leaf(u+dx+x,v+dy-y,TINT.white);
         }
       }else if(kind===4){
         // Moss with small flowers, trailing downwards.
         oval(u,v,26,17,(x,y,d)=>{if(d+(noise(x>>2,y>>2)-.5)*.9<.8)leaf(x,y,noise(x>>1,y>>1)>.62?TINT.lime:noise(x>>3,y>>3)>.5?TINT.green:TINT.deep)});
+        for(let dx=-20;dx<=20;dx++)stand(u+dx,v+3,noise(u+dx>>1,v)>.5?TINT.lime:TINT.green);
         for(let dx=-22;dx<=22;dx+=4){const length=noise(u+dx,v)*34;for(let d=0;d<length;d++)leaf(u+dx+(d>>3&1),v-13-d,TINT.vine)}
         for(let i=0;i<7;i++){const x=u+Math.round((noise(i,u)-.5)*38),y=v+Math.round((noise(i,v)-.5)*22),tone=[TINT.white,TINT.blossom,TINT.gold,TINT.purple][(i+row)%4];
           for(const [a,b] of [[-1,0],[1,0],[0,1],[0,-1]])leaf(x+a,y+b,tone);leaf(x,y,TINT.gold)}
       }else{
         // A burl with growth rings, and a long ivy strand beside it.
         oval(u,v,15,13,(x,y,d)=>set(x,y,Math.floor(Math.sqrt(d)*7)&1?4<<8|128:5<<8|128|TINT.darkWood));
+        for(let dx=-11;dx<=11;dx++)stand(u+dx,v+Math.floor(13*Math.sqrt(1-dx*dx/225)),TINT.darkWood);
         for(let d=0;d<120;d++){const x=u+22+Math.round(Math.sin(d/13+row)*6),y=v+28-d;
           leaf(x,y,TINT.vine);leaf(x+1,y,TINT.vine);
           if(d%7===0){const side=d%14?1:-1;for(const [a,b] of [[2,0],[3,0],[3,1],[4,1],[3,-1]])leaf(x+side*a,y+b,d%21?TINT.green:TINT.lime)}}
@@ -868,7 +873,7 @@ function ruins(seed,left,top,w,h,write,pool){
     }
     // Fallen blocks lie at the foot.
     for(const [dx,bw,bh] of [[-r.half-22,9,6],[r.half+14,12,4],[r.half+28,6,3]])
-      for(let x=0;x<bw;x++)for(let up=1;up<=bh;up++)put(r.x+dx+x,WorldStream.naturalSurface(seed,r.x+dx+x)-up,5,up===bh||x===0?TINT.stone:TINT.darkStone,false);
+      for(let x=0;x<bw;x++)for(let up=1;up<=bh;up++)put(r.x+dx+x,WorldStream.naturalSurface(seed,r.x+dx+x)-up,5,(up>=bh-1?64:0)|(up===bh||x===0?TINT.stone:TINT.darkStone),false);
     for(const side of [-1,1]){
       const cx=r.x+side*r.half,broken=r.height+10-Math.floor(noise(cx,1)*22);
       for(let dx=-6;dx<=6;dx++){
@@ -877,7 +882,7 @@ function ruins(seed,left,top,w,h,write,pool){
           if(up<=0)put(cx+dx,f-up,2,0,true);else put(cx+dx,f-up,5,brick(cx+dx,up),false);
       }
       // Carved cap and a vine trailing from it.
-      for(let dx=-9;dx<=9;dx++)for(let t=0;t<5;t++)put(cx+dx,f-r.floors*32-3-t,5,t?TINT.stone:TINT.darkStone,false);
+      for(let dx=-9;dx<=9;dx++)for(let t=0;t<5;t++)put(cx+dx,f-r.floors*32-3-t,5,(t>2?64:0)|(t?TINT.stone:TINT.darkStone),false);
       for(let d=0;d<40;d++){const x=cx-side*(5+Math.round(Math.sin(d/6)*2));put(x,f-r.floors*32+d,5,TINT.vine,false);if(d%6===3)put(x-side,f-r.floors*32+d,5,TINT.green,false)}
     }
     // Torn banners, burning braziers and a ram watching from the top.
@@ -888,7 +893,7 @@ function ruins(seed,left,top,w,h,write,pool){
         put(cx+dx,f-hangUp+dy,5,Math.abs(dx)===5||dy===2?TINT.gold:Math.abs(dx)+Math.abs(dy-10)<4?TINT.glow:TINT.red,false);
       }
       const px=r.x+side*r.half,cap=r.floors*32+8;
-      for(let dy=0;dy<4;dy++)for(let dx=-4;dx<=4;dx++)put(px+dx,f-cap-dy+3,5,TINT.darkWood,false);
+      for(let dy=0;dy<4;dy++)for(let dx=-4;dx<=4;dx++)put(px+dx,f-cap-dy+3,5,(dy>1?64:0)|TINT.darkWood,false);
       if(side<0)for(let dy=0;dy<13;dy++){const half=Math.round((1-Math.abs(dy-4)/10)*5);
         for(let dx=-half;dx<=half;dx++)put(px+dx,f-cap-4-dy,5,dy>8?TINT.red:Math.abs(dx)<2&&dy<7?TINT.glow:dy<9?TINT.gold:TINT.orange,false);}
       else{
@@ -977,7 +982,7 @@ function swamp(seed,left,top,w,h,E,write,sites){
     const x=l+dx;
     for(let y=logY;y<bedAt(x);y++)for(let k=-4;k<=4;k++)plant(x+k,y,(k+(y>>2))%4?TINT.brown:TINT.darkWood);
     for(const [mx,up] of [[-6,3],[6,8]]){for(let d=0;d<=3;d++)plant(x+mx+(mx<0?1:-1)*(d>1?0:1),logY+up+d,TINT.white);
-      for(let k=-3;k<=3;k++){plant(x+mx+k,logY+up,k%2?TINT.red:TINT.white);if(Math.abs(k)<3)plant(x+mx+k,logY+up-1,TINT.red);}}
+      for(let k=-3;k<=3;k++){footing(x+mx+k,logY+up,k%2?TINT.red:TINT.white);if(Math.abs(k)<3)footing(x+mx+k,logY+up-1,TINT.red);}}
   }
   for(let x=l+27;x<=l+51;x++){
     footing(x,logY-3,TINT.brown);
