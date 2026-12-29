@@ -711,13 +711,51 @@ function worldTree(seed,left,top,w,h,write){
     const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&Math.abs(u)>tree.half(v)+3&&(!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
     set(u,v,top?footing:wood);
   }
-  for(const sh of tree.shelves){
-    if(misses(sh.x-sh.half,sh.up-9,sh.x+sh.half,sh.up))continue;
-    for(let dx=-sh.half;dx<=sh.half;dx++){
-      const sag=Math.round(dx*dx/(sh.half*sh.half)*3);
-      set(sh.x+dx,sh.up,footing);set(sh.x+dx,sh.up-1,footing);
-      for(let d=2;d<9-sag*2;d++)leaf(sh.x+dx,sh.up-d,d<4?TINT.brown:TINT.darkWood);
+  // Trunk shelves are bark knots overgrown with leaves and ivy. The two top
+  // rows stay bare enough to read; everything else hangs from or frames them.
+  const tuft=(u,v,rx,ry,low)=>{
+    for(let dy=-ry;dy<=ry;dy++)for(let dx=-rx;dx<=rx;dx++){
+      const d=dx*dx/(rx*rx)+dy*dy/(ry*ry)+(noise(u+dx>>1,v+dy>>1)-.5)*.7;
+      if(d>1||v+dy>low)continue;
+      const shade=noise(u+dx>>1,v+dy)-dy/ry*.35;
+      leaf(u+dx,v+dy,shade>.72?TINT.lime:shade<.25?TINT.deep:TINT.green);
     }
+  };
+  for(const sh of tree.shelves){
+    if(misses(sh.x-sh.half-14,sh.up-46,sh.x+sh.half+14,sh.up+8))continue;
+    for(let dx=-sh.half;dx<=sh.half;dx++){
+      set(sh.x+dx,sh.up,footing);set(sh.x+dx,sh.up-1,footing);
+      const deep=3+Math.round((1-dx*dx/(sh.half*sh.half))*3+noise(sh.x+dx>>2,sh.up)*3);
+      for(let d=2;d<deep;d++)leaf(sh.x+dx,sh.up-d,d<4?TINT.brown:TINT.darkWood);
+    }
+    // Clumps of leaves bulge below and beyond both ends.
+    for(let dx=-sh.half,i=0;dx<=sh.half;dx+=11,i++){
+      const roll=noise(sh.x+dx,sh.up+i);
+      tuft(sh.x+dx,sh.up-4-Math.floor(roll*4),5+Math.floor(roll*5),3+Math.floor(noise(sh.x+dx,i)*3),sh.up-2);
+    }
+    for(const side of [-1,1]){
+      const roll=noise(sh.x+side*31,sh.up),big=noise(sh.up,sh.x+side*17);
+      tuft(sh.x+side*(sh.half+Math.floor(roll*7)-1),sh.up-1-Math.floor(big*9),4+Math.floor(big*10),3+Math.floor(roll*8),sh.up+3);
+      if(roll>.45)tuft(sh.x+side*(sh.half-7),sh.up-9-Math.floor(big*5),6,5,sh.up-2);
+    }
+    // Ivy trails of uneven length, a flower here and there.
+    for(let dx=-sh.half+3,i=0;dx<sh.half;dx+=7,i++){
+      const roll=noise(sh.x+dx,sh.up*3+i);
+      if(roll<.3)continue;
+      const length=8+Math.floor(noise(sh.x+dx+7,sh.up)*30);
+      for(let d=5;d<5+length;d++){
+        const u=sh.x+dx+Math.round(Math.sin(d/6+i)*1.6),v=sh.up-d;
+        leaf(u,v,TINT.vine);
+        if(d%5===0){const side=d%10?1:-1;leaf(u+side,v,TINT.green);leaf(u+side*2,v,TINT.lime);leaf(u+side,v-1,TINT.green)}
+      }
+    }
+    for(const [dx,dy] of [[-.7,-3],[.35,-5],[.85,-2]]){
+      const u=sh.x+Math.round(dx*sh.half),v=sh.up+dy,tone=[TINT.white,TINT.gold,TINT.blossom,TINT.purple][Math.floor(noise(u,v)*4)];
+      for(const [x,y] of [[-1,0],[1,0],[0,1],[0,-1]])leaf(u+x,v+y,tone);
+      leaf(u,v,TINT.gold);
+    }
+    // A sprig or two of grass pokes up without hiding the surface.
+    for(let dx=-sh.half+2;dx<sh.half;dx+=5)if(noise(sh.x+dx,sh.up+9)>.6)for(let d=1;d<=2+(dx&1);d++)leaf(sh.x+dx,sh.up+d,TINT.lime);
   }
   for(const c of tree.vines){
     if(misses(c.x-6,c.up-c.length,c.x+6,c.up))continue;
