@@ -10,8 +10,8 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
   const a=raster(-900,-200,600,320),b=raster(-700,-120,200,160);let seam=0;for(let y=0;y<160;y++)for(let x=0;x<200;x++)if(a[x+200+(y+80)*600]!==b[x+y*200])seam++;
   const s=adventure.stream;for(let i=0;i<20;i++){enemies=[];sim()}
   const f=WorldStream.naturalSurface(seed,xs[0]),i=xs[0]-s.x+(f-30-s.y)*W;
-  return {count:xs.length,seam,trunk:s.floraTint[i]&128,wood:cellMaterial(i),groups:groups.length}})()`);
- assert.deepEqual(forest,{count:8,seam:0,trunk:128,wood:4,groups:0});
+  return {count:xs.length,seam,trunk:sceneryAt(xs[0]-s.x,f-30-s.y)>>8,solid:cellMaterial(i),groups:groups.length}})()`);
+ assert.deepEqual(forest,{count:8,seam:0,trunk:4,solid:0,groups:0});
  // One-way footings: jump up through the first shelf fungus and land on it.
  const ledge=await run(`(()=>{const s=adventure.stream,seed=profile.world.seed,x=-304,f=WorldStream.naturalSurface(seed,-330);
   const calm=()=>{enemies=[];battle.hp=battle.max;sim()};
@@ -36,9 +36,16 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
  assert.equal(slide.armed,slide.onLedge,'sliding down drops only from a footing '+JSON.stringify(slide));
  // Foliage kinds, hanging vines, fruit and ruins are all part of the raster.
  const variety=await run(`(()=>{const seed=profile.world.seed,tints=new Set();
-  WorldCity.bedrock.landscape(seed,-2350,-260,2200,400,WorldEcology,(x,y,m,q=0)=>{if(q&64)tints.add(m===4?'wood':m===5&&q%64!==15?'leaf':'stone');if(m===5&&q&128)tints.add(q&63)});
+  for(const code of WorldCity.bedrock.scenery(seed,WorldEcology).cells){if(!code)continue;const m=code>>8,q=code&255;
+   if(q&64)tints.add(m===4?'wood':q%64!==15?'leaf':'stone');if(m===5)tints.add(q&63)}
   return [3,4,8,9,15,17,19,23,'wood','stone'].filter(t=>!tints.has(t))})()`);
  assert.deepEqual(variety,[],'blossom, fruit, ruins, footings and vines');
+ // The trees are scenery: swinging at them drops nothing and stays light.
+ const smash=await run(`(()=>{const s=adventure.stream;streamRecord(s);streamLoad(s,-330-Math.floor(W/2),0);p.x=-318-s.x;p.y=WorldStream.naturalSurface(profile.world.seed,-318)-p.h-6-s.y;vy=0;
+  const calm=()=>{enemies=[];battle.hp=battle.max;sim()};for(let i=0;i<90;i++)calm();let most=0;
+  for(let a=0;a<6;a++){p.dir=a&1?1:-1;expeditionQuickAttack();for(let i=0;i<50;i++){calm();most=Math.max(most,groups.reduce((n,g)=>n+g.cells.length,0))}}
+  return {most}})()`);
+ assert.ok(smash.most<200,'hitting a giant tree does not bring it down '+JSON.stringify(smash));
  await open();
  // Climb with the game's own movement, from the ordinary start.
  const climb=await run(search(-330));

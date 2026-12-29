@@ -675,6 +675,7 @@ function buildGiantTree(seed,index){
   for(const [x,y,turn,length,r] of CROWNS[kind.crown])
     branch(flip*x,k(y),(flip>0?turn:1-turn)*P+(rnd()-.5)*.18,k(length),k(r),2);
   const [first,second,third]=kind.leaves;
+  const beside=(x,up)=>up<104*size&&Math.abs(x-lean*.2*up/96)<(21-8*up/96)*size+11;
   for(const [cx,cy,rx,ry] of clumps){
     const main=rnd()<.6?first:rnd()<.6?second:third;
     for(let dy=-Math.floor(ry);dy<=ry;dy++){
@@ -683,7 +684,7 @@ function buildGiantTree(seed,index){
         const x=Math.round(cx+dx),y=Math.round(cy+dy),shade=noise(x>>2,y>>2)-dy/ry*.45;
         // Separate little leaves at the rim, clustered shades inside.
         const rim=Math.abs(dx)>half-4||Math.abs(dy)>ry-2;
-        if(!rim||noise(x>>1,y>>1)<.5)plant(x,y,shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main);
+        if(!beside(x,y)&&(!rim||noise(x>>1,y>>1)<.5))plant(x,y,shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main);
       }
     }
   }
@@ -728,7 +729,7 @@ function buildGiantTree(seed,index){
       for(let t=1;t<thick;t++)set(x+side*d,surface-t,t<2?67:64);
       set(x+side*d,surface,67);if(d>12)deco(x+side*d,surface);
       if(d>length*.5){const rise=Math.round((d-length*.5)*.6);set(x+side*d,surface+rise,64);set(x+side*d,surface+rise-1,64);
-        if(d%6===0)for(let dx=-4;dx<=4;dx++)for(let dy=-2;dy<=2;dy++)if(dx*dx+dy*dy*4<=17)plant(x+side*d+dx,surface+rise+dy,kind.leaves[(d+dy)%3]);}
+        if(d%6===0)for(let dx=-4;dx<=4;dx++)for(let dy=-2;dy<=2;dy++)if(dx*dx+dy*dy*4<=17&&!beside(x+side*d+dx,surface+rise+dy))plant(x+side*d+dx,surface+rise+dy,kind.leaves[(d+dy)%3]);}
     }
     const cx=x+side*length,tone=kind.leaves[Math.floor(rnd()*3)];
     for(let dy=-6;dy<=5;dy++){
@@ -737,20 +738,13 @@ function buildGiantTree(seed,index){
         const xx=cx+dx,y=up+dy,shade=noise(xx>>2,y>>2)-dy/6*.45;
         if(Math.abs(dx)>half-3&&noise(xx>>1,y>>1)>.5)continue;
         const tint=shade>.72?kind.leaves[2]:shade<.18?kind.leaves[1]:tone;
-        if(dy<0||noise(xx,y)<.35)plant(xx,y,tint);
+        if(!beside(xx,y)&&(dy<0||noise(xx,y)<.35))plant(xx,y,tint);
       }
     }
   };
   for(const [x,y,side] of shelves)shoot(x,y,side,26);
   for(const [side,up,out] of [[1,24,36],[-1,42,34],[1,62,32],[-1,82,30],[1,102,28]])
     shoot(side*flip*10+Math.round(lean*.2*up/96),Math.round(up*size),side*flip,out-4);
-  // Ivy winds up the trunk.
-  for(const phase of [0,P])for(let up=2;up<k(100);up++){
-    const x=Math.round(Math.sin(up/13+phase+index)*(18-up*.07)+lean*.2*up/96);
-    plant(x,up,TINT.vine);plant(x+1,up,TINT.vine);
-    if(up%5===0){const s=up%10?1:-1;for(const [dx,dy] of [[1,0],[2,0],[2,1],[3,1],[2,-1]])plant(x+s*dx,up+dy,up%15?TINT.green:TINT.lime);}
-    if(up%23===7)for(const [dx,dy] of [[0,1],[-1,0],[1,0],[0,-1],[0,0]])plant(x+dx*2,up+dy*2,dx||dy?petals[index%petals.length]:TINT.gold);
-  }
   // Paper lanterns hang on cords below the broad boughs.
   const hang=steps.filter(v=>v[1]>55&&Math.abs(v[0])>40);
   for(let i=0;i<7&&hang.length;i++){
@@ -960,9 +954,22 @@ function swamp(seed,left,top,w,h,E,write,sites){
   for(let dy=0;dy<5;dy++)for(let dx=-4;dx<=4;dx++)if(dx*dx/18+(dy-1)*(dy-1)/9<=1)plant(fx+dx,fy-dy,dy===0?TINT.yellow:TINT.green);
   for(const side of [-2,2]){plant(fx+side,fy-4,TINT.white);plant(fx+side,fy-5,TINT.white);plant(fx+side+(side<0?1:-1),fy-4,TINT.darkWood);}
 }
-const bedrock=Object.freeze({...reservoirs,giantTrees:GIANT_TREES,swamp:SWAMP,landscape:(seed,left,top,w,h,eco,write,home)=>{
+// Trunks, leaves, ruins and pond plants are painted scenery, not particles:
+// nothing to cut, nothing to collapse. Only earth, stone, mud and buried roots
+// are written into the world. Code: material<<8 | 128 | footing 64 | tint.
+const SCENERY=Object.freeze({left:-2300,top:-320,width:2320,height:560});
+let sceneryCache=null;
+function scenery(seed,eco){
+  if(sceneryCache?.seed===seed)return sceneryCache;
+  const {left,top,width,height}=SCENERY,cells=new Uint16Array(width*height),sites=[];
+  const write=(x,y,m,q=0)=>{const i=x-left+(y-top)*width;if(x<left||x>=left+width||y<top||y>=top+height)return;cells[i]=q&128?m<<8|q:0};
+  swamp(seed,left,top,width,height,eco,write,sites);giantTree(seed,left,top,width,height,write,sites);
+  return sceneryCache={seed,left,top,width,height,cells};
+}
+const bedrock=Object.freeze({...reservoirs,giantTrees:GIANT_TREES,swamp:SWAMP,scenery,landscape:(seed,left,top,w,h,eco,write,home)=>{
   const sites=wallLandscape(seed,left,top,w,h,eco,write,home,true,16);
-  if(!home){swamp(seed,left,top,w,h,eco,write,sites);giantTree(seed,left,top,w,h,write,sites);}
+  const solid=(x,y,m,q=0)=>{if(!(q&128))write(x,y,m,q)};
+  if(!home){swamp(seed,left,top,w,h,eco,solid,sites);giantTree(seed,left,top,w,h,solid,sites);}
   return sites;
 }});
  return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega,living,deep,lush,reservoirs,bedrock});
