@@ -717,7 +717,7 @@ function buildGiantTree(seed,index){
   // gentler boughs keep their bark, with a few tufts of moss.
   for(const [x,y,r] of steps){
     const gx=Math.round(x),gy=Math.round(y+r);
-    leafFooting(gx,gy,TINT.edge);set(gx,gy-1,67);
+    set(gx,gy,67);set(gx,gy-1,67);
     deco(gx,gy);
   }
   // Leafy side shoots grow where the bark would be too high to reach.
@@ -726,7 +726,7 @@ function buildGiantTree(seed,index){
     for(let d=0;d<=length;d++){
       const q=d/length,surface=up-Math.round(3*(1-q)*(1-q)),thick=d<length*.3?5:d<length*.65?4:3;
       for(let t=1;t<thick;t++)set(x+side*d,surface-t,t<2?67:64);
-      leafFooting(x+side*d,surface,TINT.edge);if(d>12)deco(x+side*d,surface);
+      set(x+side*d,surface,67);if(d>12)deco(x+side*d,surface);
       if(d>length*.5){const rise=Math.round((d-length*.5)*.6);set(x+side*d,surface+rise,64);set(x+side*d,surface+rise-1,64);
         if(d%6===0)for(let dx=-4;dx<=4;dx++)for(let dy=-2;dy<=2;dy++)if(dx*dx+dy*dy*4<=17)plant(x+side*d+dx,surface+rise+dy,kind.leaves[(d+dy)%3]);}
     }
@@ -853,7 +853,7 @@ function ruins(seed,left,top,w,h,write,pool){
         // Each floor has one collapsed end; moss drips from its edge.
         if(dx*gap>r.half*.55&&level<r.floors)continue;
         const x=r.x+dx;
-        put(x,f-up,5,64|TINT.edge,false);put(x,f-up+1,5,64|TINT.stoneLedge,false);
+        put(x,f-up,5,64|TINT.stone,false);put(x,f-up+1,5,64|TINT.stoneLedge,false);
         put(x,f-up+2,5,TINT.darkStone,false);
         if(noise(x,level)<.2)for(let d=3;d<3+Math.floor(noise(x,level+9)*7);d++)put(x,f-up+d,5,TINT.vine,false);
       }
@@ -938,7 +938,7 @@ function swamp(seed,left,top,w,h,E,write,sites){
   // Lily pads rest on the water; some are in flower.
   for(const [dx,half] of [[12,5],[24,4],[55,6],[66,4]]){
     const x=l+dx,y=f-1;
-    for(let k=-half;k<=half;k++){footing(x+k,y,TINT.edge);if(Math.abs(k)<half-2)plant(x+k,y+1,TINT.green);}
+    for(let k=-half;k<=half;k++){footing(x+k,y,TINT.green);if(Math.abs(k)<half-2)plant(x+k,y+1,TINT.green);}
     if(dx%12===0)for(const [px,py] of [[0,-1],[-1,-1],[1,-1],[-2,-2],[2,-2],[0,-2],[-1,-3],[1,-3],[0,-4]])
       plant(x+px,y+py,py===-2&&!px?TINT.gold:Math.abs(px)>1?TINT.pink:TINT.blossom);
   }
@@ -951,7 +951,7 @@ function swamp(seed,left,top,w,h,E,write,sites){
       for(let k=-3;k<=3;k++){plant(x+mx+k,logY+up,k%2?TINT.red:TINT.white);if(Math.abs(k)<3)plant(x+mx+k,logY+up-1,TINT.red);}}
   }
   for(let x=l+27;x<=l+51;x++){
-    footing(x,logY-3,TINT.edge);
+    footing(x,logY-3,TINT.brown);
     for(let d=0;d<3;d++)plant(x,logY-2+d,d===2?TINT.darkWood:(x%9<2?TINT.darkWood:TINT.brown));
     if(noise(x,11)<.12)for(let d=1;d<3+noise(x,12)*6;d++)plant(x,logY+d,TINT.vine);
   }

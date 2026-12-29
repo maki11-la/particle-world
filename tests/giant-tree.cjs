@@ -23,6 +23,17 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
   return {top,start,highest,feet:s.y+p.y+p.h,on:grounded(),face}})()`);
  assert.ok(ledge.top&&ledge.start>ledge.top&&ledge.highest<ledge.top,'jumps through from below '+JSON.stringify(ledge));
  assert.ok(ledge.on&&ledge.face&&ledge.feet<ledge.start,'lands on a top face '+JSON.stringify(ledge));
+ const drop=await page.evaluate(()=>window.__test.run(`(()=>{const s=adventure.stream,from=s.y+p.y+p.h;
+  for(const type of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{code:'ArrowDown',bubbles:true}));
+  for(let i=0;i<30;i++){enemies=[];battle.hp=battle.max;sim()}return {from,to:s.y+p.y+p.h}})()`));
+ assert.ok(drop.to>drop.from+4,'down input drops through the footing '+JSON.stringify(drop));
+ // Sliding a held movement arrow downwards does the same on touch screens.
+ const slide=await page.evaluate(()=>window.__test.run(`(()=>{const s=adventure.stream;let hit=false;
+  for(let i=0;i<4&&!hit;i++){expeditionJump();for(let k=0;k<60;k++){enemies=[];battle.hp=battle.max;sim();if(k>8&&grounded()){hit=true;break}}}
+  let real=false,ledge=false;for(let x=p.x;x<p.x+p.w;x++){real||=actorSolidAt(x,p.y+p.h);ledge||=ledgeAt(x,p.y+p.h)}
+  const b=document.querySelector('[data-key="left"]'),at=(type,y)=>b.dispatchEvent(new PointerEvent(type,{pointerId:71,button:0,clientX:20,clientY:y,bubbles:true}));
+  at('pointerdown',500);at('pointermove',540);const armed=onDropWindow();at('pointerup',540);return {onLedge:ledge&&!real,armed}})()`));
+ assert.equal(slide.armed,slide.onLedge,'sliding down drops only from a footing '+JSON.stringify(slide));
  // Foliage kinds, hanging vines, fruit and ruins are all part of the raster.
  const variety=await run(`(()=>{const seed=profile.world.seed,tints=new Set();
   WorldCity.bedrock.landscape(seed,-2350,-260,2200,400,WorldEcology,(x,y,m,q=0)=>{if(q&64)tints.add(m===4?'wood':m===5&&q%64!==15?'leaf':'stone');if(m===5&&q&128)tints.add(q&63)});

@@ -95,7 +95,7 @@ window.createExpeditionUI=function(api){
  pauseButton.setAttribute('aria-haspopup','dialog');pauseButton.setAttribute('aria-controls','expeditionDialog');
  pauseButton.setAttribute('aria-keyshortcuts','Escape');frame.append(pauseButton);
  pauseButton.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
- const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button type="button" id="journeyAction">アクション</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。アクションでジャンプ・防御・調べる。パリィ成功で自動反撃、防御中は押したままでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
+ const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button type="button" id="journeyAction">アクション</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。移動の操作を下へ滑らせる（キーは S・↓）と足場から降りる。アクションでジャンプ・防御・調べる。パリィ成功で自動反撃、防御中は押したままでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
  const directJump=document.querySelector('[data-key="jump"]'),directDash=document.querySelector('[data-key="dash"]');
  const context=bar.querySelector('#journeyAction');context.hidden=true;context.dataset.key='context';
  const contextHint=document.createElement('span');
