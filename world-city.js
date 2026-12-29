@@ -884,9 +884,87 @@ function giantTree(seed,left,top,w,h,write,sites){
   });
   ruins(seed,left,top,w,h,write,pool);
 }
-const bedrock=Object.freeze({...reservoirs,giantTrees:GIANT_TREES,landscape:(seed,left,top,w,h,eco,write,home)=>{
+// A shallow swamp beside the start: real water over a mud bed, waist deep for
+// the actor, with reeds, lily pads and mossy stumps to hop across.
+const SWAMP=Object.freeze({left:-196,right:-122,depth:11});
+let swampCache=null;
+function swampPool(seed,E){
+  if(swampCache?.seed===seed)return swampCache.pool;
+  const {left,right,depth}=SWAMP;let f=0;
+  for(let x=left;x<=right;x++)f=Math.max(f,WorldStream.naturalSurface(seed,x));
+  const bed=[];
+  for(let x=left;x<=right;x++){
+    const shore=Math.min(1,Math.min(x-left,right-x)/22);
+    bed.push(Math.max(WorldStream.naturalSurface(seed,x),Math.round(f+depth*shore)));
+  }
+  // Only real ground may hold the water: no swamp where a cave lies close
+  // under the bed (the mud must not become an artificial lid).
+  const width=right-left+1,top=Math.min(...bed),height=Math.max(...bed)-top+17,rock=new Uint8Array(width*height);
+  fillTerrain(seed,left,top,width,height,E,rock,width,0,16);
+  for(let i=0;i<width;i++)for(let d=0;d<16;d++)if(!rock[i+(bed[i]-top+d)*width]){swampCache={seed,pool:null};return null}
+  const x=(left+right)>>1,pool={x,y:f-1,f,id:x+','+f,kind:'water',pool:true,marsh:true,passive:true,buried:false,
+    leftBank:left,rightBank:right,extent:(right-left)/2+5,span:(right-left)/2-2,bed,depth:Math.max(...bed)-f,
+    capacity:bed.reduce((n,y)=>n+Math.max(0,y-f),0)};
+  pool.stock=WorldStream.waterPoolPoints(pool);
+  swampCache={seed,pool};return pool;
+}
+function swamp(seed,left,top,w,h,E,write,sites){
+  const {left:l,right:r}=SWAMP;
+  if(left>=r+24||left+w<=l-24)return;
+  const pool=swampPool(seed,E);if(!pool)return;
+  const f=pool.f;
+  if(pool.rightBank>=left-90&&pool.leftBank<left+w+90&&f+pool.depth>=top&&f<top+h+60)sites.push(pool);
+  const noise=(x,y)=>{let n=Math.imul(x*374761393+y*668265263^seed,0x85ebca6b);return ((n^(n>>>13))>>>0)%1000/1000};
+  const put=(x,y,m,tag=0)=>{if(x>=left&&x<left+w&&y>=top&&y<top+h)write(x,y,m,tag)};
+  // Nothing is drawn below the waterline, so every drop keeps its own cell.
+  const wet=(x,y)=>x>=l&&x<=r&&y>=f&&y<pool.bed[x-l];
+  const plant=(x,y,tint,m=5)=>{if(!wet(x,y))put(x,y,m,128|tint)},footing=(x,y,tint,m=5)=>{if(!wet(x,y))put(x,y,m,192|tint)};
+  const bedAt=x=>pool.bed[x-l]??WorldStream.naturalSurface(seed,x);
+  for(let x=l-10;x<=r+10;x++){
+    const bed=bedAt(x);
+    for(let y=WorldStream.naturalSurface(seed,x)-44;y<bed;y++)put(x,y,0);
+    // Mud over packed earth keeps the water out of the caves below.
+    for(let d=0;d<18;d++)put(x,bed+d,d<4?13:1);
+  }
+  // Reeds and cattails crowd the shallows.
+  for(let x=l+3;x<=r-3;x+=2){
+    const edge=Math.min(x-l,r-x),roll=noise(x,5);
+    if(edge>16&&roll>.12)continue;
+    const height=Math.round((edge>16?14:8)+noise(x,6)*14),base=bedAt(x);
+    for(let d=1;d<=height+(base-f);d++){
+      const lean=Math.round(d*d*(noise(x,7)-.5)/220);
+      plant(x+lean,base-d,d%5<2?TINT.lime:TINT.vine);
+      if(roll<.3&&d>height+(base-f)-7)for(const dx of [-1,0,1])plant(x+lean+dx,base-d,d===height+(base-f)?TINT.ochre:TINT.brown);
+    }
+  }
+  // Lily pads rest on the water; some are in flower.
+  for(const [dx,half] of [[12,5],[24,4],[55,6],[66,4]]){
+    const x=l+dx,y=f-1;
+    for(let k=-half;k<=half;k++){footing(x+k,y,TINT.edge);if(Math.abs(k)<half-2)plant(x+k,y+1,TINT.green);}
+    if(dx%12===0)for(const [px,py] of [[0,-1],[-1,-1],[1,-1],[-2,-2],[2,-2],[0,-2],[-1,-3],[1,-3],[0,-4]])
+      plant(x+px,y+py,py===-2&&!px?TINT.gold:Math.abs(px)>1?TINT.pink:TINT.blossom);
+  }
+  // Two mossy stumps carry a fallen log across the middle.
+  const logY=f-12;
+  for(const dx of [32,46]){
+    const x=l+dx;
+    for(let y=logY;y<bedAt(x);y++)for(let k=-4;k<=4;k++)plant(x+k,y,(k+(y>>2))%4?TINT.brown:TINT.darkWood);
+    for(const [mx,up] of [[-6,3],[6,8]]){for(let d=0;d<=3;d++)plant(x+mx+(mx<0?1:-1)*(d>1?0:1),logY+up+d,TINT.white);
+      for(let k=-3;k<=3;k++){plant(x+mx+k,logY+up,k%2?TINT.red:TINT.white);if(Math.abs(k)<3)plant(x+mx+k,logY+up-1,TINT.red);}}
+  }
+  for(let x=l+27;x<=l+51;x++){
+    footing(x,logY-3,TINT.edge);
+    for(let d=0;d<3;d++)plant(x,logY-2+d,d===2?TINT.darkWood:(x%9<2?TINT.darkWood:TINT.brown));
+    if(noise(x,11)<.12)for(let d=1;d<3+noise(x,12)*6;d++)plant(x,logY+d,TINT.vine);
+  }
+  // A frog watches from the log, with two bright eyes.
+  const fx=l+40,fy=logY-4;
+  for(let dy=0;dy<5;dy++)for(let dx=-4;dx<=4;dx++)if(dx*dx/18+(dy-1)*(dy-1)/9<=1)plant(fx+dx,fy-dy,dy===0?TINT.yellow:TINT.green);
+  for(const side of [-2,2]){plant(fx+side,fy-4,TINT.white);plant(fx+side,fy-5,TINT.white);plant(fx+side+(side<0?1:-1),fy-4,TINT.darkWood);}
+}
+const bedrock=Object.freeze({...reservoirs,giantTrees:GIANT_TREES,swamp:SWAMP,landscape:(seed,left,top,w,h,eco,write,home)=>{
   const sites=wallLandscape(seed,left,top,w,h,eco,write,home,true,16);
-  if(!home)giantTree(seed,left,top,w,h,write,sites);
+  if(!home){swamp(seed,left,top,w,h,eco,write,sites);giantTree(seed,left,top,w,h,write,sites);}
   return sites;
 }});
  return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega,living,deep,lush,reservoirs,bedrock});
