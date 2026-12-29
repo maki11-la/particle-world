@@ -7,10 +7,11 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const initial=await run(`(()=>{
   const st=adventure.stream;streamRecord(st);streamLoad(st,-202,98);enemies=[];adventure.drops=[];adventure.waterDrops=[];groups=[];heat.clear();burning.clear();kicks.clear();bondScars.clear();
   const x=p.x+22,y=112;p.y=y-p.h;p.dir=1;vy=xrem=yrem=recoil=0;
-  for(let u=x-38;u<x+55;u++)for(let v=10;v<132;v++)put(u,v,v>=y?7:0,0);
+  for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
+ for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
   for(let u=x;u<x+8;u++)for(let v=65;v<y;v++)put(u,v,4,0);
   rebuild();rngState=0x12345678;cam=Math.max(0,p.x-100);
-  const count=()=>{let total=0,loose=0;for(let u=x-38;u<x+55;u++)for(let v=10;v<132;v++){let i=u+v*W;if(cellMaterial(i)===4){total++;if(cellOwner(i)===-1)loose++;}}
+  const count=()=>{let total=0,loose=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){let i=u+v*W;if(cellMaterial(i)===4){total++;if(cellOwner(i)===-1)loose++;}}
    let sizes=groups.map(b=>b.cells.filter(i=>cellMaterial(i)===4&&i%W>=x-38&&i%W<x+55).length).filter(n=>n>0).sort((a,b)=>b-a);
    const faceCount=groups.reduce((n,b)=>n+(b.rigid?fractureFaces.get(b.rigid)?.size||0:0),0);
    return {total,loose,sizes,faceCount,woodFX:adventure.fx.filter(f=>f.material==='wood').length,ownership:groups.every(b=>b.cells.every(i=>cellOwner(i)===b.id))};};
@@ -52,7 +53,8 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
  await run(`(()=>{const st=adventure.stream;streamRecord(st);streamLoad(st,-202,98);enemies=[];adventure.drops=[];adventure.waterDrops=[];groups=[];heat.clear();burning.clear();kicks.clear();bondScars.clear();
  const x=p.x+22,y=112;p.y=y-p.h;p.dir=1;vy=xrem=yrem=recoil=0;
- for(let u=x-38;u<x+55;u++)for(let v=10;v<132;v++)put(u,v,v>=y?7:0,0);
+ for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
+ for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
  for(let v=65;v<y;v++)put(x,v,4,0);
  rebuild();rngState=0x12345678;
  })()`);
@@ -65,10 +67,11 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
  const tree=await run(`(()=>{const st=adventure.stream;streamRecord(st);streamLoad(st,-202,98);enemies=[];adventure.drops=[];adventure.waterDrops=[];groups=[];heat.clear();burning.clear();kicks.clear();bondScars.clear();
  const x=p.x+22,y=112;p.y=y-p.h;p.dir=1;vy=xrem=yrem=recoil=0;
- for(let u=x-38;u<x+55;u++)for(let v=10;v<132;v++)put(u,v,v>=y?7:0,0);
+ for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
+ for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
  for(let u=x;u<x+8;u++)for(let v=65;v<y;v++){put(u,v,4,0);setFloraTag(u+v*W,128);}
  rebuild();rngState=0x12345678;cam=Math.round(expViewTarget());snapExpeditionView();
- window.countTree=()=>{let total=0,tagged=0,solid=0;for(let u=x-38;u<x+55;u++)for(let v=10;v<132;v++){const i=u+v*W;if(cellMaterial(i)===4){total++;if(nativePlantAt(i))tagged++;if(actorSolidAt(u,v))solid++;}}return {total,tagged,solid};};
+ window.countTree=()=>{let total=0,tagged=0,solid=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){const i=u+v*W;if(cellMaterial(i)===4){total++;if(nativePlantAt(i))tagged++;if(actorSolidAt(u,v))solid++;}}return {total,tagged,solid};};
  draw();return countTree();
  })()`);
  await page.keyboard.press('KeyF');
