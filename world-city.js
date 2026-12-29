@@ -683,9 +683,7 @@ function buildGiantTree(seed,index){
         const x=Math.round(cx+dx),y=Math.round(cy+dy),shade=noise(x>>2,y>>2)-dy/ry*.45;
         // Separate little leaves at the rim, clustered shades inside.
         const rim=Math.abs(dx)>half-4||Math.abs(dy)>ry-2;
-        const tint=shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main,deck=Math.round(cy+ry*.35);
-        if((y===deck||y===deck-1)&&Math.abs(dx)<half-2){leafFooting(x,y,y===deck?TINT.edge:tint);if(y===deck)deco(x,y)}
-        else if(!rim||noise(x>>1,y>>1)<.5)plant(x,y,tint);
+        if(!rim||noise(x>>1,y>>1)<.5)plant(x,y,shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main);
       }
     }
   }
@@ -739,7 +737,7 @@ function buildGiantTree(seed,index){
         const xx=cx+dx,y=up+dy,shade=noise(xx>>2,y>>2)-dy/6*.45;
         if(Math.abs(dx)>half-3&&noise(xx>>1,y>>1)>.5)continue;
         const tint=shade>.72?kind.leaves[2]:shade<.18?kind.leaves[1]:tone;
-        if(dy===0){leafFooting(xx,y,TINT.edge);deco(xx,y)}else if(dy===-1)leafFooting(xx,y,tint);else if(dy<0||noise(xx,y)<.35)plant(xx,y,tint);
+        if(dy<0||noise(xx,y)<.35)plant(xx,y,tint);
       }
     }
   };

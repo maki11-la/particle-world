@@ -26,7 +26,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
  // Foliage kinds, hanging vines, fruit and ruins are all part of the raster.
  const variety=await run(`(()=>{const seed=profile.world.seed,tints=new Set();
   WorldCity.bedrock.landscape(seed,-2350,-260,2200,400,WorldEcology,(x,y,m,q=0)=>{if(q&64)tints.add(m===4?'wood':m===5&&q%64!==15?'leaf':'stone');if(m===5&&q&128)tints.add(q&63)});
-  return [3,4,8,9,15,17,19,23,'wood','leaf','stone'].filter(t=>!tints.has(t))})()`);
+  return [3,4,8,9,15,17,19,23,'wood','stone'].filter(t=>!tints.has(t))})()`);
  assert.deepEqual(variety,[],'blossom, fruit, ruins, footings and vines');
  await open();
  // Climb with the game's own movement, from the ordinary start.
