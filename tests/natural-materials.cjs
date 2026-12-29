@@ -99,7 +99,7 @@ assert(solids[HUMUS].burnTicks>0&&solids[HUMUS].ignitionHeat>0);
 assert.equal(liquidContact.water[MUD],undefined);
 assert.deepEqual(liquidContact.water[1],{product:0,other:MUD});
 assert.deepEqual(liquidContact.water[ASH],{product:0,other:MUD});
-assert.deepEqual(liquidContact[9][SNOW],{product:2,other:'water',gas:'steam'});
+assert.deepEqual(liquidContact[9][SNOW],{product:24,other:'water',gas:'steam'});
 assert.equal(liquidContact[9][MUD].other,1);
 assert.equal(liquidContact[9][HUMUS].heat,1);
 assert.deepEqual(liquidContact[10][LIMESTONE],{product:'water',other:0,gas:'bubbles'});

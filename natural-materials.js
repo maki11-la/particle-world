@@ -21,8 +21,8 @@
  else root.NaturalMaterials=api;
 })(globalThis,function(){
  'use strict';
- const ids=Object.freeze({MUD:12,GRAVEL:13,HUMUS:14,LIMESTONE:15,SNOW:16,ASH:17,RUST:18,HEMATITE:19,COPPER_ORE:20,COAL:21,GOLD_ORE:22,BAKED:23});
- const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST,HEMATITE,COPPER_ORE,COAL,GOLD_ORE,BAKED}=ids;
+ const ids=Object.freeze({MUD:12,GRAVEL:13,HUMUS:14,LIMESTONE:15,SNOW:16,ASH:17,RUST:18,HEMATITE:19,COPPER_ORE:20,COAL:21,GOLD_ORE:22,BAKED:23,OBSIDIAN:24});
+ const {MUD,GRAVEL,HUMUS,LIMESTONE,SNOW,ASH,RUST,HEMATITE,COPPER_ORE,COAL,GOLD_ORE,BAKED,OBSIDIAN}=ids;
  const freeze=value=>{
   if(value&&typeof value==='object'&&!Object.isFrozen(value)){for(const v of Object.values(value))freeze(v);Object.freeze(value)}
   return value;
@@ -49,7 +49,10 @@
   // Country rock and sediment altered by prolonged heat beside lava: dark,
   // hard but brittle, like a contact aureole. It conducts and retains heat,
   // so the altered zone itself carries heat further. Never generated.
-  [BAKED]:{id:BAKED,name:'焼け岩',color:[124,66,46],mass:4.3,resistance:8,hard:8.5,tough:1.9,rebound:.08,compression:135,bending:190,bond:[7.5,16,5,.68],heatFlow:.17,heatSoftening:.32,expansion:.014,heatRetention:.10,fractureSpeed:1.5,friction:.042}
+  [BAKED]:{id:BAKED,name:'焼け岩',color:[124,66,46],mass:4.3,resistance:8,hard:8.5,tough:1.9,rebound:.08,compression:135,bending:190,bond:[7.5,16,5,.68],heatFlow:.17,heatSoftening:.32,expansion:.014,heatRetention:.10,fractureSpeed:1.5,friction:.042},
+  // Lava quenched by water or ice: near-black volcanic glass, so the cooled
+  // part is told apart from country rock. Hard and brittle. Never generated.
+  [OBSIDIAN]:{id:OBSIDIAN,name:'黒曜石',color:[38,28,58],mass:4.2,resistance:8,hard:8,tough:1.5,rebound:.08,compression:140,bending:170,bond:[7,15,4,.62],heatFlow:.09,heatSoftening:.35,expansion:.014,fractureSpeed:1.6,friction:.035}
  });
  // Direct additions to the native contact table. Only consume a liquid
  // once; a wet cell already represented as mud cannot absorb a second
@@ -62,7 +65,7 @@
    [ASH]:{product:0,other:MUD}
   },
   9:{
-   [SNOW]:{product:2,other:'water',gas:'steam'},
+   [SNOW]:{product:OBSIDIAN,other:'water',gas:'steam'},
    [HUMUS]:{heat:1},
    [MUD]:{other:1,gas:'steam'}
   },

@@ -29,7 +29,7 @@ const {harness}=require('./harness.cjs');
     (m===ICE||i%W>70&&i%W<107&&i<W*112)&&cellMaterial(i)===m&&cellOwner(i)===b.id).length,0);
    return {oil:count(OIL),lit:drops.filter(d=>d.burn>0).length,steam:steamFX.filter(v=>!v.acid).length,
     bubbles:steamFX.filter(v=>v.acid).length,lava:count(LAVA),water:count(WATER),acid:count(ACID),
-    stone:solids(2),ice:solids(ICE),flames:flameAir.size};
+    stone:solids(24),ice:solids(ICE),flames:flameAir.size};
   })()`);
   if(name&&process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-'+name+'.png'});
   return state;

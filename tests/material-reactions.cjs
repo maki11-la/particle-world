@@ -60,7 +60,7 @@ for(const m of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
     tick=5;thermalStep();const before=[ds.length,get(100,50),steamFX.length];
     tick++;thermalStep();
     return [before,ds.length,get(100,50),steamFX.length,groups.some(b=>b.cells.includes(at(100,50)))];
-   `),[[2,0,0],0,2,3,true],'water and lava react once, on the heat cadence, in either order');
+   `),[[2,0,0],0,24,3,true],'water and lava react once, on the heat cadence, in either order');
   }
   assert.deepEqual(await scene(`
    drop(LAVA);put(99,50,4);put(101,50,5);put(100,51,2);
@@ -71,7 +71,7 @@ for(const m of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
   assert.deepEqual(await scene(`
    put(100,51,ICE);drop(LAVA);step();
    return [get(100,50),get(100,51),ds.map(d=>d.m),molten.size];
-  `),[2,0,['water'],0],'lava and ice become stone and water');
+  `),[24,0,['water'],0],'lava and ice become obsidian and water');
   for(const m of [1,2,4]){
    assert.deepEqual(await scene(`
     put(100,51,${m},${m===1?-1:0});put(101,50,${m});drop(ACID);step(2);
@@ -85,7 +85,7 @@ for(const m of [0,1,2,3,4,5,6,7,8,9,10,11,12]){
   assert.deepEqual(await scene(`
    drop(LAVA);drop(LAVA,102);drop(WATER,101);step();
    return [ds.map(d=>d.m),[get(100,50),get(102,50)].sort(),steamFX.length];
-  `),[[9],[0,2],3],'a shared water drop can only cool one lava drop');
+  `),[[9],[0,24],3],'a shared water drop can only cool one lava drop');
   assert.deepEqual(await scene(`
    drop(LAVA,100.4);drop(WATER,101.6);put(101,50,6);step();
    return [ds.length,get(101,50),steamFX.length];
