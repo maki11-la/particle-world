@@ -35,6 +35,26 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   const counts=[];out.frozenLeak=false;for(let i=1;i<=720;i++){L.step();if(i%60===0){counts.push(L.own().length);if(L.asleep()&&counts.length>4&&counts.at(-5)!==counts.at(-1))out.frozenLeak=true}}
   out.leaked=counts[0]-counts.at(-1);out.total=adventure.waterDrops.filter(d=>d.m===LAVA).length;return out})()`);
  console.log('lava wakes',wakes);assert.ok(wakes.contact&&wakes.occupied===0&&wakes.consumed&&wakes.water&&wakes.dug&&wakes.flow>0&&wakes.leaked>0&&!wakes.frozenLeak);
+ // PERF-008: a pool cut by the window edge settles in its resident part,
+ // loses nothing across window moves, and still wakes to real edits.
+ await boot();
+ await run("window.__site=WorldCity.bedrock.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).find(p=>p.id==='-130,554'&&p.kind==='lava')");
+ const cut=await run(`(()=>{const site=window.__site,s=adventure.stream,id=site.id;
+  const inBox=(x,y)=>x>=site.leftBank-7&&x<=site.rightBank+7&&y>=site.f-8&&y<=site.f+site.depth+7;
+  const here=()=>adventure.waterDrops.filter(d=>d.m===LAVA&&inBox(d.x+s.x,d.y+s.y)).length;
+  const all=()=>here()+profile.world.ecology.fluid.filter(d=>!d.active&&d.m===LAVA&&inBox(d.x,d.y)).length;
+  const step=()=>{enemies=[];tick++;updateHeat();waterRelax(adventure)};
+  const enter=dy=>{streamRecord(s);streamLoad(s,site.leftBank-14,site.f+dy);ecoPrimePools(s);enemies=[];p.x=p.y=0};
+  let dy=20;for(;dy<400;dy+=8){enter(dy);if(site.f<s.y&&here()>300&&all()-here()>200)break}
+  const total=all(),resident=here();let at=0;for(let i=1;i<=1500&&!at;i++){step();if(s.sleepingLakes.has(id))at=i}
+  enter(-20);let later=0;for(let i=1;i<=1500&&!later;i++){step();if(s.sleepingLakes.has(id))later=i}const whole=all();
+  // Dig real rock under the resident pool.
+  enter(dy);const low=adventure.waterDrops.filter(d=>d.m===LAVA&&inBox(d.x+s.x,d.y+s.y)).reduce((b,d)=>d.y>b.y?d:b);
+  const x=Math.floor(low.x);let y=Math.floor(low.y)+1;while(y<H-1&&!a[x+y*W])y++;
+  const rock=a[x+y*W];for(let i=x-2;i<=x+2;i++)for(let j=y;j<Math.min(H,y+5);j++)put(i,j,0);
+  return{rock,dy,cutTop:site.f<s.y,stock:site.stock,total,resident,at,whole,later,woke:!s.sleepingLakes.has(id)}})()`);
+ console.log('cut pool',cut);
+ assert.ok(cut.cutTop&&cut.resident>0&&cut.resident<cut.total&&cut.at>=240&&cut.whole>=cut.total&&cut.whole<=cut.stock&&cut.later&&cut.rock>0&&cut.woke);
  await boot('&terrain=gameplay-v5');
  const old=await run(`(()=>{const s=adventure.stream,q=WorldCity.reservoirs.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).filter(q=>q.kind==='lava'&&q.pool&&q.stock>500).sort((a,b)=>a.stock-b.stock)[0];streamRecord(s);streamLoad(s,q.leftBank-14,q.f-20);ecoPrimePools(s);p.x=p.y=0;for(let i=0;i<800;i++){enemies=[];tick++;updateHeat();waterRelax(adventure)}return{generation:s.generation,resting:s.sleepingLakes.has(q.id)}})()`);
  assert.deepEqual(old,{generation:15,resting:false});assert.deepEqual(errors,[]);

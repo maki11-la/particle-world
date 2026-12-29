@@ -7116,7 +7116,8 @@ function settleLakes(s,ds){
   if(!lava&&(site.kind!=='water'||!site.large)||s.sleepingLakes.has(site.id))continue;
   // Include the three-cell halo in which any unclaimed parcel wakes a lake.
   const l=site.leftBank-7-s.x,r=site.rightBank+7-s.x,t=site.f-8-s.y,b=site.f+site.depth+7-s.y;
-  if(l<0||r>=W||t<0||b>=H||wind){calm.delete(site.id);continue;}
+  // Lava settles in the part that is resident; the rest is stored inert.
+  if(wind||(lava?r<0||l>=W||b<0||t>=H:l<0||r>=W||t<0||b>=H)){calm.delete(site.id);continue;}
   if(lava)actors??=lakeActorBounds();
   const near=!lava?[]:actors.filter(q=>q.r>=l&&q.x<=r&&q.b>=t&&q.y<=b),members=[];
   let quiet=true,moving=0,level=0;
@@ -7143,7 +7144,8 @@ function settleLakes(s,ds){
   if(!lava)for(let y=t;y<=b&&!dirty;y++)for(let x=l;x<=r&&!dirty;x++)dirty=!!s.dirtyFlags[x+y*W];
   if(dirty)continue;
   const inLake=q=>q.x>=l+s.x&&q.x<=r+s.x&&q.y>=t+s.y&&q.y<=b+s.y;
-  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q))||!lava&&!registerLakeRest(s,site))continue;
+  const resident=q=>!lava||q.x>=s.x&&q.x<s.x+W&&q.y>=s.y&&q.y<s.y+H;
+  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q)&&resident(q))||!lava&&!registerLakeRest(s,site))continue;
   if(lava){
    const box={l:site.leftBank-7,r:site.rightBank+7,t:site.f-8,b:site.f+site.depth+7};
    s.sleepingLakes.set(site.id,box);(s.lavaRest??=new Map()).set(site.id,{b:box,count:members.length});
@@ -7158,8 +7160,8 @@ function restoreLakeRest(s){
  const ids=new Set(adventure.waterDrops.filter(d=>d.restPool).map(d=>d.restPool));
  for(const site of s.ecoSites||[])if(ids.has(site.id))registerLakeRest(s,site);
  for(const d of adventure.waterDrops)if(d.restPool&&!s.sleepingLakes.has(d.restPool)){s.wokenLakes.add(d.restPool);delete d.restPool;}
- // Lava rest is session state, not save data. It is earned with the whole
- // pool resident, so any later resident part of that pool is also settled.
+ // Lava rest is session state, not save data. It is earned by the resident
+ // part; parcels that return still moving end it in the loop below.
  for(const [id,rest] of s.lavaRest||[]){
   const {b}=rest,own=adventure.waterDrops.filter(d=>d.m===LAVA&&s.x+d.x>=b.l&&s.x+d.x<=b.r&&s.y+d.y>=b.t&&s.y+d.y<=b.b);
   if(own.some(d=>d.vx||d.vy)){s.lavaRest.delete(id);continue;}
