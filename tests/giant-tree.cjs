@@ -19,13 +19,14 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
   p.x=x-s.x-3;p.y=f-4-p.h-s.y;vy=0;for(let i=0;i<60;i++)calm();
   const start=s.y+p.y+p.h;expeditionJump();let passed=false,highest=start;
   for(let i=0;i<90;i++){calm();const feet=s.y+p.y+p.h;highest=Math.min(highest,feet);if(vy<0&&s.y+p.y<top&&feet>top)passed=true}
-  return {top,start,highest,feet:s.y+p.y+p.h,on:grounded()}})()`);
+  let face=false;for(let dx=0;dx<p.w;dx++)face||=ledgeAt(p.x+dx,p.y+p.h);
+  return {top,start,highest,feet:s.y+p.y+p.h,on:grounded(),face}})()`);
  assert.ok(ledge.top&&ledge.start>ledge.top&&ledge.highest<ledge.top,'jumps through from below '+JSON.stringify(ledge));
- assert.deepEqual([ledge.feet,ledge.on],[ledge.top,true],'lands on the top face '+JSON.stringify(ledge));
+ assert.ok(ledge.on&&ledge.face&&ledge.feet<ledge.start,'lands on a top face '+JSON.stringify(ledge));
  // Foliage kinds, hanging vines, fruit and ruins are all part of the raster.
  const variety=await run(`(()=>{const seed=profile.world.seed,tints=new Set();
-  WorldCity.bedrock.landscape(seed,-2350,-260,2200,400,WorldEcology,(x,y,m,q=0)=>{if(m===5&&q&128)tints.add(q&127)});
-  return [3,4,8,9,14,15,17,19,23].filter(t=>!tints.has(t))})()`);
+  WorldCity.bedrock.landscape(seed,-2350,-260,2200,400,WorldEcology,(x,y,m,q=0)=>{if(q&64)tints.add(m===4?'wood':m===5&&q%64!==15?'leaf':'stone');if(m===5&&q&128)tints.add(q&63)});
+  return [3,4,8,9,15,17,19,23,'wood','leaf','stone'].filter(t=>!tints.has(t))})()`);
  assert.deepEqual(variety,[],'blossom, fruit, ruins, footings and vines');
  await open();
  // Climb with the game's own movement, from the ordinary start.

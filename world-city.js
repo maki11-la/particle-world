@@ -610,7 +610,7 @@ const TREE_W=460,TREE_TOP=380,TREE_DEPTH=40,TREE_H=TREE_TOP+TREE_DEPTH;
 const treeCache=new Map();
 // Plant tints. 14 and 15 are the one-way footings the actor can land on.
 const TINT=Object.freeze({green:1,yellow:2,pink:3,red:4,brown:5,teal:6,ochre:7,purple:8,gold:9,white:12,orange:13,
-  ledge:14,stoneLedge:15,darkWood:16,stone:17,darkStone:18,autumn:19,deep:20,lime:21,blossom:22,vine:23});
+  stoneLedge:15,darkWood:16,stone:17,darkStone:18,autumn:19,deep:20,lime:21,blossom:22,vine:23});
 // Boughs: [x, height, direction as a share of a half turn, length, radius].
 const CROWNS=Object.freeze({
   broad:[[-4,58,.92,82,9],[1,86,.72,90,11],[3,96,.49,94,12],[3,92,.26,92,11],[5,68,.07,80,8]],
@@ -636,7 +636,7 @@ function buildGiantTree(seed,index){
   const kind=TREE_KINDS[index%TREE_KINDS.length],size=[1,.9,1.06,.94][(index+(index>>2))&3];
   const grid=new Uint8Array(TREE_W*TREE_H),wood=[],clumps=[],steps=[],shelves=[];
   const set=(x,up,v)=>{const gx=x+TREE_W/2,gy=TREE_TOP-up;if(gx>=0&&gx<TREE_W&&gy>=0&&gy<TREE_H)grid[gx+gy*TREE_W]=v};
-  const plant=(x,up,tint)=>set(x,up,tint+1);
+  const plant=(x,up,tint)=>set(x,up,tint+1),leafFooting=(x,up,tint)=>set(x,up,128+tint+1),mossy=leafFooting;
   function limb(a,c,b,r0,r1){
     const n=Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]));
     const at=q=>[(1-q)*(1-q)*a[0]+2*q*(1-q)*c[0]+q*q*b[0],(1-q)*(1-q)*a[1]+2*q*(1-q)*c[1]+q*q*b[1]];
@@ -673,7 +673,9 @@ function buildGiantTree(seed,index){
         const x=Math.round(cx+dx),y=Math.round(cy+dy),shade=noise(x>>2,y>>2)-dy/ry*.45;
         // Separate little leaves at the rim, clustered shades inside.
         const rim=Math.abs(dx)>half-4||Math.abs(dy)>ry-2;
-        if(!rim||noise(x>>1,y>>1)<.5)plant(x,y,shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main);
+        const tint=shade>.72?third:shade<.18?second:noise(x,y)<.07?TINT.lime:main,deck=Math.round(cy+ry*.35);
+        if((y===deck||y===deck-1)&&Math.abs(dx)<half-2)leafFooting(x,y,tint);
+        else if(!rim||noise(x>>1,y>>1)<.5)plant(x,y,tint);
       }
     }
   }
@@ -703,19 +705,36 @@ function buildGiantTree(seed,index){
     const [cx,cy,rx,ry]=clumps[Math.floor(rnd()*clumps.length)];
     fruit(Math.round(cx+(rnd()-.5)*rx*1.5),Math.round(cy-ry+1+rnd()*5),kind.fruit);
   }
-  // One-way footings: moss-pale tops on the broad, gentler boughs.
-  for(const [x,y,r] of steps){const gx=Math.round(x),gy=Math.round(y+r);plant(gx,gy,TINT.ledge);plant(gx,gy-1,TINT.ledge)}
-  const shelf=(x,up,side,width)=>{
-    for(let d=0;d<=width;d++){
-      plant(x+side*d,up,TINT.ledge);plant(x+side*d,up-1,TINT.ledge);
-      if(d<width-3)plant(x+side*d,up-2,TINT.ochre);
-      if(d<width-8)plant(x+side*d,up-3,TINT.brown);
+  // One-way footings are parts of the tree itself. The tops of the broad,
+  // gentler boughs keep their bark, with a few tufts of moss.
+  for(const [x,y,r] of steps){
+    const gx=Math.round(x),gy=Math.round(y+r);
+    for(let t=0;t<2;t++)set(gx,gy-t,67);
+    if(noise(gx>>2,9)<.3)mossy(gx,gy,TINT.vine);
+  }
+  // Leafy side shoots grow where the bark would be too high to reach.
+  const shoot=(x,up,side,length)=>{
+    // A forked stem leaves the bark and lifts gently into its leaf tuft.
+    for(let d=0;d<=length;d++){
+      const q=d/length,surface=up-Math.round(3*(1-q)*(1-q)),thick=d<length*.3?5:d<length*.65?4:3;
+      for(let t=0;t<thick;t++)set(x+side*d,surface-t,t<2?67:64);
+      if(d>length*.5){const rise=Math.round((d-length*.5)*.6);set(x+side*d,surface+rise,64);set(x+side*d,surface+rise-1,64);
+        if(d%6===0)for(let dx=-4;dx<=4;dx++)for(let dy=-2;dy<=2;dy++)if(dx*dx+dy*dy*4<=17)plant(x+side*d+dx,surface+rise+dy,kind.leaves[(d+dy)%3]);}
+    }
+    const cx=x+side*length,tone=kind.leaves[Math.floor(rnd()*3)];
+    for(let dy=-6;dy<=5;dy++){
+      const half=11*Math.sqrt(1-(dy/6.5)*(dy/6.5));
+      for(let dx=-Math.floor(half);dx<=half;dx++){
+        const xx=cx+dx,y=up+dy,shade=noise(xx>>2,y>>2)-dy/6*.45;
+        if(Math.abs(dx)>half-3&&noise(xx>>1,y>>1)>.5)continue;
+        const tint=shade>.72?kind.leaves[2]:shade<.18?kind.leaves[1]:tone;
+        if(dy===0||dy===-1)leafFooting(xx,y,tint);else plant(xx,y,tint);
+      }
     }
   };
-  for(const [x,y,side] of shelves)shelf(x,y,side,13);
-  // Shelf fungi up the bark: the first footings from the ground.
+  for(const [x,y,side] of shelves)shoot(x,y,side,26);
   for(const [side,up,out] of [[1,24,36],[-1,42,34],[1,62,32],[-1,82,30],[1,102,28]])
-    shelf(side*flip*14+Math.round(lean*.2*up/96),Math.round(up*size),side*flip,out-14);
+    shoot(side*flip*10+Math.round(lean*.2*up/96),Math.round(up*size),side*flip,out-4);
   // The ground is riddled with caves, so each tree holds its own earth.
   for(let d=1;d<=34;d++){
     const half=Math.round(52*Math.sqrt(1-(d/36)*(d/36))+noise(d,index)*5);
@@ -770,7 +789,7 @@ function ruins(seed,left,top,w,h,write,pool){
         // Each floor has one collapsed end; moss drips from its edge.
         if(dx*gap>r.half*.55&&level<r.floors)continue;
         const x=r.x+dx;
-        put(x,f-up,5,TINT.stoneLedge,false);put(x,f-up+1,5,TINT.stoneLedge,false);
+        put(x,f-up,5,64|TINT.stoneLedge,false);put(x,f-up+1,5,64|TINT.stoneLedge,false);
         put(x,f-up+2,5,TINT.darkStone,false);
         if(noise(x,level)<.2)for(let d=3;d<3+Math.floor(noise(x,level+9)*7);d++)put(x,f-up+d,5,TINT.vine,false);
       }
@@ -792,8 +811,9 @@ function giantTree(seed,left,top,w,h,write,sites){
       const v=grid[x-x0+(y-y0)*TREE_W];
       // Earth and buried roots stop at open pools: they may not fill a lake.
       if(!v||pool(x,y))continue;
-      if(v<64)write(x,y,5,128|(v-1));
-      else write(x,y,v===66?1:4,v===64?128:0);
+      if(v>128)write(x,y,5,192|(v-129));
+      else if(v<64)write(x,y,5,128|(v-1));
+      else write(x,y,v===66?1:4,v===67?192:v===64?128:0);
     }
   });
   ruins(seed,left,top,w,h,write,pool);
