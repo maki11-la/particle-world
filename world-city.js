@@ -596,6 +596,59 @@
  const walls=Object.freeze({plans,fillTerrain,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,false),anchorFloors:wallAnchorFloors,start:wallStart,descriptors:wallDescriptors});
  const lush=Object.freeze({...deep,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,14)});
  const reservoirs=Object.freeze({...lush,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,15)});
- const bedrock=Object.freeze({...reservoirs,landscape:(seed,left,top,w,h,eco,write,home)=>wallLandscape(seed,left,top,w,h,eco,write,home,true,16)});
+ // One climbable landmark tree west of the start. It is a pure function of the
+// seed, so chunk loading, prefetch and reloads always rebuild the same cells.
+// Trunk and leaves are native plant cells (walk in front of them); branches and
+// roots are solid wood that the player stands on.
+const GIANT_TREE=Object.freeze({x:-440,height:260,reach:150});
+function giantTree(seed,left,top,w,h,write,sites){
+  const T=GIANT_TREE;
+  if(left>=T.x+T.reach||left+w<=T.x-T.reach)return;
+  const f=WorldStream.naturalSurface(seed,T.x);
+  if(top>=f+30||top+h<=f-T.height-70)return;
+  const noise=(x,y)=>{let n=Math.imul(x*374761393+y*668265263^seed,0x85ebca6b);return ((n^(n>>>13))>>>0)%1000/1000};
+  const put=(x,y,m,solid,tint=0)=>{if(x>=left&&x<left+w&&y>=top&&y<top+h)write(x,y,m,solid?0:128|tint)};
+  function leaves(cx,cy,rx,ry){
+    for(let dy=-ry;dy<=ry;dy++){
+      const half=Math.floor(rx*Math.sqrt(Math.max(0,1-dy*dy/(ry*ry))));
+      for(let dx=-half;dx<=half;dx++){
+        // Shaded underside, sunlit top, broken into small clumps.
+        const shade=noise((cx+dx)>>2,(cy+dy)>>2)+dy/ry*.45,tint=shade>.72?1:shade<.18?2:0;
+        if(Math.abs(dx)<half-2||noise(cx+dx,cy+dy)<.6)put(cx+dx,cy+dy,5,false,tint);
+      }
+    }
+  }
+  // Crown, drawn first so trunk and branches stay in front of it.
+  for(const [dx,dy,rx,ry] of [[0,-268,62,40],[-66,-236,48,30],[70,-240,50,32],[-30,-292,38,24],[36,-290,34,22],[0,-226,44,24]])leaves(T.x+dx,f+dy,rx,ry);
+  // Branches alternate sides every 18 cells; each side has 36 cells of headroom.
+  for(let i=0,up=17;up<=T.height-20;i++,up+=18){
+    const side=i%2?1:-1,length=Math.round(92-up*.2+noise(i,7)*16),y=f-up;
+    leaves(T.x+side*(length+8),y-7,20,11);
+    for(let d=3;d<=length;d++){
+      const thick=d<length*.6?4:3;
+      for(let k=0;k<thick;k++)put(T.x+side*d,y+k,4,true);
+    }
+  }
+  // Roots stop at open pools: they may not fill a lake's cavity.
+  const pool=(x,y)=>sites.some(p=>p.pool&&x>=p.leftBank&&x<=p.rightBank&&y>=p.f);
+  for(let up=-14;up<0;up++){
+    for(const side of [-1,1])for(const [from,slope] of [[6,.5],[14,1.2],[22,2.4]]){
+      const x=T.x+side*Math.round(from-up*slope);
+      for(let k=-2;k<=2;k++)if(!pool(x+k,f-up))put(x+k,f-up,4,true);
+    }
+  }
+  for(let up=0;up<=T.height;up++){
+    const flare=up<12?Math.round((12-Math.max(0,up))*1.3):0,half=Math.round(19-12*Math.max(0,up)/T.height)+flare;
+    for(let dx=-half;dx<=half;dx++){
+      if(Math.abs(dx)>half-2&&noise(T.x+dx,up>>2)<.35)continue;
+      put(T.x+dx,f-up,4,false);
+    }
+  }
+}
+const bedrock=Object.freeze({...reservoirs,giantTree:GIANT_TREE,landscape:(seed,left,top,w,h,eco,write,home)=>{
+  const sites=wallLandscape(seed,left,top,w,h,eco,write,home,true,16);
+  if(!home)giantTree(seed,left,top,w,h,write,sites);
+  return sites;
+}});
  return Object.freeze({SCALE,envelope,isMirrored:mirrored,plans,grade,roadAt,fillTerrain,landscape,furniture,services,serviceStock,anchorFloors,start,walls,breach,biomes,lakes,nature,wild,mega,living,deep,lush,reservoirs,bedrock});
 });
