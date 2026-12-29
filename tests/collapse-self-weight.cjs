@@ -9,7 +9,8 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   function setup({m=2,w=14,h=28,gap=0,support=4,topMass=0,round=160}){
    streamRecord(st);streamLoad(st,-202,98);enemies=[];adventure.drops=[];groups=[];adventure.waterDrops=[];heat.clear();burning.clear();kicks.clear();bondScars.clear();crushProgress.clear();
    const x=p.x+40,y=94;
-   for(let u=x-38;u<x+53;u++)for(let v=8;v<132;v++)put(u,v,0);
+   for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0);
+   for(let u=x-38;u<x+53;u++)for(let v=0;v<132;v++)put(u,v,0);
    for(let u=x-38;u<x+53;u++)for(let v=y;v<132;v++)put(u,v,7,0);
    for(let u=x-Math.floor(support/2);u<x-Math.floor(support/2)+support;u++)for(let v=y-11;v<y;v++)put(u,v,m,0);
    p.x=x-29;p.y=y-16;vy=0;battle.hp=100;dirty=false;xrem=yrem=recoil=0;
@@ -25,7 +26,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
    const initial=Array.from({length:132-8},(_,j)=>Array.from({length:91},(_,i)=>cellMaterial(x-38+i+(8+j)*W))).flat();
    const before=Object.fromEntries([...new Set(initial)].map(mat=>[mat,initial.filter(v=>v===mat).length]));
    function snap(){let errors=0,ownerCells=0,sizes=groups.map(b=>b.cells.length).sort((a,b)=>b-a);for(const b of groups)for(let i of b.cells){ownerCells++;if(cellOwner(i)!==b.id||!cellMaterial(i))errors++}
-    let xs=[],ys=[],loose=0,matCounts={};for(let u=x-38;u<x+53;u++)for(let v=8;v<132;v++){let i=u+v*W,mat=cellMaterial(i);matCounts[mat]=(matCounts[mat]||0)+1;if(mat===m&&cellOwner(i)>0){xs.push(u);ys.push(v)}if(mat===m&&cellOwner(i)===-1)loose++}
+    let xs=[],ys=[],loose=0,matCounts={};for(let u=x-38;u<x+53;u++)for(let v=0;v<132;v++){let i=u+v*W,mat=cellMaterial(i);matCounts[mat]=(matCounts[mat]||0)+1;if(mat===m&&cellOwner(i)>0){xs.push(u);ys.push(v)}if(mat===m&&cellOwner(i)===-1)loose++}
     return {sizes,ownerCells,errors,loose,span:ys.length?[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]:[],matCounts,actorOverlap:rectOccupied(p.x,p.y),rest:groups.map(b=>b.rigid?.rest||0),scars:groups.reduce((n,b)=>n+(b.rigid?.links.size||0),0)};
    }
    let frames=[snap()];
