@@ -12,6 +12,22 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
   const f=WorldStream.naturalSurface(seed,xs[0]),i=xs[0]-s.x+(f-30-s.y)*W;
   return {count:xs.length,seam,trunk:s.floraTint[i]&128,wood:cellMaterial(i),groups:groups.length}})()`);
  assert.deepEqual(forest,{count:8,seam:0,trunk:128,wood:4,groups:0});
+ // One-way footings: jump up through the first shelf fungus and land on it.
+ const ledge=await run(`(()=>{const s=adventure.stream,seed=profile.world.seed,x=-304,f=WorldStream.naturalSurface(seed,-330);
+  const calm=()=>{enemies=[];battle.hp=battle.max;sim()};
+  let top=0;for(let y=f-40;y<f-12;y++)if(ledgeAt(x-s.x,y-s.y)){top=y;break}
+  p.x=x-s.x-3;p.y=f-4-p.h-s.y;vy=0;for(let i=0;i<60;i++)calm();
+  const start=s.y+p.y+p.h;expeditionJump();let passed=false,highest=start;
+  for(let i=0;i<90;i++){calm();const feet=s.y+p.y+p.h;highest=Math.min(highest,feet);if(vy<0&&s.y+p.y<top&&feet>top)passed=true}
+  return {top,start,highest,feet:s.y+p.y+p.h,on:grounded()}})()`);
+ assert.ok(ledge.top&&ledge.start>ledge.top&&ledge.highest<ledge.top,'jumps through from below '+JSON.stringify(ledge));
+ assert.deepEqual([ledge.feet,ledge.on],[ledge.top,true],'lands on the top face '+JSON.stringify(ledge));
+ // Foliage kinds, hanging vines, fruit and ruins are all part of the raster.
+ const variety=await run(`(()=>{const seed=profile.world.seed,tints=new Set();
+  WorldCity.bedrock.landscape(seed,-2350,-260,2200,400,WorldEcology,(x,y,m,q=0)=>{if(m===5&&q&128)tints.add(q&127)});
+  return [3,4,8,9,14,15,17,19,23].filter(t=>!tints.has(t))})()`);
+ assert.deepEqual(variety,[],'blossom, fruit, ruins, footings and vines');
+ await open();
  // Climb with the game's own movement, from the ordinary start.
  const climb=await run(search(-330));
  assert.ok(climb.height>=200,'the crown is reachable '+JSON.stringify({...climb,path:climb.path.length}));
