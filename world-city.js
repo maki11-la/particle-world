@@ -607,7 +607,7 @@
 // solid wood to stand on.
 // One world tree the size of a town: about 300 m wide and 240 m tall for a
 // 150 cm (16 cell) actor. x is the trunk's foot, heights are cells above it.
-const WORLD_TREE=Object.freeze({x:-2100,base:210,neck:64,trunk:1900,top:2600,left:-3900,right:-300});
+const WORLD_TREE=Object.freeze({x:-2100,base:210,neck:130,trunk:520,top:2600,left:-3900,right:-300});
 const TINT=Object.freeze({green:1,yellow:2,pink:3,red:4,brown:5,teal:6,ochre:7,purple:8,gold:9,white:12,orange:13,
   stoneLedge:15,darkWood:16,stone:17,darkStone:18,autumn:19,deep:20,lime:21,blossom:22,vine:23,edge:24,glow:25});
 // Boughs: [x, height, direction as a share of a half turn, length, radius].
@@ -632,42 +632,84 @@ function worldTreeShapes(seed){
     if(rnd()<.55)vines.push({x:x+(rnd()-.5)*rx*1.4,up:up-ry*.7,length:50+rnd()*190,phase:rnd()*7});
     for(let i=0;i<3;i++)if(rnd()<.3)fruits.push({x:Math.round(x+(rnd()-.5)*rx*1.6),up:Math.round(up-ry-2+rnd()*9),tint:[TINT.gold,TINT.red,TINT.purple][Math.floor(rnd()*3)]});
   };
-  // A bough tip splits into several twigs, each carrying its own tuft.
-  function spray(x,y,angle,r){
-    const count=3+Math.floor(rnd()*2);
-    for(let i=0;i<count;i++){
-      const turn=(i/(count-1)-.5)*2.5+(rnd()-.5)*.35,a=angle+turn,length=62+rnd()*70;
-      const ex=x+Math.cos(a)*length,ey=y+Math.sin(a)*length*.8+14;
-      limb([x,y],[x+Math.cos(angle+turn*.4)*length*.6,y+Math.sin(angle+turn*.4)*length*.5],[ex,ey],r,2);
-      clump(ex,ey+9,28+rnd()*24,17+rnd()*13);
+  // The crown grows by space colonisation: branch tips reach for points
+  // scattered through the whole crown, so it fills evenly and no central pole
+  // runs through it. The short trunk splays into five great limbs.
+  const stem=(i,up)=>{const whole=half(up),splay=Math.max(0,up-260);
+    return Math.sin(up/(150+i*23)+i*2.3)*whole*.34+(i-2)*(whole*.3+splay*splay/620)};
+  const nodes=[],STEP=28,CELL=90;
+  for(let i=0;i<5;i++){let parent=-1;
+    for(let up=T.trunk-100;up<=T.trunk+40;up+=STEP){nodes.push({x:stem(i,up),y:up,parent,children:0,root:i});parent=nodes.length-1;if(nodes.length>1&&nodes[parent].parent>=0)nodes[nodes[parent].parent].children++}}
+  const points=[];
+  while(points.length<4600){const x=(rnd()*2-1)*1720,y=430+rnd()*2170,dx=x/1720,dy=(y-1420)/1180;
+    if(dx*dx+dy*dy<=1&&!(y<760&&Math.abs(x)<420))points.push({x,y})}
+  const grid=new Map(),cell=(x,y)=>Math.floor(x/CELL)+','+Math.floor(y/CELL);
+  const file=i=>{const key=cell(nodes[i].x,nodes[i].y);if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)};
+  nodes.forEach((_,i)=>file(i));
+  let open=points;
+  for(let round=0;round<200&&open.length;round++){
+    const pull=new Map(),rest=[];
+    for(const q of open){
+      let best=-1,near=270*270;
+      const cx=Math.floor(q.x/CELL),cy=Math.floor(q.y/CELL);
+      for(let gx=cx-3;gx<=cx+3;gx++)for(let gy=cy-3;gy<=cy+3;gy++)for(const i of grid.get(gx+','+gy)||[]){
+        const d=(nodes[i].x-q.x)**2+(nodes[i].y-q.y)**2;if(d<near){near=d;best=i}}
+      if(near<40*40)continue;
+      rest.push(q);if(best<0)continue;
+      const n=nodes[best],d=Math.sqrt(near),v=pull.get(best)||[0,0];
+      v[0]+=(q.x-n.x)/d;v[1]+=(q.y-n.y)/d;pull.set(best,v);
+    }
+    open=rest;let grew=false;
+    for(const [i,[px,py]] of pull){
+      const n=nodes[i];if(n.children>=3)continue;
+      // A slight lift and wobble keeps boughs from running ruler straight.
+      const vx=px+(rnd()-.5)*.9,vy=py+.08+(rnd()-.5)*.9,l=Math.hypot(vx,vy)||1;
+      const x=n.x+vx/l*STEP,y=n.y+vy/l*STEP;
+      if((grid.get(cell(x,y))||[]).some(j=>(nodes[j].x-x)**2+(nodes[j].y-y)**2<100))continue;
+      nodes.push({x,y,parent:i,children:0,root:n.root});n.children++;file(nodes.length-1);grew=true;
+    }
+    if(!grew)break;
+  }
+  // Girth follows the load: a limb is as thick as all the twigs it carries.
+  const area=nodes.map(()=>0);
+  for(let i=nodes.length-1;i>=0;i--){if(!area[i])area[i]=1;const up=nodes[i].parent;if(up>=0)area[up]+=area[i]}
+  const girth=i=>Math.min(56,2+Math.pow(area[i],.5)*1.35);
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i];if(n.parent<0)continue;
+    const m=nodes[n.parent];
+    limbs.push({ax:m.x,ay:m.y,bx:n.x,by:n.y,ra:girth(n.parent)*.5+girth(i)*.5,rb:girth(i),walk:true});
+  }
+  // Every slender stretch throws side twigs, and each end carries a tuft.
+  const twig=(x,y,angle,length,r)=>{const ex=x+Math.cos(angle)*length,ey=y+Math.sin(angle)*length*.85+8;
+    limbs.push({ax:x,ay:y,bx:ex,by:ey,ra:r,rb:2,walk:true});return [ex,ey]};
+  for(let i=0;i<nodes.length;i++){
+    const n=nodes[i];if(n.parent<0||n.y<T.trunk+80)continue;
+    const m=nodes[n.parent],along=Math.atan2(n.y-m.y,n.x-m.x);
+    if(!n.children)clump(n.x,n.y+8,30+rnd()*24,18+rnd()*14);
+    if(area[i]<40&&rnd()<.42){
+      const [x,y]=twig(n.x,n.y,along+(rnd()<.5?1:-1)*(.7+rnd()*.9),34+rnd()*52,3.5);
+      const [fx,fy]=twig(x,y,along+(rnd()-.5)*2.4,20+rnd()*30,2.5);
+      clump(x,y+5,22+rnd()*18,14+rnd()*10);if(rnd()<.5)clump(fx,fy+5,20+rnd()*16,13+rnd()*9);
     }
   }
-  function branch(x,y,angle,length,r,depth){
-    const bend=(rnd()-.5)*.5,ex=x+Math.cos(angle+bend*.4)*length,ey=y+Math.sin(angle+bend*.4)*length;
-    const at=limb([x,y],[x+Math.cos(angle-bend)*length*.55,y+Math.sin(angle-bend)*length*.55],[ex,ey],r,Math.max(3,r*.45));
-    if(depth<=0){spray(ex,ey,angle,Math.max(3,r*.45));return}
-    for(const [q,turn] of [[.3+rnd()*.1,.6+rnd()*.5],[.52+rnd()*.1,-.45-rnd()*.4],[.74+rnd()*.08,.45+rnd()*.4],[1,-.15-rnd()*.3],[1,.3+rnd()*.3]]){
-      const [bx,by]=at(q),side=Math.cos(angle)<0?-1:1,next=angle+turn*side;
-      branch(bx,by,Math.max(-.1,Math.min(Math.PI+.1,next)),length*(.36+rnd()*.14),Math.max(3,r*(q<1?.48:.45)),depth-1);
-    }
-  }
-  // Great boughs leave the trunk in turn, longest low down.
-  for(let i=0;i<14;i++){
-    const side=i&1?1:-1,up=300+i*112+rnd()*50,length=1080-i*44+rnd()*160,rise=.1+i*.035+rnd()*.12;
-    branch(side*half(up)*.6,up,side>0?rise:Math.PI-rise,length,Math.max(12,30-i*1.3),2);
-  }
-  for(const angle of [.75,1.25,1.57,1.9,2.4])branch((angle-1.57)*-26,T.trunk-40,angle+(rnd()-.5)*.15,430+rnd()*170,22,2);
+  // Bend the whole crown so no bough runs straight like the rib of a fan.
+  const bend=(x,y)=>{const k=Math.max(0,Math.min(1,(y-T.trunk)/260));
+    return [x+k*(Math.sin(y/97+x/410)*46+Math.sin(y/43+x/131)*15),y+k*(Math.sin(x/113+y/520)*42+Math.sin(x/47)*12)]};
+  for(const m of limbs){[m.ax,m.ay]=bend(m.ax,m.ay);[m.bx,m.by]=bend(m.bx,m.by)}
+  for(const c of leaves)[c.x,c.up]=bend(c.x,c.up);
+  for(const c of vines)[c.x,c.up]=bend(c.x,c.up);
+  for(const c of fruits)[c.x,c.up]=bend(c.x,c.up).map(Math.round);
   // Roots spread over the ground like hills.
   for(const [from,to,r] of [[-150,-560,44],[-70,-300,36],[80,330,38],[160,600,46]])
     limb([from*.7,150],[from*1.6,26],[to,-14],r,7,false);
   // Shelves of bark climb the face of the trunk, so the crown can be reached.
-  for(let up=26,i=0;up<T.trunk+120;up+=34,i++){
+  for(let up=26,i=0;up<T.trunk+60;up+=34,i++){
     const at=[-56,-22,20,54,18,-24][i%6],len=26+rnd()*14;
     shelves.push({x:at,up,half:Math.round(len)});
   }
   for(let i=0;i<limbs.length;i+=3){const m=limbs[i];
     if(m.walk&&m.rb>8&&Math.abs(m.bx)>260&&Math.abs(m.bx-m.ax)>Math.abs(m.by-m.ay)&&rnd()<.34)lanterns.push({x:Math.round(m.bx),up:Math.round(m.by-m.rb),cord:12+Math.floor(rnd()*44)})}
-  return worldTreeCache={seed,half,limbs,leaves,shelves,lanterns,vines,fruits};
+  return worldTreeCache={seed,half,stem,limbs,leaves,shelves,lanterns,vines,fruits};
 }
 function worldTree(seed,left,top,w,h,write){
   const T=WORLD_TREE;
@@ -707,15 +749,15 @@ function worldTree(seed,left,top,w,h,write){
   };
   for(const m of tree.limbs)capsule(m);
   const boughs=solid.slice();
-  for(let v=Math.max(v0,-20);v<=Math.min(v1+2,T.trunk);v++){
+  for(let v=Math.max(v0,-20);v<=Math.min(v1+2,T.trunk-40);v++){
     const whole=tree.half(v);
     for(let i=0;i<5;i++){
-      const middle=Math.sin(v/(150+i*23)+i*2.3)*whole*.5+(i-2)*whole*.3,thick=whole*(.13+.05*Math.sin(v/97+i))+(v<150?(150-v)*.28:0)+(noise(v>>3,i)-.5)*7;
+      const middle=tree.stem(i,v),thick=whole*(.13+.04*Math.sin(v/97+i))+(v<150?(150-v)*.28:0)+(noise(v>>3,i)-.5)*7;
       for(let u=Math.max(u0,Math.ceil(middle-thick));u<=Math.min(u1,middle+thick);u++)mark(u,v);
     }
   }
   for(let y=2;y<h+2;y++)for(let x=0;x<w;x++)if(solid[x+y*w]){
-    const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&Math.abs(u)>tree.half(v)+3&&(!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
+    const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&(v>T.trunk||Math.abs(u)>tree.half(v)+3)&&(!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
     set(u,v,top?footing:wood);
   }
   // The trunk is lived in and grown over. Items sit on a jittered grid so no
