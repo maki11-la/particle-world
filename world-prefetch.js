@@ -2,14 +2,15 @@
 // A missed, late or unavailable job never blocks live chunk loading.
 (()=>{
 'use strict';
-function key(q){return [q.seed,q.generation,q.left,q.top,q.w,q.h].join(':')}
+function key(q){return [q.seed,q.generation,q.left,q.top,q.w,q.h,q.homeW,q.homeH].join(':')}
 function raster(q){
- const {seed,generation,left,top,w,h}=q,material=new Uint8Array(w*h),ground=new Int16Array(w),plantTint=generation>=7?new Uint8Array(w*h):null;ground.fill(h);
+ const {seed,generation,left,top,w,h,homeW=0,homeH=0}=q,material=new Uint8Array(w*h),ground=new Int16Array(w),plantTint=generation>=7?new Uint8Array(w*h):null;ground.fill(h);
  const fill=generation>=4?WorldCity.fillTerrain:generation>=2?WorldStream.fillNaturalTerrain:WorldStream.fillTerrain;
  fill(seed,left,top,w,h,WorldEcology,material,w,0,generation);
  // Match streamLoad's pre-landscape ground calculation, not the roof of
- // a generated building, and retain actual final landscape cells.
- for(let x=0;x<w;x++)for(let y=0;y<h;y++)if(material[x+y*w]){ground[x]=y;break}
+ // a generated building, and retain actual final landscape cells. Cells of
+ // the parked home are excluded; the game lays its own rows over them.
+ for(let x=0;x<w;x++)for(let y=0;y<h;y++){const wx=left+x,wy=top+y;if(material[x+y*w]&&!(wx>=0&&wx<homeW&&wy>=0&&wy<homeH)){ground[x]=y;break}}
  const landscape=generation===16?WorldCity.bedrock.landscape:generation===15?WorldCity.reservoirs.landscape:generation===14?WorldCity.lush.landscape:generation===13?WorldCity.deep.landscape:generation===12?WorldCity.living.landscape:generation===11?WorldCity.mega.landscape:generation===10?WorldCity.wild.landscape:generation===9?WorldCity.nature.landscape:generation===8?WorldCity.lakes.landscape:generation===7?WorldCity.biomes.landscape:generation===6?WorldCity.breach.landscape:generation===5?WorldCity.walls.landscape:generation===4?WorldCity.landscape:generation>=2?WorldStream.landscapeNatural:WorldStream.landscape;
  const sites=landscape(seed,left,top,w,h,WorldEcology,(x,y,m,tint=0)=>{const i=x-left+(y-top)*w;material[i]=m;if(plantTint)plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===12||m===13)&&tint>=20&&tint<=23||m===14&&tint>=24&&tint<=27)?tint:0},undefined,generation);
  return {key:key(q),material,ground,sites,plantTint};
