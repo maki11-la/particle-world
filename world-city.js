@@ -600,48 +600,78 @@
 // seed, so chunk loading, prefetch and reloads always rebuild the same cells.
 // Trunk and leaves are native plant cells (walk in front of them); branches and
 // roots are solid wood that the player stands on.
-const GIANT_TREE=Object.freeze({x:-440,height:260,reach:150});
+const GIANT_TREE=Object.freeze({x:-340,height:260,reach:150});
 function giantTree(seed,left,top,w,h,write,sites){
   const T=GIANT_TREE;
   if(left>=T.x+T.reach||left+w<=T.x-T.reach)return;
   const f=WorldStream.naturalSurface(seed,T.x);
-  if(top>=f+30||top+h<=f-T.height-70)return;
+  if(top>=f+40||top+h<=f-T.height-90)return;
   const noise=(x,y)=>{let n=Math.imul(x*374761393+y*668265263^seed,0x85ebca6b);return ((n^(n>>>13))>>>0)%1000/1000};
   const put=(x,y,m,solid,tint=0)=>{if(x>=left&&x<left+w&&y>=top&&y<top+h)write(x,y,m,solid?0:128|tint)};
+  // The trunk sways gently; every limb and bough starts from this spine.
+  const spine=up=>T.x+Math.round(Math.sin(up/47)*5*Math.min(1,Math.max(0,up)/40));
   function leaves(cx,cy,rx,ry){
     for(let dy=-ry;dy<=ry;dy++){
       const half=Math.floor(rx*Math.sqrt(Math.max(0,1-dy*dy/(ry*ry))));
       for(let dx=-half;dx<=half;dx++){
-        // Shaded underside, sunlit top, broken into small clumps.
-        const shade=noise((cx+dx)>>2,(cy+dy)>>2)+dy/ry*.45,tint=shade>.72?1:shade<.18?2:0;
-        if(Math.abs(dx)<half-2||noise(cx+dx,cy+dy)<.6)put(cx+dx,cy+dy,5,false,tint);
+        // Ragged rim, shaded underside and sunlit top in small clumps.
+        const x=cx+dx,y=cy+dy,shade=noise(x>>2,y>>2)+dy/ry*.45,tint=shade>.72?1:shade<.18?2:0;
+        if(Math.abs(dx)<half-3||noise(x>>1,y>>1)<.55)put(x,y,5,false,tint);
       }
     }
   }
-  // Crown, drawn first so trunk and branches stay in front of it.
-  for(const [dx,dy,rx,ry] of [[0,-268,62,40],[-66,-236,48,30],[70,-240,50,32],[-30,-292,38,24],[36,-290,34,22],[0,-226,44,24]])leaves(T.x+dx,f+dy,rx,ry);
-  // Branches alternate sides every 18 cells; each side has 36 cells of headroom.
-  for(let i=0,up=17;up<=T.height-20;i++,up+=18){
-    const side=i%2?1:-1,length=Math.round(92-up*.2+noise(i,7)*16),y=f-up;
-    leaves(T.x+side*(length+8),y-7,20,11);
-    for(let d=3;d<=length;d++){
-      const thick=d<length*.6?4:3;
-      for(let k=0;k<thick;k++)put(T.x+side*d,y+k,4,true);
+  // Tapered wood along a straight run, up is measured from the ground.
+  function wood(ax,au,bx,bu,from,to){
+    const n=Math.max(Math.abs(bx-ax),Math.abs(bu-au),1);
+    for(let i=0;i<=n;i++){
+      const q=i/n,x=Math.round(ax+(bx-ax)*q),up=Math.round(au+(bu-au)*q),r=Math.round(from+(to-from)*q);
+      for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++)if(dx*dx+dy*dy<=r*r+1)put(x+dx,f-up+dy,4,false);
     }
   }
-  // Roots stop at open pools: they may not fill a lake's cavity.
+  const H=T.height,crown=spine(H-26),limbs=[];
+  for(let i=0,up=17;up<=H-20;i++,up+=18)limbs.push({i,up,side:i%2?1:-1,length:Math.round(94-up*.2+noise(i,7)*16)});
+  // Foliage first, so that all wood stays in front of it.
+  for(const [dx,up,rx,ry] of [[0,304,44,30],[-44,292,38,26],[46,296,36,24],[-80,264,34,22],[82,268,32,22],[-48,252,40,24],[50,246,38,24],
+    [0,268,54,32],[-22,318,28,18],[26,322,26,16],[-104,238,22,14],[104,240,20,14]])leaves(crown+dx,f-up,rx,ry);
+  for(const {i,up,side,length} of limbs){
+    const x=spine(up)+side*length;
+    leaves(x+side*8,f-up-9,18,11);leaves(x-side*4,f-up-14,13,9);leaves(x+side*19,f-up-3,11,8);
+    if(i%3===0)leaves(spine(up)+side*Math.round(length*.55),f-up-11,10,7);
+  }
+  // Great boughs fork out of the top of the trunk into the crown.
+  for(const [dx,up,r] of [[-70,268,5],[-34,300,6],[6,314,7],[40,296,6],[74,264,5]]){
+    wood(crown,H-24,crown+Math.round(dx*.45),up-28,r,3);
+    wood(crown+Math.round(dx*.45),up-28,crown+dx,up,3,1);
+  }
+  // Limbs leave the trunk low, sweep upward and level out into a footing.
+  for(const {i,up,side,length} of limbs){
+    const x0=spine(up),rise=9,bend=length*.55;
+    for(let d=0;d<=length;d++){
+      const q=Math.max(0,1-d/bend),surface=up-Math.round(rise*q*q),thick=3+Math.round(4*Math.max(0,1-d/(length*.7)));
+      for(let k=0;k<thick;k++)put(x0+side*d,f-surface+k,4,d>=24);
+    }
+    // Twigs carry the leaf clumps; they are foliage wood, never a footing.
+    wood(x0+side*(length-4),up,x0+side*(length+9),up+9,1,0);
+    wood(x0+side*(length-14),up,x0+side*(length-5),up+12,1,0);
+    if(i%3===0)wood(x0+side*Math.round(length*.5),up,x0+side*Math.round(length*.56),up+10,1,0);
+  }
+  // Buttressed, slightly uneven trunk.
+  for(let up=0;up<=H-20;up++){
+    const q=up/H,flare=up<28?(28-up)*(28-up)/40:0,x=spine(up);
+    const half=side=>Math.round(20-13*q+flare*(side<0?1:.8)+noise(side*3,up>>3)*2.4);
+    for(let dx=-half(-1);dx<=half(1);dx++)put(x+dx,f-up,4,false);
+  }
+  // Roots snake into the soil, stopping at open pools: they may not fill a lake.
   const pool=(x,y)=>sites.some(p=>p.pool&&x>=p.leftBank&&x<=p.rightBank&&y>=p.f);
-  for(let up=-14;up<0;up++){
-    for(const side of [-1,1])for(const [from,slope] of [[6,.5],[14,1.2],[22,2.4]]){
-      const x=T.x+side*Math.round(from-up*slope);
-      for(let k=-2;k<=2;k++)if(!pool(x+k,f-up))put(x+k,f-up,4,true);
-    }
+  // The ground here is riddled with caves, so the tree holds its own earth.
+  for(let d=1;d<=34;d++){
+    const half=Math.round(52*Math.sqrt(1-(d/36)*(d/36))+noise(d,3)*5);
+    for(let dx=-half;dx<=half;dx++)if(!pool(T.x+dx,f+d))put(T.x+dx,f+d,1,true);
   }
-  for(let up=0;up<=T.height;up++){
-    const flare=up<12?Math.round((12-Math.max(0,up))*1.3):0,half=Math.round(19-12*Math.max(0,up)/T.height)+flare;
-    for(let dx=-half;dx<=half;dx++){
-      if(Math.abs(dx)>half-2&&noise(T.x+dx,up>>2)<.35)continue;
-      put(T.x+dx,f-up,4,false);
+  for(const [start,slope,depth,wide] of [[-30,-1.5,20,3],[-17,-.6,24,3],[-4,.2,18,2],[12,.7,24,3],[25,1.6,18,3]]){
+    for(let d=0;d<=depth;d++){
+      const x=T.x+start+Math.round(d*slope+Math.sin(d/4+start)*1.6),r=Math.max(1,Math.round(wide*(1-d/(depth*1.3))));
+      for(let k=-r;k<=r;k++)if(!pool(x+k,f+1+d))put(x+k,f+1+d,4,true);
     }
   }
 }
