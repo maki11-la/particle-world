@@ -1106,7 +1106,7 @@ function ownedBase(base){return !!base?.home&&base.homeOwner===playerOwner;}
 
 const terrainWidth=map.width*map.allRooms.length,terrainHeight=164,terrainSize=terrainWidth*terrainHeight,maxOutposts=2;
 // Liquid drops are transient. Only ice (11) joins the original solid IDs.
-function terrainMaterial(m,natural=false,ores=false){return m>=0&&(m<=7||m===11||natural&&m>=12&&m<=18||ores&&m>=19&&m<=23)}
+function terrainMaterial(m,natural=false,ores=false){return m>=0&&(m<=7||m===11||natural&&m>=12&&m<=18||ores&&m>=19&&m<=24)}
 function readTerrain(data,bases,removed,natural=false,ores=false){
  if(data==null)return null;
  if(!data||data.version!==1||!Number.isInteger(data.width))return false;
