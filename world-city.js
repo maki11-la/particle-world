@@ -764,7 +764,9 @@ function worldTree(seed,left,top,w,h,write){
   // One stout, gnarled trunk with buttresses flaring into the ground.
   for(let v=Math.max(v0,-20);v<=Math.min(v1+2,T.trunk);v++){
     const whole=tree.half(v)*(v>T.trunk-110?1-(v-T.trunk+110)/300:1),flare=v<170?(170-v)*(170-v)/190:0,middle=tree.stem(v);
-    const lo=middle-whole-flare-(noise(v>>4,3)-.5)*26,hi=middle+whole+flare+(noise(v>>4,8)-.5)*26;
+    // Ease between samples: a fresh value every 16 rows would cut the bark into ledges.
+    const knot=side=>{const row=v>>4,q=(v&15)/16,e=q*q*(3-2*q);return (noise(row,side)*(1-e)+noise(row+1,side)*e-.5)*26};
+    const lo=middle-whole-flare-knot(3),hi=middle+whole+flare+knot(8);
     for(let u=Math.max(u0,Math.ceil(lo));u<=Math.min(u1,hi);u++)mark(u,v);
   }
   for(let y=2;y<h+2;y++)for(let x=0;x<w;x++)if(solid[x+y*w]){
