@@ -711,7 +711,13 @@ function worldTreeShapes(seed){
   // Shelves of bark climb the face of the trunk, so the crown can be reached.
   for(let up=26,i=0;up<T.trunk+60;up+=34,i++){
     const at=[-56,-22,20,54,18,-24][i%6],len=26+rnd()*14;
-    shelves.push({x:at,up,half:Math.round(len)});
+    const middle=Math.round(stem(up)),w=half(up);
+    shelves.push({x:middle+at,up,half:Math.round(len)});
+    // More leafy footings toward both edges of the trunk, some jutting past it.
+    for(const side of [-1,1])if(rnd()<.85){
+      const x=middle+Math.round(side*Math.max(104,w*(.55+rnd()*.55)));
+      shelves.push({x,up:up+(side>0?11:23)+Math.floor(rnd()*7),half:20+Math.floor(rnd()*20)});
+    }
   }
   for(let i=0;i<limbs.length;i+=3){const m=limbs[i];
     if(m.walk&&m.rb>8&&Math.abs(m.bx)>260&&Math.abs(m.bx-m.ax)>Math.abs(m.by-m.ay)&&rnd()<.34)lanterns.push({x:Math.round(m.bx),up:Math.round(m.by-m.rb),cord:12+Math.floor(rnd()*44)})}
