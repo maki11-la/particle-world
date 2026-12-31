@@ -23,6 +23,22 @@ const {harness}=require('./harness.cjs');
  try{
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
 
+  // Separate trees, because the world is saved between page loads. From either side a blow opens a wedge in the trunk that a chip never fills,
+  // the next one deepens it, and nothing is added or lost through the fall.
+  for(const [l,r,d] of [[-2169,-2164,1],[-4455,-4453,-1]]){
+   await open();
+   await run(`(()=>{const s=adventure.stream,x=${d<0?r+9:l-19};streamLoad(s,x,89);enemies=[];s.ecoSites=[];p.x=x-s.x;p.y=89-s.y;while(rectOccupied(p.x,p.y))p.y--;p.dir=${d};vy=xrem=yrem=0;for(let i=0;i<20;i++){enemies=[];sim()}
+    window.live=()=>{let n=0;for(let i=0;i<N;i++)if(a[i]===4||a[i]===5)n++;return n};window.big=()=>groups.slice().sort((a,b)=>b.cells.length-a.cells.length)[0];
+    window.gap=()=>{const q=adventure.chops?.[0];if(!q)return 0;let n=0;for(let v=q.y-6;v<=q.y+4;v++)for(let u=q.l;u<=q.r;u++)if(!a[u-adventure.stream.x+(v-adventure.stream.y)*W])n++;return n}})()`);
+   const whole=await run('live()');await blow(44);const first=await run('gap()');
+   assert(first>=4,'the first blow opens a visible notch: '+first);
+   let deeper=first,n=1;while(n<6&&!(await run('big()?.cells.length>300'))){await blow(44);n++;deeper=Math.max(deeper,await run('gap()'))}
+   assert(n>=2&&n<6&&(n===2||deeper>first),'later blows deepen it: '+[n,first,deeper]);
+   await run('(()=>{for(let t=0;t<150;t++){enemies=[];sim()}})()');
+   assert.equal(await run('live()'),whole,'no grain appears or vanishes in the fall');
+   assert(await run('big().rigid.ref.every(c=>Number.isFinite(c.grain))'),'the trunk keeps its own grain');
+  }
+
   // Plants: one blow cuts; stubble stays rooted; no crack lines are drawn.
   await open();
   await stage(`for(let x=fx;x<fx+12;x+=2)for(let y=fy-22;y<fy;y++){put(x,y,5);setFloraTag(x+y*W,130)}window.T=0;`);

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.33</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.34</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,7 +18,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.33</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.34</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -175,6 +175,15 @@ const caveHumusPalette={24:[55,102,44],25:[88,128,54],26:[97,104,48],27:[77,57,3
 const supportTints=new Set([10,15,16,17,25]);
 const backdropColor=rgb=>[rgb[0]*.8+21,rgb[1]*.8+27,rgb[2]*.8+31];
 const nativePlantPalette=[null,[73,122,64],[134,155,65],[222,126,172],[194,69,78],[178,130,94],[58,151,115],[172,138,79],[153,137,222],[247,213,105],[105,68,41],[151,164,146],[235,232,207],[194,122,65],[226,188,116],[190,196,180],[112,80,52],[140,144,134],[100,106,102],[206,122,48],[46,94,66],[170,190,78],[244,178,208],[82,138,70],[176,236,96],[255,232,140]];
+// The grain a cell shows while it is part of the world. A freed piece keeps it,
+// so a felled trunk or a crown does not change its texture as it starts to move.
+function worldGrain(x,y,m,flora){
+ const s=adventure?.stream;if(!(s?.generation>=16)||!inside(x,y))return undefined;
+ const wx=s.x+x,wy=s.y+y,tile=m===4?(flora&128?nativeBarkTile:null):s.biomeTextureFloors&&wy>=s.biomeTextureFloors[x]?naturalMineralTiles[m]:null;
+ const v=((x*13+y*17+x*y*7)&15)-7+(tile?tile[(wx&63)+(wy&63)*64]:materialSurfaceShade(m,x,y));
+ return Math.round(v/3)*3;
+}
+const bodyShade=c=>c.grain??materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y);
 // Render-only cross sections. No new grid cells, solver fields, or save keys.
 const fractureFaces=new WeakMap(),fractureParentGrid=new WeakMap(),fractureFacePaths=new WeakMap(),freshWoodFaces=new WeakMap();
 const fractureDirs=[[-1,0],[1,0],[0,-1],[0,1]];
@@ -1006,7 +1015,7 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
   if(list||(!seeds&&!facility?.unified))loadGridScars(state,list);
  }
  if(!changedIds){supportedWorld=adventure;terrainEdits.clear()}
- strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false;startFells();
+ strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false;clearChips();startFells();
  if(crumble.length){
   for(const [i,v] of crumble){const speed=v?Math.min(2,Math.sqrt(v.energy)):0;loosenFracturedCell(i,speed*(v?.x||0),speed*(v?.y||0));}
   rebuild();
@@ -1589,7 +1598,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
    const wood=m===4&&coherentWood(),selected=new Set([c.i]),front=[c.i],max=wood?24:rock?18:Math.min(emitLimit,minimum+2);
    for(let n=0;n<front.length&&selected.size<max;n++){
     const i=front[n],x=i%W,y=(i/W)|0;
-    const near=graph.edges(i).filter(e=>!selected.has(e.to)&&graph.damage(e)<1&&reached.has(e.to)&&cellOwner(e.to)===owner&&cellMaterial(e.to)===m&&(!wood||(c.normal.x?Math.abs(e.to%W-c.i%W)<=(trunkGuard?Math.min(2,Math.floor((trunkGuard.width-1)/3)):2):Math.abs(((e.to/W)|0)-((c.i/W)|0))<=2))&&(wood?floraTag(e.to)===floraTag(c.i):!nativePlantAt(e.to))&&!adventure?.procgenTunnelBearings?.has(e.to));
+    const near=graph.edges(i).filter(e=>!selected.has(e.to)&&graph.damage(e)<1&&reached.has(e.to)&&cellOwner(e.to)===owner&&cellMaterial(e.to)===m&&(!wood||(c.normal.x?Math.abs(e.to%W-c.i%W)<=2:Math.abs(((e.to/W)|0)-((c.i/W)|0))<=2))&&(wood?floraTag(e.to)===floraTag(c.i):!nativePlantAt(e.to))&&!adventure?.procgenTunnelBearings?.has(e.to));
     // Wood peels along the existing vertical grain; rock follows the
     // already reached fractured surface, rather than a painted silhouette.
     near.sort((a,b)=>{const merit=e=>m===4?(Math.abs(((e.to/W)|0)-y)*2+reached.get(e.to).energy*.05):reached.get(e.to).energy*.10- strengthAt(e.to,m);return merit(b)-merit(a)||a.to-b.to});
@@ -1777,10 +1786,9 @@ function impact(x,y,force,dir,hit=null){
  }
  const waveWork=budget*(1-surfaceShare-motionShare);
  let result=waveDamage(graph,seeds,waveWork,reach,ux,uy,charge,narrow,floor,floor?10:Infinity);
- // One splinter per blow keeps the stump readable.
- const splinter=trunkGuard&&hit?.swing?.splintered;
+ // The notch is the whole mark of a blow on a trunk; no slabs peel beside it.
+ const splinter=!!trunkGuard;
  let chips=splinter?{broken:0,spent:0,emitted:[]}:chipSurface(graph,result,seeds,budget*surfaceShare,ux,uy,charge,!!adventure&&!floor);
- if(trunkGuard&&chips.emitted.length&&hit?.swing)hit.swing.splintered=true;
  trunkGuard=null;
  // Only separated material receives the reserved ejection energy. Prefer an actual open direction.
  let total=chips.emitted.reduce((n,c)=>n+Math.sqrt(c.energy),0);
@@ -1813,6 +1821,7 @@ function impact(x,y,force,dir,hit=null){
   for(let i of seeds){let id=cellOwner(i);if(id<=0)continue;let q=shares.get(id)||{n:0,x:0,y:0};q.n++;q.x+=i%W;q.y+=(i/W)|0;shares.set(id,q);}
   for(let [id,q] of shares){let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length)continue;let j=contactImpulse(force,q.n/seeds.length);expeditionBodyImpulse(b,q.x/q.n,q.y/q.n,j*unitX,j*unitY);}
  }else for(let i of seeds)strikeMotion.set(i,(strikeMotion.get(i)||0)+force*dir*2.4/seeds.length);
+ if(plants?.cracked)result.cracked+=plants.cracked;
  if(result.cracked||chips.emitted.length||seeds.some(i=>cellOwner(i)>0)){
   dirty=true;
  }else{strikeMotion.clear();spallMotion.clear()}
@@ -1909,31 +1918,48 @@ let trunkGuard=null;
 const trunkWood=i=>i>=0&&i<N&&cellMaterial(i)===4&&cellOwner(i)===0;
 function chopTrunk(graph,i,dir,force,swing){
  if(swing?.chopped)return {cracked:0,width:swing.chopped};
- const x=i%W,y=(i/W)|0;let l=x,r=x;
+ const x=i%W,y=(i/W)|0,st=adventure.stream;let l=x,r=x;
  while(x-l<60&&l>1&&trunkWood(l-1+y*W))l--;while(r-x<60&&r<W-2&&trunkWood(r+1+y*W))r++;
- const width=r-l+1,mid=(l+r)>>1;if(width>60)return null;
- let up=0,down=0;while(up<200&&trunkWood(mid+(y-up-1)*W))up++;while(down<200&&trunkWood(mid+(y+down+1)*W))down++;
- if(up<8||up+down<width*1.2)return null;
- if(swing)swing.chopped=width;
- const st=adventure.stream,wx=st.x+mid,wy=st.y+y,chops=adventure.chops??=[];
- let chop=chops.find(q=>Math.abs(q.x-wx)<=width&&Math.abs(q.y-wy)<=7);
- if(!chop){chops.push(chop={x:wx,y:wy-(down<2?2:0)});if(chops.length>12)chops.shift()}
- const row=chop.y-st.y,cut=u=>row+Math.round(1.3*Math.sin((st.x+u)*1.9+chop.y)),cross=[];
- for(let u=l-2;u<=r+2;u++){
-  const at=u+cut(u)*W;if(trunkWood(at)&&trunkWood(at+W))cross.push([at,at+W]);
-  const a0=cut(u),b0=cut(u+1);for(let v=Math.min(a0,b0)+1;v<=Math.max(a0,b0);v++){const n=u+v*W;if(trunkWood(n)&&trunkWood(n+1))cross.push([n,n+1])}
+ if(r-l+1>60)return null;
+ // Later blows find the same notch even when they meet its narrowed middle.
+ const chops=adventure.chops??=[];
+ let chop=chops.find(q=>st.x+r>=q.l-2&&st.x+l<=q.r+2&&Math.abs(q.y-st.y-y)<=9);
+ if(!chop){
+  const mid=(l+r)>>1;let up=0,down=0;while(up<200&&trunkWood(mid+(y-up-1)*W))up++;while(down<200&&trunkWood(mid+(y+down+1)*W))down++;
+  if(up<8||up+down<(r-l+1)*1.2)return null;
+  chops.push(chop={l:st.x+l,r:st.x+r,y:st.y+y-Math.max(0,3-down),left:0,right:0});if(chops.length>12)chops.shift();
  }
- if(!cross.length)return null;
- // Whichever bond gives way first, a freed trunk goes over the same way.
- (adventure.fells??=[]).push({row,left:l,right:r,dir:dir||1});
- const gain=Math.min(1,force*.7/width);let left=0,cracked=0;
- for(const [u,v] of cross){const e=graph.edges(u).find(e=>e.to===v);if(!e)continue;const old=graph.damage(e),now=old+gain>.97?1:old+gain;graph.set(e,Math.max(old,now));if(now>=1&&old<1)cracked++;if(now<1)left++;setCellDamage(v,Math.max(.3,cellDamage(v)))}
- if(!left){
-  const seed=cross.map(q=>q[0]).find(n=>trunkWood(n-W))??cross[0][0];
-  freeCrown(graph,seed);
+ l=chop.l-st.x;r=chop.r-st.x;
+ const width=r-l+1,row=chop.y-st.y,side=dir<0?'right':'left',from=dir<0?r:l,into=dir<0?-1:1;
+ if(l<3||r>W-4||row<4||row>H-4)return null;
+ if(swing)swing.chopped=width;
+ const step=Math.max(1,Math.round(force*.7)),through=chop.left+chop.right+step>=width*.8,other=dir<0?chop.left:chop.right;
+ // An axe cut: a wedge open towards the blow, steeper above than below. The
+ // last blow leaves a thin hinge, which then snaps along the cut.
+ const depth=Math.max(0,Math.min(chop[side]+step,width-other-(width>3?2:1)));chop[side]=depth;
+ const notch=new Set();
+ for(let k=-3;k<depth;k++){
+  const u=from+into*k,open=Math.min(9,depth-Math.max(0,k));
+  for(let v=row-Math.ceil(open*1.1);v<=row+Math.ceil(open*.65);v++){const n=u+v*W;if(inside(u,v)&&trunkWood(n))notch.add(n)}
+ }
+ let cracked=0;const chip=n=>Math.floor((((n/W)|0)-row+20)/5)+':'+Math.floor(Math.abs(n%W-from)/5);
+ for(const n of notch)for(const e of graph.edges(n)){
+  if(graph.damage(e)<1&&(!notch.has(e.to)||notch.size>24&&chip(n)!==chip(e.to))){graph.set(e,1);cracked++}
+  if(!notch.has(e.to)&&trunkWood(e.to))setCellDamage(e.to,Math.max(.4,cellDamage(e.to)));
+ }
+ // The chips fly back out of the notch, clear of the trunk.
+ for(const n of notch)spallMotion.set(n,{x:-into,y:-.35,energy:1.5+random()});
+ (adventure.chipped??=[]).push({notch,out:-into,far:depth+3});
+ if(through){
+  const cross=[];for(let u=l-2;u<=r+2;u++){const at=u+row*W;if(trunkWood(at)&&!notch.has(at)&&trunkWood(at+W)&&!notch.has(at+W))cross.push([at,at+W])}
+  for(const [u,v] of cross){const e=graph.edges(u).find(e=>e.to===v);if(e&&graph.damage(e)<1){graph.set(e,1);cracked++}setCellDamage(v,Math.max(.4,cellDamage(v)))}
+  let seed=-1;for(let v=row-1;v>row-14&&seed<0;v--)for(let u=l;u<=r;u++)if(trunkWood(u+v*W)&&!notch.has(u+v*W)){seed=u+v*W;break}
+  if(seed>=0)freeCrown(graph,seed);
   chops.splice(chops.indexOf(chop),1);
  }
- return {cracked,width};
+ // Whichever bond gives way first, a freed trunk goes over the same way.
+ (adventure.fells??=[]).push({row,left:l,right:r,dir:into});
+ return {cracked,width,notch:notch.size};
 }
 // Foliage touching a neighbouring tree must not leave the felled one hanging.
 function freeCrown(graph,seed){
@@ -1992,6 +2018,26 @@ function isLog(s){
  if(s._logSource!==s.ref){let n=0;for(const c of s.ref)if(c.m===4)n++;s._logSource=s.ref;s._log=n>=30&&n>=s.ref.length*.12;s._bough=n>=6&&s.ref.length-n>=12&&s.ref.every(c=>c.m===4||c.m===5)}
  return s._log;
 }
+// A chip that stayed wedged would hide the cut: set each one down just outside
+// the notch, in open air, before it starts to fall.
+function clearChips(){
+ const cuts=adventure?.chipped;if(!cuts?.length)return;adventure.chipped=null;
+ for(const {notch,out,far} of cuts)for(const b of groups){
+  if(b.rigid||!b.cells.length||!notch.has(b.cells[0])||!b.cells.every(i=>notch.has(i)))continue;
+  const own=new Set(b.cells);let move=0;
+  for(let k=far;k>0&&!move;k--)for(const dy of [0,-1,1]){
+   const by=out*k+dy*W;
+   if(b.cells.every(i=>{const x=i%W+out*k,n=i+by;return x>1&&x<W-2&&n>=0&&n<N&&!body(x,(n/W)|0)&&(!cellMaterial(n)||own.has(n))})){move=by;break}
+  }
+  if(!move)continue;
+  const from=Array.from(b.cells),to=from.map(i=>i+move),kept=from.map((i,j)=>[b.materials[j],floraTag(i),cellDamage(i)]);
+  remapBondScars(from,to);
+  for(const i of from){setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0)}
+  to.forEach((i,j)=>{setCellMaterial(i,kept[j][0]);setCellOwner(i,b.id);if(kept[j][1])setFloraTag(i,kept[j][1]);setCellDamage(i,kept[j][2])});
+  const faces=freshWoodFaces.get(b);if(faces)freshWoodFaces.set(b,new Map([...faces].map(([i,v])=>[i+move,v])));
+  b.cells=Int32Array.from(to);b._support=b._band=null;
+ }
+}
 function startFells(){
  const fells=adventure?.fells;if(!fells?.length)return;adventure.fells=null;
  for(const {row,left,right,dir} of fells){
@@ -2010,6 +2056,7 @@ function startFells(){
 function brushFells(){
  if(!coherentWood()||tick%2)return;
  for(const b of groups.filter(b=>b.rigid?.hinge||b.rigid?.settle>0)){
+  if(!groups.includes(b))continue;
   const s=b.rigid,h=s.hinge||{x:s.x};if(!s.hinge)s.settle--;
   const q=s.hinge?hingePose(s,hingeTurn(s)*1.15):{x:s.x+s.vx,y:s.y+Math.max(1,s.vy+.5),angle:s.angle+s.omega},co=Math.cos(q.angle),si=Math.sin(q.angle),path=new Set(),aside=[];
   for(const c of s.ref){
@@ -2018,8 +2065,12 @@ function brushFells(){
    const n=x+y*W;path.add(n);if(!cellMaterial(n)||cellOwner(n)===b.id)continue;
    if(leafAt(n)||cellOwner(n)===-1||trunkWood(n)&&nativePlantAt(n)&&!trunkWood(n-2)&&!trunkWood(n+2))aside.push(n);
   }
-  for(const n of aside.slice(0,160)){
-   if(cellOwner(n)>=0)loosenFracturedCell(n);
+  // A fallen piece must forget the leaves it loses here before it moves again,
+  // or it would write them back beside the loosened ones.
+  const push=aside.slice(0,160),robbed=new Set();
+  for(const n of push)if(cellOwner(n)>=0){if(cellOwner(n)>0)robbed.add(cellOwner(n));loosenFracturedCell(n)}
+  if(robbed.size)rebuild(robbed);
+  for(const n of push){
    const plan=planGrainYield([n],n=>path.has(n),()=>false,h.x,60,14,true,true);if(plan)commitGrainYield(plan);
   }
  }
@@ -9537,7 +9588,7 @@ document.getElementById('pickPart').onclick=pickPart;document.getElementById('ro
 // Discrete rigid-pixel motion. Each pose is reconstructed from a stable reference,
 // assigning a distinct cell to every particle. No pixels are discarded during rotation.
 function rigidState(cells,vx=0,vy=0,omega=0){
- cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,flora:c.flora??floraTag(c.x+c.y*W),fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
+ cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,flora:c.flora??floraTag(c.x+c.y*W),grain:c.grain??worldGrain(c.x,c.y,c.m,c.flora??floraTag(c.x+c.y*W)),fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
  let weight=0,x=0,y=0;for(let c of cells){let m=mass[c.m];weight+=m;x+=c.x*m;y+=c.y*m}x/=weight;y/=weight;
  let radius=1;for(const c of cells)radius=Math.max(radius,Math.hypot(c.x-x,c.y-y));
  return {x,y,weight,angle:0,vx,vy,omega,radius,prevPose:{x,y,angle:0},links:new Map(),ref:cells.map(c=>({...c,rx:c.x-x,ry:c.y-y})),current:cells};
@@ -11447,8 +11498,8 @@ function drawContinuousBodies(bodies,alpha,batch=null){
    if(press.length||s._pressed)s.renderRuns=null;
    s._pressed=press.length?press:null;s._pressIds=press.length?new Set(press.map(c=>c.bid)):null;
   }
-  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){if(s._pressIds?.has(c.bid))continue;let shade=adventure?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+(c.flora||0)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
-   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade+':'+(start.flora||0);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
+  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){if(s._pressIds?.has(c.bid))continue;let shade=adventure?bodyShade(c):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+(c.flora||0)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
+   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?bodyShade(start):0;let key=start.m+':'+(start.artProp??-1)+':'+shade+':'+(start.flora||0);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
     for(let k=1;k<row.length;k++){let c=row[k];if(c.x===end.x+1)end=c;else{list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);start=end=c}}list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);
    }
    // A fragment keeps its material and shading for its entire rigid pose.
@@ -11490,7 +11541,7 @@ function drawContinuousBodies(bodies,alpha,batch=null){
   if(s._pressed){
    if(batch)batch.pose(-cam,0,0,1);
    for(const c of s._pressed){
-    const col=c.flora?nativePlantPalette[c.flora&63]||colors[5]:colors[5],shade=materialSurfaceShade(5,c.artX??c.x,c.artY??c.y);
+    const col=c.flora?nativePlantPalette[c.flora&63]||colors[5]:colors[5],shade=bodyShade(c);
     if(batch){batch.fillStyle=col;batch.fillRect(c.x,c.y,1,1)}
     else{g.fillStyle='rgb('+col.map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';g.fillRect(c.x-cam,c.y,1,1)}
    }

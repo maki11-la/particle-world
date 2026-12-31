@@ -25,7 +25,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const strikes=[];
  for(let n=0;n<4;n++){
    await page.keyboard.press('KeyF');
-   const first=await run(`(()=>{let peak=0,contact=false,started=false,t=0,face=0;for(;t<50;){sim();t++;started||=!!activeSwing;contact||=!!activeSwing?.terrainTouched||!!activeSwing?.wallRebound;const q=woodCount();face=Math.max(face,q.faceCount);peak=Math.max(peak,q.woodFX);if(${n}===0&&q.sizes.some(n=>n>=14)&&q.faceCount&&t>=24)break;}draw();return {started,contact,peak,t,face,...woodCount()}})()`);
+   const first=await run(`(()=>{let peak=0,contact=false,started=false,t=0,face=0;for(;t<50;){sim();t++;started||=!!activeSwing;contact||=!!activeSwing?.terrainTouched||!!activeSwing?.wallRebound;const q=woodCount();face=Math.max(face,q.faceCount);peak=Math.max(peak,q.woodFX);if(${n}===0&&q.sizes.some(n=>n>=6)&&q.faceCount&&t>=24)break;}draw();return {started,contact,peak,t,face,...woodCount()}})()`);
    if(n===0&&process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-break.png'});
    const rest=await run(`(()=>{let peak=0,contact=false,started=false,face=0;for(let t=${first.t};t<50;t++){sim();started||=!!activeSwing;contact||=!!activeSwing?.terrainTouched||!!activeSwing?.wallRebound;const q=woodCount();face=Math.max(face,q.faceCount);peak=Math.max(peak,q.woodFX);}draw();return {started,contact,peak,face,done:!activeSwing,...woodCount()}})()`);
    strikes.push({...rest,started:first.started||rest.started,contact:first.contact||rest.contact,peak:Math.max(first.peak,rest.peak),face:Math.max(first.face,rest.face)});
@@ -50,7 +50,9 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  console.log(JSON.stringify({initial,strikes,render,errors}));
  assert.deepEqual(errors,[]);assert.equal(initial.total,376);
  assert.ok(strikes.some(s=>s.contact&&s.started));assert.ok(strikes.every(s=>s.total===initial.total&&s.ownership&&s.done));
- if(!process.env.REPORT_ONLY){assert.ok(strikes[0].sizes.some(n=>n>=16)&&strikes[0].face>=4&&strikes.every(s=>s.loose<=5),'thick wood sheds connected splinters instead of individual grains');assert.ok(strikes.every(s=>s.peak===0),'no duplicate decorative wood chips in main gameplay');for(const p of [...render.fixed,...render.rigid])assert.ok(!p.segments||p.segments<=2,'only almost broken bonds are visible');assert.equal(render.scars,5);assert.equal(render.links,5);}
+ if(!process.env.REPORT_ONLY){// A blow opens a notch: connected chips leave it, but no long slab may split
+  // off and stand beside the trunk, where it hides how deep the cut is.
+  assert.ok(strikes[0].sizes.some(n=>n>=6)&&strikes[0].sizes.every(n=>n<=14)&&strikes[0].face>=4&&strikes.every(s=>s.loose<=5),'thick wood sheds connected splinters instead of individual grains');assert.ok(strikes.every(s=>s.peak===0),'no duplicate decorative wood chips in main gameplay');for(const p of [...render.fixed,...render.rigid])assert.ok(!p.segments||p.segments<=2,'only almost broken bonds are visible');assert.equal(render.scars,5);assert.equal(render.links,5);}
  // A narrow plank remains a valid soft obstruction, rather than making
  // every wooden object stop the weapon like stone.
  await page.goto(h.url+'/?scene=adventure&seed=42&detail=2');
