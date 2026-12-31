@@ -1,6 +1,7 @@
 'use strict';
 // PERF-005: untouched lakes rest across the window edge; a disturbed lake
 // returns to rest only once settled, and edits/splashes still win.
+// PERF-011: settled water rests even in an edited basin or a small pond.
 // PERF-007: gen16+ water rests around a body. A resting lake makes room for
 // the body by moving only the parcels it covers, without waking the solver.
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
@@ -71,11 +72,24 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   const x=site.x-s.x,y=site.bed[site.x-site.leftBank]-s.y;for(let i=x-3;i<=x+3;i++)for(let j=y;j<y+7;j++)put(i,j,0);
   const woke=!s.sleepingLakes.has(site.id);for(let i=0;i<900;i++){tick++;waterRelax(adventure)}
   const flow=adventure.waterDrops.filter(d=>Math.abs(d.x-x)<4&&d.y>y+.4).length,asleep=s.sleepingLakes.has(site.id);
+  // Once the hole has filled, the edited basin may rest; digging wakes it again.
+  for(let i=x-3;i<=x+3;i++)for(let j=y+7;j<y+14;j++)put(i,j,0);
+  const rewoke=!s.sleepingLakes.has(site.id);for(let i=0;i<300;i++){tick++;waterRelax(adventure)}
+  const deeper=adventure.waterDrops.filter(d=>Math.abs(d.x-x)<4&&d.y>y+7.4).length;
   // The edit is outside the raster after moving up, but still stored.
   const partial=${enter(-60)},hidden=y+s.y>=0&&site.bed[site.x-site.leftBank]>=s.y+H;
-  return{restored,woke,flow,asleep,partial,hidden}})()`);
+  return{restored,woke,flow,asleep,rewoke,deeper,partial,hidden}})()`);
  console.log('edited bed',dug);
- assert.ok(dug.restored&&dug.woke&&dug.flow>0&&!dug.asleep&&!dug.partial&&dug.hidden);
+ assert.ok(dug.restored&&dug.woke&&dug.flow>0&&dug.asleep&&dug.rewoke&&dug.deeper>0&&!dug.partial&&dug.hidden);
+ // Small ponds settle and rest as well, and walking in does not wake them.
+ await boot();
+ const pond=await run(`(()=>{const s=adventure.stream;streamRecord(s);streamLoad(s,-159,101);ecoPrimePools(s);const site=s.ecoSites.find(q=>q.id==='-159,119'&&!q.large);enemies=[];
+  if(!site)return null;const step=n=>{for(let i=0;i<n;i++){tick++;waterRelax(adventure);if(s.sleepingLakes.has(site.id))return i+1}return 0};
+  const settled=step(1800),x=site.x-s.x,y=site.f-s.y-p.h+4;
+  p.x=x-16;p.y=y;for(let k=16;k>=0;k--){tick++;const ox=p.x,oy=p.y;p.x=x-k;p.y=y;prepareWaterEntry(ox,oy,0);waterRelax(adventure)}
+  return{settled,waded:s.sleepingLakes.has(site.id),lifted:adventure.waterDrops.filter(d=>d.restHome).length}})()`);
+ console.log('small pond',pond);
+ assert.ok(pond&&pond.settled>0&&pond.waded&&pond.lifted>0);
  // Previous generations keep their exact old rule.
  await boot('&terrain=gameplay-v5');
  const old=await run(`(()=>{const s=adventure.stream;for(const q of WorldCity.reservoirs.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).filter(p=>p.pool&&p.large&&p.kind==='water'&&p.depth>30)){streamRecord(s);streamLoad(s,q.x,q.f-42);ecoPrimePools(s);if(q.f+q.depth+4>=s.y+H)return{generation:s.generation,resting:s.sleepingLakes.has(q.id)}}return null})()`);

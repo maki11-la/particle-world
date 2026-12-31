@@ -48,7 +48,7 @@ function trackStreamCell(i,service=true){
 }
 function cellMaterial(i){return i<a.length?a[i]:terrainBanks?.read(i,'material')}
 function cellOwner(i){return i<owner.length?owner[i]:terrainBanks?.read(i,'owner')}
-function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;}a[i]=v;}else terrainBanks?.write(i,v,'material')}
+function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){waterTerrainStamp++;trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;}a[i]=v;}else terrainBanks?.write(i,v,'material')}
 // Native plant identity follows the real material cell, not its original world coordinate.
 function floraTag(i){return adventure?.stream?.floraTint?.[i]||0}
 function setFloraTag(i,tint){const s=adventure?.stream;if(!s?.floraTint||s.floraTint[i]===tint)return;s.floraTint[i]=tint;if(streamDirtyTracker)trackStreamCell(i,false)}
@@ -3830,7 +3830,7 @@ function prepareWaterEntry(x,y,fallSpeed){
  // Stationary dry actors need no contact query. Wet actors continue to
  // observe their local water so draining/stepping out rearms entry.
  if(!dx&&!dy&&!q.wet){q.tick=-1;return;}
- q.tick=tick;q.x0=x;q.y0=y;q.x=p.x;q.y=p.y;q.dx=dx;q.dy=dy;q.speed=Math.max(dy,fallSpeed,Math.abs(dx));
+ q.tick=tick;q.x0=x;q.y0=y;q.x=p.x;q.y=p.y;q.dx=dx;q.dy=dy;q.speed=Math.max(dy,fallSpeed);
  q.w=p.w;q.h=p.h;q.oldCount=0;q.count=0;q.contact=null;q.near.length=0;q.done=false;
  q.left=Math.min(x,p.x)-6;q.right=Math.max(x,p.x)+p.w+6;
  q.top=dy>0?Math.max(y+p.h-1.5,p.y-2):Math.min(y,p.y)-1;
@@ -3869,7 +3869,7 @@ function finishWaterEntry(q){
  if(q.count<2){if(++q.dry>=2){q.wet=false;q.near.length=0;}return;}
  const entering=!q.wet&&q.oldCount<2;
  q.wet=true;q.dry=0;
- if(!entering||q.speed<.6||!q.near.length||!q.contact)return;
+ if(!entering||q.speed<1.2||!q.near.length||!q.contact)return;
  const near=q.near;
  // A shallow parcel across a solid wall is not in contact with the
  // player's water. Trace only these at-most-32 local paths on entry.
@@ -4026,14 +4026,63 @@ function gameWaterStep(){
  }
  waterRelax(world);
 }
-let waterRenderCache=null;
+let waterRenderCache=null,waterTerrainStamp=0;
+// What the player can see of these parcels, to a quarter cell. It changes
+// only when the picture would, so a cached layer can be reused.
+function visibleWaterStamp(world,ds){
+ let h=Math.imul(waterTerrainStamp,31)^world.stream.x^Math.imul(world.stream.y,8191);
+ for(const d of ds){
+  let k=Math.imul(Math.round(d.x*4),73856093)^Math.imul(Math.round(d.y*4),19349663)^Math.imul(d.m===WATER?1:d.m,83492791);
+  if(d.m===LAVA)k^=Math.imul(Math.round((d.skin||0)*8)+Math.round((d.t||0)*8)*32,2654435761);
+  h=(h+Math.imul(k^(k>>>15),2246822519))|0;
+ }
+ return h+':'+ds.length;
+}
+// The streamed world's liquid is drawn with a margin beyond the view, so a
+// walking camera slides the same picture. Resting and moving liquid have their
+// own layers: a waking lake takes in every stray parcel near it, so the two
+// never overlap, and a trickle does not redraw a calm lake beside it.
+const waterMargin=32;
+function drawStreamWater(world){
+ const width=Math.min(W,V+waterMargin*2),view=cam;
+ // Liquid below the view is left out. Everything above stays, because depth
+ // shading and lava skin are measured from the surface.
+ const low=expViewYPixel+expeditionViewHeight;
+ let cache=waterRenderCache;
+ const covers=cache?.stream===world.stream&&cache.width===width&&view>=cache.left&&view+V<=cache.left+width&&low<=cache.bottom;
+ const step=Math.floor(tick/3);
+ if(!covers||cache.step!==step){
+  const left=covers?cache.left:Math.max(0,Math.min(W-width,view-waterMargin)),bottom=covers?cache.bottom:low+waterMargin;
+  cache??={layers:[{},{}]};cache.layers??=[{},{}];
+  const resting=[],moving=[],sleeping=world.stream.sleepingLakes;
+  for(const d of world.waterDrops){
+   if(d.x<left-2||d.x>left+width+2||d.y>bottom+2)continue;
+   (d.restPool&&sleeping?.has(d.restPool)?resting:moving).push(d);
+  }
+  [resting,moving].forEach((ds,k)=>{
+   const layer=cache.layers[k],stamp=visibleWaterStamp(world,ds);
+   layer.empty=!ds.length;
+   if(!ds.length){layer.stamp='';return;}
+   if(covers&&layer.stamp===stamp)return;
+   layer.canvas??=document.createElement('canvas');
+   if(layer.canvas.width!==width||layer.canvas.height!==H){layer.canvas.width=width;layer.canvas.height=H;layer.context=layer.canvas.getContext('2d')}
+   layer.context.setTransform(1,0,0,1,0,0);layer.context.clearRect(0,0,width,H);
+   const saved=V,all=world.waterDrops;cam=left;V=width;world.waterDrops=ds;
+   try{renderGameWater(layer.context,world)}finally{cam=view;V=saved;world.waterDrops=all}
+   layer.stamp=stamp;
+  });
+  cache.stream=world.stream;cache.width=width;cache.left=left;cache.bottom=bottom;cache.step=step;
+  waterRenderCache=cache;
+ }
+ for(const layer of cache.layers)if(!layer.empty)g.drawImage(layer.canvas,view-cache.left,0,V,H,0,0,V,H);
+}
 function drawGameWater(world=facility){
  if(!world?.waterDrops?.length)return;
+ if(world===adventure&&world.stream&&!world.officeFloors)return drawStreamWater(world);
  let top=officeViewY(),height=world.officeFloors?60*R:H;
- const sleeping=world===adventure&&world.stream?.sleepingLakes?.size&&world.waterDrops.every(d=>d.m===WATER&&world.stream.sleepingLakes.has(d.restPool));
- let key=[world===adventure?'home':'office',cam,top,V,height,sleeping?'rest:'+world.waterDrops.length:Math.floor(tick/3)].join(':');
- if(!waterRenderCache||waterRenderCache.key!==key){
-  let cache=waterRenderCache||{canvas:document.createElement('canvas')};
+ let key=[world===adventure?'home':'office',cam,top,V,height,Math.floor(tick/3)].join(':');
+ if(!waterRenderCache||waterRenderCache.key!==key||waterRenderCache.stream){
+  let cache=waterRenderCache&&!waterRenderCache.stream?waterRenderCache:{canvas:document.createElement('canvas')};
   if(cache.canvas.width!==V||cache.canvas.height!==height){cache.canvas.width=V;cache.canvas.height=height;cache.context=cache.canvas.getContext('2d')}
   cache.context.setTransform(1,0,0,1,0,0);cache.context.clearRect(0,0,V,height);cache.context.setTransform(1,0,0,1,0,-top);
   renderGameWater(cache.context,world,world.officeFloors?window.ParticleRender?.get():null);cache.key=key;waterRenderCache=cache;
@@ -7090,20 +7139,30 @@ function cityServiceStatus(s){
 // only its motion may rest after settling (see settleLakes). Its heat,
 // reactions, cooling skin and smoke are updateHeat work and never pause.
 function wakeLakeAt(s,wx,wy,thermal=false){
- for(const [id,b] of s.sleepingLakes||[])if(!(thermal&&s.lavaRest?.has(id))&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b){wakeLake(s,id);}
+ for(const [id,box] of s.sleepingLakes||[]){const b=box.reach||box;if(!(thermal&&s.lavaRest?.has(id))&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b)wakeLake(s,id);}
 }
 function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){s.lakeShift?.delete(id);(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
 function wakeAllLakes(s){for(const id of s.sleepingLakes?.keys()||[])wakeLake(s,id);}
-function registerLakeRest(s,site){
- if(s.generation<8||site.kind!=='water'||!site.large)return false;
+// `settled` parcels were seen at rest, so their basin may have been edited and
+// may be a small pool; every later terrain change still wakes them. A lake
+// that is only being primed needs its generated basin untouched.
+// Water may rest in a hole below or beside its generated basin, so terrain
+// changes are watched around every resting parcel. The narrower box still
+// decides which stray parcels and actors disturb the lake.
+function coverRestingParcels(s,id,ds){
+ const b=s.sleepingLakes.get(id),reach=b.reach={l:b.l,r:b.r,t:b.t,b:b.b};
+ for(const d of ds){const x=Math.floor(s.x+d.x),y=Math.floor(s.y+d.y);reach.l=Math.min(reach.l,x-4);reach.r=Math.max(reach.r,x+4);reach.t=Math.min(reach.t,y-4);reach.b=Math.max(reach.b,y+4);}
+}
+function registerLakeRest(s,site,settled=false){
+ if(s.generation<8||site.kind!=='water'||!(site.large||settled&&site.pool))return false;
  const b={l:site.leftBank-4,r:site.rightBank+4,t:site.f-5,b:site.f+site.depth+4};
  const partial=b.l<s.x||b.r>=s.x+W||b.t<s.y||b.b>=s.y+H;
  // Approaching a deep lake from above first loads only its upper part. In
  // gen16+ an untouched lake may rest across the window edge; cells outside
  // the raster cannot change there, so their stored deltas are sufficient.
  if(partial&&(s.generation<16||lakeStoredEdit(s,b)))return false;
- // A previously edited, leaking or occupied basin is not a rest candidate.
- for(let y=Math.max(0,b.t-s.y);y<=Math.min(H-1,b.b-s.y);y++)for(let x=Math.max(0,b.l-s.x);x<=Math.min(W-1,b.r-s.x);x++){
+ // A previously edited, leaking or occupied basin is not primed at rest.
+ if(!settled)for(let y=Math.max(0,b.t-s.y);y<=Math.min(H-1,b.b-s.y);y++)for(let x=Math.max(0,b.l-s.x);x<=Math.min(W-1,b.r-s.x);x++){
   const i=x+y*W;if(s.edited[i]||owner[i]!==0)return false;
  }
  s.sleepingLakes.set(site.id,b);s.lakeShift?.delete(site.id);return true;
@@ -7144,13 +7203,13 @@ function shiftRestingWater(s,id,ds){
  // Three ticks matches how often moving liquid is redrawn.
  if(last&&(tick%3||last.x===wx&&last.y===wy))return;
  if(!last?.lifted&&(wx+p.w<box.l||wx>box.r||wy+p.h<box.t||wy>box.b)){shifts.set(id,{x:wx,y:wy,lifted:0});return;}
- const q=liquidBodyShape(),tops=new Map(),lifted=[],place={x:0,y:0};let changed=false;
+ const q=liquidBodyShape(),tops=new Map(),lifted=[],place={x:0,y:0};
  for(const d of ds){
   if(d.restPool!==id)continue;
   const home=d.restHome;
   place.x=home?home.x-s.x:d.x;place.y=home?home.y-s.y:d.y;
   if(liquidBodyDepth(q,place)>0){d.restHome??={x:s.x+place.x,y:s.y+place.y};lifted.push(d);continue;}
-  if(home){d.x=place.x;d.y=place.y;delete d.restHome;changed=true;}
+  if(home){d.x=place.x;d.y=place.y;delete d.restHome;}
   const c=Math.floor(place.x);if(!(tops.get(c)<=place.y))tops.set(c,place.y);
  }
  if(lifted.length){
@@ -7164,7 +7223,6 @@ function shiftRestingWater(s,id,ds){
    else{d.x=d.restHome.x-s.x;d.y=d.restHome.y-s.y;}
   }
  }
- if(changed||lifted.length)waterRenderCache=null;
  shifts.set(id,{x:wx,y:wy,lifted:lifted.length});
 }
 // A lake that settled around the body gives the open space resting places too:
@@ -7193,7 +7251,7 @@ function settleLakes(s,ds){
  let actors=null;
  for(const site of s.ecoSites||[]){
   const lava=site.kind==='lava'&&site.pool&&!!site.bed,material=lava?LAVA:WATER,rest=liquids[material].temperature;
-  if(!lava&&(site.kind!=='water'||!site.large)||s.sleepingLakes.has(site.id))continue;
+  if(!lava&&(site.kind!=='water'||!(site.large||site.pool))||s.sleepingLakes.has(site.id))continue;
   // Include the three-cell halo in which any unclaimed parcel wakes a lake.
   const l=site.leftBank-7-s.x,r=site.rightBank+7-s.x,t=site.f-8-s.y,b=site.f+site.depth+7-s.y;
   // Lava settles in the part that is resident; the rest is stored inert.
@@ -7224,19 +7282,15 @@ function settleLakes(s,ds){
   if(!state||state.count!==members.length||Math.abs(level-state.level)>(swum?.15:.05)){calm.set(site.id,{level,count:members.length,checks:0});continue;}
   if(++state.checks<lakeCalmChecks)continue;
   calm.delete(site.id);
-  // Edits since the last save are not in s.edited yet.
-  let dirty=!lava&&s.dirtyAll;
-  if(!lava)for(let y=t;y<=b&&!dirty;y++)for(let x=l;x<=r&&!dirty;x++)dirty=!!s.dirtyFlags[x+y*W];
-  if(dirty)continue;
   const inLake=q=>q.x>=l+s.x&&q.x<=r+s.x&&q.y>=t+s.y&&q.y<=b+s.y;
   const resident=q=>!lava||q.x>=s.x&&q.x<s.x+W&&q.y>=s.y&&q.y<s.y+H;
-  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q)&&resident(q))||!lava&&!registerLakeRest(s,site))continue;
+  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q)&&resident(q))||!lava&&!registerLakeRest(s,site,true))continue;
   if(lava){
    const box={l:site.leftBank-7,r:site.rightBank+7,t:site.f-8,b:site.f+site.depth+7};
    s.sleepingLakes.set(site.id,box);(s.lavaRest??=new Map()).set(site.id,{b:box,count:members.length});
   }
   for(const d of members){d.vx=d.vy=0;d.restPool=site.id;delete d.restHome;}
-  if(!lava){claimBodySpace(s,members);s.lakeShift?.delete(site.id);}
+  if(!lava){coverRestingParcels(s,site.id,members);claimBodySpace(s,members);s.lakeShift?.delete(site.id);}
   s.wokenLakes?.delete(site.id);waterRenderCache=null;
  }
 }
@@ -7244,7 +7298,7 @@ function restoreLakeRest(s){
  s.sleepingLakes=new Map();s.wokenLakes=new Set();
  if(s.generation<8)return;
  const ids=new Set(adventure.waterDrops.filter(d=>d.restPool).map(d=>d.restPool));
- for(const site of s.ecoSites||[])if(ids.has(site.id))registerLakeRest(s,site);
+ for(const site of s.ecoSites||[])if(ids.has(site.id)&&registerLakeRest(s,site,s.generation>=16)&&s.generation>=16)coverRestingParcels(s,site.id,adventure.waterDrops.filter(d=>d.restPool===site.id));
  for(const d of adventure.waterDrops)if(d.restPool&&!s.sleepingLakes.has(d.restPool)){s.wokenLakes.add(d.restPool);delete d.restPool;}
  // Lava rest is session state, not save data. It is earned by the resident
  // part; parcels that return still moving end it in the loop below.
