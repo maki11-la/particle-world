@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize(process.env.CAPTURE_PREFIX?{width:1280,height:800}:{width:844,height:390});
- await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4;let clock=0;performance.now=()=>clock+=.10});
+ await page.addInitScript(()=>{requestAnimationFrame=()=>0;localStorage.clear();Math.random=()=>.4;let clock=0;performance.now=()=>clock+=.10});
  await page.goto(h.url+'/?scene=adventure&seed=42&detail=2');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  const initial=await run(`(()=>{
@@ -10,7 +10,11 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
  for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
   for(let u=x;u<x+8;u++)for(let v=65;v<y;v++)put(u,v,4,0);
-  rebuild();rngState=0x12345678;cam=Math.max(0,p.x-100);
+  // Wiping the stage cuts off scraps of the surrounding terrain; they are not
+  // part of this test, so leave them where they are.
+  // The wiped stage is itself an island: a window reload would drop it whole.
+  dropFloating=()=>loosened.clear();
+  rebuild();loosened.clear();rngState=0x12345678;cam=Math.max(0,p.x-100);
   const count=()=>{let total=0,loose=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){let i=u+v*W;if(cellMaterial(i)===4){total++;if(cellOwner(i)===-1)loose++;}}
    let sizes=groups.map(b=>b.cells.filter(i=>cellMaterial(i)===4&&i%W>=x-38&&i%W<x+55).length).filter(n=>n>0).sort((a,b)=>b-a);
    const faceCount=groups.reduce((n,b)=>n+(b.rigid?fractureFaces.get(b.rigid)?.size||0:0),0);
@@ -56,7 +60,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
  for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
  for(let v=65;v<y;v++)put(x,v,4,0);
- rebuild();rngState=0x12345678;
+ rebuild();loosened.clear();rngState=0x12345678;
  })()`);
  await page.keyboard.press('KeyF');
  const thin=await run(`(()=>{let started=false,bounce=false,age=0,duration=0,soft=0;for(let t=0;t<90;t++){sim();const s=activeSwing;if(!s){if(started)break;continue;}started=true;age=Math.max(age,s.age);duration=s.duration;soft=Math.max(soft,s.softYieldCount||0);bounce||=!!s.wallRebound;}return {started,bounce,age,duration,soft,done:!activeSwing}})()`);
@@ -70,7 +74,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
  for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
  for(let u=x;u<x+8;u++)for(let v=65;v<y;v++){put(u,v,4,0);setFloraTag(u+v*W,128);}
- rebuild();rngState=0x12345678;cam=Math.round(expViewTarget());snapExpeditionView();
+ rebuild();loosened.clear();rngState=0x12345678;cam=Math.round(expViewTarget());snapExpeditionView();
  window.countTree=()=>{let total=0,tagged=0,solid=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){const i=u+v*W;if(cellMaterial(i)===4){total++;if(nativePlantAt(i))tagged++;if(actorSolidAt(u,v))solid++;}}return {total,tagged,solid};};
  draw();return countTree();
  })()`);

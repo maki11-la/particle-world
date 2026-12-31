@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.32</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.33</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,7 +18,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.32</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.33</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -34,6 +34,7 @@ const gameStorage=()=>labStorage?{
 let R=1,W=620,H=132,V=264,N=W*H;
 let a=new Uint8Array(N),owner=new Int32Array(N),mark=new Int32Array(N),q=new Int32Array(N),ground=new Int16Array(W);
 let terrainBanks=null,streamDirtyTracker=null;
+const loosened=new Set(),floatingCells=new Set();
 // Changes are tracked in resident coordinates until the next atomic rebase.
 // A bulk writer opts into the original full scan; scalar writers are sparse.
 function trackStreamCell(i,service=true){
@@ -48,7 +49,7 @@ function trackStreamCell(i,service=true){
 }
 function cellMaterial(i){return i<a.length?a[i]:terrainBanks?.read(i,'material')}
 function cellOwner(i){return i<owner.length?owner[i]:terrainBanks?.read(i,'owner')}
-function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;}a[i]=v;}else terrainBanks?.write(i,v,'material')}
+function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;if(!v&&owner[i]===0)loosened.add(i);}a[i]=v;}else terrainBanks?.write(i,v,'material')}
 // Native plant identity follows the real material cell, not its original world coordinate.
 function floraTag(i){return adventure?.stream?.floraTint?.[i]||0}
 function setFloraTag(i,tint){const s=adventure?.stream;if(!s?.floraTint||s.floraTint[i]===tint)return;s.floraTint[i]=tint;if(streamDirtyTracker)trackStreamCell(i,false)}
@@ -715,6 +716,7 @@ function tunnelBearing(j){
  return ((x>0&&joins(j-1))||(x<W-1&&joins(j+1)))&&(joins(j-W)||joins(j+W));
 }
 function terrainAnchor(j,solidWest){if(adventure?.stream){
+  if(floatingCells.has(j))return false;
   // A city's structural material above its actual parcel ground has
   // no independent terrain anchor. Only an intact bond path to the
   // foundation/ground can hold its floors and columns fixed.
@@ -729,6 +731,59 @@ function terrainAnchor(j,solidWest){if(adventure?.stream){
  return j>=N-W||solidWest&&j>=a.length&&j%W===expeditionDepthStart||
   adventure?.room&&j%W<expeditionDepthStart&&Math.floor(j/W)===expeditionViewHeight-1||
   j>=91*W&&j<92*W&&continuousStationMount(j)||(adventure?.branchingRockSupports?.has(j)||adventure?.procgenRockSupports?.has(j))&&cellMaterial(j)===2||tunnelBearing(j);
+}
+// Static ground anchors itself cell by cell, so a lump dug free would hang in
+// the air. Look around each removed cell and drop whatever no longer reaches a
+// large mass or the edge of the streamed window.
+const floatingLimit=4000;
+let floatingSeen=null,floatingStamp=0;
+function dropFloating(){
+ if(!(adventure?.stream?.generation>=16)){loosened.clear();return}
+ if(floatingSeen?.length!==N){floatingSeen=new Uint32Array(N);floatingStamp=0}
+ const first=floatingStamp+1,solid=n=>cellMaterial(n)!==0&&cellOwner(n)===0;
+ for(const gone of loosened)for(const start of [gone-W,gone-1,gone+1,gone+W]){
+  if(start<0||start>=N||floatingSeen[start]>=first||!solid(start))continue;
+  const stamp=++floatingStamp,queue=[start];let held=false;floatingSeen[start]=stamp;
+  for(let h=0;h<queue.length&&!held;h++){
+   const j=queue[h],x=j%W,y=(j/W)|0;
+   if(x<2||x>=W-2||y<2||y>=H-2||queue.length>floatingLimit){held=true;break}
+   for(const n of [j-W,j-1,j+1,j+W]){
+    if(!solid(n))continue;
+    // Meeting an earlier search means that one stopped early: it was held.
+    if(floatingSeen[n]>=first){if(floatingSeen[n]!==stamp)held=true;continue}
+    floatingSeen[n]=stamp;queue.push(n);
+   }
+  }
+  if(!held)for(const j of queue)floatingCells.add(j);
+ }
+ loosened.clear();
+ if(floatingCells.size){dirty=true;rebuild();floatingCells.clear()}
+}
+// Terrain features are carved after plants are placed (a swamp clears the foot
+// of a tall tree, a pool the ground under one). A small generated clump with a
+// plant on it that reaches no larger mass or window edge is such a leftover.
+let removedFlora=0;
+function pruneFloatingFlora(cells,tint){
+ if(!tint)return 0;
+ const seen=new Int32Array(N),queue=[];let removed=0,stamp=0;
+ for(let start=0;start<N;start++){
+  if(seen[start]||!(tint[start]&128)||cells[start]!==4&&cells[start]!==5)continue;
+  let held=false;queue.length=0;queue.push(start);seen[start]=++stamp;
+  for(let h=0;h<queue.length&&!held;h++){
+   const j=queue[h],x=j%W,y=(j/W)|0;
+   if(x<2||x>=W-2||y<2||y>=H-2||queue.length>floatingLimit){held=true;break}
+   for(const n of [j-W-1,j-W,j-W+1,j-1,j+1,j+W-1,j+W,j+W+1]){
+    if(!cells[n])continue;
+    // Meeting an earlier search means that one stopped early: it was held.
+    if(seen[n]){if(seen[n]!==stamp)held=true;continue}
+    seen[n]=stamp;queue.push(n);
+   }
+  }
+  if(held)continue;
+  for(const j of queue){cells[j]=0;tint[j]=0}
+  removed+=queue.length;
+ }
+ return removed;
 }
 function swingRasterSeeds(edges,solidWest){
  if(!adventure?.room||supportedWorld!==adventure)return null;
@@ -7917,6 +7972,7 @@ function streamLoad(s,gx,gy){
   if(!streamHome(wx,wy)){const i=wx-s.x+(wy-s.y)*W;a[i]=m;if(s.plantTint)s.plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===GRAVEL||m===MUD)&&tint>=20&&tint<=23||m===HUMUS&&tint>=24&&tint<=27)?tint:0;}
  },undefined,s.generation);
  }
+ if(s.generation>=16)removedFlora=pruneFloatingFlora(a,s.plantTint);
  s.initial.set(a);
  s.floraTint=s.plantTint?.map(t=>(t&128)?t:0)||null;
  s.skyFloor=null;s.skyHorizon=null;
@@ -7963,7 +8019,9 @@ function streamLoad(s,gx,gy){
  if(pieces.size)restoreStreamPieces(pieces);
  ecoRestore();restoreLakeRest(s);ecoPrimePools(s);ecoWakeActors(s);cityServiceInit(s);
  cityFurnitureLoad(s);
- s.dirtyFlags.fill(0);s.dirtyCount=0;s.dirtyAll=false;streamDirtyTracker=s;
+ s.dirtyFlags.fill(0);s.dirtyCount=0;s.dirtyAll=false;streamDirtyTracker=s;loosened.clear();
+ // Pieces an earlier visit left hanging are saved that way: check them again.
+ if(s.generation>=16)for(let i=0;i<N;i++)if(s.edited[i])loosened.add(i);
  hasLooseHint=owner.includes(-1);stackStamp++;dirty=false;
  cam=Math.round(expViewTarget());snapExpeditionView();
  if(previous){
@@ -8097,7 +8155,7 @@ function stepHazards(){
 function expeditionStep(){
  if(adventure)ecoStep();
  if(adventure?.stream){
-  cityServiceStep(adventure.stream);stepExpeditionEffects();stepHazards();
+  cityServiceStep(adventure.stream);stepExpeditionEffects();stepHazards();if(loosened.size&&tick%6===0)dropFloating();
   if(adventure.waterDrops?.length)waterRelax(adventure);
   for(const d of [...adventure.drops]){
    if(d.y<H-2&&!solidAt(Math.floor(d.x),Math.floor(d.y+1)))d.y++;
@@ -11720,16 +11778,22 @@ function drawDetailedTerrain(top,bottom){
    if(hi)detailTiles.ctx.putImageData(t.image,(slot%10)*32*z,Math.floor(slot/10)*32*z,lo*z,minY*z,(hi-lo)*z,(maxY-minY)*z);
   }
  }
- // A scrolled viewport only wraps once per axis in the atlas.
+ // A scrolled viewport only wraps once per axis in the atlas. Join the pieces
+ // at whole pixels first, then draw once: pieces drawn straight through the
+ // zoomed camera meet between pixels and let the backdrop show as a line.
+ const view=detailTiles.view??=document.createElement('canvas'),vw=V*z,vh=(bottom-top)*z;
+ if(view.width!==vw||view.height!==vh){view.width=vw;view.height=vh}
+ const flat=view.getContext('2d');flat.clearRect(0,0,vw,vh);
  for(let y=0;y<bottom-top;){
   const sy=((up+y)%192+192)%192,h=Math.min(192-sy,bottom-top-y);
   for(let x=0;x<V;){
    const sx=((left+x)%320+320)%320,w=Math.min(320-sx,V-x);
-   g.drawImage(detailTiles.canvas,sx*z,sy*z,w*z,h*z,x,top+y,w,h);
+   flat.drawImage(detailTiles.canvas,sx*z,sy*z,w*z,h*z,x*z,y*z,w*z,h*z);
    x+=w;
   }
   y+=h;
  }
+ g.drawImage(view,0,0,vw,vh,0,top,V,bottom-top);
  g.restore();
 }
 function draw(alpha=1){detailView();if(!adventure||heldTool!==23||battle?.hp<=0)ElenMotion.hide();if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return inBodyWindow(b,cam-12,cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
