@@ -11355,16 +11355,22 @@ function drawDetailedTerrain(top,bottom){
    if(hi)detailTiles.ctx.putImageData(t.image,(slot%10)*32*z,Math.floor(slot/10)*32*z,lo*z,minY*z,(hi-lo)*z,(maxY-minY)*z);
   }
  }
- // A scrolled viewport only wraps once per axis in the atlas.
+ // A scrolled viewport only wraps once per axis in the atlas. Join the pieces
+ // at whole pixels first, then draw once: pieces drawn straight through the
+ // zoomed camera meet between pixels and let the backdrop show as a line.
+ const view=detailTiles.view??=document.createElement('canvas'),vw=V*z,vh=(bottom-top)*z;
+ if(view.width!==vw||view.height!==vh){view.width=vw;view.height=vh}
+ const flat=view.getContext('2d');flat.clearRect(0,0,vw,vh);
  for(let y=0;y<bottom-top;){
   const sy=((up+y)%192+192)%192,h=Math.min(192-sy,bottom-top-y);
   for(let x=0;x<V;){
    const sx=((left+x)%320+320)%320,w=Math.min(320-sx,V-x);
-   g.drawImage(detailTiles.canvas,sx*z,sy*z,w*z,h*z,x,top+y,w,h);
+   flat.drawImage(detailTiles.canvas,sx*z,sy*z,w*z,h*z,x*z,y*z,w*z,h*z);
    x+=w;
   }
   y+=h;
  }
+ g.drawImage(view,0,0,vw,vh,0,top,V,bottom-top);
  g.restore();
 }
 function draw(alpha=1){detailView();if(!adventure||heldTool!==23||battle?.hp<=0)ElenMotion.hide();if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return inBodyWindow(b,cam-12,cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
