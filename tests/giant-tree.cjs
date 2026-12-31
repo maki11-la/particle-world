@@ -39,6 +39,17 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs'),se
   const b=document.querySelector('[data-key="left"]'),at=(type,y)=>b.dispatchEvent(new PointerEvent(type,{pointerId:71,button:0,clientX:20,clientY:y,bubbles:true}));
   at('pointerdown',500);at('pointermove',540);const held=onDropWindow();at('pointerup',540);for(let i=0;i<20;i++)calm();return {held,after:onDropWindow()}})()`);
  assert.deepEqual(slide,{held:true,after:false});
+ // Walking follows a slanted bough through the forks where thicker wood swallows it.
+ await open();
+ const along=await run(`(()=>{const T=WorldCity.bedrock.worldTree,f=WorldStream.naturalSurface(profile.world.seed,T.x),calm=()=>{enemies=[];battle.hp=battle.max;sim()},out=[];
+  for(const [u,v,dir] of [[500,1120,'left'],[1100,840,'right']]){
+   const wx=T.x+u,wy=f-v;streamRecord(adventure.stream);streamLoad(adventure.stream,wx-Math.floor(W/2),wy-82);
+   let best=null;for(let d=0;d<130&&!best;d++)for(const y of [wy-d,wy+d])if(ledgeAt(wx-adventure.stream.x,y-adventure.stream.y)&&ledgeAt(wx-adventure.stream.x+3,y-adventure.stream.y)){best=y;break}
+   p.x=wx-adventure.stream.x-3;p.y=best-adventure.stream.y-p.h;vy=0;for(let i=0;i<20;i++)calm();
+   const from=adventure.stream.y+p.y;keys[dir]=true;for(let i=0;i<220;i++)calm();keys[dir]=false;out.push(from-adventure.stream.y-p.y)}
+  return out})()`);
+ assert.ok(along[0]>150&&along[1]>200,'slanted boughs carry the walker up '+JSON.stringify(along));
+ await open();
  // Swinging at the trunk brings nothing down.
  const smash=await run(`(()=>{const s=adventure.stream,f=WorldStream.naturalSurface(profile.world.seed,-1850);streamRecord(s);streamLoad(s,-1850-Math.floor(W/2),f-130);p.x=-1850-s.x;p.y=f-p.h-6-s.y;vy=0;
   const calm=()=>{enemies=[];battle.hp=battle.max;sim()};for(let i=0;i<90;i++)calm();let most=0;
