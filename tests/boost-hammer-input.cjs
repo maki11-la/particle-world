@@ -34,6 +34,19 @@ const {harness}=require('./harness.cjs');
   await page.keyboard.down('KeyF');await run('sim();suspendGameInput()');
   await page.keyboard.up('KeyF');
   assert.ok(await run('chargeTicks===-1&&!activeSwing'));
+  const physical=await run(`(()=>{
+   labPreset('boost-hammer-aim');
+   for(let x=65;x<140;x++){
+    for(let y=50;y<112;y++)put(x,y,0);
+    for(let y=112;y<H;y++)put(x,y,2,0);
+   }
+   rebuild();p.x=96;p.y=96;p.dir=1;vy=xrem=yrem=recoil=0;
+   adventure.boostAim=Math.PI/2;swing(2);const attack=activeSwing;
+   let minY=p.y;
+   for(let i=0;i<40;i++){sim();minY=Math.min(minY,p.y);}
+   return {y:minY,reaction:attack?.boostReaction};
+  })()`);
+  assert.ok(physical.reaction?.y<0&&physical.y<96,'a real stone floor strike launches the player');
   const touch=await h.browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const tr=await configure(touch),button=touch.locator('#hitButton');
   await button.scrollIntoViewIfNeeded();

@@ -56,6 +56,14 @@ function shape(q,k){
   hx=-(heavy?1.02:.45)*w;hy=.66*w;
   elbow=-(heavy?1.1:.55)*w;pin=w;brace=heavy?.92:.32;
  }
+ // The grip stays on the collision pose. Only the torso/feet respond
+ // to the actual impulse recorded by the hammer, not a preset jump clip.
+ if(s?.boostReaction){
+  const r=s.boostReaction,w=ease(1-(k.tick-r.tick)/8);
+  tx+=r.x*dir*.52*w;ty+=r.y*.39*w;
+  hx+=r.x*dir*.22*w;hy+=r.y*.22*w;
+  elbow+=r.x*dir*.20*w;pin*=1-w*.45;
+ }
  const scale=k.reduced?.64:1,R=k.R;
  const move=(p,x,y)=>({x:p.x+x*R*dir*scale,y:p.y+y*R*scale});
  const lower=k.ground?1:.66,hip=move(q.hip,tx*.53,ty*lower),shoulder=move(q.shoulder,tx,ty*lower),head=move(q.head,tx+hx,(ty+hy)*lower);
