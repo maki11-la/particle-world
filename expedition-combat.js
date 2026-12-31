@@ -446,8 +446,10 @@
   }
   // One event per construct in a short window, independent of particle count
   // and how many substeps the physics solver needs for this displacement.
+  const DEBRIS_HURT_CELLS = 24;
   function debrisContacts(enemies, state, cells, speed, tick, damage, downward, solidAt) {
-    if (speed < 1.5 || !state.weight) return;
+    // Grit and small shards bounce off; only a sizeable chunk hurts.
+    if (speed < 1.5 || !state.weight || cells.length < DEBRIS_HURT_CELLS) return;
     const amount = Math.min(32, Math.ceil(Math.sqrt(state.weight) * speed * 0.65));
     for (const enemy of enemies) {
       if (!enemy.hp || enemy.debrisUntil > tick) continue;
@@ -465,5 +467,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned, state);
     }
   }
-  root.ExpeditionCombat = { imminentAttack, hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { DEBRIS_HURT_CELLS, imminentAttack, hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
 })(window);
