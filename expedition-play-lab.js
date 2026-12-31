@@ -8,6 +8,7 @@ const presets=[
  ['natural-chemistry','自然素材・物質反応','左から吸水・石灰岩の溶解・溶岩と雪・灰の生成・鉄の酸化・泥の乾燥。実際の粒子と熱を観察する'],
  ['nature-gases','気体と霧・胞子','炭酸ガス・火山蒸気・地霧・胞子の上下、風、壁と熱の反応を観察'],
  ['utilities','配管・電源・増築','設置済みの配管、照明、発電機と建築を壊す／直す'],
+ ['boost-hammer-aim','ブーストハンマー：全方向照準','攻撃ボタンをドラッグして離す。マウスで狙って長押しも可能。木・石・鉄・地面を攻撃する'],
  ['chain-sword','チェーンブレード：節剣','攻撃を1回押すと節が開いてしなり、手元で直剣に戻る'],
  ['chain-sword-cover','チェーンブレード：遮蔽','鉄の壁に止められる節と、手前の折り返しを比較する'],
  ['ledge-mantle','パルクール：段差を上る','段差の前で状況ボタン（E）。手をついて上がる'],
@@ -41,7 +42,7 @@ function build({canvas,rooms,enemies,materials,visit,reset,place,clear,pause,wea
  const start=button('実験を開く',()=>{
   stopped=false;pause(false);stop.textContent='一時停止';
   kind.select.value='play';updateTool();
-  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value.startsWith('chain-sword')?'chainBlade':'blade';windControl.select.value='';setup.open=false;
+  notice(applyPreset(load.select.value));room.select.value=where();equip.select.value=load.select.value==='boost-hammer-aim'?'boostHammer':load.select.value.startsWith('chain-sword')?'chainBlade':'blade';windControl.select.value='';setup.open=false;
  });
  load.select.addEventListener('change',()=>{instructions.textContent=presets.find(p=>p[0]===load.select.value)[2];});
  room.select.addEventListener('change',()=>{notice(visit(room.select.value));});
