@@ -754,11 +754,15 @@ function worldTree(seed,left,top,w,h,write){
     const R=Math.max(m.ra,m.rb)+1,lo=Math.max(v0,Math.floor(Math.min(m.ay,m.by)-R)),hi=Math.min(v1+2,Math.ceil(Math.max(m.ay,m.by)+R));
     const from=Math.max(u0,Math.floor(Math.min(m.ax,m.bx)-R)),to=Math.min(u1,Math.ceil(Math.max(m.ax,m.bx)+R));
     const dx=m.bx-m.ax,dy=m.by-m.ay,len=dx*dx+dy*dy||1;
-    for(let v=lo;v<=hi;v++)for(let u=from;u<=to;u++){
-      const q=Math.max(0,Math.min(1,((u-m.ax)*dx+(v-m.ay)*dy)/len)),r=m.ra+(m.rb-m.ra)*q,ex=u-m.ax-dx*q,ey=v-m.ay-dy*q;
-      if(ex*ex+ey*ey<=r*r)mark(u,v);
+    const inside=(u,v)=>{const q=Math.max(0,Math.min(1,((u-m.ax)*dx+(v-m.ay)*dy)/len)),r=m.ra+(m.rb-m.ra)*q,ex=u-m.ax-dx*q,ey=v-m.ay-dy*q;return ex*ex+ey*ey<=r*r};
+    for(let v=lo;v<=hi;v++)for(let u=from;u<=to;u++)if(inside(u,v)){
+      mark(u,v);
+      // Each limb keeps its own walking line, even where a thicker one
+      // swallows it; otherwise a slope ends in mid-air at every fork.
+      const x=u-u0,y=v1+2-v;if(m.walk&&x>=0&&x<w&&y>=0&&y<h+2&&!inside(u,v+2))tread[x+y*w]=1;
     }
   };
+  const tread=new Uint8Array(w*(h+2));
   for(const m of tree.limbs)capsule(m);
   const boughs=solid.slice();
   // One stout, gnarled trunk with buttresses flaring into the ground.
@@ -770,7 +774,7 @@ function worldTree(seed,left,top,w,h,write){
     for(let u=Math.max(u0,Math.ceil(lo));u<=Math.min(u1,hi);u++)mark(u,v);
   }
   for(let y=2;y<h+2;y++)for(let x=0;x<w;x++)if(solid[x+y*w]){
-    const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&(v>T.trunk||Math.abs(u)>tree.half(v)+3)&&(!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
+    const u=u0+x,v=v1+2-y,top=boughs[x+y*w]&&(v>T.trunk||Math.abs(u)>tree.half(v)+3)&&(tread[x+y*w]||!solid[x+(y-1)*w]||!solid[x+(y-2)*w]);
     set(u,v,top?footing:wood);
   }
   // The trunk is lived in and grown over. Items sit on a jittered grid so no
