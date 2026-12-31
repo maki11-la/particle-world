@@ -40,11 +40,13 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  assert.ok(walk.end<fixture.right,'player cannot walk straight through packed rock');assert.equal(walk.penetrated,0);assert.equal(walk.total,fixture.before);
  // A real strike can still move the granular material. It does not turn
  // the packed pile into permanent backdrop collision.
- await run('p.x-=5; p.dir=1; 0');
+ // Grains may fly out of the fixture box, so count the whole loaded raster.
+ const all=()=>run('(()=>{let n=0;for(let i=0;i<N;i++)if(cellMaterial(i)===2)n++;return n+":"+adventure.stream.x+","+adventure.stream.y})()');
+ await run('p.x-=5; p.dir=1; 0');const rockBefore=await all();
  await page.keyboard.press('KeyF');
  const hit=await run(`(()=>{let started=!!activeSwing,moved=0,peak=0;const cells=()=>{let set=new Set();const {left,right,top}=rubbleFixture;for(let yy=top-12;yy<82;yy++)for(let xx=left-15;xx<right+15;xx++)if(cellMaterial(xx+yy*W)===2)set.add(xx+yy*W);return set};const initial=cells();for(let i=0;i<90;i++){sim();started||=!!activeSwing;peak=Math.max(peak,kicks.size);const current=cells();let displaced=0;for(const k of initial)if(!current.has(k))displaced++;moved=Math.max(moved,displaced);}
  return {started,ended:!activeSwing,peak,moved,total:rubbleFixture.testCells()};})()`);
- assert.ok(hit.started&&hit.ended);assert.ok(hit.moved||hit.peak,'attack transfers momentum to actual packed grains');assert.equal(hit.total,fixture.before);
+ assert.ok(hit.started&&hit.ended);assert.ok(hit.moved||hit.peak,'attack transfers momentum to actual packed grains');assert.equal(await all(),rockBefore,'no grain is lost');
  // Physical material is not a second invisible wall at the old position.
  const open=await run(`(()=>{const {left,right,top}=rubbleFixture;for(let yy=top;yy<82;yy++)for(let xx=left;xx<right;xx++)put(xx,yy,0);
   p.y=66;vy=xrem=yrem=0;return {clear:!actorSolidAt(left+3,top),m:cellMaterial(left+3+top*W)};})()`);

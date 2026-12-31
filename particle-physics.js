@@ -12,7 +12,89 @@
     return {x, y, magnitude, dx, dy, length,
       unitX: length ? dx / length : 0, unitY: length ? dy / length : 0};
   }
+  // A felled tree: timber decides the pose and keeps its place. Foliage is
+  // light and gives way, so leaves caught between the trunk and the ground
+  // slide out sideways to the nearest open cells. Every particle is placed.
+  function rasterFoliagePose(s, x, y, angle, blockedAt, onContact, W, inside) {
+    const cos = Math.cos(angle), sin = Math.sin(angle), sc = s.scale || 1,
+      used = new Set(), out = [], again = [], leaves = [], pressed = [];
+    const spot = c => {
+      const fx = x + (c.rx * cos - c.ry * sin) * sc, fy = y + (c.rx * sin + c.ry * cos) * sc;
+      return { c, fx, fy, xx: Math.round(fx), yy: Math.round(fy) };
+    };
+    const put = (c, xx, yy, moved) => { used.add(xx + yy * W);const q = { ...c, x: xx, y: yy };if (moved) q.pressed = true;out.push(q); };
+    for (const c of s.ref) {
+      const q = spot(c);
+      if (c.m === 5) { leaves.push(q); continue; }
+      if (!inside(q.xx, q.yy) || blockedAt(q.xx, q.yy)) {
+        if (onContact) onContact(c, q.xx, q.yy);
+        return null;
+      }
+      if (used.has(q.xx + q.yy * W)) again.push(q); else put(c, q.xx, q.yy);
+    }
+    for (const q of again) {
+      let best = null, score = Infinity;
+      for (let r = 1; r <= 4 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const nx = q.xx + dx, ny = q.yy + dy;
+        if (!inside(nx, ny) || used.has(nx + ny * W) || blockedAt(nx, ny)) continue;
+        const d = (nx - q.fx) ** 2 + (ny - q.fy) ** 2;
+        if (d < score) { score = d; best = [nx, ny]; }
+      }
+      if (!best) return null;
+      put(q.c, best[0], best[1]);
+    }
+    const twin = [];
+    for (const q of leaves) {
+      if (!inside(q.xx, q.yy) || blockedAt(q.xx, q.yy)) pressed.push(q);
+      else if (used.has(q.xx + q.yy * W)) twin.push(q);
+      else put(q.c, q.xx, q.yy);
+    }
+    // Two leaves rounded to one square: the gap beside it takes the second.
+    for (const q of twin) {
+      let best = null, score = Infinity;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = q.xx + dx, ny = q.yy + dy, d = (nx - q.fx) ** 2 + (ny - q.fy) ** 2;
+        if (d >= score || !inside(nx, ny) || used.has(nx + ny * W) || blockedAt(nx, ny)) continue;
+        score = d; best = [nx, ny];
+      }
+      if (best) put(q.c, best[0], best[1]); else pressed.push(q);
+    }
+    if (!pressed.length) return out;
+    // Spread from the surface above each pressed leaf, through open cells only,
+    // so nothing ever tunnels into a cave below.
+    // Climbing costs more than sliding: the layer thins out along the ground.
+    const seen = new Set(), rings = [[]], open = [];
+    for (const q of pressed) {
+      const xx = Math.max(0, Math.min(W - 1, q.xx));let yy = q.yy, n = 0;
+      while (n++ < 80 && (!inside(xx, yy) || blockedAt(xx, yy))) yy--;
+      if (inside(xx, yy) && !blockedAt(xx, yy)) rings[0].push([xx, yy]);
+    }
+    for (let cost = 0, visits = 0; cost < rings.length && open.length < pressed.length; cost++) {
+      const ring = rings[cost];
+      for (let k = 0; ring && k < ring.length && visits < 9000 && open.length < pressed.length; k++) {
+        const [xx, yy] = ring[k], key = xx + yy * W;
+        if (seen.has(key)) continue;
+        seen.add(key); visits++;
+        if (!used.has(key)) open.push([xx, yy]);
+        for (const [dx, dy, step] of [[0, 1, 1], [1, 0, 1], [-1, 0, 1], [0, -1, 5]]) {
+          const nx = xx + dx, ny = yy + dy;
+          if (!inside(nx, ny) || seen.has(nx + ny * W) || blockedAt(nx, ny)) continue;
+          (rings[cost + step] ??= []).push([nx, ny]);
+        }
+      }
+    }
+    if (open.length < pressed.length) {
+      if (onContact) onContact(pressed[0].c, pressed[0].xx, pressed[0].yy);
+      return null;
+    }
+    // Keep left leaves left and right leaves right as they spread.
+    pressed.sort((a, b) => a.xx - b.xx || a.yy - b.yy);
+    open.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    pressed.forEach((q, k) => put(q.c, open[k][0], open[k][1], true));
+    return out;
+  }
   function rasterPose(s, x, y, angle, blockedAt, onContact, W, inside) {
+    if (s.softLeaves) return rasterFoliagePose(s, x, y, angle, blockedAt, onContact, W, inside);
     let cos = Math.cos(angle),
       sin = Math.sin(angle),
       used = new Set(),
