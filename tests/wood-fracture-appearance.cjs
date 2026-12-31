@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize(process.env.CAPTURE_PREFIX?{width:1280,height:800}:{width:844,height:390});
- await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4;let clock=0;performance.now=()=>clock+=.10});
+ await page.addInitScript(()=>{requestAnimationFrame=()=>0;localStorage.clear();Math.random=()=>.4;let clock=0;performance.now=()=>clock+=.10});
  await page.goto(h.url+'/?scene=adventure&seed=42&detail=2');await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{polling:20});
  const run=s=>page.evaluate(s=>window.__test.run(s),s);
  const initial=await run(`(()=>{
@@ -10,7 +10,11 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
  for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
   for(let u=x;u<x+8;u++)for(let v=65;v<y;v++)put(u,v,4,0);
-  rebuild();rngState=0x12345678;cam=Math.max(0,p.x-100);
+  // Wiping the stage cuts off scraps of the surrounding terrain; they are not
+  // part of this test, so leave them where they are.
+  // The wiped stage is itself an island: a window reload would drop it whole.
+  dropFloating=()=>loosened.clear();
+  rebuild();loosened.clear();rngState=0x12345678;cam=Math.max(0,p.x-100);
   const count=()=>{let total=0,loose=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){let i=u+v*W;if(cellMaterial(i)===4){total++;if(cellOwner(i)===-1)loose++;}}
    let sizes=groups.map(b=>b.cells.filter(i=>cellMaterial(i)===4&&i%W>=x-38&&i%W<x+55).length).filter(n=>n>0).sort((a,b)=>b-a);
    const faceCount=groups.reduce((n,b)=>n+(b.rigid?fractureFaces.get(b.rigid)?.size||0:0),0);
@@ -21,7 +25,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const strikes=[];
  for(let n=0;n<4;n++){
    await page.keyboard.press('KeyF');
-   const first=await run(`(()=>{let peak=0,contact=false,started=false,t=0,face=0;for(;t<50;){sim();t++;started||=!!activeSwing;contact||=!!activeSwing?.terrainTouched||!!activeSwing?.wallRebound;const q=woodCount();face=Math.max(face,q.faceCount);peak=Math.max(peak,q.woodFX);if(${n}===0&&q.sizes.some(n=>n>=14)&&q.faceCount&&t>=24)break;}draw();return {started,contact,peak,t,face,...woodCount()}})()`);
+   const first=await run(`(()=>{let peak=0,contact=false,started=false,t=0,face=0;for(;t<50;){sim();t++;started||=!!activeSwing;contact||=!!activeSwing?.terrainTouched||!!activeSwing?.wallRebound;const q=woodCount();face=Math.max(face,q.faceCount);peak=Math.max(peak,q.woodFX);if(${n}===0&&q.sizes.some(n=>n>=6)&&q.faceCount&&t>=24)break;}draw();return {started,contact,peak,t,face,...woodCount()}})()`);
    if(n===0&&process.env.CAPTURE_PREFIX)await page.screenshot({path:process.env.CAPTURE_PREFIX+'-break.png'});
    const rest=await run(`(()=>{let peak=0,contact=false,started=false,face=0;for(let t=${first.t};t<50;t++){sim();started||=!!activeSwing;contact||=!!activeSwing?.terrainTouched||!!activeSwing?.wallRebound;const q=woodCount();face=Math.max(face,q.faceCount);peak=Math.max(peak,q.woodFX);}draw();return {started,contact,peak,face,done:!activeSwing,...woodCount()}})()`);
    strikes.push({...rest,started:first.started||rest.started,contact:first.contact||rest.contact,peak:Math.max(first.peak,rest.peak),face:Math.max(first.face,rest.face)});
@@ -46,7 +50,9 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  console.log(JSON.stringify({initial,strikes,render,errors}));
  assert.deepEqual(errors,[]);assert.equal(initial.total,376);
  assert.ok(strikes.some(s=>s.contact&&s.started));assert.ok(strikes.every(s=>s.total===initial.total&&s.ownership&&s.done));
- if(!process.env.REPORT_ONLY){assert.ok(strikes[0].sizes.some(n=>n>=16)&&strikes[0].face>=4&&strikes.every(s=>s.loose<=5),'thick wood sheds connected splinters instead of individual grains');assert.ok(strikes.every(s=>s.peak===0),'no duplicate decorative wood chips in main gameplay');for(const p of [...render.fixed,...render.rigid])assert.ok(!p.segments||p.segments<=2,'only almost broken bonds are visible');assert.equal(render.scars,5);assert.equal(render.links,5);}
+ if(!process.env.REPORT_ONLY){// A blow opens a notch: connected chips leave it, but no long slab may split
+  // off and stand beside the trunk, where it hides how deep the cut is.
+  assert.ok(strikes[0].sizes.some(n=>n>=6)&&strikes[0].sizes.every(n=>n<=14)&&strikes[0].face>=4&&strikes.every(s=>s.loose<=5),'thick wood sheds connected splinters instead of individual grains');assert.ok(strikes.every(s=>s.peak===0),'no duplicate decorative wood chips in main gameplay');for(const p of [...render.fixed,...render.rigid])assert.ok(!p.segments||p.segments<=2,'only almost broken bonds are visible');assert.equal(render.scars,5);assert.equal(render.links,5);}
  // A narrow plank remains a valid soft obstruction, rather than making
  // every wooden object stop the weapon like stone.
  await page.goto(h.url+'/?scene=adventure&seed=42&detail=2');
@@ -56,7 +62,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
  for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
  for(let v=65;v<y;v++)put(x,v,4,0);
- rebuild();rngState=0x12345678;
+ rebuild();loosened.clear();rngState=0x12345678;
  })()`);
  await page.keyboard.press('KeyF');
  const thin=await run(`(()=>{let started=false,bounce=false,age=0,duration=0,soft=0;for(let t=0;t<90;t++){sim();const s=activeSwing;if(!s){if(started)break;continue;}started=true;age=Math.max(age,s.age);duration=s.duration;soft=Math.max(soft,s.softYieldCount||0);bounce||=!!s.wallRebound;}return {started,bounce,age,duration,soft,done:!activeSwing}})()`);
@@ -70,7 +76,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  for(let u=0;u<W;u++)for(let v=0;v<y;v++)put(u,v,0,0);
  for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++)put(u,v,v>=y?7:0,0);
  for(let u=x;u<x+8;u++)for(let v=65;v<y;v++){put(u,v,4,0);setFloraTag(u+v*W,128);}
- rebuild();rngState=0x12345678;cam=Math.round(expViewTarget());snapExpeditionView();
+ rebuild();loosened.clear();rngState=0x12345678;cam=Math.round(expViewTarget());snapExpeditionView();
  window.countTree=()=>{let total=0,tagged=0,solid=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){const i=u+v*W;if(cellMaterial(i)===4){total++;if(nativePlantAt(i))tagged++;if(actorSolidAt(u,v))solid++;}}return {total,tagged,solid};};
  draw();return countTree();
  })()`);

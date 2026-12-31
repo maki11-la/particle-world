@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.31</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.35</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,11 +18,11 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.31</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.35</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=2713800c7aa9aa9d"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=41252731c9b65536"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=eb7daf2010405ad3"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=231ebcae82a59a6c"></script><script src="world-city.js?v=c7c5dbc800b407d0"></script><script src="natural-materials.js?v=26007d85dfca3faf"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=cf032703d2ecaaf8"></script><script src="expedition.js?v=b6a5747a7640a596"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=1f46ff8546c41f98"></script><script src="elen-motion.js?v=04c3ef77c6c3de38"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=62771eca9a51d8de"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=41252731c9b65536"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=59714d6a13b58425"></script><script src="expedition-combat.js?v=eb7daf2010405ad3"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=231ebcae82a59a6c"></script><script src="world-city.js?v=c7c5dbc800b407d0"></script><script src="natural-materials.js?v=26007d85dfca3faf"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=cf032703d2ecaaf8"></script><script src="expedition.js?v=1326a095647e2024"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=1f46ff8546c41f98"></script><script src="elen-motion.js?v=04c3ef77c6c3de38"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -34,6 +34,7 @@ const gameStorage=()=>labStorage?{
 let R=1,W=620,H=132,V=264,N=W*H;
 let a=new Uint8Array(N),owner=new Int32Array(N),mark=new Int32Array(N),q=new Int32Array(N),ground=new Int16Array(W);
 let terrainBanks=null,streamDirtyTracker=null;
+const loosened=new Set(),floatingCells=new Set();
 // Changes are tracked in resident coordinates until the next atomic rebase.
 // A bulk writer opts into the original full scan; scalar writers are sparse.
 function trackStreamCell(i,service=true){
@@ -48,7 +49,7 @@ function trackStreamCell(i,service=true){
 }
 function cellMaterial(i){return i<a.length?a[i]:terrainBanks?.read(i,'material')}
 function cellOwner(i){return i<owner.length?owner[i]:terrainBanks?.read(i,'owner')}
-function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){waterTerrainStamp++;trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;}a[i]=v;}else terrainBanks?.write(i,v,'material')}
+function setCellMaterial(i,v){if(i<a.length){if(a[i]!==v&&streamDirtyTracker){waterTerrainStamp++;trackStreamCell(i);if(streamDirtyTracker.floraTint)streamDirtyTracker.floraTint[i]=0;if(!v&&owner[i]===0)loosened.add(i);}a[i]=v;}else terrainBanks?.write(i,v,'material')}
 // Native plant identity follows the real material cell, not its original world coordinate.
 function floraTag(i){return adventure?.stream?.floraTint?.[i]||0}
 function setFloraTag(i,tint){const s=adventure?.stream;if(!s?.floraTint||s.floraTint[i]===tint)return;s.floraTint[i]=tint;if(streamDirtyTracker)trackStreamCell(i,false)}
@@ -174,6 +175,15 @@ const caveHumusPalette={24:[55,102,44],25:[88,128,54],26:[97,104,48],27:[77,57,3
 const supportTints=new Set([10,15,16,17,25]);
 const backdropColor=rgb=>[rgb[0]*.8+21,rgb[1]*.8+27,rgb[2]*.8+31];
 const nativePlantPalette=[null,[73,122,64],[134,155,65],[222,126,172],[194,69,78],[178,130,94],[58,151,115],[172,138,79],[153,137,222],[247,213,105],[105,68,41],[151,164,146],[235,232,207],[194,122,65],[226,188,116],[190,196,180],[112,80,52],[140,144,134],[100,106,102],[206,122,48],[46,94,66],[170,190,78],[244,178,208],[82,138,70],[176,236,96],[255,232,140]];
+// The grain a cell shows while it is part of the world. A freed piece keeps it,
+// so a felled trunk or a crown does not change its texture as it starts to move.
+function worldGrain(x,y,m,flora){
+ const s=adventure?.stream;if(!(s?.generation>=16)||!inside(x,y))return undefined;
+ const wx=s.x+x,wy=s.y+y,tile=m===4?(flora&128?nativeBarkTile:null):s.biomeTextureFloors&&wy>=s.biomeTextureFloors[x]?naturalMineralTiles[m]:null;
+ const v=((x*13+y*17+x*y*7)&15)-7+(tile?tile[(wx&63)+(wy&63)*64]:materialSurfaceShade(m,x,y));
+ return Math.round(v/3)*3;
+}
+const bodyShade=c=>c.grain??materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y);
 // Render-only cross sections. No new grid cells, solver fields, or save keys.
 const fractureFaces=new WeakMap(),fractureParentGrid=new WeakMap(),fractureFacePaths=new WeakMap(),freshWoodFaces=new WeakMap();
 const fractureDirs=[[-1,0],[1,0],[0,-1],[0,1]];
@@ -182,13 +192,21 @@ const fractureStyles={
  4:{core:'#d5a572',edge:'#704530',fixed:[187,126,77]},
  6:{core:'#4c626e',edge:'#d0e4eb',fixed:[148,172,183]},
 };
+// The current world shows damage as a pale fresh section, never as a crack.
+const lighten=(rgb,k)=>rgb.map((v,j)=>Math.round(v+([255,248,226][j]-v)*k));
+const freshStyles={};
+function fractureStyle(m){
+ if(fractureStyles[m]||!coherentWood()||!(m===5||rockMaterial(m)))return fractureStyles[m];
+ const css=k=>'rgb('+lighten(colors[m],k).join(',')+')';
+ return freshStyles[m]??={core:css(.42),edge:css(.12)};
+}
 function registerFractureFaces(parent,child,oldCells){
  let positions=fractureParentGrid.get(parent);
  if(!positions){positions=new Map(parent.ref.map(c=>[c.x+c.y*W,c.bid]));fractureParentGrid.set(parent,positions);}
  const retained=new Set(oldCells.map(c=>c.bid)),old=fractureFaces.get(parent),faces=new Map();
  for(let bid=0;bid<oldCells.length;bid++){
   const c=parent.ref[oldCells[bid].bid];
-  if(!fractureStyles[c.m])continue;
+  if(!fractureStyle(c.m))continue;
   let bits=old?.get(c.bid)||0;
   for(let d=0;d<4;d++){
    const [dx,dy]=fractureDirs[d],x=c.x+dx,y=c.y+dy;
@@ -204,7 +222,7 @@ function registerFractureFaces(parent,child,oldCells){
 function applyFreshWoodFaces(b){
  const faces=freshWoodFaces.get(b),s=b.rigid;if(!faces||!s)return;
  const mask=fractureFaces.get(s)||new Map();
- for(const c of s.ref){const bits=faces.get(c.artX+c.artY*W);if(bits&&c.m===4)mask.set(c.bid,(mask.get(c.bid)||0)|bits)}
+ for(const c of s.ref){const bits=faces.get(c.artX+c.artY*W);if(bits)mask.set(c.bid,(mask.get(c.bid)||0)|bits)}
  if(mask.size){fractureFaces.set(s,mask);fractureFacePaths.delete(s)}
  freshWoodFaces.delete(b);
 }
@@ -215,7 +233,7 @@ function drawFractureFaces(s){
  if(!paths){
   paths=new Map();
   for(const [bid,bits] of faces){
-   const c=s.ref[bid],style=fractureStyles[c.m];
+   const c=s.ref[bid],style=fractureStyle(c.m);
    if(!paths.has(c.m))paths.set(c.m,[new Path2D(),new Path2D()]);
    const [core,edge]=paths.get(c.m),atX=c.rx-.5,atY=c.ry-.5;
    for(let d=0;d<4;d++)if(bits&(1<<d)){
@@ -233,7 +251,7 @@ function drawFractureFaces(s){
   }
   fractureFacePaths.set(s,paths);
  }
- for(const [m,[core,edge]] of paths){g.fillStyle=fractureStyles[m].core;g.fill(core);g.fillStyle=fractureStyles[m].edge;g.fill(edge);}
+ for(const [m,[core,edge]] of paths){const style=fractureStyle(m);g.fillStyle=style.core;g.fill(core);g.fillStyle=style.edge;g.fill(edge);}
 }
 let pix=g.createImageData(V,H),buf=pix.data,gridCanvas=null,gridCtx=null;const keys={};
 const expeditionViewHeight=132;
@@ -707,18 +725,74 @@ function tunnelBearing(j){
  return ((x>0&&joins(j-1))||(x<W-1&&joins(j+1)))&&(joins(j-W)||joins(j+W));
 }
 function terrainAnchor(j,solidWest){if(adventure?.stream){
+  if(floatingCells.has(j))return false;
   // A city's structural material above its actual parcel ground has
   // no independent terrain anchor. Only an intact bond path to the
   // foundation/ground can hold its floors and columns fixed.
   const s=adventure.stream;
   if(s.cityAnchorFloors&&s.cityAnchorFloors[j%W]>s.y+Math.floor(j/W))return false;
   if(![1,2,3,6,11].includes(cellMaterial(j)))return false;
+  // A chunk this blow has just peeled off holds itself to nothing.
+  if(s.generation>=16&&spallMotion.size&&spallMotion.get(j)?.wave===undefined&&spallMotion.has(j))return false;
   const joins=k=>cellMaterial(k)!==0&&cellOwner(k)===0&&gridBond(j,k)<1;
   return ((j%W&&joins(j-1))||(j%W<W-1&&joins(j+1)))&&((j>=W&&joins(j-W))||(j<N-W&&joins(j+W))||j>=N-W||j<W);
  }
  return j>=N-W||solidWest&&j>=a.length&&j%W===expeditionDepthStart||
   adventure?.room&&j%W<expeditionDepthStart&&Math.floor(j/W)===expeditionViewHeight-1||
   j>=91*W&&j<92*W&&continuousStationMount(j)||(adventure?.branchingRockSupports?.has(j)||adventure?.procgenRockSupports?.has(j))&&cellMaterial(j)===2||tunnelBearing(j);
+}
+// Static ground anchors itself cell by cell, so a lump dug free would hang in
+// the air. Look around each removed cell and drop whatever no longer reaches a
+// large mass or the edge of the streamed window.
+const floatingLimit=4000;
+let floatingSeen=null,floatingStamp=0;
+function dropFloating(){
+ if(!(adventure?.stream?.generation>=16)){loosened.clear();return}
+ if(floatingSeen?.length!==N){floatingSeen=new Uint32Array(N);floatingStamp=0}
+ const first=floatingStamp+1,solid=n=>cellMaterial(n)!==0&&cellOwner(n)===0;
+ for(const gone of loosened)for(const start of [gone-W,gone-1,gone+1,gone+W]){
+  if(start<0||start>=N||floatingSeen[start]>=first||!solid(start))continue;
+  const stamp=++floatingStamp,queue=[start];let held=false;floatingSeen[start]=stamp;
+  for(let h=0;h<queue.length&&!held;h++){
+   const j=queue[h],x=j%W,y=(j/W)|0;
+   if(x<2||x>=W-2||y<2||y>=H-2||queue.length>floatingLimit){held=true;break}
+   for(const n of [j-W,j-1,j+1,j+W]){
+    if(!solid(n))continue;
+    // Meeting an earlier search means that one stopped early: it was held.
+    if(floatingSeen[n]>=first){if(floatingSeen[n]!==stamp)held=true;continue}
+    floatingSeen[n]=stamp;queue.push(n);
+   }
+  }
+  if(!held)for(const j of queue)floatingCells.add(j);
+ }
+ loosened.clear();
+ if(floatingCells.size){dirty=true;rebuild();floatingCells.clear()}
+}
+// Terrain features are carved after plants are placed (a swamp clears the foot
+// of a tall tree, a pool the ground under one). A small generated clump with a
+// plant on it that reaches no larger mass or window edge is such a leftover.
+let removedFlora=0;
+function pruneFloatingFlora(cells,tint){
+ if(!tint)return 0;
+ const seen=new Int32Array(N),queue=[];let removed=0,stamp=0;
+ for(let start=0;start<N;start++){
+  if(seen[start]||!(tint[start]&128)||cells[start]!==4&&cells[start]!==5)continue;
+  let held=false;queue.length=0;queue.push(start);seen[start]=++stamp;
+  for(let h=0;h<queue.length&&!held;h++){
+   const j=queue[h],x=j%W,y=(j/W)|0;
+   if(x<2||x>=W-2||y<2||y>=H-2||queue.length>floatingLimit){held=true;break}
+   for(const n of [j-W-1,j-W,j-W+1,j-1,j+1,j+W-1,j+W,j+W+1]){
+    if(!cells[n])continue;
+    // Meeting an earlier search means that one stopped early: it was held.
+    if(seen[n]){if(seen[n]!==stamp)held=true;continue}
+    seen[n]=stamp;queue.push(n);
+   }
+  }
+  if(held)continue;
+  for(const j of queue){cells[j]=0;tint[j]=0}
+  removed+=queue.length;
+ }
+ return removed;
 }
 function swingRasterSeeds(edges,solidWest){
  if(!adventure?.room||supportedWorld!==adventure)return null;
@@ -780,7 +854,7 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
 
  // Only visited cells are reassigned. The mark check always precedes the
  // owner read, so every unvisited cell still has its original owner.
- let restored=[],sourceOwners=cellOwner;
+ let restored=[],sourceOwners=cellOwner;const crumble=[];
  stackCache=null;if(!changedIds)hasLooseHint=hasLooseOwner();
  if(rebuildEdges.length!==N)rebuildEdges=new Uint8Array(N);
  else if(!changedIds)rebuildEdges.fill(0);
@@ -867,6 +941,10 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
   const b={id,cells,materials,hasFlora,flora:hasFlora&&cells.every(nativePlantAt),construction:prior?.construction,fixture:prior?.fixture,cityFurniture:prior?.cityFurniture,cityFurnitureParked:prior?.cityFurnitureParked,frontierDormant:prior?.cityFurnitureParked?true:undefined,lastWave:prior?.lastWave,
    debris:newDebris.has(old)||!!prior?.debris||(old===0),rest:prior?.rigid?.rest||prior?.rest||0,
    vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};
+  // Freed ground does not fall as a rigid block. Very large slides stay
+  // whole at first and crumble as they split.
+  if(coherentWood()&&tail<=600&&!b.construction&&!b.fixture&&!b.cityFurniture&&(old===0||prior?.debris&&tail<prior.cells.length))
+   for(const n of cells)if(granularRules[cellMaterial(n)])crumble.push([n,spallMotion.get(n)]);
   if(motion)cy/=weight;
   if(strikeMotion.size)for(let n of cells){let f=strikeMotion.get(n)||0;impulse+=f;torque-=(((n/W)|0)-cy)*f}let feet=feetByOwner.get(old);
   if(!feet&&prior?.foundation?.length&&!newDebris.has(old)){
@@ -874,14 +952,14 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
   }
   b.foundation=[];
   if(feet)for(const n of cells)if(feet.has(n))b.foundation.push(n);
-  // Store only truly severed wood interfaces on newly detached surface
+  // Store only truly severed interfaces on newly detached surface
   // pieces. This render-only mask follows their rigid reference coordinates.
-  if(coherentWood()&&old===0&&tail<=32&&spallMotion.size&&cells.some(n=>cellMaterial(n)===4&&spallMotion.has(n))){
+  if(coherentWood()&&old===0&&tail<=32&&spallMotion.size&&cells.some(n=>peelMaterial(cellMaterial(n))&&spallMotion.has(n))){
    const own=new Set(cells),faces=new Map();
-   for(const n of cells)if(cellMaterial(n)===4){
+   for(const n of cells)if(peelMaterial(cellMaterial(n))){
     const x=n%W,y=(n/W)|0;let bits=0;
     for(let d=0;d<4;d++){const [dx,dy]=fractureDirs[d],xx=x+dx,yy=y+dy,j=xx+yy*W;
-     if(inside(xx,yy)&&!own.has(j)&&cellMaterial(j)===4&&gridBond(n,j)>=1)bits|=1<<d;}
+     if(inside(xx,yy)&&!own.has(j)&&cellMaterial(j)===cellMaterial(n)&&gridBond(n,j)>=1)bits|=1<<d;}
     if(bits)faces.set(n,bits);
    }
    if(faces.size)freshWoodFaces.set(b,faces);
@@ -913,7 +991,7 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
      if(!subset){
       b.cells=prior.cells;b.materials=prior.materials;b.rigid=prior.rigid;
       b.rigid.vx=b.vx;b.rigid.vy=b.vy;b.rigid.omega=b.omega;
-     }else b.rigid=fragmentState(prior.rigid,subset,b.vx,b.vy,b.omega);
+     }else{b.rigid=fragmentState(prior.rigid,subset,b.vx,b.vy,b.omega);if(prior.rigid.hinge&&tail*2>prior.cells.length)b.rigid.hinge=prior.rigid.hinge;b.rigid.logBroken=prior.rigid.logBroken;if(tail*2>prior.cells.length){b.rigid.settle=prior.rigid.settle;b.rigid.fallDir=prior.rigid.fallDir}}
      restored.push(b.rigid);
     }
    }
@@ -937,7 +1015,11 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
   if(list||(!seeds&&!facility?.unified))loadGridScars(state,list);
  }
  if(!changedIds){supportedWorld=adventure;terrainEdits.clear()}
- strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false}
+ strikeMotion.clear();spallMotion.clear();newDebris.clear();dirty=false;clearChips();startFells();
+ if(crumble.length){
+  for(const [i,v] of crumble){const speed=v?Math.min(2,Math.sqrt(v.energy)):0;loosenFracturedCell(i,speed*(v?.x||0),speed*(v?.y||0));}
+  rebuild();
+ }}
 function solidAt(x,y){return !inside(x,y)?get(x,y)!==0:!!cellMaterial(x+y*W)&&cellOwner(x+y*W)>=0}
 // Native flora (rooted or detached) is a real material for weapons, heat,
 // water and structural simulation, but never a character collision surface.
@@ -997,7 +1079,8 @@ function tryMoveGrid(dx,dy){
 // Foot pressure: move loose grains only one cell, preferentially downward.
 // Shared granular displacement. The plan is committed only when every contact can yield.
 function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,allowSide=true,allowUp=false){
- let plan=[],reserved=new Set(),remaining=budget;
+ // Foliage is mostly air: grains slip through it instead of being trapped.
+ let plan=[],reserved=new Set(),remaining=budget;const foliage=coherentWood();
  for(let src of new Set(sources)){
   if(!cellMaterial(src)||cellOwner(src)!==-1)continue;
   let x=src%W,y=(src/W)|0,side=x<center?-1:1,queue=[[x,y,0,0]],seen=new Set([src]),dest=-1,cost=0;
@@ -1007,7 +1090,7 @@ function planGrainYield(sources,excluded,blocked,center,budget,maxDistance=4,all
    if(d>=maxDistance)continue;
    let dirs=[[0,1],[side,1],[-side,1]];if(allowSide)dirs.push([side,0],[-side,0]);if(allowUp)dirs.push([side,-1],[-side,-1],[0,-1]);
    for(let [dx,dy] of dirs){let nx=xx+dx,ny=yy+dy;if(!inside(nx,ny))continue;let n=nx+ny*W;
-    if(seen.has(n)||reserved.has(n)||body(nx,ny)||(cellMaterial(n)&&cellOwner(n)>=0)||blocked(nx,ny))continue;
+    if(seen.has(n)||reserved.has(n)||body(nx,ny)||(cellMaterial(n)&&cellOwner(n)>=0&&!(foliage&&cellMaterial(n)===5))||blocked(nx,ny))continue;
     let next=effort+mass[cellMaterial(src)]*(dy?1:1.35)+(cellMaterial(n)&&cellOwner(n)===-1?mass[cellMaterial(n)]*.7:0);
     if(next>remaining)continue;seen.add(n);queue.push([nx,ny,d+1,next]);
    }
@@ -1025,7 +1108,7 @@ function reserveLooseForPose(destinations,center,blocked=()=>false){
  const dest=new Set(destinations),sources=[...dest].filter(i=>cellMaterial(i)&&cellOwner(i)===-1);
  if(!sources.length)return true;
  if(sources.length>128)return false;
- const plan=planGrainYield(sources,i=>dest.has(i),blocked,center,Math.min(300,45*sources.length),7,true,true);
+ const plan=planGrainYield(sources,i=>dest.has(i),blocked,center,Math.min(300,45*sources.length),coherentWood()?16:7,true,true);
  if(!plan)return false;
  commitGrainYield(plan);return true;
 }
@@ -1410,6 +1493,8 @@ function grindsLargeBody(graph,i,e,fragGuard=0){
 }
 function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesive=false,fractureLimit=Infinity,fragGuard=0){
  let front=new Map(),visited=new Set(),touched=new Set(),cracked=0,spent=0,visual=[],original=cohesive?new Map():null;
+ // Leaves bend with a wave in the ground or trunk; only a direct hit cuts them.
+ const pliant=graph.worldGrid&&coherentWood();
  for(let i of seeds)front.set(i,budget/seeds.length);
  // Each wave packet is divided, never copied. Damage, absorption and transmitted
  // energy all consume the same finite budget. Recombining paths sum only at the same step.
@@ -1419,7 +1504,7 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesiv
    if(energy<.035)continue;
    let c=graph.node(i);if(!c)continue;
    touched.add(i);visual.push({i,energy,depth});
-   let adjacent=graph.edges(i),edges=adjacent.filter(e=>graph.damage(e)<1),total=0;
+   let adjacent=graph.edges(i),edges=adjacent.filter(e=>graph.damage(e)<1&&!(pliant&&(leafAt(i)||leafAt(e.to)))),total=0;
    // Existing crack tips concentrate load into their remaining neighbouring bonds.
    let tip=adjacent.reduce((v,e)=>Math.max(v,graph.damage(e)),0);
    for(let e of edges){let d=graph.node(e.to),ax=d.x-c.x,ay=d.y-c.y,len=Math.hypot(ax,ay)||1,along=(ax*ux+ay*uy)/len;
@@ -1429,7 +1514,7 @@ function waveDamage(graph,seeds,budget,reach,ux,uy,charge=0,narrow=false,cohesiv
    for(let e of edges){
     let old=graph.damage(e),d=graph.node(e.to),cap=bondCapacity(c.m,d.m,e.axis,ux,uy,e.seed??e.key)*bondHeat(c,d)*(.65-.20*tip)*weakLineFactor(graph,i,e.to),allocation=work*e.weight/total;
     // A crack-tip can continue in the adjacent bonds; the remaining energy pays for it.
-    let limit=cracked>=fractureLimit ? .985 : 1;if(cohesive){if(!original.has(e.key))original.set(e.key,old);limit=Math.min(limit,original.get(e.key)+.72+.28*charge);if(!facility?.unified&&limit>=1&&old+allocation/cap>=1&&!visibleFragmentBond(graph,i,e))limit=Math.max(old,.985)}
+    let limit=cracked>=fractureLimit||trunkGuard&&pliant ? .985 : 1;if(cohesive){if(!original.has(e.key))original.set(e.key,old);limit=Math.min(limit,original.get(e.key)+.72+.28*charge);if(!facility?.unified&&limit>=1&&old+allocation/cap>=1&&!visibleFragmentBond(graph,i,e))limit=Math.max(old,.985)}
     // A wave may only sever a bond outright when both sides keep a meaningful
     // fragment (>=5 cells). Smaller pockets stay cracked at .985 instead of
     // dissolving into single particles; later cuts free them as part of a chunk.
@@ -1499,7 +1584,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
  // resorting to individual chips. Only real reached cells participate;
  // the same finite surface work pays every surviving boundary bond.
  if(cohesive&&graph.worldGrid&&candidates.length){
-  const reached=new Map(result.visual.filter(v=>v.depth<=Math.round(4+charge*5)&&v.energy>=.12||coherentWood()&&cellMaterial(v.i)===4&&v.depth<=Math.round(9+charge*5)&&v.energy>=.04).map(v=>[v.i,v]));
+  const reached=new Map(result.visual.filter(v=>v.depth<=Math.round(4+charge*5)&&v.energy>=.12||coherentWood()&&(cellMaterial(v.i)===4||rockMaterial(cellMaterial(v.i)))&&v.depth<=Math.round(9+charge*5)&&v.energy>=.04).map(v=>[v.i,v]));
   for(const c of candidates.slice(0,8)){
    // The legacy cutaway tunnel models rear rock as an implicit support.
    // Its surface must shed individual flakes: a connected patch with
@@ -1507,9 +1592,10 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
    if(adventure?.procgenTunnelBearings?.has(c.i))continue;
    const m=cellMaterial(c.i),owner=cellOwner(c.i);
    // Rock/limestone, wood and cohesive soil/mud: distinct connected shapes.
-   const minimum=m===2||m===4||m===15?5:m===1||m===12||m===14?3:0;
+   const rock=coherentWood()&&rockMaterial(m);
+   const minimum=rock||m===2||m===4||m===15?5:!coherentWood()&&(m===1||m===12||m===14)?3:0;
    if(!minimum)continue;
-   const wood=m===4&&coherentWood(),selected=new Set([c.i]),front=[c.i],max=wood?24:Math.min(emitLimit,minimum+2);
+   const wood=m===4&&coherentWood(),selected=new Set([c.i]),front=[c.i],max=wood?24:rock?18:Math.min(emitLimit,minimum+2);
    for(let n=0;n<front.length&&selected.size<max;n++){
     const i=front[n],x=i%W,y=(i/W)|0;
     const near=graph.edges(i).filter(e=>!selected.has(e.to)&&graph.damage(e)<1&&reached.has(e.to)&&cellOwner(e.to)===owner&&cellMaterial(e.to)===m&&(!wood||(c.normal.x?Math.abs(e.to%W-c.i%W)<=2:Math.abs(((e.to/W)|0)-((c.i/W)|0))<=2))&&(wood?floraTag(e.to)===floraTag(c.i):!nativePlantAt(e.to))&&!adventure?.procgenTunnelBearings?.has(e.to));
@@ -1522,12 +1608,12 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
    // Long, connected wood splinters are preferred. If their complete
    // boundary cannot be paid for by the real contact, try a smaller prefix.
    // Every prefix retains the original connected growth, not arbitrary cells.
-   const sizes=wood?[front.length,Math.min(front.length,20),Math.min(front.length,16),Math.min(front.length,12),Math.min(front.length,8),minimum]:[front.length];
+   const sizes=wood?[front.length,Math.min(front.length,20),Math.min(front.length,16),Math.min(front.length,12),Math.min(front.length,8),minimum]:rock?[front.length,14,10,7,minimum].filter(n=>n<=front.length):[front.length];
    for(const size of new Set(sizes)){
     if(size<minimum)continue;
     const patch=front.slice(0,size),members=new Set(patch);
     const surface=patch.filter(i=>neighborIndices(i).some(j=>!cellMaterial(j)));
-    if(!surface.length||surface.length<Math.ceil(size/(wood?4:3)))continue;
+    if(!surface.length||surface.length<Math.ceil(size/(rock?5:wood?4:3)))continue;
     const boundary=new Map();let cost=0;
     for(const i of patch)for(const e of graph.edges(i)){
      if(members.has(e.to)||graph.damage(e)>=1||boundary.has(e.key))continue;
@@ -1545,7 +1631,7 @@ function chipSurface(graph,result,seeds,budget,ux,uy,charge,cohesive=false){
  }
  for(let c of candidates){
   if(emitted.length>=emitLimit)break;
-  if(coherentWood()&&cellMaterial(c.i)===4)continue;
+  if(coherentWood()&&(cellMaterial(c.i)===4||rockMaterial(cellMaterial(c.i))))continue;
   // Neighbours may already have been damaged by the preceding chip.
   let cost=0,edges=graph.edges(c.i).filter(e=>graph.damage(e)<1);
   for(let e of edges)cost+=(1-graph.damage(e))*bondCapacity(cellMaterial(c.i),cellMaterial(e.to),e.axis,ux,uy,e.seed??e.key)*bondHeat(graph.node(c.i),graph.node(e.to))*weakLineFactor(graph,c.i,e.to)*.48;
@@ -1658,8 +1744,30 @@ function impact(x,y,force,dir,hit=null){
  if(!contacts.length)contacts=[{x,y}];
  let seeds=[...new Set(contacts.map(c=>c.x+c.y*W))].filter(i=>cellOwner(i)>=0);
  const {dx:ux,dy:uy,unitX,unitY}=input;
+ const thrown=blastGrains(x,y,unitX,unitY,force,hit?.swing);
+ if(!seeds.length&&thrown)return {chips:0,scarred:0,loose:thrown,affected:thrown,width:1,height:1};
  if(!seeds.length){kickCell(origin,Math.min(8,force),dir,1.35);return {chips:0,scarred:0,loose:1,affected:1,width:1,height:1}}
  const hitMaterial=cellMaterial(origin);
+ let plants=null;
+ if(coherentWood()){
+  const leaves=seeds.filter(leafAt);
+  if(leaves.length){
+   plants=cutPlants(worldBondGraph(),leaves,unitX,force,hit?.swing);
+   if(plants.cracked)dirty=true;
+   seeds=seeds.filter(i=>!leafAt(i));
+   const shares=new Map();for(const i of leaves){const id=cellOwner(i);if(id>0)shares.set(id,(shares.get(id)||0)+1)}
+   for(const [id,n] of shares){const b=groups.find(b=>b.id===id);if(b&&!b.foundation?.length)expeditionBodyImpulse(b,x,y,contactImpulse(force,n/leaves.length)*unitX*.5,contactImpulse(force,n/leaves.length)*unitY*.5)}
+   if(!seeds.length){
+    fractureSound(plants.cracked,hitMaterial,x,y);
+    return {chips:plants.cracked,spalled:0,scarred:0,loose:0,affected:plants.cells+shares.size,width:1,height:1};
+   }
+  }
+  for(const i of seeds)if(granularRules[cellMaterial(i)])disturbGround(i);
+  const wood=seeds.filter(trunkWood).sort((i,j)=>Math.abs(((i/W)|0)-y)-Math.abs(((j/W)|0)-y))[0];
+  if(wood!==undefined)plants=chopTrunk(worldBondGraph(),wood,Math.sign(unitX)||dir,force,hit?.swing)||plants;
+  trunkGuard=plants?.width?plants:null;
+  if(plants?.cracked)dirty=true;
+ }
  if(facility?.matte&&cellOwner(origin)>0){let chunk=matteChunkImpact(origin,force,dir,ux,uy,mode,charge);if(chunk){fractureSound(chunk.chips,hitMaterial,x,y);return chunk;}}
  let freeContact=adventure&&cellOwner(origin)>0?groups.find(b=>b.id===cellOwner(origin)&&!b.foundation?.length):null;
  // Free furniture spends more of a blunt hit on movement than on shattering.
@@ -1678,7 +1786,10 @@ function impact(x,y,force,dir,hit=null){
  }
  const waveWork=budget*(1-surfaceShare-motionShare);
  let result=waveDamage(graph,seeds,waveWork,reach,ux,uy,charge,narrow,floor,floor?10:Infinity);
- let chips=chipSurface(graph,result,seeds,budget*surfaceShare,ux,uy,charge,!!adventure&&!floor);
+ // The notch is the whole mark of a blow on a trunk; no slabs peel beside it.
+ const splinter=!!trunkGuard;
+ let chips=splinter?{broken:0,spent:0,emitted:[]}:chipSurface(graph,result,seeds,budget*surfaceShare,ux,uy,charge,!!adventure&&!floor);
+ trunkGuard=null;
  // Only separated material receives the reserved ejection energy. Prefer an actual open direction.
  let total=chips.emitted.reduce((n,c)=>n+Math.sqrt(c.energy),0);
  // Previously only tiny surface chips received the motion reserve: an
@@ -1710,6 +1821,7 @@ function impact(x,y,force,dir,hit=null){
   for(let i of seeds){let id=cellOwner(i);if(id<=0)continue;let q=shares.get(id)||{n:0,x:0,y:0};q.n++;q.x+=i%W;q.y+=(i/W)|0;shares.set(id,q);}
   for(let [id,q] of shares){let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length)continue;let j=contactImpulse(force,q.n/seeds.length);expeditionBodyImpulse(b,q.x/q.n,q.y/q.n,j*unitX,j*unitY);}
  }else for(let i of seeds)strikeMotion.set(i,(strikeMotion.get(i)||0)+force*dir*2.4/seeds.length);
+ if(plants?.cracked)result.cracked+=plants.cracked;
  if(result.cracked||chips.emitted.length||seeds.some(i=>cellOwner(i)>0)){
   dirty=true;
  }else{strikeMotion.clear();spallMotion.clear()}
@@ -1727,29 +1839,311 @@ function remapBondScars(oldCells,newCells){
  for(let [k,v] of saved)bondScars.set(k,v);
 }
 function coherentWood(){return !!(adventure?.stream?.generation>=16);}
-// Wood fibres can carry fatigue without drawing a black crack at every bond.
-function woodCrackStroke(){g.strokeStyle='rgba(113,72,40,.62)';g.lineWidth=.26;}
+// How the current world breaks, by family: plants are cut, ground crumbles,
+// rock and wood shed connected pieces with a pale section, metal keeps the
+// ordinary solver. `span` is the overhang (cells) the ground can hold, and
+// `repose` marks grains that cannot keep an upright face.
+const granularRules={1:{span:4},3:{span:0,repose:true},[MUD]:{span:6},[GRAVEL]:{span:1,repose:true},[HUMUS]:{span:4},[SNOW]:{span:3},[ASH]:{span:0,repose:true}};
+function rockMaterial(m){return m===2||m===ICE||m===LIMESTONE||m>=RUST}
+function peelMaterial(m){return m===4||m===5||rockMaterial(m)}
+function leafAt(i){return cellMaterial(i)===5&&nativePlantAt(i)}
+// Cut standing plants at the height the weapon met them. The stubble stays
+// rooted and the tops fall as whole stalks. Foliage on a branch, and large
+// fallen crowns, lose one connected bunch instead. Small cuttings are only
+// pushed, so repeated blows never grind them into scraps.
+function cutPlants(graph,seeds,ux,force,swing){
+ const mow=swing?(swing.mow??={row:null,bunches:0}):{row:null,bunches:0},seen=new Set();let cracked=0,cells=0;
+ const sever=(set,label)=>{for(const i of set)for(const e of graph.edges(i))
+  if(graph.damage(e)<1&&(!set.has(e.to)||label&&label.get(i)!==label.get(e.to))){
+   graph.set(e,1);cracked++;
+   if(!set.has(e.to)&&cellOwner(e.to)===0&&leafAt(e.to))setCellDamage(e.to,Math.max(.3,cellDamage(e.to)));
+  }};
+ const launch=(set,label)=>{for(const i of set){const lift=.6+.8*grainVariation(label?.get(i)??i%W);spallMotion.set(i,{x:ux,y:-.55,energy:Math.min(1.6,.35+force*.35)*lift,wave:true})}cells+=set.size};
+ for(const start of seeds){
+  if(seen.has(start))continue;
+  const owner=cellOwner(start),plant=new Set([start]),queue=[start];let woody=false;
+  for(let k=0;k<queue.length&&plant.size<900;k++)for(const e of graph.edges(queue[k])){
+   if(graph.damage(e)>=1||plant.has(e.to))continue;
+   if(leafAt(e.to)){plant.add(e.to);queue.push(e.to)}else if(cellMaterial(e.to)===4)woody=true;
+  }
+  for(const i of plant)seen.add(i);
+  const touched=seeds.filter(i=>plant.has(i));
+  if(owner>0||woody){
+   if(owner>0&&plant.size<=40||mow.bunches>=2)continue;
+   mow.bunches++;
+   const bunch=new Set([start]),front=[start];
+   for(let k=0;k<front.length&&bunch.size<24;k++)for(const e of graph.edges(front[k]))
+    if(bunch.size<24&&plant.has(e.to)&&!bunch.has(e.to)&&graph.damage(e)<1){bunch.add(e.to);front.push(e.to)}
+   if(bunch.size>=5){sever(bunch);launch(bunch)}
+   continue;
+  }
+  // One level stroke per swing; keep at least two cells of stubble.
+  const rows=touched.map(i=>(i/W)|0).sort((a,b)=>a-b),row=mow.row??=rows[rows.length>>1];
+  const columns=touched.map(i=>i%W),left=Math.min(...columns)-3,right=Math.max(...columns)+3;
+  const above=i=>{const x=i%W,y=(i/W)|0;return x>=left&&x<=right&&y<=row&&plant.has(i+W)&&plant.has(i+2*W)||x>=left&&x<=right&&y<row};
+  const roots=new Set();for(const i of plant)if(!leafAt(i+W)&&cellMaterial(i+W)&&cellOwner(i+W)>=0){roots.add(i);if(plant.has(i-W))roots.add(i-W)}
+  const tops=new Set(),front=[];
+  for(const x of new Set(columns))for(let y=row;y>row-4;y--){const i=x+y*W;if(plant.has(i)&&above(i)&&!roots.has(i)){if(!tops.has(i)){tops.add(i);front.push(i)}break}}
+  for(let k=0;k<front.length;k++)for(const e of graph.edges(front[k]))
+   if(graph.damage(e)<1&&plant.has(e.to)&&!tops.has(e.to)&&above(e.to)&&!roots.has(e.to)){tops.add(e.to);front.push(e.to)}
+  if(tops.size<4)continue;
+  // Each stalk grows upward from its own stretch of the cut before it may
+  // take in a neighbouring leaf, so a clump falls as stems, not one slab.
+  const base=[...tops].filter(i=>!tops.has(i+W)).sort((a,b)=>a%W-b%W),label=new Map(),ring=[[],[],[],[]];
+  let stalk=0,width=0,last=-9;
+  for(const i of base){const x=i%W;if(x-last>1||width>=2){stalk++;width=0}if(x!==last)width++;last=x;label.set(i,stalk);ring[0].push(i)}
+  for(let cost=0,idle=0;idle<4;cost++){
+   const now=ring[cost&3];ring[cost&3]=[];idle=now.length?0:idle+1;
+   for(const i of now)for(const e of graph.edges(i))if(tops.has(e.to)&&!label.has(e.to)&&graph.damage(e)<1){
+    if(Math.abs(e.to-i)===W){label.set(e.to,label.get(i));ring[cost+1&3].push(e.to)}
+    else ring[cost+3&3].push(i);
+   }
+   for(const i of now)if(cost%3===2)for(const e of graph.edges(i))if(tops.has(e.to)&&!label.has(e.to)&&graph.damage(e)<1){label.set(e.to,label.get(i));ring[cost+1&3].push(e.to)}
+  }
+  for(const i of tops)if(!label.has(i))label.set(i,label.get(base[0]));
+  for(let pass=0;pass<3;pass++){
+   const size=new Map();for(const v of label.values())size.set(v,(size.get(v)||0)+1);
+   const join=new Map();
+   for(const i of tops){const v=label.get(i);if(size.get(v)>=7||join.has(v))continue;for(const e of graph.edges(i)){const u=label.get(e.to);if(u!==undefined&&u!==v&&!join.has(u)){join.set(v,u);break}}}
+   if(!join.size)break;
+   for(const [i,v] of label)if(join.has(v))label.set(i,join.get(v));
+  }
+  sever(tops,label);launch(tops,label);
+ }
+ return {cracked,cells};
+}
+// A standing trunk keeps one kerf: each blow deepens the same uneven section
+// until the whole width parts. The upper trunk then goes over in one piece.
+let trunkGuard=null;
+const trunkWood=i=>i>=0&&i<N&&cellMaterial(i)===4&&cellOwner(i)===0;
+function chopTrunk(graph,i,dir,force,swing){
+ if(swing?.chopped)return {cracked:0,width:swing.chopped};
+ const x=i%W,y=(i/W)|0,st=adventure.stream;let l=x,r=x;
+ while(x-l<60&&l>1&&trunkWood(l-1+y*W))l--;while(r-x<60&&r<W-2&&trunkWood(r+1+y*W))r++;
+ if(r-l+1>60)return null;
+ // Later blows find the same notch even when they meet its narrowed middle.
+ const chops=adventure.chops??=[];
+ let chop=chops.find(q=>st.x+r>=q.l-2&&st.x+l<=q.r+2&&Math.abs(q.y-st.y-y)<=9);
+ if(!chop){
+  const mid=(l+r)>>1;let up=0,down=0;while(up<200&&trunkWood(mid+(y-up-1)*W))up++;while(down<200&&trunkWood(mid+(y+down+1)*W))down++;
+  if(up<8||up+down<(r-l+1)*1.2)return null;
+  chops.push(chop={l:st.x+l,r:st.x+r,y:st.y+y-Math.max(0,3-down),left:0,right:0});if(chops.length>12)chops.shift();
+ }
+ l=chop.l-st.x;r=chop.r-st.x;
+ const width=r-l+1,row=chop.y-st.y,side=dir<0?'right':'left',from=dir<0?r:l,into=dir<0?-1:1;
+ if(l<3||r>W-4||row<4||row>H-4)return null;
+ if(swing)swing.chopped=width;
+ const step=Math.max(1,Math.round(force*.7)),through=chop.left+chop.right+step>=width*.8,other=dir<0?chop.left:chop.right;
+ // An axe cut: a wedge open towards the blow, steeper above than below. The
+ // last blow leaves a thin hinge, which then snaps along the cut.
+ const depth=Math.max(0,Math.min(chop[side]+step,width-other-(width>3?2:1)));chop[side]=depth;
+ const notch=new Set();
+ for(let k=-3;k<depth;k++){
+  const u=from+into*k,open=Math.min(9,depth-Math.max(0,k));
+  for(let v=row-Math.ceil(open*1.1);v<=row+Math.ceil(open*.65);v++){const n=u+v*W;if(inside(u,v)&&trunkWood(n))notch.add(n)}
+ }
+ let cracked=0;const chip=n=>Math.floor((((n/W)|0)-row+20)/5)+':'+Math.floor(Math.abs(n%W-from)/5);
+ for(const n of notch)for(const e of graph.edges(n)){
+  if(graph.damage(e)<1&&(!notch.has(e.to)||notch.size>24&&chip(n)!==chip(e.to))){graph.set(e,1);cracked++}
+  if(!notch.has(e.to)&&trunkWood(e.to))setCellDamage(e.to,Math.max(.4,cellDamage(e.to)));
+ }
+ // The chips fly back out of the notch, clear of the trunk.
+ for(const n of notch)spallMotion.set(n,{x:-into,y:-.35,energy:1.5+random()});
+ (adventure.chipped??=[]).push({notch,out:-into,far:depth+3});
+ if(through){
+  const cross=[];for(let u=l-2;u<=r+2;u++){const at=u+row*W;if(trunkWood(at)&&!notch.has(at)&&trunkWood(at+W)&&!notch.has(at+W))cross.push([at,at+W])}
+  for(const [u,v] of cross){const e=graph.edges(u).find(e=>e.to===v);if(e&&graph.damage(e)<1){graph.set(e,1);cracked++}setCellDamage(v,Math.max(.4,cellDamage(v)))}
+  let seed=-1;for(let v=row-1;v>row-14&&seed<0;v--)for(let u=l;u<=r;u++)if(trunkWood(u+v*W)&&!notch.has(u+v*W)){seed=u+v*W;break}
+  if(seed>=0)freeCrown(graph,seed);
+  chops.splice(chops.indexOf(chop),1);
+ }
+ // Whichever bond gives way first, a freed trunk goes over the same way.
+ (adventure.fells??=[]).push({row,left:l,right:r,dir:into});
+ return {cracked,width,notch:notch.size};
+}
+// Foliage touching a neighbouring tree must not leave the felled one hanging.
+function freeCrown(graph,seed){
+ const label=new Map([[seed,1]]),wood=[seed],rim=[];
+ for(let k=0;k<wood.length&&k<12000;k++)for(const e of graph.edges(wood[k])){
+  if(graph.damage(e)>=1||label.has(e.to))continue;
+  if(cellMaterial(e.to)===4){label.set(e.to,1);wood.push(e.to)}else rim.push(wood[k]);
+ }
+ const leaves=new Set(),front=[...new Set(rim)],foreign=[];
+ for(let k=0;k<front.length&&leaves.size<9000;k++)for(const e of graph.edges(front[k])){
+  if(graph.damage(e)>=1||label.has(e.to)||leaves.has(e.to))continue;
+  if(leafAt(e.to)){leaves.add(e.to);front.push(e.to)}else if(leafAt(front[k])){foreign.push(e.to);graph.damage(e)}
+ }
+ for(const i of foreign)label.set(i,2);
+ const grow=[...new Set(rim),...new Set(foreign)];
+ for(let k=0;k<grow.length;k++)for(const e of graph.edges(grow[k]))if(leaves.has(e.to)&&!label.has(e.to)&&graph.damage(e)<1){label.set(e.to,label.get(grow[k]));grow.push(e.to)}
+ for(const i of leaves)for(const e of graph.edges(i))if(label.has(e.to)&&label.get(e.to)!==label.get(i)&&graph.damage(e)<1)graph.set(e,1);
+}
+// Broken-down grains weigh next to nothing beside a solid piece. A blow
+// throws the whole scoop around it, buried grains included; they travel
+// through one another until they reach open air.
+function blastGrains(x,y,ux,uy,force,swing){
+ if(!coherentWood()||swing&&swing.blastTick!==undefined&&(tick-swing.blastTick<3||swing.blasts>=4))return 0;
+ const reach=Math.round(Math.min(10,4+force*1.1)),dir=Math.sign(ux)||p.dir;let n=0;
+ for(let dy=-reach;dy<=reach;dy++)for(let dx=-reach;dx<=reach;dx++){
+  const d=Math.hypot(dx,dy),xx=x+dx,yy=y+dy;if(d>reach||!inside(xx,yy))continue;
+  const i=xx+yy*W;if(!cellMaterial(i)||cellOwner(i)!==-1||kicks.get(i)?.light)continue;
+  const power=(1-.55*d/reach)*Math.min(1.5,.75+force*.12);
+  kicks.set(i,{vx:(dir*(1.8+random()*4.2)+dx*.12)*power,vy:-(2.2+random()*3.6)*power+Math.max(-1,Math.min(1,uy))*.4,rx:0,ry:0,light:16});n++;
+ }
+ if(n&&swing){swing.blastTick=tick;swing.blasts=(swing.blasts||0)+1;swing.terrainTouched=true}
+ return n;
+}
+function flyLightGrain(start,k,roomBounds){
+ k.light--;k.vy=Math.min(5.5,k.vy+.2);k.rx+=k.vx;k.ry+=k.vy;
+ const x=start%W,y=(start/W)|0,dx=Math.trunc(k.rx),dy=Math.trunc(k.ry),n=Math.max(1,Math.abs(dx),Math.abs(dy));k.rx-=dx;k.ry-=dy;
+ let dest=-1,stopped=false;
+ for(let j=1;j<=n;j++){
+  const xx=x+Math.trunc(dx*j/n),yy=y+Math.trunc(dy*j/n),i=xx+yy*W;if(i===start)continue;
+  if(!inside(xx,yy)||roomBounds&&(xx<roomBounds.lo||xx>=roomBounds.hi)){k.vx*=-.3;stopped=true;break}
+  if(!cellMaterial(i)){if(!body(xx,yy))dest=i;continue}
+  if(cellOwner(i)>=0&&!nativePlantAt(i)){k.vx*=-.35;k.vy*=dy>0?-.35:.4;stopped=true;break}
+ }
+ if(dest<0){
+  // Still inside the heap: keep the distance covered so the grain bursts
+  // out at the surface instead of losing its throw to its neighbours.
+  k.vy-=.2;if(!stopped){k.rx+=dx;k.ry+=dy}
+  if(k.light>0)kicks.set(start,k);return}
+ const m=cellMaterial(start),tag=floraTag(start);
+ setCellMaterial(dest,m);setFloraTag(dest,tag);setCellOwner(dest,-1);setCellDamage(dest,0);setCellMaterial(start,0);setCellOwner(start,0);setCellDamage(start,0);
+ delete k.light;kicks.set(dest,k);
+}
+// Timber: enough wood to behave as a log rather than as rubble.
+function isLog(s){
+ if(!coherentWood())return false;
+ if(s._logSource!==s.ref){let n=0;for(const c of s.ref)if(c.m===4)n++;s._logSource=s.ref;s._log=n>=30&&n>=s.ref.length*.12;s._bough=n>=6&&s.ref.length-n>=12&&s.ref.every(c=>c.m===4||c.m===5)}
+ return s._log;
+}
+// A chip that stayed wedged would hide the cut: set each one down just outside
+// the notch, in open air, before it starts to fall.
+function clearChips(){
+ const cuts=adventure?.chipped;if(!cuts?.length)return;adventure.chipped=null;
+ for(const {notch,out,far} of cuts)for(const b of groups){
+  if(b.rigid||!b.cells.length||!notch.has(b.cells[0])||!b.cells.every(i=>notch.has(i)))continue;
+  const own=new Set(b.cells);let move=0;
+  for(let k=far;k>0&&!move;k--)for(const dy of [0,-1,1]){
+   const by=out*k+dy*W;
+   if(b.cells.every(i=>{const x=i%W+out*k,n=i+by;return x>1&&x<W-2&&n>=0&&n<N&&!body(x,(n/W)|0)&&(!cellMaterial(n)||own.has(n))})){move=by;break}
+  }
+  if(!move)continue;
+  const from=Array.from(b.cells),to=from.map(i=>i+move),kept=from.map((i,j)=>[b.materials[j],floraTag(i),cellDamage(i)]);
+  remapBondScars(from,to);
+  for(const i of from){setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0)}
+  to.forEach((i,j)=>{setCellMaterial(i,kept[j][0]);setCellOwner(i,b.id);if(kept[j][1])setFloraTag(i,kept[j][1]);setCellDamage(i,kept[j][2])});
+  const faces=freshWoodFaces.get(b);if(faces)freshWoodFaces.set(b,new Map([...faces].map(([i,v])=>[i+move,v])));
+  b.cells=Int32Array.from(to);b._support=b._band=null;
+ }
+}
+function startFells(){
+ const fells=adventure?.fells;if(!fells?.length)return;adventure.fells=null;
+ for(const {row,left,right,dir} of fells){
+  // A splinter may have come off the same section; take the trunk above it.
+  let b=null;const owners=new Set();for(let x=left;x<=right;x++)for(let y=Math.max(0,row-14);y<=row;y++)if(cellOwner(x+y*W)>0)owners.add(cellOwner(x+y*W));
+  for(const q of groups)if(owners.has(q.id)&&q.cells.length>(b?.cells.length||0))b=q;
+  if(!b||b.foundation?.length||b.cells.length<40)continue;
+  b.vx=b.vy=b.omega=0;b.debris=true;
+  // Pivot on the far edge of the cut where the stump still bears.
+  let pivot=-1;for(const n of b.cells)if(cellMaterial(n)===4&&n+W<N&&cellOwner(n+W)===0&&cellMaterial(n+W)&&Math.abs(((n/W)|0)-row)<=6&&(pivot<0||(n%W-pivot%W)*dir>0))pivot=n;
+  if(pivot>=0)b.hinge={x:pivot%W+dir*.5,y:((pivot/W)|0)+.5,dir};
+ }
+}
+// Loose or rooted foliage and thin stalks in the way of a falling trunk are
+// brushed aside, one grain at a time so a stuck one never holds the rest.
+function brushFells(){
+ if(!coherentWood()||tick%2)return;
+ for(const b of groups.filter(b=>b.rigid?.hinge||b.rigid?.settle>0)){
+  if(!groups.includes(b))continue;
+  const s=b.rigid,h=s.hinge||{x:s.x};if(!s.hinge)s.settle--;
+  const q=s.hinge?hingePose(s,hingeTurn(s)*1.15):{x:s.x+s.vx,y:s.y+Math.max(1,s.vy+.5),angle:s.angle+s.omega},co=Math.cos(q.angle),si=Math.sin(q.angle),path=new Set(),aside=[];
+  for(const c of s.ref){
+   if(c.m===5)continue;
+   const x=Math.round(q.x+c.rx*co-c.ry*si),y=Math.round(q.y+c.rx*si+c.ry*co);if(!inside(x,y))continue;
+   const n=x+y*W;path.add(n);if(!cellMaterial(n)||cellOwner(n)===b.id)continue;
+   if(leafAt(n)||cellOwner(n)===-1||trunkWood(n)&&nativePlantAt(n)&&!trunkWood(n-2)&&!trunkWood(n+2))aside.push(n);
+  }
+  // A fallen piece must forget the leaves it loses here before it moves again,
+  // or it would write them back beside the loosened ones.
+  const push=aside.slice(0,160),robbed=new Set();
+  for(const n of push)if(cellOwner(n)>=0){if(cellOwner(n)>0)robbed.add(cellOwner(n));loosenFracturedCell(n)}
+  if(robbed.size)rebuild(robbed);
+  for(const n of push){
+   const plan=planGrainYield([n],n=>path.has(n),()=>false,h.x,60,14,true,true);if(plan)commitGrainYield(plan);
+  }
+ }
+}
+function hingeTurn(s){
+ const h=s.hinge,rx=s.x-h.x,ry=s.y-h.y,length=Math.max(6,Math.hypot(rx,ry));
+ const pull=.34*Math.max(rx*h.dir,length*.12)/(length*length*1.2);
+ return h.dir*Math.min(Math.abs(s.omega)+pull,.11,4.2/s.radius);
+}
+function hingePose(s,turn){const h=s.hinge,rx=s.x-h.x,ry=s.y-h.y,co=Math.cos(turn),si=Math.sin(turn);return {x:h.x+rx*co-ry*si,y:h.y+rx*si+ry*co,angle:s.angle+turn}}
+function hingeStep(s,blockedAt){
+ const h=s.hinge,from=rigidVisualPose(s,tick),turn=hingeTurn(s),steps=Math.max(1,Math.ceil(Math.abs(turn)*s.radius*2/.9));
+ s.contact=s.actorContact=null;s.cityGroundContact=null;s.prevPose={x:s.x,y:s.y,angle:s.angle};s.omega=turn;let moved=false,stuck=false;
+ for(let k=0;k<steps;k++){
+  let touch=false;const q=hingePose(s,turn/steps),cells=rasterPose(s,q.x,q.y,q.angle,blockedAt,()=>{touch=true});
+  if(!cells&&touch){stuck=true;break}
+  // Some angles cannot give every cell its own square. Turn on through them
+  // and publish the raster again at the next angle that fits.
+  s.x=q.x;s.y=q.y;s.angle=q.angle;if(cells){s.gridX=q.x;s.gridY=q.y;s.current=cells;moved=true}
+ }
+ if(moved)ExpeditionCombat.debrisContacts(enemies,s,s.current,Math.abs(turn)*s.radius,tick,damageFromDebris,true,solidAt);
+ s.vx=s.vy=0;s.rest=0;
+ if(stuck||Math.abs(s.angle)>1.4){
+  // Leave the stump with the speed the trunk really has, then land normally.
+  const rx=s.x-h.x,ry=s.y-h.y;s.vx=Math.max(-3,Math.min(3,-turn*ry*.6));s.vy=Math.max(0,Math.min(3,turn*rx*.6));s.omega=stuck?turn*.35:turn*.7;s.hinge=null;s.grace=2;s.settle=90;s.fallDir=h.dir;
+ }
+ publishRigidPose(s,from);return moved;
+}
+// Struck ground keeps slipping for a moment around the blow only, never
+// across an untouched natural cliff. World coordinates survive streaming.
+function disturbGround(i){
+ if(!coherentWood())return;
+ const s=adventure.stream,x=s.x+i%W,y=s.y+((i/W)|0),sites=adventure.slumpSites??=[];
+ const near=sites.find(q=>Math.abs(q.x-x)<=6&&Math.abs(q.y-y)<=6);
+ if(near){near.until=tick+30;return}
+ sites.push({x,y,left:260,until:tick+30});if(sites.length>6)sites.shift();
+}
+function groundSlips(i,rule){
+ const under=n=>n>=N||!!cellMaterial(n)&&!nativePlantAt(n);
+ if(!under(i+W)){
+  for(const d of [-1,1])for(let k=1;k<=rule.span;k++){const n=i+d*k;if(!cellMaterial(n)||cellOwner(n)<0||nativePlantAt(n))break;if(under(n+W))return false}
+  return true;
+ }
+ return !!rule.repose&&[-1,1].some(d=>!cellMaterial(i+d)&&!cellMaterial(i+d+W)&&!cellMaterial(i+d+2*W));
+}
+function slumpStep(){
+ const sites=adventure?.slumpSites;if(!sites?.length||tick%2)return;
+ const s=adventure.stream,wasDirty=dirty;let moved=0,ended=false;
+ adventure.slumpSites=sites.filter(q=>{
+  const cx=q.x-s.x,cy=q.y-s.y,slip=[];
+  for(let y=Math.min(H-4,cy+10);y>=Math.max(2,cy-18)&&slip.length<16;y--)for(let x=Math.max(8,cx-14);x<=Math.min(W-9,cx+14)&&slip.length<16;x++){
+   const i=x+y*W,rule=owner[i]===0&&granularRules[a[i]];
+   if(rule&&!body(x,y)&&groundSlips(i,rule))slip.push(i);
+  }
+  for(const i of slip.slice(0,q.left)){loosenFracturedCell(i);moved++}
+  q.left-=slip.length;if(slip.length)q.until=tick+30;
+  const live=q.left>0&&tick<q.until;ended||=!live;return live;
+ });
+ // Regroup in batches; every pass over the resident raster is a real cost.
+ if(moved)adventure.slumpDirty=true;
+ dirty=wasDirty||!!adventure.slumpDirty&&(ended||tick%12===0);if(dirty)adventure.slumpDirty=false;
+}
 function drawBondCracks(smoothIds=new Set()){
- if(facility?.matte||!bondScars.size)return;
+ if(facility?.matte||!bondScars.size||coherentWood())return;
  // Render actual damaged bonds with contrasting edges, not a dark stain over the material.
- g.save();g.lineCap='round';const wood=coherentWood(),woodSegments=[];
+ g.save();g.lineCap='round';
  for(let pass=0;pass<(scene==='building'||battle?1:2);pass++){
   g.beginPath();g.strokeStyle=scene==='building'||battle?'rgba(35,44,52,.68)':pass===0?'#e2ddd0':'#16252d';g.lineWidth=scene==='building'||battle?.38:pass===0?1.2:.75;
   for(let [key,v] of bondScars){if(v<(scene==='building'||battle?.60:.20))continue;let i=Math.floor(key/N),j=key%N,x=i%W-cam,y=(i/W)|0;if(x<0||x>=V||!cellMaterial(i)||!cellMaterial(j)||cellOwner(i)!==cellOwner(j)||smoothIds.has(cellOwner(i)))continue;
-   if(wood&&(cellMaterial(i)===4||cellMaterial(j)===4)){
-    if(pass===0&&v>=.95&&cellMaterial(i)===4&&cellMaterial(j)===4){
-     if(j-i===1)woodSegments.push([x+1,y+.10,x+1,y+.90]);
-     else if(j-i===W)woodSegments.push([x+.18,y+1,x+.82,y+1]);
-    }continue;
-   }
    let len=.40+.60*Math.min(1,v/.65),pad=(1-len)*.5;
    if(j-i===1){g.moveTo(x+1,y+pad);g.lineTo(x+1,y+1-pad)}
    else if(j-i===W){g.moveTo(x+pad,y+1);g.lineTo(x+1-pad,y+1)}
   }g.stroke();
- }
- if(woodSegments.length){
-  g.beginPath();woodCrackStroke();
-  for(const [x1,y1,x2,y2] of woodSegments){g.moveTo(x1,y1);g.lineTo(x2,y2)}g.stroke();
  }g.restore();
 }
 function drawStress(){
@@ -2558,6 +2952,7 @@ function meleeSoftYield(s,pose,origin,previous,prior,steps){
   const q=posePoint(s,c,pose,origin),x=Math.round(q.x),y=Math.round(q.y);
   if(!inside(x,y)){if(solidAt(x,y))return false;continue;}
   const i=x+y*W;shape.add(i);if(!actorSolidAt(x,y))continue;
+  if(coherentWood()&&cellOwner(i)===-1){blastGrains(x,y,s.dir,0,2.5,s);if(!kicks.has(i))kicks.set(i,{vx:s.dir*2,vy:-2,rx:0,ry:0,light:12});s.terrainTouched=true;continue}
   const a=posePoint(s,c,previous,prior),m=cellMaterial(i),wall=properties[m],head=properties[c.material||s.v.head];
   const id=cellOwner(i),b=id>0?groups.find(b=>b.id===id):null;
   // Wood is a bonded solid, not sand. Route the contact through the
@@ -2609,6 +3004,7 @@ function meleeSoftYield(s,pose,origin,previous,prior,steps){
  // any actor or physics step observes their changed raster. Bound the
  // operation to small actual debris components; anchored work is batched.
  if(debrisIds.size){rebuild(debrisIds);if(s.softScopeTick!==tick){s.softScopeTick=tick;s.softScopeCount=0;}s.softScopeCount++;}
+ for(const q of plan)if(granularRules[q.m])disturbGround(q.i);
  s.softWork=remaining-cost;s.softYieldCount=(s.softYieldCount||0)+plan.length;s.terrainTouched=true;dirty=wasDirty||anchored;
  return true;
 }
@@ -2776,6 +3172,7 @@ function kickStep(){
   if(roomBounds&&(start%W<roomBounds.lo||start%W>=roomBounds.hi))continue;
   kicks.delete(start);
   if(!cellMaterial(start)||cellOwner(start)!==-1)continue;
+  if(k.light){flyLightGrain(start,k,roomBounds);continue}
   let x=start%W,y=(start/W)|0,m=cellMaterial(start);
   k.vy=Math.min(5.5*R,k.vy+.23*R);k.vx*=.975;
   k.rx+=k.vx;k.ry+=k.vy;
@@ -7560,8 +7957,33 @@ function cityFurnitureLoad(s){
   groups.push({id,cells:indices,materials,cityFurniture:d.id,foundation:[],vx:0,vy:0,omega:0,rigid:r});
  }
 }
+// A saved solid piece stays one piece. The loose field is 0 for terrain, 1
+// for free grains and 2-255 for a cell of a body, so bodies which do not fit
+// the next window (or a reload) come back whole instead of as a heap.
+let pieceSerial=0,pieceCodes=null;
+function nameStreamPieces(s){
+ pieceCodes=null;if(s.generation<16)return;
+ pieceCodes=new Map();
+ for(const b of groups){
+  if(b.cityFurniture||b.cells.length<2)continue;
+  if(!b.pieceCode){b.pieceCode=2+pieceSerial++%254;for(const i of b.cells)trackStreamCell(i,false)}
+  pieceCodes.set(b.id,b.pieceCode);
+ }
+}
+function restoreStreamPieces(pieces){
+ let next=groups.reduce((n,b)=>Math.max(n,b.id),0)+1;
+ for(const [start,code] of pieces){
+  if(owner[start]!==-1||!a[start])continue;
+  const cells=[start],id=next++;owner[start]=id;
+  // A turned piece may touch only at corners after it is drawn on the grid.
+  for(let k=0;k<cells.length;k++){const x=cells[k]%W;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const n=cells[k]+dx+dy*W;if(x+dx<0||x+dx>=W||n<0||n>=N||owner[n]!==-1||pieces.get(n)!==code||!a[n])continue;owner[n]=id;cells.push(n)}}
+  const materials=Uint8Array.from(cells,i=>a[i]),hasFlora=cells.some(nativePlantAt);
+  groups.push({id,cells:Int32Array.from(cells),materials,hasFlora,flora:hasFlora&&cells.every(nativePlantAt),debris:true,rest:0,vx:0,vy:0,omega:0,foundation:[],pieceCode:code});
+ }
+}
 function streamFlush(s,forceFull=false){
- cityFurnitureSnapshot(s);
+ cityFurnitureSnapshot(s);nameStreamPieces(s);
  // Loaded deltas already exist in s.changes. Revisit changed cells in
  // ascending raster order (same insertion/deletion order as the old scan).
  // If a bulk writer touched the raster, retain the conservative full scan.
@@ -7577,13 +7999,15 @@ function streamFlush(s,forceFull=false){
    const j=x+y*W;
    if(s.home.owner[j]===0){
     s.home.a[j]=m;s.home.owner[j]=loose&&m?-1:0;
+    const code=loose&&m&&pieceCodes?.get(owner[i]);if(code)(s.home.pieces??=new Map()).set(j,code);else s.home.pieces?.delete(j);
     if(s.home.damageTiles)s.home.damageTiles.set(j,damage);
     else s.home.denseDamage[j]=damage;
    }
    continue;
   }
   const defaultFlora=!loose&&m===s.initial[i]?initialFlora:0;
-  const v=m===s.initial[i]&&!damage&&!loose&&flora===initialFlora?null:(flora!==defaultFlora?[m,loose?1:0,damage,flora]:[m,loose?1:0,damage]);
+  const grain=loose?pieceCodes?.get(owner[i])||1:0;
+  const v=m===s.initial[i]&&!damage&&!loose&&flora===initialFlora?null:(flora!==defaultFlora?[m,grain,damage,flora]:[m,grain,damage]);
   streamEdit(s,x,y,v);s.edited[i]=v?1:0;
  }
  if(s.dirtyFlags){
@@ -7652,6 +8076,7 @@ function restoreStreamLiveDebris(entries,dx,dy){
    // to avoid allocating thousands of replacement objects at a rebase.
    for(const c of r.ref){c.x-=dx;c.y-=dy;}
    for(const c of r.current){c.x-=dx;c.y-=dy;}
+   if(r.hinge)r.hinge={...r.hinge,x:r.hinge.x-dx,y:r.hinge.y-dy};
    if(r.prevPose)r.prevPose=shift(r.prevPose);
    if(r._visual)r._visual={...r._visual,from:shift(r._visual.from),to:shift(r._visual.to)};
    r._adjRef=r._cellSource=r._nodeSource=r._writtenCurrent=r.sleepSource=null;r.sleepFeet=null;
@@ -7733,6 +8158,7 @@ function streamLoad(s,gx,gy){
   if(!streamHome(wx,wy)){const i=wx-s.x+(wy-s.y)*W;a[i]=m;if(s.plantTint)s.plantTint[i]=(m===4||m===5||m===2&&tint>=16&&tint<=19||(m===GRAVEL||m===MUD)&&tint>=20&&tint<=23||m===HUMUS&&tint>=24&&tint<=27)?tint:0;}
  },undefined,s.generation);
  }
+ if(s.generation>=16)removedFlora=pruneFloatingFlora(a,s.plantTint);
  s.initial.set(a);
  s.floraTint=s.plantTint?.map(t=>(t&128)?t:0)||null;
  s.skyFloor=null;s.skyHorizon=null;
@@ -7747,12 +8173,13 @@ function streamLoad(s,gx,gy){
    s.skyFloor[x]=tree?Math.max(y,Math.min(H,s.skyHorizon[x])):y;
   }
  }
+ const pieces=new Map();
  for(let cx=s.x/155;cx<(s.x+W)/155;cx++)for(let cy=Math.floor(s.y/32);cy<(s.y+H)/32;cy++){
   const chunk=s.changes.get(cx+','+cy);if(!chunk)continue;
   for(const [n,[m,loose,d,flora]] of chunk){
    const x=cx*155+n%155-s.x,y=cy*32+Math.floor(n/155)-s.y;
    if(y<0||y>=H)continue;
-   const i=x+y*W;a[i]=m;owner[i]=loose&&m?-1:0;denseDamage[i]=d;s.edited[i]=1;
+   const i=x+y*W;a[i]=m;owner[i]=loose&&m?-1:0;if(loose>1&&m)pieces.set(i,loose);denseDamage[i]=d;s.edited[i]=1;
    if(s.floraTint)s.floraTint[i]=(m===4||m===5)?(flora??(!loose&&m===s.initial[i]?s.floraTint[i]:0)):0;
   }
  }
@@ -7775,9 +8202,12 @@ function streamLoad(s,gx,gy){
  for(const d of drops){d.x-=dx;d.y-=dy;if(d.x>=0&&d.x<W&&d.y>=0&&d.y<H)adventure.drops.push(d);}
  if(previous)damageLabels=damageLabels.filter(d=>{d.x-=dx;d.y-=dy;return d.x>=0&&d.x<W&&d.y>=0&&d.y<H});
  restoreStreamLiveDebris(liveDebris,dx,dy);
+ if(pieces.size)restoreStreamPieces(pieces);
  ecoRestore();restoreLakeRest(s);ecoPrimePools(s);ecoWakeActors(s);cityServiceInit(s);
  cityFurnitureLoad(s);
- s.dirtyFlags.fill(0);s.dirtyCount=0;s.dirtyAll=false;streamDirtyTracker=s;
+ s.dirtyFlags.fill(0);s.dirtyCount=0;s.dirtyAll=false;streamDirtyTracker=s;loosened.clear();
+ // Pieces an earlier visit left hanging are saved that way: check them again.
+ if(s.generation>=16)for(let i=0;i<N;i++)if(s.edited[i])loosened.add(i);
  hasLooseHint=owner.includes(-1);stackStamp++;dirty=false;
  cam=Math.round(expViewTarget());snapExpeditionView();
  if(previous){
@@ -7811,6 +8241,7 @@ function streamReturn(s,x,y){
  for(const [key,v] of home.scars)bondScars.set(key,v);
  for(const [to,from] of [[heat,home.heat],[burning,home.burning],[molten,home.molten]])for(const [k,v] of from)to.set(k,v);
  delete adventure.stream;adventure.waterDrops=home.water;ecoRestore();
+ if(home.pieces?.size){const back=new Map([...home.pieces].filter(([i])=>cellOwner(i)===-1));home.pieces=null;if(!terrainBanks&&owner.length===N)restoreStreamPieces(back)}
  p.x=x;p.y=y;stackStamp++;rebuild();
  selectExpeditionRegion(Expedition.frontierRooms[Math.floor(x/310)]);
  cam=Math.round(expViewTarget());snapExpeditionView();persistProfile();
@@ -7910,7 +8341,7 @@ function stepHazards(){
 function expeditionStep(){
  if(adventure)ecoStep();
  if(adventure?.stream){
-  cityServiceStep(adventure.stream);stepExpeditionEffects();stepHazards();
+  cityServiceStep(adventure.stream);stepExpeditionEffects();stepHazards();if(loosened.size&&tick%6===0)dropFloating();
   if(adventure.waterDrops?.length)waterRelax(adventure);
   for(const d of [...adventure.drops]){
    if(d.y<H-2&&!solidAt(Math.floor(d.x),Math.floor(d.y+1)))d.y++;
@@ -8678,6 +9109,7 @@ function collectSweptTerrain(s,previous,prior,steps,physical=false){
    const i=x+y*W;if(i===last)continue;last=i;
    if(!cellMaterial(i))continue;
    if(cellOwner(i)===-1){
+    if(coherentWood()){blastGrains(x,y,s.dir,dy/Math.max(.01,Math.hypot(dx,dy)),weaponContactForce(s,speed),s);s.sweptTerrainSeen.add(i);continue}
     const packed=packedRubbleAt(x,y,i);
     if(!s.sweptTerrainSeen.has(i)){s.sweptTerrainSeen.add(i);
      if(adventure&&s.softYieldCount){kicks.set(i,{vx:Math.max(-3,Math.min(3,dx*steps*.25)),vy:Math.max(-3,Math.min(3,dy*steps*.25)),rx:0,ry:0});}
@@ -8714,7 +9146,7 @@ function applySweptContact(s,contacts,floor){
  let force=weaponContactForce(s,best.speed);
  // Localize a foundation strike rather than carving the entire buried blade silhouette.
  if(floor){contacts=contacts.filter(q=>Math.hypot(q.x-best.x,q.y-best.y)<=3*R);force*=.58;}
- let result=impact(best.x,best.y,force,s.dir,{...best,contacts,charge:1,quietTerrain:true,floorSurface:floor,worldActor:'player'});
+ let result=impact(best.x,best.y,force,s.dir,{...best,contacts,charge:1,quietTerrain:true,floorSurface:floor,worldActor:'player',swing:s});
  if(result.affected){s.terrainTouched=true;contactFeedback(best,m,force);}
 }
 function combatTerrainContact(s,previous,prior,steps){
@@ -9291,12 +9723,13 @@ document.getElementById('pickPart').onclick=pickPart;document.getElementById('ro
 // Discrete rigid-pixel motion. Each pose is reconstructed from a stable reference,
 // assigning a distinct cell to every particle. No pixels are discarded during rotation.
 function rigidState(cells,vx=0,vy=0,omega=0){
- cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,flora:c.flora??floraTag(c.x+c.y*W),fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
+ cells=cells.map((c,bid)=>({...c,artProp:c.artProp??((facility?.matte||facility?.reconstructed)?facility.partIds[c.x+c.y*W]:facility?.art?facility.props.findIndex(f=>f.texture&&c.x>=f.x&&c.x<f.x+f.w&&c.y>=f.y&&c.y<f.y+f.h):-1),artX:c.artX??c.x,artY:c.artY??c.y,bid,flora:c.flora??floraTag(c.x+c.y*W),grain:c.grain??worldGrain(c.x,c.y,c.m,c.flora??floraTag(c.x+c.y*W)),fatigue:c.fatigue??(c.part?0:cellDamage(c.x+c.y*W))}));
  let weight=0,x=0,y=0;for(let c of cells){let m=mass[c.m];weight+=m;x+=c.x*m;y+=c.y*m}x/=weight;y/=weight;
  let radius=1;for(const c of cells)radius=Math.max(radius,Math.hypot(c.x-x,c.y-y));
  return {x,y,weight,angle:0,vx,vy,omega,radius,prevPose:{x,y,angle:0},links:new Map(),ref:cells.map(c=>({...c,rx:c.x-x,ry:c.y-y})),current:cells};
 }
 function rasterPose(s,x,y,angle,blockedAt,onContact){
+ s.softLeaves=isLog(s)||s._bough;
  return ParticlePhysics.rasterPose(s,x,y,angle,blockedAt,onContact,W,inside);
 }
 // Interpolate each body's actual last update, not the global even/odd tick.
@@ -9309,6 +9742,15 @@ function publishRigidPose(s,from,now=tick){
  let span=Math.max(2,Math.min(8,now-(s._visual?.start??now-2)));
  s._visual={from,to:{x:s.x,y:s.y,angle:s.angle},start:now,span};
 }
+// The same finite mass also rests on whatever the player stands on. Feet
+// shared between several pieces share the load.
+const playerMass=()=>80*R*R;
+function riderOn(b){
+ if(!coherentWood()||b.foundation?.length||vy<0||!battle||battle.result)return null;
+ const y=p.y+p.h;if(y>=H)return null;let own=0,all=0,x=0;
+ for(let xx=p.x;xx<p.x+p.w;xx++){const i=xx+y*W;if(!cellMaterial(i)||cellOwner(i)===-1||nativePlantAt(i)&&cellOwner(i)===0)continue;all++;if(cellOwner(i)===b.id){own++;x+=xx}}
+ return own?{x:x/own,weight:1.6*playerMass()*own/all}:null;
+}
 // A player is a finite-mass actor, not an indestructible terrain cell.
 // Pure actor contacts transfer movement and combat feedback without feeding
 // the rigid-terrain fracture wave. Real rock/rigid contacts keep that wave.
@@ -9317,7 +9759,7 @@ function playerDebrisImpact(s,hit,pushed){
  s.lastActorImpact=tick;
  const nx=hit.nx,ny=hit.ny,actorVelocity=ny?vy*ny:recoil*nx;
  const relative=Math.max(0,hit.speed-actorVelocity);
- const actorMass=80*R*R,share=s.weight/(s.weight+actorMass);
+ const actorMass=playerMass(),share=s.weight/(s.weight+actorMass);
  if(pushed){
   const impulse=Math.max(-4.5*R,Math.min(4.5*R,actorVelocity+relative*share));
   if(nx){s.vx-=nx*relative*(1-share);recoil=nx*impulse;}
@@ -9409,18 +9851,25 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
   }if(actorAxis===1)break;}
  s.vy=Math.min(7*R,s.vy+.35*R);let dy=s.vy,steps=Math.ceil(Math.abs(dy)*2);
  for(let k=0;k<steps;k++){if(!pose(s.x,s.y+dy/steps,s.angle,{x:0,y:Math.sign(dy)},Math.abs(dy))){s.vy=dy>2?-dy*.22:0;break}if(actorAxis===2)break}
- let occupied=new Set(s.current.map(c=>c.x+c.y*W)),supports=s.current.filter(c=>!occupied.has(c.x+(c.y+1)*W)&&(!inside(c.x,c.y+1)||(blockedAt(c.x,c.y+1)&&!(get(c.x,c.y+1)&&cellOwner(c.x+(c.y+1)*W)===-1&&!externalBlocked(c.x,c.y+1)&&!body(c.x,c.y+1)))));
+ let occupied=new Set(s.current.map(c=>c.x+c.y*W)),supports=s.current.filter(c=>!occupied.has(c.x+(c.y+1)*W)&&(!inside(c.x,c.y+1)||(blockedAt(c.x,c.y+1)&&!((!s.softLeaves||get(c.x,c.y+1)===5)&&get(c.x,c.y+1)&&cellOwner(c.x+(c.y+1)*W)===-1&&!externalBlocked(c.x,c.y+1)&&!body(c.x,c.y+1)))));
+ // Leaves cushion nothing: a trunk bears on its timber.
+ if(s.softLeaves)supports=supports.filter(c=>c.m!==5);
  if(facility?.unified)supports=supports.filter(c=>!inside(c.x,c.y+1)||get(c.x,c.y+1)&&cellOwner(c.x+(c.y+1)*W)>=0);
+ let tipping=false;
  if(supports.length){
   let min=Math.min(...supports.map(c=>c.x)),max=Math.max(...supports.map(c=>c.x));
-  let offset=s.x<min-.2?s.x-min:s.x>max+.2?s.x-max:0;
+  // Balance the piece together with whoever stands on it.
+  const rider=s.rider,cx=rider?(s.x*s.weight+rider.x*rider.weight)/(s.weight+rider.weight):s.x;
+  let offset=cx<min-.2?cx-min:cx>max+.2?cx-max:0;
   // Kinetic friction is a small material-dependent deceleration, not a large per-step loss.
   const friction=[0,.045,.035,.025,.030,.025,.018,.080];let mu=supports.reduce((n,c)=>n+Math.sqrt((NaturalMaterials.solids[c.m]?.friction||friction[c.m]||.03)*(NaturalMaterials.solids[get(c.x,c.y+1)]?.friction||friction[get(c.x,c.y+1)]||.03)),0)/supports.length;
   s.vx=Math.sign(s.vx)*Math.max(0,Math.abs(s.vx)-mu);
   if(offset){s.vx+=Math.sign(offset)*Math.min(.12,Math.abs(offset)*.012)}
-  if(offset){let pivot=supports.reduce((a,b)=>Math.abs(b.x-s.x)<Math.abs(a.x-s.x)?b:a);
-   let lever=Math.max(1,Math.hypot(s.x-pivot.x,s.y-pivot.y)),accel=Math.max(-.018,Math.min(.018,offset*.35/(lever*lever)));
-   s.omega=Math.max(-.10,Math.min(.10,s.omega*.94+accel));rotateStep(s.omega,{x:pivot.x,y:pivot.y+.5});
+  if(offset){let pivot=supports.reduce((a,b)=>Math.abs(b.x-cx)<Math.abs(a.x-cx)?b:a);
+   let lever=Math.max(1,Math.hypot(cx-pivot.x,s.y-pivot.y),rider?s.radius*.6:0);let accel=Math.max(-.018,Math.min(.018,offset*.35/(lever*lever)));
+   // An overbalanced log always goes over; it must not doze off mid-tilt.
+   if(s.softLeaves)accel=Math.sign(offset)*Math.max(.002,Math.abs(accel));
+   s.omega=Math.max(-.10,Math.min(.10,s.omega*.94+accel));const turned=rotateStep(s.omega,{x:pivot.x,y:pivot.y+.5});tipping=!!s.softLeaves&&Math.abs(turned)>.0004;
   }else if(adventure&&Math.abs(s.omega)>.012){
    // An off-center strike can tip a supported object about its outer foot.
    let side=Math.sign(s.omega),pivot=supports.reduce((a,b)=>side*(b.x-a.x)>0?b:a);
@@ -9435,7 +9884,7 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
  // A rasterized rotation can produce a pose that no longer fits its own grid.
  // Recover only when a body has no support and repeatedly fails to descend.
  if(!supports.length&&Math.abs(s.y-beforeY)<.05&&s.vy>=-.1){s.stall=(s.stall||0)+1;
-  if(s.stall>=4){
+  if(s.stall>=4&&!s.softLeaves){
    if(facility?.unified){
     // Exact translation of the already valid raster occupancy preserves every
     // original bond and material. Do not re-quantize a rotated fragment.
@@ -9444,7 +9893,7 @@ function stepRigid(s,blockedAt,isTerrain=(x,y)=>inside(x,y)&&get(x,y)&&cellOwner
   }
  }else s.stall=0;
  if(Math.abs(s.vx)<.015)s.vx=0;
- s.rest=supports.length&&Math.abs(s.vx)<.16&&Math.abs(s.vy)<.7&&Math.abs(s.omega)<.025?(s.rest||0)+1:0;
+ s.rest=supports.length&&!tipping&&Math.abs(s.vx)<.16&&Math.abs(s.vy)<.7&&Math.abs(s.omega)<.025?(s.rest||0)+1:0;
  publishRigidPose(s,visualFrom);return changed;
 }
 // Secondary fracture: material toughness and actual collision speed determine fragment size.
@@ -9496,6 +9945,20 @@ function collisionFracture(s){
  // Reuse the connected-section solver with part of the existing finite
  // impact work; the ordinary local wave receives only the unused work.
  let work=scene==='building'?energy*.65:energy,section=null;
+ if(coherentWood()&&holder?.debris&&!authored){
+  // Cut stalks and small tufts stay whole. A log may snap once across its
+  // length on a hard landing; it never crumbles like masonry on the way.
+  if(holder.flora&&n<=40)return null;
+  if(isLog(s)){
+   if(s.logBroken||!hit.terrain||hit.speed<2.6||n<90)return null;
+   s.logBroken=true;
+   section=chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,1e9,hit.nx,hit.ny,'collapse',preview=>{
+    const pieces=connectedFragments(s,preview);return !pieces||pieces.length<=3&&pieces.every(p=>p.cells.length>=12);
+   });
+   const halves=section.cracked?connectedFragments(s,graph):null;if(!halves)return null;
+   fractureSound(section.cracked,4,seed.x,seed.y);cascadeBudget--;cascadeCount++;return halves;
+  }
+ }
  if(adventure?.stream?.generation>=16&&holder?.debris&&!holder.flora&&!authored&&hit.ny>0&&hit.terrain&&hit.speed>=3*R&&ratio>=1.8&&n>=64&&n<=1800){
   section=chunkFracture(graph,s.current.map(c=>c.bid),seed.bid,work*.65,hit.nx,hit.ny,'collapse',preview=>{
    const pieces=connectedFragments(s,preview);return !pieces||pieces.every(p=>p.cells.length>=5);
@@ -10463,9 +10926,11 @@ function groupStep(stackLoads=new Map()){
   if(!b.cells.length||!officeBodyEnabled(b)||((!facility?.unified||b.foundation?.length&&!facility?.officeFloors)&&!inBodyWindow(b,cam-30,cam+V+30))){next.push(b);continue}
   if(maintenanceUsed&&performance.now()-maintenanceStart>maintenanceBudget){next.push(b);continue}maintenanceUsed=true;if(preferMoving)movingPhysicsCursor=indexById.get(b.id)+1;else physicsCursor=indexById.get(b.id)+1;
   if(!b.rigid){let cells=Array.from(b.cells,(i,j)=>({x:i%W,y:(i/W)|0,m:b.materials[j],slot:j}));b.rigid=rigidState(cells,b.vx,b.vy,b.omega);b.rigid.rest=b.rest||0;loadGridScars(b.rigid)}
+  if(b.hinge){b.rigid.hinge=b.hinge;b.hinge=null}
   applyFreshWoodFaces(b);
   if(b.foundation?.length)b.foundation=b.foundation.filter(i=>cellMaterial(i)&&cellOwner(i)===b.id&&i+W<N&&cellMaterial(i+W)&&cellOwner(i+W)===0);
   let s=b.rigid,localCold=!hotBodies.has(b.id);
+  const rider=riderOn(b);if((rider?.x??null)!==(s.rider?.x??null))s.rest=0;s.rider=rider;
   if(facility?.officeFloors&&b.foundation?.length&&tick%8!==0&&localCold){next.push(b);continue}
   // An unchanged fixed body with no incoming load or heat need not be
   // traversed on every update. Rebuilds replace b; damage invalidates it.
@@ -10486,7 +10951,7 @@ function groupStep(stackLoads=new Map()){
    // Sleeping is safe only after a detached body's own load has been
    // checked or the stress has matured. Pending bearing cracks must not
    // stop progressing just because the first contact has lost its speed.
-   const bearingDue=!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora&&b.cells.length>=10&&b.cells.length<=5000*R*R&&tick%8===0&&
+   const bearingDue=!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora&&!isLog(s)&&b.cells.length>=10&&b.cells.length<=5000*R*R&&tick%8===0&&
     (!s._supportSafe||s._supportSafe.cells!==s.current||s._supportSafe.version!==(s._bondVersion||0)||!s._supportSafe.detached));
    if(!bearingDue&&s.sleepVersion===(s._bondVersion||0)&&s.sleepFeet?.length&&s.sleepFeet.every(([i,id])=>cellMaterial(i)&&cellOwner(i)===id)){next.push(b);continue}
   }
@@ -10498,7 +10963,7 @@ function groupStep(stackLoads=new Map()){
   if(fixed){s.vx=s.vy=s.omega=0;s.contact=null;let feet=new Set(b.foundation);fragments=supportFracture(s,(x,y)=>feet.has(x+(y-1)*W),true,stackLoads.get(b.id));if(facility?.unified&&tick%8===0&&!fragments&&!s.links.size&&localCold&&!stackLoads.get(b.id)?.size)b._safeFixed=b.foundation.length}
   else{
    const playerBoundary=adventure?.stream?.generation>=14&&b.debris&&!b.flora?(x,y)=>inside(x,y)&&body(x,y)&&(!cellMaterial(x+y*W)||cellOwner(x+y*W)===b.id):null;
-   moved=stepRigid(s,blockedAt,undefined,undefined,playerBoundary)||moved;
+   moved=(s.hinge?hingeStep(s,blockedAt):stepRigid(s,blockedAt,undefined,undefined,playerBoundary))||moved;
    if(adventure?.stream?.generation>=4)emitCityRubbleDust(s,b);
    // Transfer a bounded normal impulse to the other rigid body at contact.
    // The source already lost velocity in stepRigid; do not inject it twice.
@@ -10511,7 +10976,7 @@ function groupStep(stackLoads=new Map()){
      if(expeditionBodyImpulse(other,h.x,h.y,h.nx*j,h.ny*j))transferred.add(key);
     }
    }
-   fragments=collisionFracture(s)||supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id),!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora))}
+   fragments=collisionFracture(s)||(b.debris&&!b.construction&&isLog(s)?null:supportFracture(s,(x,y)=>inside(x,y)&&get(x,y)&&cellOwner(x+y*W)>=0&&cellOwner(x+y*W)!==b.id,false,stackLoads.get(b.id),!!(adventure?.stream?.generation>=16&&b.debris&&!b.flora)))}
   b.vx=s.vx;b.vy=s.vy;b.omega=s.omega;
   // Resting rubble stays a solid fragment; time alone does not change its material state.
   if(!fragments&&(!moved||s.current.every(c=>b.cells[c.slot]===c.x+c.y*W))){for(let c of s.current)setCellDamage(b.cells[c.slot],Math.max(cellDamage(b.cells[c.slot]),c.fatigue||0));if(!facility?.unified||s._writtenBondVersion!==(s._bondVersion||0)||s._writtenCurrent!==s.current){writeGridScars(s);s._writtenBondVersion=s._bondVersion||0;s._writtenCurrent=s.current}
@@ -10540,7 +11005,7 @@ function groupStep(stackLoads=new Map()){
     for(let j=0;j<indices.length;j++){let i=indices[j];setCellMaterial(i,materials[j]);if(flora)setFloraTag(i,flora[f.cells[j].slot]);setCellOwner(i,id);setCellDamage(i,scars[f.cells[j].slot]);let oldFire=fires[f.cells[j].slot];if(oldFire)burning.set(i,oldFire);let t=temps[f.cells[j].slot];if(t>.008)heat.set(i,t)}
     let foundation=b.foundation?.length?Array.from(indices).filter(i=>b.foundation.includes(i)):[];let vx=foundation.length?0:f.vx,vy=foundation.length?0:f.vy,omega=foundation.length?0:f.omega;
     if(!adventure&&scene!=='building'&&!facility?.matte&&!foundation.length&&cells.length<=4){for(let c of cells){let i=c.x+c.y*W;emitDust(c.x+.5,c.y+.5,c.m,vx,vy);burning.delete(i);heat.delete(i);setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0);clearBondCell(i)}continue}
-    let state=fragmentState(s,f.cells,vx,vy,omega);writeGridScars(state);
+    let state=fragmentState(s,f.cells,vx,vy,omega);state.logBroken=s.logBroken;writeGridScars(state);
     const hasFlora=!!flora&&indices.some(nativePlantAt);
     next.push({id,cells:indices,materials,hasFlora,flora:hasFlora&&indices.every(nativePlantAt),construction:b.construction,fixture:b.fixture,cityFurniture:b.cityFurniture,lastWave:b.lastWave,debris:true,foundation,vx,vy,omega,rigid:state});
    }
@@ -11117,7 +11582,7 @@ c.onpointerdown=e=>{e.preventDefault();if(gamePaused)return;if(adventure&&effect
 c.onpointermove=e=>{if(gamePaused)return;if(adventure&&effectiveTool()?.special==='flame'&&adventure.flamePointer===e.pointerId){aimFlameAt(coords(e));return;}if((facility&&!facility.unified)||battle)return;if(tool>=8){if(tool===11&&aim)aim=coords(e);return}if(assemblyMode){movePartDrag(coords(e));return}if(aim)touch(e)};
 c.onpointerup=e=>{if(gamePaused)return;if(adventure&&adventure.flamePointer===e.pointerId){adventure.flamePointer=null;setFlameInput('P',false);return;}if((facility&&!facility.unified)||battle)return;if(tool>=8){aim=null;return}if(assemblyMode){partDrag=null;return}if(cutStart&&aim&&!tool){let end=coords(e);cutLine(cutStart.x,cutStart.y,end.x,end.y,2)}cutStart=null;aim=null};
 c.onpointercancel=c.onlostpointercapture=e=>{if(adventure&&adventure.flamePointer===e.pointerId){adventure.flamePointer=null;setFlameInput('P',false);}partDrag=null;cutStart=null;aim=null};
-function sim(){if(pendingTopology)return;tick++;streamStep();if(adventure?.room){
+function sim(){if(pendingTopology)return;tick++;streamStep();mass[5]=coherentWood()?.15:1.6;if(adventure?.room){
  Expedition.advanceClock(profile.world.clock,adventure.room);
  if(tick%180===0&&terrainBanks?.needsRetirement())refreshTerrainBanks();
 
@@ -11156,14 +11621,20 @@ function finishContacts(wasGrounded,fallSpeed,wasDash,swung=false){
  finishPhysics();
 }
 function finishPhysics(){
- if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}groupStep(loads);freePhysics(loads)}collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(meleeGuard(activeSwing)&&!meleeClear(activeSwing,activeSwing.pose,activeSwing.origin))meleeReseat(activeSwing);}
+ if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}}brushFells();groupStep(loads);freePhysics(loads)}slumpStep();collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(meleeGuard(activeSwing)&&!meleeClear(activeSwing,activeSwing.pose,activeSwing.origin))meleeReseat(activeSwing);}
 // Render moving bodies from continuous local coordinates, while the collision grid
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha,batch=null){
- const ink=batch||g,wood=coherentWood();
+ const ink=batch||g;
  for(let b of bodies){let s=b.rigid,{x,y,angle}=rigidVisualPose(s,tick+Math.max(0,alpha*2-tick%2));
-  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){let shade=adventure?materialSurfaceShade(c.m,c.artX??c.x,c.artY??c.y):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+(c.flora||0)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
-   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?materialSurfaceShade(start.m,start.artX??start.x,start.artY??start.y):0;let key=start.m+':'+(start.artProp??-1)+':'+shade+':'+(start.flora||0);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
+  // Leaves squeezed out from under a trunk are drawn where they really lie.
+  if(s.softLeaves&&s._pressSource!==s.current){
+   s._pressSource=s.current;const press=s.current.filter(c=>c.pressed);
+   if(press.length||s._pressed)s.renderRuns=null;
+   s._pressed=press.length?press:null;s._pressIds=press.length?new Set(press.map(c=>c.bid)):null;
+  }
+  if(!s.renderRuns){let rows=new Map();for(let c of s.ref){if(s._pressIds?.has(c.bid))continue;let shade=adventure?bodyShade(c):0;let key=c.m+':'+(c.artProp??-1)+':'+shade+':'+(c.flora||0)+':'+c.y;if(!rows.has(key))rows.set(key,[]);rows.get(key).push(c)}
+   let runs=new Map();for(let row of rows.values()){row.sort((a,b)=>a.x-b.x);let start=row[0],end=start;let shade=adventure?bodyShade(start):0;let key=start.m+':'+(start.artProp??-1)+':'+shade+':'+(start.flora||0);if(!runs.has(key))runs.set(key,[]);let list=runs.get(key);
     for(let k=1;k<row.length;k++){let c=row[k];if(c.x===end.x+1)end=c;else{list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);start=end=c}}list.push([start.rx-.5,start.ry-.5,end.x-start.x+1]);
    }
    // A fragment keeps its material and shading for its entire rigid pose.
@@ -11192,23 +11663,24 @@ function drawContinuousBodies(bodies,alpha,batch=null){
   if(adventure){applyFreshWoodFaces(b);drawFractureFaces(s);}
   if(scene==='building'){ink.fillStyle='#637d8b';for(let c of s.ref)if(c.m===4&&buildingTint.has(c.artX+c.artY*W))ink.fillRect(c.rx-.5,c.ry-.5,1,1)}if(facility?.matte){if(!s.pipePropIds)s.pipePropIds=new Set(s.ref.filter(c=>facility.props[c.artProp]?.variant==='pipe').map(c=>c.artProp));if(s.pipePropIds.size)for(let c of s.ref){let f=facility.props[c.artProp];if(f?.variant!=='pipe')continue;let kind=pipeCellKind(f,c.artX+c.artY*W);ink.fillStyle=pipePalette[kind]||pipePalette.tube;ink.fillRect(c.rx-.5,c.ry-.5,1,1)}}if(facility?.matte){let pipes=facility.pipes||facility.props.filter(p=>p.variant==='pipe');for(let f of pipes){if(s.pipePropIds&&!s.pipePropIds.has(facility.props.indexOf(f)))continue;ink.fillStyle='#b4c7ce';for(let e of pipeRuptures(f,s)){let c=e.c;ink.fillRect(c.rx-.5+Math.max(0,e.dx)*.55,c.ry-.5+Math.max(0,e.dy)*.55,e.dx?.45:1,e.dy?.45:1)}}}if(facility?.art)drawFragmentArt(s);
   if(heat.size){for(let c of s.current){let t=heat.get(c.x+c.y*W)||0;if(t<=.12)continue;let ref=s.ref[c.bid];ink.fillStyle=batch?hotRGB(t):'rgb('+hotRGB(t).join(',')+')';ink.globalAlpha=Math.min(1,(t-.12)*1.7);ink.fillRect(ref.rx-.5,ref.ry-.5,1,1)}ink.globalAlpha=1}
-  if(s.links.size&&!facility?.matte&&scene!=='building'){g.strokeStyle='#26343a';g.lineWidth=.55;g.beginPath();let n=s.ref.length,woodSegments=[];
+  if(s.links.size&&!facility?.matte&&scene!=='building'&&!coherentWood()){g.strokeStyle='#26343a';g.lineWidth=.55;g.beginPath();let n=s.ref.length;
    for(const [key,v] of s.links){
     if(v<.20)continue;const c=s.ref[Math.floor(key/n)],d=s.ref[key%n];if(!c||!d)continue;
     const mx=(c.rx+d.rx)*.5,my=(c.ry+d.ry)*.5;
-    if(wood&&(c.m===4||d.m===4)){
-     if(v>=.95&&c.m===4&&d.m===4){
-      if(c.x!==d.x)woodSegments.push([mx,my-.40,mx,my+.40]);
-      else woodSegments.push([mx-.32,my,mx+.32,my]);
-     }continue;
-    }
     const len=.5+.5*Math.min(1,v/.65);
     if(c.x!==d.x){g.moveTo(mx,my-len*.5);g.lineTo(mx,my+len*.5)}
     else{g.moveTo(mx-len*.5,my);g.lineTo(mx+len*.5,my)}
    }g.stroke();
-   if(woodSegments.length){g.beginPath();woodCrackStroke();for(const [x1,y1,x2,y2] of woodSegments){g.moveTo(x1,y1);g.lineTo(x2,y2)}g.stroke();}
   }
-  if(!batch)g.restore()
+  if(!batch)g.restore();
+  if(s._pressed){
+   if(batch)batch.pose(-cam,0,0,1);
+   for(const c of s._pressed){
+    const col=c.flora?nativePlantPalette[c.flora&63]||colors[5]:colors[5],shade=bodyShade(c);
+    if(batch){batch.fillStyle=col;batch.fillRect(c.x,c.y,1,1)}
+    else{g.fillStyle='rgb('+col.map(v=>Math.max(0,Math.min(255,v+shade))).join(',')+')';g.fillRect(c.x-cam,c.y,1,1)}
+   }
+  }
  }
 }
 function drawOfficeGrid(smoothIds,elasticState){
@@ -11262,7 +11734,8 @@ function drawStreamGrid(smoothIds,elasticState,top,bottom){
   let col=v===5&&tint?nativePlantPalette[tint&63]||colors[v]:v===2&&volcanicStonePalette[tint]?volcanicStonePalette[tint]:(v===GRAVEL||v===MUD)&&geochemicalSedimentPalette[tint]?geochemicalSedimentPalette[tint]:v===HUMUS&&caveHumusPalette[tint]?caveHumusPalette[tint]:colors[v],s=((wx*13+y*17+wx*y*7)&15)-7;
   if(activeBattle&&y>=112&&id===0&&!(wx>=expeditionDepthStart&&v===1)){
    col=y<114?[119,129,136]:y<118?[87,98,107]:[66,76,84];s*=.28;
-  }else if(id===-1)s+=kicks.has(i)?35:20;
+  }else if(stream.generation>=16&&granularRules[v]&&(id===-1||id===0))s+=id===-1&&kicks.has(i)?12:0;
+  else if(id===-1)s+=kicks.has(i)?35:20;
   else if((wx>0&&a[i-1]&&owner[i-1]!==id)||(wx<W-1&&a[i+1]&&owner[i+1]!==id)||
           (y>0&&a[i-W]&&owner[i-W]!==id)||(y<H-1&&a[i+W]&&owner[i+W]!==id))s-=35;
   if(id>=0&&materialSurfaceTiles[v]){
@@ -11271,9 +11744,10 @@ function drawStreamGrid(smoothIds,elasticState,top,bottom){
     s+=tile[((stream.x+wx)&63)+((stream.y+y)&63)*64];if(v===6)col=naturalOreColor;
    }else s+=materialSurfaceShade(v,wx,y);
   }
-  if(id===0&&fractureStyles[v]&&denseDamage[i]>(v===4&&stream.generation>=16?.12:.26)&&
+  const fresh=stream.generation>=16&&(v===5||rockMaterial(v));
+  if(id===0&&(fresh||fractureStyles[v])&&denseDamage[i]>(fresh||v===4&&stream.generation>=16?.12:.26)&&
      (wx>0&&!a[i-1]||wx<W-1&&!a[i+1]||y>0&&!a[i-W]||y<H-1&&!a[i+W])){
-   col=v===4&&stream.generation>=16?[224,174,112]:fractureStyles[v].fixed;s+=((wx*3+y*7)&7)-3;
+   col=v===4&&stream.generation>=16?[224,174,112]:fresh?lighten(col,.34):fractureStyles[v].fixed;s+=((wx*3+y*7)&7)-3;
   }
   const t=hotCells?heat.get(i)||0:0,glow=Math.min(1,Math.max(0,(t-.12)*1.7)),hot=glow?hotRGB(t):col;
   buf[k]=(col[0]+s)*(1-glow)+hot[0]*glow;buf[k+1]=(col[1]+s)*(1-glow)+hot[1]*glow;buf[k+2]=(col[2]+s)*(1-glow)+hot[2]*glow;buf[k+3]=255;
@@ -11490,16 +11964,22 @@ function drawDetailedTerrain(top,bottom){
    if(hi)detailTiles.ctx.putImageData(t.image,(slot%10)*32*z,Math.floor(slot/10)*32*z,lo*z,minY*z,(hi-lo)*z,(maxY-minY)*z);
   }
  }
- // A scrolled viewport only wraps once per axis in the atlas.
+ // A scrolled viewport only wraps once per axis in the atlas. Join the pieces
+ // at whole pixels first, then draw once: pieces drawn straight through the
+ // zoomed camera meet between pixels and let the backdrop show as a line.
+ const view=detailTiles.view??=document.createElement('canvas'),vw=V*z,vh=(bottom-top)*z;
+ if(view.width!==vw||view.height!==vh){view.width=vw;view.height=vh}
+ const flat=view.getContext('2d');flat.clearRect(0,0,vw,vh);
  for(let y=0;y<bottom-top;){
   const sy=((up+y)%192+192)%192,h=Math.min(192-sy,bottom-top-y);
   for(let x=0;x<V;){
    const sx=((left+x)%320+320)%320,w=Math.min(320-sx,V-x);
-   g.drawImage(detailTiles.canvas,sx*z,sy*z,w*z,h*z,x,top+y,w,h);
+   flat.drawImage(detailTiles.canvas,sx*z,sy*z,w*z,h*z,x*z,y*z,w*z,h*z);
    x+=w;
   }
   y+=h;
  }
+ g.drawImage(view,0,0,vw,vh,0,top,V,bottom-top);
  g.restore();
 }
 function draw(alpha=1){detailView();if(!adventure||heldTool!==23||battle?.hp<=0)ElenMotion.hide();if(facility?.officeFloors)officeViewTransform();if(facility?.reconstructed)reconTexture();let photo=artReady();if(photo)drawArtBackground();let elasticState=elasticRenderState(),top=adventure?.room?expViewYPixel:officeViewY(),bottom=top+(facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H),smooth=groups.filter(b=>{let s=b.rigid;if(!s||b.frontierDormant||b.foundation?.length||elasticState.ids.has(b.id))return false;if(facility?.officeFloors){if(s.x+s.radius<cam-12||s.x-s.radius>cam+V+12||s.y+s.radius<top||s.y-s.radius>bottom)return false;if(s.rest>=6&&Math.abs(s.angle)<.00001){if(s._originalGridSource!==s.current){s._originalGridSource=s.current;s._originalGrid=s.current.every(c=>c.x===c.artX&&c.y===c.artY)}if(s._originalGrid)return false}}return inBodyWindow(b,cam-12,cam+V+12)}),smoothIds=new Set(smooth.map(b=>b.id)),court=adventure?.courtyard&&adventure.room===adventure.courtyard?expRoom():null,
