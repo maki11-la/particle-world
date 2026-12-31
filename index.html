@@ -7358,7 +7358,7 @@ function ecoStore(){
  for(const d of adventure.waterDrops||[]){
   if(d.spent||!s&&!d.eco)continue;
   const home=d.restHome&&s?.sleepingLakes?.has(d.restPool)?d.restHome:null;
-  saved.push({x:home?home.x:(s?.x||0)+d.x,y:home?home.y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true,...(d.restPool&&d.m!==LAVA&&s?.sleepingLakes?.has(d.restPool)?{restPool:d.restPool}:{}),...(d.m===LAVA&&Number.isFinite(d.skin)?{skin:d.skin}:{})});
+  saved.push({x:home?home.x:(s?.x||0)+d.x,y:home?home.y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true,...(d.restPool&&(d.m??WATER)===WATER&&s?.sleepingLakes?.has(d.restPool)?{restPool:d.restPool}:{}),...(d.m===LAVA&&Number.isFinite(d.skin)?{skin:d.skin}:{})});
  }
  world.ecology.fluid=saved;
 }
@@ -7532,13 +7532,13 @@ function cityServiceStatus(s){
 // The freshly filled large water lake is in a quiescent hydrostatic state.
 // The drops are still real, drawn and saved individually. Do not integrate
 // a motionless reservoir before anything touches it; when disturbed the
-// complete unmodified liquid solver resumes. Lava starts active; in gen16+
-// only its motion may rest after settling (see settleLakes). Its heat,
-// reactions, cooling skin and smoke are updateHeat work and never pause.
+// complete unmodified liquid solver resumes. In gen16+ untouched acid, oil and
+// lava basins start at rest too. Only their motion rests: heat, reactions,
+// cooling skin and smoke never pause, and whatever they change wakes the pool.
 function wakeLakeAt(s,wx,wy,thermal=false){
- for(const [id,box] of s.sleepingLakes||[]){const b=box.reach||box;if(!(thermal&&s.lavaRest?.has(id))&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b)wakeLake(s,id);}
+ for(const [id,box] of s.sleepingLakes||[]){const b=box.reach||box;if(!(thermal&&s.sessionRest?.get(id)?.m===LAVA)&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b)wakeLake(s,id);}
 }
-function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){s.lakeShift?.delete(id);(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
+function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){s.lakeShift?.delete(id);(s.wokenLakes??=new Set()).add(id);s.sessionRest?.delete(id);waterRenderCache=null;}}
 function wakeAllLakes(s){for(const id of s.sleepingLakes?.keys()||[])wakeLake(s,id);}
 // `settled` parcels were seen at rest, so their basin may have been edited and
 // may be a small pool; every later terrain change still wakes them. A lake
@@ -7550,11 +7550,11 @@ function coverRestingParcels(s,id,ds){
  const b=s.sleepingLakes.get(id),reach=b.reach={l:b.l,r:b.r,t:b.t,b:b.b};
  for(const d of ds){const x=Math.floor(s.x+d.x),y=Math.floor(s.y+d.y);reach.l=Math.min(reach.l,x-4);reach.r=Math.max(reach.r,x+4);reach.t=Math.min(reach.t,y-4);reach.b=Math.max(reach.b,y+4);}
 }
-const lavaRestBox=site=>({l:site.leftBank-7,r:site.rightBank+7,t:site.f-8,b:site.f+site.depth+7});
+const restBox=site=>({l:site.leftBank-7,r:site.rightBank+7,t:site.f-8,b:site.f+site.depth+7});
 function registerLakeRest(s,site,settled=false){
- const lava=site.kind==='lava';
- if(lava?s.generation<16||!(site.pool&&site.bed):s.generation<8||site.kind!=='water'||!(site.large||settled&&site.pool))return false;
- const b=lava?lavaRestBox(site):{l:site.leftBank-4,r:site.rightBank+4,t:site.f-5,b:site.f+site.depth+4};
+ const heavy=site.kind!=='water';
+ if(heavy?s.generation<16||!(ecoFluid[site.kind]&&site.pool&&site.bed):s.generation<8||!(site.large||settled&&site.pool))return false;
+ const b=heavy?restBox(site):{l:site.leftBank-4,r:site.rightBank+4,t:site.f-5,b:site.f+site.depth+4};
  const partial=b.l<s.x||b.r>=s.x+W||b.t<s.y||b.b>=s.y+H;
  // Approaching a deep lake from above first loads only its upper part. In
  // gen16+ an untouched lake may rest across the window edge; cells outside
@@ -7590,8 +7590,9 @@ function lakeActorBounds(){
 // occupied lake may rest too: shiftRestingWater() makes room for the player,
 // and no body touching a resting lake wakes it.
 // Positions and parcel count are kept; every existing wake rule still applies.
-// Lava heats its own banks, so heat neither prevents nor ends its rest, and
-// its rest is not saved; terrain, other liquid, wind or lost parcels still wake it.
+// Acid and oil rest the same way while their reactions keep running. Lava
+// heats its own banks, so heat neither prevents nor ends its rest. None of
+// those rests is saved; terrain, other liquid, wind or lost parcels still wake it.
 const lakeCalmInterval=30,lakeCalmChecks=8;
 // A resting water lake makes room for the body without running the solver.
 // Each parcel keeps its resting place: while the body covers that place the
@@ -7648,12 +7649,13 @@ function settleLakes(s,ds){
  if(!(s?.generation>=16)||tick%lakeCalmInterval||!ds.length)return;
  const calm=s.lakeCalm??=new Map(),hot=heat.size||burning.size||flameAir.size||molten.size;
  for(const site of s.ecoSites||[]){
-  const lava=site.kind==='lava'&&site.pool&&!!site.bed,material=lava?LAVA:WATER,rest=liquids[material].temperature;
-  if(!lava&&(site.kind!=='water'||!(site.large||site.pool))||s.sleepingLakes.has(site.id))continue;
+  const material=ecoFluid[site.kind],heavy=material!==WATER,lava=material===LAVA;
+  if(!material||(heavy?!(site.pool&&site.bed):!(site.large||site.pool))||s.sleepingLakes.has(site.id))continue;
+  const rest=liquids[material].temperature;
   // Include the three-cell halo in which any unclaimed parcel wakes a lake.
   const l=site.leftBank-7-s.x,r=site.rightBank+7-s.x,t=site.f-8-s.y,b=site.f+site.depth+7-s.y;
-  // Lava settles in the part that is resident; the rest is stored inert.
-  if(wind||(lava?r<0||l>=W||b<0||t>=H:l<0||r>=W||t<0||b>=H)){calm.delete(site.id);continue;}
+  // Heavy liquids settle in the part that is resident; the rest is stored inert.
+  if(wind||(heavy?r<0||l>=W||b<0||t>=H:l<0||r>=W||t<0||b>=H)){calm.delete(site.id);continue;}
   const members=[];
   let quiet=true,moving=0,level=0,swum=false;
   // A body keeps stirring the water around it for as long as it swims. That
@@ -7680,35 +7682,36 @@ function settleLakes(s,ds){
   if(++state.checks<lakeCalmChecks)continue;
   calm.delete(site.id);
   const inLake=q=>q.x>=l+s.x&&q.x<=r+s.x&&q.y>=t+s.y&&q.y<=b+s.y;
-  const resident=q=>!lava||q.x>=s.x&&q.x<s.x+W&&q.y>=s.y&&q.y<s.y+H;
-  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q)&&resident(q))||!lava&&!registerLakeRest(s,site,true))continue;
-  if(lava){
-   const box=lavaRestBox(site);
-   s.sleepingLakes.set(site.id,box);(s.lavaRest??=new Map()).set(site.id,{b:box,count:members.length});
+  const resident=q=>!heavy||q.x>=s.x&&q.x<s.x+W&&q.y>=s.y&&q.y<s.y+H;
+  if((profile.world.ecology?.fluid||[]).some(q=>!q.active&&inLake(q)&&resident(q))||!heavy&&!registerLakeRest(s,site,true))continue;
+  if(heavy){
+   const box=restBox(site);
+   s.sleepingLakes.set(site.id,box);(s.sessionRest??=new Map()).set(site.id,{b:box,m:material,count:members.length});
   }
   for(const d of members){d.vx=d.vy=0;d.restPool=site.id;delete d.restHome;}
   coverRestingParcels(s,site.id,members);claimBodySpace(s,members);s.lakeShift?.delete(site.id);
   s.wokenLakes?.delete(site.id);waterRenderCache=null;
  }
 }
-function lavaIn(s,b){return adventure.waterDrops.filter(d=>d.m===LAVA&&s.x+d.x>=b.l&&s.x+d.x<=b.r&&s.y+d.y>=b.t&&s.y+d.y<=b.b);}
+function parcelsIn(s,b,m){return adventure.waterDrops.filter(d=>d.m===m&&s.x+d.x>=b.l&&s.x+d.x<=b.r&&s.y+d.y>=b.t&&s.y+d.y<=b.b);}
 function restoreLakeRest(s){
  s.sleepingLakes=new Map();s.wokenLakes=new Set();
  if(s.generation<8)return;
  const ids=new Set(adventure.waterDrops.filter(d=>d.restPool).map(d=>d.restPool));
  for(const site of s.ecoSites||[])if(ids.has(site.id)&&registerLakeRest(s,site,s.generation>=16)&&s.generation>=16)coverRestingParcels(s,site.id,adventure.waterDrops.filter(d=>d.restPool===site.id));
  for(const d of adventure.waterDrops)if(d.restPool&&!s.sleepingLakes.has(d.restPool)){s.wokenLakes.add(d.restPool);delete d.restPool;}
- // Lava rest is session state, not save data: after a load, a basin whose
- // resident parcels are all exactly still was left at rest.
+ // Heavy liquid rest is session state, not save data: after a load, a basin
+ // whose resident parcels are all exactly still was left at rest.
  if(s.generation>=16)for(const site of s.ecoSites||[]){
-  if(site.kind!=='lava'||!site.pool||!site.bed||s.lavaRest?.has(site.id))continue;
-  const b=lavaRestBox(site),own=lavaIn(s,b);
-  if(own.length&&!own.some(d=>d.vx||d.vy))(s.lavaRest??=new Map()).set(site.id,{b,count:own.length});
+  const m=ecoFluid[site.kind];
+  if(!m||m===WATER||!site.pool||!site.bed||s.sessionRest?.has(site.id))continue;
+  const b=restBox(site),own=parcelsIn(s,b,m);
+  if(own.length&&!own.some(d=>d.vx||d.vy))(s.sessionRest??=new Map()).set(site.id,{b,m,count:own.length});
  }
  // Parcels that return still moving end a rest.
- for(const [id,rest] of s.lavaRest||[]){
-  const {b}=rest,own=lavaIn(s,b);
-  if(own.some(d=>d.vx||d.vy)){s.lavaRest.delete(id);continue;}
+ for(const [id,rest] of s.sessionRest||[]){
+  const {b,m}=rest,own=parcelsIn(s,b,m);
+  if(own.some(d=>d.vx||d.vy)){s.sessionRest.delete(id);continue;}
   for(const d of own)d.restPool=id;
   rest.count=own.length;s.sleepingLakes.set(id,b);
  }
@@ -7718,7 +7721,7 @@ function awakeLakeDrops(s,ds){
  // Direct physical actor contact, heat, or other fluid must wake the full
  // connected reservoir. Use conservative bounds including a solver halo.
  if(heat.size||burning.size||flameAir.size||molten.size){
-  if([...s.sleepingLakes.keys()].some(id=>!s.lavaRest?.has(id)))
+  if([...s.sleepingLakes.keys()].some(id=>s.sessionRest?.get(id)?.m!==LAVA))
    for(const x of [heat,burning,flameAir,molten])for(const i of x.keys())wakeLakeAt(s,s.x+i%W,s.y+Math.floor(i/W),true);
  }
  if(wind)wakeAllLakes(s);
@@ -7738,20 +7741,20 @@ function awakeLakeDrops(s,ds){
   }else if(overlaps(b,s.x+p.x,s.y+p.y,p.w,p.h)||enemies.some(e=>e.hp&&overlaps(b,s.x+e.x,s.y+e.y,e.w,e.h))){wakeLake(s,id);continue;}
   blocks.push([id,b]);
  }
- const lavaCount=s.lavaRest?.size?new Map():null;
+ const restCount=s.sessionRest?.size?new Map():null;
  for(const d of ds){
-  if(lavaCount&&d.m===LAVA&&d.restPool)lavaCount.set(d.restPool,(lavaCount.get(d.restPool)||0)+1);
+  if(restCount&&d.restPool&&d.m===s.sessionRest.get(d.restPool)?.m)restCount.set(d.restPool,(restCount.get(d.restPool)||0)+1);
   const near=contact?.get(d.restPool);
   if(near&&s.sleepingLakes.has(d.restPool)&&near.some(r=>d.x>=r.x&&d.x<=r.r&&d.y>=r.y&&d.y<=r.b))wakeLake(s,d.restPool);
-  if(d.restPool&&s.sleepingLakes.has(d.restPool)&&(d.vx||d.vy||d.t!==liquids[d.m].temperature||d.spent||d.m!==(s.lavaRest?.has(d.restPool)?LAVA:WATER)||!gameWaterFree(Math.floor(d.x),Math.floor(d.y)))){
+  if(d.restPool&&s.sleepingLakes.has(d.restPool)&&(d.vx||d.vy||d.t!==liquids[d.m].temperature||d.spent||d.m!==(s.sessionRest?.get(d.restPool)?.m??WATER)||!gameWaterFree(Math.floor(d.x),Math.floor(d.y)))){
    wakeLake(s,d.restPool);
   }
   if(!d.restPool||!s.sleepingLakes.has(d.restPool)){
    for(const [id,b] of blocks)if(overlaps(b,s.x+d.x-3,s.y+d.y-3,6,6)){wakeLake(s,id);}
   }
  }
- // A parcel consumed by a reaction leaves a void in otherwise still lava.
- if(lavaCount)for(const [id,rest] of [...s.lavaRest])if((lavaCount.get(id)||0)!==rest.count)wakeLake(s,id);
+ // A parcel consumed by a reaction leaves a void in an otherwise still pool.
+ if(restCount)for(const [id,rest] of [...s.sessionRest])if((restCount.get(id)||0)!==rest.count)wakeLake(s,id);
  // Clear stale flags before persistence; after waking, no reservoir state
  // is silently re-frozen by a chunk move or reload.
  let active=null;
@@ -7800,10 +7803,10 @@ function ecoPrimePools(s){
   if(material===LAVA&&points.length)addedLava=true;
   for(const q of points){
    if(q.resident)ds.push({...liquidDrop(material,q.lx,q.ly),eco:true,...(restPool?{restPool}:{})});
-   else records.fluid.push({x:q.x,y:q.y,m:material,vx:0,vy:0,t:liquids[material].temperature,burn:0,active:false,...(restPool&&material!==LAVA?{restPool}:{})});
+   else records.fluid.push({x:q.x,y:q.y,m:material,vx:0,vy:0,t:liquids[material].temperature,burn:0,active:false,...(restPool&&material===WATER?{restPool}:{})});
   }
-  // Saves carry rest for water only; lava rest counts its resident parcels.
-  if(restPool&&material===LAVA)(s.lavaRest??=new Map()).set(site.id,{b:s.sleepingLakes.get(site.id),count:points.filter(q=>q.resident).length});
+  // Saves carry rest for water only; other rests count their resident parcels.
+  if(restPool&&material!==WATER)(s.sessionRest??=new Map()).set(site.id,{b:s.sleepingLakes.get(site.id),m:material,count:points.filter(q=>q.resident).length});
   waterRenderCache=null;
  }
  if(addedLava&&s.generation>=8)VolcanicSurface.init(ds,LAVA,(x,y)=>!gameWaterFree(x,y));
@@ -11161,11 +11164,18 @@ function looseStep(){if(facility?.unified&&hasLooseHint&&!hasLooseOwner())hasLoo
 // One-way footings (marked plant cells): the actor passes through them from
 // below and the sides, and lands on their top surface.
 // Painted forest scenery under a cell of the streamed window (0 = none).
-let sceneryLast={key:null,cells:null};
+const sceneryNear={seed:null,key:null,cells:null,chunks:new Map()};
 function sceneryWorld(wx,wy){
- const n=WorldCity.bedrock.sceneryChunkSize,cx=Math.floor(wx/n),cy=Math.floor(wy/n),key=profile.world.seed+':'+cx+','+cy;
- if(sceneryLast.key!==key)sceneryLast={key,cells:WorldCity.bedrock.sceneryChunk(profile.world.seed,WorldEcology,cx,cy)};
- return sceneryLast.cells[wx-cx*n+(wy-cy*n)*n];
+ const n=WorldCity.bedrock.sceneryChunkSize,cx=Math.floor(wx/n),cy=Math.floor(wy/n),key=cx*65536+cy,c=sceneryNear;
+ if(c.seed!==profile.world.seed){c.seed=profile.world.seed;c.key=null;c.chunks.clear()}
+ if(c.key!==key){
+  c.key=key;c.cells=c.chunks.get(key);
+  if(!c.cells){
+   c.chunks.set(key,c.cells=WorldCity.bedrock.sceneryChunk(c.seed,WorldEcology,cx,cy));
+   if(c.chunks.size>24)c.chunks.delete(c.chunks.keys().next().value);
+  }
+ }
+ return c.cells[wx-cx*n+(wy-cy*n)*n];
 }
 function sceneryAt(x,y){
  const s=adventure?.stream;if(!s||!(s.generation>=16))return 0;

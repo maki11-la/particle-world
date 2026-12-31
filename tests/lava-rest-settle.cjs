@@ -1,6 +1,7 @@
 'use strict';
 // PERF-006: settled lava stops moving, while heat/skin/reactions continue.
 // PERF-013: untouched lava starts at rest, and no body touching it wakes it.
+// PERF-014: untouched acid rests too, and still dissolves what touches it.
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
@@ -63,6 +64,16 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   return{rock,dy,cutTop:site.f<s.y,stock:site.stock,total,resident,primed,at,whole,later,woke:!s.sleepingLakes.has(id)}})()`);
  console.log('cut pool',cut);
  assert.ok(cut.cutTop&&cut.resident>0&&cut.resident<cut.total&&cut.at>=240&&cut.whole>=cut.total&&cut.whole<=cut.stock&&cut.later&&cut.rock>0&&cut.woke);
+ await boot();
+ const acid=await run(`(()=>{const s=adventure.stream,q=WorldCity.bedrock.landscape(profile.world.seed,-2500,-200,5000,1400,WorldEcology,()=>{}).find(p=>p.id==='-410,254'&&p.kind==='acid');
+  streamRecord(s);streamLoad(s,q.x,q.f-25);ecoPrimePools(s);enemies=[];p.x=p.y=0;
+  const own=()=>adventure.waterDrops.filter(d=>d.m===ACID&&d.restPool===q.id),asleep=()=>s.sleepingLakes.has(q.id),step=()=>{enemies=[];tick++;updateHeat();waterRelax(adventure);liquidStep()};
+  const out={start:asleep(),count:own().length};for(let i=0;i<60;i++)step();out.rest=asleep()&&own().length===out.count;
+  persistProfile();out.flagged=JSON.parse(localStorage.getItem(saveKey)).world.ecology.fluid.filter(d=>d.m===ACID&&d.restPool).length;
+  // Soluble rock against the resting pool is still eaten, which wakes it.
+  const top=own().reduce((a,d)=>d.y<a.y?d:a),x=Math.floor(top.x),y=Math.floor(top.y);
+  const i=x+(y-1)*W;put(x,y-1,2);out.placed=a[i]===2;for(let k=0;k<120;k++)step();out.dissolved=a[i]!==2;out.woke=!asleep();out.used=out.count-adventure.waterDrops.filter(d=>d.m===ACID).length;return out})()`);
+ console.log('acid',acid);assert.ok(acid.start&&acid.rest&&acid.count>1000&&acid.flagged===0&&acid.placed&&acid.dissolved&&acid.woke&&acid.used>0);
  await boot('&terrain=gameplay-v5');
  const old=await run(`(()=>{const s=adventure.stream,q=WorldCity.reservoirs.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).filter(q=>q.kind==='lava'&&q.pool&&q.stock>500).sort((a,b)=>a.stock-b.stock)[0];streamRecord(s);streamLoad(s,q.leftBank-14,q.f-20);ecoPrimePools(s);p.x=p.y=0;for(let i=0;i<800;i++){enemies=[];tick++;updateHeat();waterRelax(adventure)}return{generation:s.generation,resting:s.sleepingLakes.has(q.id)}})()`);
  assert.deepEqual(old,{generation:15,resting:false});assert.deepEqual(errors,[]);
