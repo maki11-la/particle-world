@@ -3842,9 +3842,9 @@ function prepareWaterEntry(x,y,fallSpeed){
 // are only moved: none is removed, and the raster still blocks them.
 const playerBodyDensity=1;
 function liquidBodyShape(){return {x:p.x+p.w*.5,y:p.y+p.h*.5,rx:p.w*.5,ry:p.h*.5};}
-function liquidBodyDepth(q,d,size=1){
- const v=(d.y-q.y)/(q.ry*size);if(v<=-1||v>=1)return -Infinity;
- return q.rx*size*Math.sqrt(1-v*v*v*v)-Math.abs(d.x-q.x);
+function liquidBodyDepth(q,d){
+ const v=(d.y-q.y)/q.ry;if(v<=-1||v>=1)return -Infinity;
+ return q.rx*Math.sqrt(1-v*v*v*v)-Math.abs(d.x-q.x);
 }
 function liquidBodyPush(q,d){
  const depth=liquidBodyDepth(q,d);if(depth<=.1)return 0;
@@ -6911,7 +6911,8 @@ function ecoStore(){
  if(s?.wokenLakes?.size)for(const r of saved)if(s.wokenLakes.has(r.restPool))delete r.restPool;
  for(const d of adventure.waterDrops||[]){
   if(d.spent||!s&&!d.eco)continue;
-  saved.push({x:(s?.x||0)+d.x,y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true,...(d.restPool&&d.m!==LAVA&&s?.sleepingLakes?.has(d.restPool)?{restPool:d.restPool}:{}),...(d.m===LAVA&&Number.isFinite(d.skin)?{skin:d.skin}:{})});
+  const home=d.restHome&&s?.sleepingLakes?.has(d.restPool)?d.restHome:null;
+  saved.push({x:home?home.x:(s?.x||0)+d.x,y:home?home.y:(s?.y||0)+d.y,m:d.m??WATER,vx:d.vx,vy:d.vy,t:d.t,burn:d.burn||0,active:true,...(d.restPool&&d.m!==LAVA&&s?.sleepingLakes?.has(d.restPool)?{restPool:d.restPool}:{}),...(d.m===LAVA&&Number.isFinite(d.skin)?{skin:d.skin}:{})});
  }
  world.ecology.fluid=saved;
 }
@@ -7091,7 +7092,7 @@ function cityServiceStatus(s){
 function wakeLakeAt(s,wx,wy,thermal=false){
  for(const [id,b] of s.sleepingLakes||[])if(!(thermal&&s.lavaRest?.has(id))&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b){wakeLake(s,id);}
 }
-function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){s.lakeBody?.delete(id);(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
+function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){s.lakeShift?.delete(id);(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
 function wakeAllLakes(s){for(const id of s.sleepingLakes?.keys()||[])wakeLake(s,id);}
 function registerLakeRest(s,site){
  if(s.generation<8||site.kind!=='water'||!site.large)return false;
@@ -7105,7 +7106,7 @@ function registerLakeRest(s,site){
  for(let y=Math.max(0,b.t-s.y);y<=Math.min(H-1,b.b-s.y);y++)for(let x=Math.max(0,b.l-s.x);x<=Math.min(W-1,b.r-s.x);x++){
   const i=x+y*W;if(s.edited[i]||owner[i]!==0)return false;
  }
- s.sleepingLakes.set(site.id,b);return true;
+ s.sleepingLakes.set(site.id,b);s.lakeShift?.delete(site.id);return true;
 }
 function lakeStoredEdit(s,b){
  for(let cy=Math.floor(b.t/32);cy<=Math.floor(b.b/32);cy++)for(let cx=Math.floor(b.l/155);cx<=Math.floor(b.r/155);cx++){
@@ -7128,24 +7129,63 @@ function lakeActorBounds(){
 // A disturbed gen16+ lake returns to rest only after four seconds in which
 // its level is steady and only the solver's residual surface creep remains.
 // Edited, leaking, heated or partly loaded basins stay dynamic. A calm
-// occupied water lake may rest too: it keeps the space around the body, and
-// wakes when the body moves away from where it settled.
+// occupied water lake may rest too: shiftRestingWater() makes room for the
+// body, so swimming does not wake it.
 // Positions and parcel count are kept; every existing wake rule still applies.
 // Lava heats its own banks, so heat neither prevents nor ends its rest, and
 // its rest is not saved; terrain, contact, wind or lost parcels still wake it.
 const lakeCalmInterval=30,lakeCalmChecks=8;
-// Where the body was when a water lake came to rest around it (world cells),
-// or null. After a reload only an existing cavity counts, so a body that has
-// just arrived still wakes the lake and pushes its parcels out.
-function rememberLakeBody(s,id,ds,cavityOnly=false){
- const q=liquidBodyShape();let near=false;
+// A resting water lake makes room for the body without running the solver.
+// Each parcel keeps its resting place: while the body covers that place the
+// parcel waits on the surface, and returns when the body leaves. Positions are
+// derived from those places, so nothing drifts and no parcel is lost.
+function shiftRestingWater(s,id,ds){
+ const box=s.sleepingLakes.get(id),shifts=s.lakeShift??=new Map(),last=shifts.get(id),wx=s.x+p.x,wy=s.y+p.y;
+ // Three ticks matches how often moving liquid is redrawn.
+ if(last&&(tick%3||last.x===wx&&last.y===wy))return;
+ if(!last?.lifted&&(wx+p.w<box.l||wx>box.r||wy+p.h<box.t||wy>box.b)){shifts.set(id,{x:wx,y:wy,lifted:0});return;}
+ const q=liquidBodyShape(),tops=new Map(),lifted=[],place={x:0,y:0};let changed=false;
  for(const d of ds){
-  if(d.restPool!==id||d.x<p.x-2||d.x>p.x+p.w+2||d.y<p.y-2||d.y>p.y+p.h+2)continue;
-  if(cavityOnly&&liquidBodyDepth(q,d,.7)>0){near=false;break;}
-  near=true;
+  if(d.restPool!==id)continue;
+  const home=d.restHome;
+  place.x=home?home.x-s.x:d.x;place.y=home?home.y-s.y:d.y;
+  if(liquidBodyDepth(q,place)>0){d.restHome??={x:s.x+place.x,y:s.y+place.y};lifted.push(d);continue;}
+  if(home){d.x=place.x;d.y=place.y;delete d.restHome;changed=true;}
+  const c=Math.floor(place.x);if(!(tops.get(c)<=place.y))tops.set(c,place.y);
  }
- const at=near?{x:s.x+p.x,y:s.y+p.y}:null;
- (s.lakeBody??=new Map()).set(id,at);return at;
+ if(lifted.length){
+  // Spread over the level part of the surface, beside the body.
+  const level=[...tops.values()].sort((a,b)=>a-b)[tops.size>>1];
+  const open=[...tops.keys()].filter(c=>Math.abs(tops.get(c)-level)<2&&Math.abs(c+.5-q.x)>q.rx).sort((a,b)=>a-b);
+  for(let k=0;k<lifted.length;k++){
+   const d=lifted[k],c=open[lifted.length<open.length?Math.floor((k+.5)*open.length/lifted.length):k%open.length];
+   const y=tops.get(c)-.8;
+   if(c!==undefined&&gameWaterFree(c,Math.floor(y))){d.x=c+.5;d.y=y;tops.set(c,y);}
+   else{d.x=d.restHome.x-s.x;d.y=d.restHome.y-s.y;}
+  }
+ }
+ if(changed||lifted.length)waterRenderCache=null;
+ shifts.set(id,{x:wx,y:wy,lifted:lifted.length});
+}
+// A lake that settled around the body gives the open space resting places too:
+// its topmost parcels take them, so the water closes once the body leaves.
+function claimBodySpace(s,members){
+ const q=liquidBodyShape(),beside=[],inside=[];
+ for(const d of members){
+  const dx=Math.abs(d.x-q.x),dy=Math.abs(d.y-q.y);
+  if(dx<q.rx+4&&dy<q.ry+2){inside.push(d);if(dx>q.rx)beside.push(d);}
+ }
+ if(!beside.length)return;
+ const tops=new Map();
+ for(const d of members)if(Math.abs(d.x-q.x)<q.rx+8){const c=Math.floor(d.x);if(!(tops.get(c)<=d.y))tops.set(c,d.y);}
+ const level=[...tops.values()].sort((a,b)=>a-b)[tops.size>>1],slots=[];
+ for(let y=Math.floor(q.y-q.ry)+.5;y<q.y+q.ry;y++)for(let x=Math.floor(q.x-q.rx)+.5;x<q.x+q.rx;x++){
+  const at={x,y};
+  if(y>level&&liquidBodyDepth(q,at)>0&&gameWaterFree(Math.floor(x),Math.floor(y))&&!inside.some(d=>Math.abs(d.x-x)<.7&&Math.abs(d.y-y)<.7))slots.push(at);
+ }
+ if(!slots.length)return;
+ const donors=members.filter(d=>liquidBodyDepth(q,d)<=0).sort((a,b)=>a.y-b.y);
+ for(let k=0;k<slots.length&&k<donors.length;k++)donors[k].restHome={x:s.x+slots[k].x,y:s.y+slots[k].y};
 }
 function settleLakes(s,ds){
  if(!(s?.generation>=16)||tick%lakeCalmInterval||!ds.length)return;
@@ -7160,25 +7200,28 @@ function settleLakes(s,ds){
   if(wind||(lava?r<0||l>=W||b<0||t>=H:l<0||r>=W||t<0||b>=H)){calm.delete(site.id);continue;}
   if(lava)actors??=lakeActorBounds();
   const near=!lava?[]:actors.filter(q=>q.r>=l&&q.x<=r&&q.b>=t&&q.y<=b),members=[];
-  let quiet=true,moving=0,level=0;
-  // Parcels against the body keep a faint stir that must not block rest.
+  let quiet=true,moving=0,level=0,swum=false;
+  // A body keeps stirring the water around it for as long as it swims. That
+  // water may rest mid-stir, so only the rest of the lake is judged calm.
   const body=lava?null:liquidBodyShape();
   for(const d of ds){
    if(d.x<l||d.x>r||d.y<t||d.y>b)continue;
    const speed=Math.hypot(d.vx,d.vy);
-   if(d.m!==material||d.spent||d.t!==rest||speed>.6||near.some(q=>d.x>=q.x&&d.x<=q.r&&d.y>=q.y&&d.y<=q.b)){quiet=false;break;}
-   if(speed>.15&&!(body&&liquidBodyDepth(body,d)>-1.5))moving++;
+   const stirred=body&&Math.abs(d.x-body.x)<body.rx+14&&Math.abs(d.y-body.y)<body.ry+8;
+   if(stirred)swum=true;
+   if(d.m!==material||d.spent||d.t!==rest||speed>(stirred?1.2:.6)||near.some(q=>d.x>=q.x&&d.x<=q.r&&d.y>=q.y&&d.y<=q.b)){quiet=false;break;}
+   if(speed>.15&&!stirred)moving++;
    level+=d.y;members.push(d);
   }
   if(quiet&&hot&&!lava)for(const m of [heat,burning,flameAir,molten])for(const i of m.keys()){
    const x=i%W,y=Math.floor(i/W);if(x>=l&&x<=r&&y>=t&&y<=b){quiet=false;break;}
   }
-  if(!quiet||!members.length||moving>members.length*.01){calm.delete(site.id);continue;}
+  if(!quiet||!members.length||moving>members.length*(swum?.025:.01)){calm.delete(site.id);continue;}
   level=level/members.length+s.y;
   const state=calm.get(site.id);
   // Slow leaks through a narrow hole barely change speed or level, but do
   // change the number of parcels inside the basin.
-  if(!state||state.count!==members.length||Math.abs(level-state.level)>.05){calm.set(site.id,{level,count:members.length,checks:0});continue;}
+  if(!state||state.count!==members.length||Math.abs(level-state.level)>(swum?.15:.05)){calm.set(site.id,{level,count:members.length,checks:0});continue;}
   if(++state.checks<lakeCalmChecks)continue;
   calm.delete(site.id);
   // Edits since the last save are not in s.edited yet.
@@ -7192,8 +7235,8 @@ function settleLakes(s,ds){
    const box={l:site.leftBank-7,r:site.rightBank+7,t:site.f-8,b:site.f+site.depth+7};
    s.sleepingLakes.set(site.id,box);(s.lavaRest??=new Map()).set(site.id,{b:box,count:members.length});
   }
-  for(const d of members){d.vx=d.vy=0;d.restPool=site.id;}
-  if(!lava)rememberLakeBody(s,site.id,members);
+  for(const d of members){d.vx=d.vy=0;d.restPool=site.id;delete d.restHome;}
+  if(!lava){claimBodySpace(s,members);s.lakeShift?.delete(site.id);}
   s.wokenLakes?.delete(site.id);waterRenderCache=null;
  }
 }
@@ -7229,23 +7272,15 @@ function awakeLakeDrops(s,ds){
  const contact=s.generation>=13?new Map():null,actors=contact?lakeActorBounds():null;
  for(const [id,b] of s.sleepingLakes){
   if(contact){
-   // Gen16+ water wakes by the entry splash or by a body moving into or
-   // out of it, not merely by a body staying where the lake settled.
+   // Gen16+ water is woken by the entry splash, never by presence.
    const near=[],still=s.generation>=16&&!s.lavaRest?.has(id);
-   if(still){
-    const at=s.lakeBody?.has(id)?s.lakeBody.get(id):rememberLakeBody(s,id,ds,true);
-    if(at&&Math.abs(s.x+p.x-at.x)+Math.abs(s.y+p.y-at.y)>1){wakeLake(s,id);continue;}
-   }
    if(!still)for(const q of actors)if(overlaps(b,s.x+q.x,s.y+q.y,q.r-q.x,q.b-q.y))near.push(q);
    if(near.length)contact.set(id,near);
   }else if(overlaps(b,s.x+p.x,s.y+p.y,p.w,p.h)||enemies.some(e=>e.hp&&overlaps(b,s.x+e.x,s.y+e.y,e.w,e.h))){wakeLake(s,id);continue;}
   blocks.push([id,b]);
  }
  const lavaCount=s.lavaRest?.size?new Map():null;
- const body=s.generation>=16?liquidBodyShape():null;
  for(const d of ds){
-  // A resting water parcel well inside the body has to be pushed out.
-  if(body&&d.restPool&&d.m===WATER&&s.lakeBody?.get(d.restPool)===null&&liquidBodyDepth(body,d,.7)>0)wakeLake(s,d.restPool);
   if(lavaCount&&d.m===LAVA&&d.restPool)lavaCount.set(d.restPool,(lavaCount.get(d.restPool)||0)+1);
   const near=contact?.get(d.restPool);
   if(near&&s.sleepingLakes.has(d.restPool)&&near.some(r=>d.x>=r.x&&d.x<=r.r&&d.y>=r.y&&d.y<=r.b))wakeLake(s,d.restPool);
@@ -7264,8 +7299,9 @@ function awakeLakeDrops(s,ds){
  for(let i=0;i<ds.length;i++){
   const d=ds[i],asleep=d.restPool&&s.sleepingLakes.has(d.restPool);
   if(asleep){if(!active)active=ds.slice(0,i);}
-  else {if(d.restPool)delete d.restPool;if(active)active.push(d);}
+  else {if(d.restPool){delete d.restPool;delete d.restHome;}if(active)active.push(d);}
  }
+ if(s.generation>=16)for(const id of s.sleepingLakes.keys())if(!s.lavaRest?.has(id))shiftRestingWater(s,id,ds);
  return active||ds;
 }
 function ecoPrimePools(s){
