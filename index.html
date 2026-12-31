@@ -3836,11 +3836,26 @@ function prepareWaterEntry(x,y,fallSpeed){
  q.top=dy>0?Math.max(y+p.h-1.5,p.y-2):Math.min(y,p.y)-1;
  q.bottom=Math.max(y,p.y)+p.h+3;
 }
+// The player pushes liquid out of the space the body fills. A parcel inside
+// the rounded body is moved sideways by the body's share of the two
+// densities, so oil and water yield readily and heavy lava resists. Parcels
+// are only moved: none is removed, and the raster still blocks them.
+const playerBodyDensity=1;
+function liquidBodyShape(){return {x:p.x+p.w*.5,y:p.y+p.h*.5,rx:p.w*.5,ry:p.h*.5};}
+function liquidBodyDepth(q,d,size=1){
+ const v=(d.y-q.y)/(q.ry*size);if(v<=-1||v>=1)return -Infinity;
+ return q.rx*size*Math.sqrt(1-v*v*v*v)-Math.abs(d.x-q.x);
+}
+function liquidBodyPush(q,d){
+ const depth=liquidBodyDepth(q,d);if(depth<=.1)return 0;
+ const share=playerBodyDensity/(playerBodyDensity+liquids[d.m].density);
+ return (d.x<q.x?-1:1)*Math.min(.18,depth*share*.35);
+}
 function probeWaterEntry(q,d){
  if(d.m!==WATER||d.spent||d.x<q.left||d.x>q.right)return;
  const x=d.x,y=d.y;
- if(x>=q.x0-.5&&x<q.x0+q.w+.5&&y>=q.y0&&y<q.y0+q.h+.7)q.oldCount++;
- if(x>=q.x-.5&&x<q.x+q.w+.5&&y>=q.y&&y<q.y+q.h+.7){q.count++;if(!q.contact||y<q.contact.y)q.contact=d;}
+ if(x>=q.x0-2&&x<q.x0+q.w+2&&y>=q.y0&&y<q.y0+q.h+.7)q.oldCount++;
+ if(x>=q.x-2&&x<q.x+q.w+2&&y>=q.y&&y<q.y+q.h+.7){q.count++;if(!q.contact||y<q.contact.y)q.contact=d;}
  if(q.wet||y<q.top||y>q.bottom||!q.dx&&!q.dy)return;
  const near=q.near;
  if(near.length<32){near.push(d);return;}
@@ -3893,7 +3908,7 @@ function waterRelax(world,reusePairGeometry=true){
   ds=awakeLakeDrops(stream,ds);
   if(!ds.length)return;
  }
- waterRelaxActive(ds,reusePairGeometry,true,impact?.done?null:impact);
+ waterRelaxActive(ds,reusePairGeometry,true,impact?.done?null:impact,stream?liquidBodyShape():null);
  if(stream?.sleepingLakes)settleLakes(stream,ds);
 }
 // Typed correction scratch preserves the original exact pair order, with
@@ -3914,7 +3929,7 @@ function waterCorrectionDense(ds,pairs,count){
  }
  for(let i=0;i<n;i++){ds[i].cx=cx[i];ds[i].cy=cy[i];}
 }
-function waterRelaxActive(ds,reusePairGeometry=true,fast=true,impact=null){
+function waterRelaxActive(ds,reusePairGeometry=true,fast=true,impact=null,body=null){
  const mode=fast===true?27:Number(fast),dense=ds.length>=((mode&16)?2048:4096);
  // Mid-size underground lakes use the same exact swept-cell fast path.
  const streamMotion=(dense||(mode&16)&&ds.length>=128)&&(mode&8)&&adventure?.stream&&!facility&&a.length===W*H;
@@ -3969,6 +3984,9 @@ function waterRelaxActive(ds,reusePairGeometry=true,fast=true,impact=null){
    if(pairs&&!overflow){if(ds.length>=128&&(mode&16))waterCorrectionDense(ds,pairs,count);else for(let j=0;j<count;j++)correct(ds[pairs.i[j]],ds[pairs.j[j]],pairs.w[j],pairs.nx[j],pairs.ny[j],pairs.d[j]);}
    else waterPairs(ds,radius,correct);
    for(let p of ds){
+    // The push only moves a parcel; kept out of its velocity, it cannot
+    // bounce against the pressure that closes back in on the body.
+    if(body){const push=liquidBodyPush(body,p);p.cx+=push;p.ox+=push;}
     // |cx|,|cy|<.4 implies length<.566, safely below the .6 clamp.
     const len=streamMotion&&Math.abs(p.cx)<.4&&Math.abs(p.cy)<.4?0:Math.hypot(p.cx,p.cy),scale=len>.6?.6/len:1;
     if(streamMotion){const flags=waterMoveStream(p,p.cx*scale,p.cy*scale);p.hitX||=!!(flags&1);p.hitY||=!!(flags&2);}
@@ -3981,6 +3999,8 @@ function waterRelaxActive(ds,reusePairGeometry=true,fast=true,impact=null){
    p.vx=Math.max(-3.4*R,Math.min(3.4*R,vx))*drag;
    p.vy=Math.max(-3.4*R,Math.min(3.4*R,vy))*drag;
    if(p.hitX)p.vx*=.75;if(p.hitY&&p.vy>0)p.vy=0;
+   // Water against the body is slowed, so it closes in without jittering.
+   if(body&&liquidBodyDepth(body,p)>-1.5){p.vx*=.5;p.vy*=.5;}
   }
  }
  for(let [id,q] of impulses){let b=groups.find(b=>b.id===id);if(!b||b.foundation?.length||!b.rigid)continue;let m=Math.max(30,b.rigid.weight),vx=Math.max(-.30*R,Math.min(.30*R,q.x*.25/m)),vy=Math.max(-.30*R,Math.min(.30*R,q.y*.25/m));b.vx+=vx;b.vy+=vy;b.rigid.vx=b.vx;b.rigid.vy=b.vy;if(Math.abs(vx)+Math.abs(vy)>.02)b.rigid.rest=0}
@@ -7071,7 +7091,7 @@ function cityServiceStatus(s){
 function wakeLakeAt(s,wx,wy,thermal=false){
  for(const [id,b] of s.sleepingLakes||[])if(!(thermal&&s.lavaRest?.has(id))&&wx>=b.l&&wx<=b.r&&wy>=b.t&&wy<=b.b){wakeLake(s,id);}
 }
-function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
+function wakeLake(s,id){if(s.sleepingLakes?.delete(id)){s.lakeBody?.delete(id);(s.wokenLakes??=new Set()).add(id);s.lavaRest?.delete(id);waterRenderCache=null;}}
 function wakeAllLakes(s){for(const id of s.sleepingLakes?.keys()||[])wakeLake(s,id);}
 function registerLakeRest(s,site){
  if(s.generation<8||site.kind!=='water'||!site.large)return false;
@@ -7107,12 +7127,26 @@ function lakeActorBounds(){
 }
 // A disturbed gen16+ lake returns to rest only after four seconds in which
 // its level is steady and only the solver's residual surface creep remains.
-// Edited, leaking, heated or partly loaded basins stay dynamic. A body does
-// not displace water parcels, so a calm occupied water lake may rest too.
+// Edited, leaking, heated or partly loaded basins stay dynamic. A calm
+// occupied water lake may rest too: it keeps the space around the body, and
+// wakes when the body moves away from where it settled.
 // Positions and parcel count are kept; every existing wake rule still applies.
 // Lava heats its own banks, so heat neither prevents nor ends its rest, and
 // its rest is not saved; terrain, contact, wind or lost parcels still wake it.
 const lakeCalmInterval=30,lakeCalmChecks=8;
+// Where the body was when a water lake came to rest around it (world cells),
+// or null. After a reload only an existing cavity counts, so a body that has
+// just arrived still wakes the lake and pushes its parcels out.
+function rememberLakeBody(s,id,ds,cavityOnly=false){
+ const q=liquidBodyShape();let near=false;
+ for(const d of ds){
+  if(d.restPool!==id||d.x<p.x-2||d.x>p.x+p.w+2||d.y<p.y-2||d.y>p.y+p.h+2)continue;
+  if(cavityOnly&&liquidBodyDepth(q,d,.7)>0){near=false;break;}
+  near=true;
+ }
+ const at=near?{x:s.x+p.x,y:s.y+p.y}:null;
+ (s.lakeBody??=new Map()).set(id,at);return at;
+}
 function settleLakes(s,ds){
  if(!(s?.generation>=16)||tick%lakeCalmInterval||!ds.length)return;
  const calm=s.lakeCalm??=new Map(),hot=heat.size||burning.size||flameAir.size||molten.size;
@@ -7127,11 +7161,13 @@ function settleLakes(s,ds){
   if(lava)actors??=lakeActorBounds();
   const near=!lava?[]:actors.filter(q=>q.r>=l&&q.x<=r&&q.b>=t&&q.y<=b),members=[];
   let quiet=true,moving=0,level=0;
+  // Parcels against the body keep a faint stir that must not block rest.
+  const body=lava?null:liquidBodyShape();
   for(const d of ds){
    if(d.x<l||d.x>r||d.y<t||d.y>b)continue;
    const speed=Math.hypot(d.vx,d.vy);
    if(d.m!==material||d.spent||d.t!==rest||speed>.6||near.some(q=>d.x>=q.x&&d.x<=q.r&&d.y>=q.y&&d.y<=q.b)){quiet=false;break;}
-   if(speed>.15)moving++;
+   if(speed>.15&&!(body&&liquidBodyDepth(body,d)>-1.5))moving++;
    level+=d.y;members.push(d);
   }
   if(quiet&&hot&&!lava)for(const m of [heat,burning,flameAir,molten])for(const i of m.keys()){
@@ -7157,6 +7193,7 @@ function settleLakes(s,ds){
    s.sleepingLakes.set(site.id,box);(s.lavaRest??=new Map()).set(site.id,{b:box,count:members.length});
   }
   for(const d of members){d.vx=d.vy=0;d.restPool=site.id;}
+  if(!lava)rememberLakeBody(s,site.id,members);
   s.wokenLakes?.delete(site.id);waterRenderCache=null;
  }
 }
@@ -7192,15 +7229,23 @@ function awakeLakeDrops(s,ds){
  const contact=s.generation>=13?new Map():null,actors=contact?lakeActorBounds():null;
  for(const [id,b] of s.sleepingLakes){
   if(contact){
-   // Gen16+ water is moved only by the entry splash, never by presence.
+   // Gen16+ water wakes by the entry splash or by a body moving into or
+   // out of it, not merely by a body staying where the lake settled.
    const near=[],still=s.generation>=16&&!s.lavaRest?.has(id);
+   if(still){
+    const at=s.lakeBody?.has(id)?s.lakeBody.get(id):rememberLakeBody(s,id,ds,true);
+    if(at&&Math.abs(s.x+p.x-at.x)+Math.abs(s.y+p.y-at.y)>1){wakeLake(s,id);continue;}
+   }
    if(!still)for(const q of actors)if(overlaps(b,s.x+q.x,s.y+q.y,q.r-q.x,q.b-q.y))near.push(q);
    if(near.length)contact.set(id,near);
   }else if(overlaps(b,s.x+p.x,s.y+p.y,p.w,p.h)||enemies.some(e=>e.hp&&overlaps(b,s.x+e.x,s.y+e.y,e.w,e.h))){wakeLake(s,id);continue;}
   blocks.push([id,b]);
  }
  const lavaCount=s.lavaRest?.size?new Map():null;
+ const body=s.generation>=16?liquidBodyShape():null;
  for(const d of ds){
+  // A resting water parcel well inside the body has to be pushed out.
+  if(body&&d.restPool&&d.m===WATER&&s.lakeBody?.get(d.restPool)===null&&liquidBodyDepth(body,d,.7)>0)wakeLake(s,d.restPool);
   if(lavaCount&&d.m===LAVA&&d.restPool)lavaCount.set(d.restPool,(lavaCount.get(d.restPool)||0)+1);
   const near=contact?.get(d.restPool);
   if(near&&s.sleepingLakes.has(d.restPool)&&near.some(r=>d.x>=r.x&&d.x<=r.r&&d.y>=r.y&&d.y<=r.b))wakeLake(s,d.restPool);

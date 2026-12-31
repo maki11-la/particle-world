@@ -1,8 +1,8 @@
 'use strict';
 // PERF-005: untouched lakes rest across the window edge; a disturbed lake
 // returns to rest only once settled, and edits/splashes still win.
-// PERF-007: a body does not displace parcels, so only its entry splash wakes
-// gen16+ water; staying or swimming in calm water does not.
+// PERF-007: gen16+ water rests around a still body and wakes when the body
+// moves into, through or out of it, because the body displaces its parcels.
 const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 (async()=>{const h=await harness(),{page}=h,errors=[];page.on('pageerror',e=>errors.push(e.message));try{
  await page.setViewportSize({width:844,height:390});await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4});
@@ -20,7 +20,7 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  assert.ok(first.resting&&first.partial&&first.still&&first.stored>0);assert.equal(first.stored+first.resident,site.stock);
  assert.ok(await run(enter(-14)),'rest survives a window move');
  // An entry splash wakes it; it settles around the submerged player, and
- // swimming keeps it at rest until leaving and splashing in again.
+ // stays at rest until the player moves.
  const settle=await run(`(()=>{const site=${S},s=adventure.stream,id=site.id,own=()=>adventure.waterDrops.filter(d=>d.x+s.x>site.leftBank-8&&d.x+s.x<site.rightBank+8&&d.y+s.y>site.f-9);
   const step=n=>{for(let i=0;i<n;i++){tick++;waterRelax(adventure);if(s.sleepingLakes.has(id))return i+1}return 0};
   const count=adventure.waterDrops.length,home=[p.x,p.y];
@@ -34,17 +34,30 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   // Parcels splashed out of the basin may still move; the lake must not.
   const frozen=JSON.stringify(own());for(let i=0;i<60;i++){tick++;waterRelax(adventure)}
   const still=frozen===JSON.stringify(own())&&s.sleepingLakes.has(id);persistProfile();const flags=own().filter(d=>d.restPool===id).length,rest=own().length;
-  let swim=0;const last=splash();for(let i=0;i<120;i++){move(cx+Math.round(Math.sin(i/9)*8),top+4+(i%5));if(!s.sleepingLakes.has(id))swim++}
-  const calmSwim=!swim&&splash()===last&&frozen===JSON.stringify(own());
-  for(let i=0;i<4;i++)move(cx,top-p.h-8);const out=s.sleepingLakes.has(id);
+  // Staying still keeps it at rest, with the body's space left open.
+  const inside=()=>own().filter(d=>liquidBodyDepth(liquidBodyShape(),d)>1).length,held=inside();
+  for(let i=0;i<60;i++)move(cx,top+4);const idle=s.sleepingLakes.has(id)&&frozen===JSON.stringify(own());
+  // Moving through the water wakes it and pushes the parcels aside.
+  const last=splash();for(let i=0;i<60;i++)move(cx+Math.round(Math.sin(i/9)*8),top+4+(i%5));
+  const swim=!s.sleepingLakes.has(id)&&splash()===last&&frozen!==JSON.stringify(own());
+  let again1=0;for(let i=0;i<1500&&!again1;i++){move(cx,top+4);if(s.sleepingLakes.has(id))again1=i+1}
+  // Leaving wakes it too, and the water closes over the empty space.
+  move(cx,top-p.h-8);const out=!s.sleepingLakes.has(id);
+  p.x=cx;p.y=top+4;const space=liquidBodyShape();p.y=top-p.h-8;
+  let filled=0;for(let i=0;i<1500&&!filled;i++){move(cx,top-p.h-8);if(s.sleepingLakes.has(id))filled=i+1}
+  const refilled=own().filter(d=>liquidBodyDepth(space,d)>1).length;
   // Save above precedes the second dive; the live lake must react again.
   move(cx,top-p.h+6,3);const again=splash()===tick&&!s.sleepingLakes.has(id);[p.x,p.y]=home;
   // Leaving the page saves again, so let the second splash settle first.
   const resettled=step(1500)>0;persistProfile();
-  return{dry,entry,moved,woke,calmSwim,out,again,resettled,settled,jump,still,count,after:adventure.waterDrops.length,flags,own:rest,valid:!!Expedition.readSave(localStorage.getItem(saveKey))}})()`);
+  return{dry,entry,moved,woke,held,idle,swim,again1,out,filled,refilled,again,resettled,settled,jump,still,count,after:adventure.waterDrops.length,flags,own:rest,valid:!!Expedition.readSave(localStorage.getItem(saveKey))}})()`);
  console.log('settle',settle);
- assert.ok(settle.dry&&settle.entry&&settle.moved&&settle.woke&&settle.calmSwim&&settle.out&&settle.again&&settle.resettled&&settle.settled>=240&&settle.jump<1&&settle.still&&settle.valid);
+ assert.ok(settle.dry&&settle.entry&&settle.moved&&settle.woke&&settle.idle&&settle.swim&&settle.again1&&settle.out&&settle.filled&&settle.refilled>settle.held+20&&settle.again&&settle.resettled&&settle.settled>=240&&settle.jump<1&&settle.still&&settle.valid);
  assert.equal(settle.after,settle.count);assert.equal(settle.flags,settle.own);
+ // Lighter liquid yields more to the body than heavy lava; dry space is kept.
+ const push=await run(`(()=>{const q={x:10,y:10,rx:4,ry:8};return[OIL,WATER,ACID,LAVA].map(m=>liquidBodyPush(q,{m,x:13,y:10})).concat(liquidBodyPush(q,{m:WATER,x:15,y:10}))})()`);
+ console.log('push by density',push);
+ assert.ok(push[0]>push[1]&&push[1]>push[2]&&push[2]>push[3]&&push[3]>0&&push[4]===0);
  // A settled lake saves/reloads at rest, then real bed damage wakes it for good.
  await boot();
  const dug=await run(`(()=>{const site=${S},s=adventure.stream;const restored=${enter(-14)};
@@ -60,5 +73,5 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  await boot('&terrain=gameplay-v5');
  const old=await run(`(()=>{const s=adventure.stream;for(const q of WorldCity.reservoirs.landscape(profile.world.seed,-2500,-200,5000,1200,WorldEcology,()=>{}).filter(p=>p.pool&&p.large&&p.kind==='water'&&p.depth>30)){streamRecord(s);streamLoad(s,q.x,q.f-42);ecoPrimePools(s);if(q.f+q.depth+4>=s.y+H)return{generation:s.generation,resting:s.sleepingLakes.has(q.id)}}return null})()`);
  assert.deepEqual(old,{generation:15,resting:false});
- assert.deepEqual(errors,[]);console.log('PASS lake rest across window edge, settling, splash, swimming, edits, save and older worlds');
+ assert.deepEqual(errors,[]);console.log('PASS lake rest across window edge, settling, splash, displacement, edits, save and older worlds');
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exitCode=1});
