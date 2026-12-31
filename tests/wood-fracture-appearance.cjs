@@ -12,6 +12,8 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   for(let u=x;u<x+8;u++)for(let v=65;v<y;v++)put(u,v,4,0);
   // Wiping the stage cuts off scraps of the surrounding terrain; they are not
   // part of this test, so leave them where they are.
+  // The wiped stage is itself an island: a window reload would drop it whole.
+  dropFloating=()=>loosened.clear();
   rebuild();loosened.clear();rngState=0x12345678;cam=Math.max(0,p.x-100);
   const count=()=>{let total=0,loose=0;for(let u=x-38;u<x+55;u++)for(let v=0;v<132;v++){let i=u+v*W;if(cellMaterial(i)===4){total++;if(cellOwner(i)===-1)loose++;}}
    let sizes=groups.map(b=>b.cells.filter(i=>cellMaterial(i)===4&&i%W>=x-38&&i%W<x+55).length).filter(n=>n>0).sort((a,b)=>b-a);
