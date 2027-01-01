@@ -3432,8 +3432,20 @@ function mantleRenderJoints(q,mantle,motion){
  q.elbow=joint(q.armShoulder||q.shoulder,q.hand,mantle.dir,1);
  return q;
 }
+function chainKickRenderJoints(q,kick){
+ const w=1-smooth01((tick-kick.start)/Math.max(1,kick.until-kick.start));
+ const origin={x:p.x+p.w*.5,y:p.y+p.h*.65},reach=kick.reach*R;
+ const toe={x:origin.x+kick.ux*reach,y:origin.y+kick.uy*reach};
+ const ankle={x:toe.x-kick.ux*Math.min(1.3*R,reach*.4),y:toe.y-kick.uy*Math.min(1.3*R,reach*.4)};
+ const mix=(a,b)=>({x:a.x+(b.x-a.x)*w,y:a.y+(b.y-a.y)*w});
+ q.frontHip=mix(q.hip,origin);q.frontToe=mix(q.frontToe||{x:q.front.x+q.dir*1.3*R,y:q.front.y},toe);
+ q.front=mix(q.front,ankle);q.frontKnee=joint(q.frontHip,q.front,q.dir,-.35);
+ return q;
+}
 function characterJoints(){
  const q=characterJointsOriginal(),burst=burstArmPosePhase(),chain=activeSwing?.chainSword;
+ const kick=adventure?.chainKick;
+ if(kick&&kick.room===adventure.room&&tick<kick.until&&!activeSwing)return chainKickRenderJoints(q,kick);
  if(typeof ParkourVaultMotion!=='undefined'&&!reducedMotion?.matches){
   const mantle=expeditionMantlePose();
   if(mantle){
@@ -5375,6 +5387,49 @@ function releaseChainTraction(){
  activeSwing=null;cool=Math.max(cool,6);syncExpeditionLauncher();chargeUI();
  feelNotice('節剣：解除','#b7e9f4',20);
 }
+// A hooked enemy is reeled into actual kicking distance. No extra button
+// or ranged damage: the foot must reach that enemy through clear space.
+function chainKickTarget(e){
+ if(!e?.hp||!expeditionTargets(e.x,e.x+e.w).includes(e))return null;
+ const origin={x:p.x+p.w*.5,y:p.y+p.h*.65};
+ let x=Math.max(e.x+.5,Math.min(e.x+e.w-.5,origin.x)),y=Math.max(e.y+.5,Math.min(e.y+e.h-.5,origin.y));
+ // If the boxes already overlap, aim the boot into the near side of
+ // the target rather than folding the kick to a zero-length leg.
+ if(Math.hypot(x-origin.x,y-origin.y)<.5*R)x=Math.max(e.x+.5,Math.min(e.x+e.w-.5,origin.x+(Math.sign(e.x+e.w*.5-origin.x)||p.dir)*3*R));
+ const dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy);
+ if(d>8*R||!actorLineClear(origin.x,origin.y,x,y))return null;
+ const ux=d>.01?dx/d:Math.sign(e.x+e.w*.5-origin.x)||p.dir,uy=d>.01?dy/d:0;
+ return {origin,x,y,ux,uy,reach:d/R};
+}
+function chainKick(s,e,q){
+ if(activeSwing!==s||!s.chainSword?.traction)return false;
+ const source={v:{...s.v,name:'節剣・追撃キック',kind:'fist',special:'chain-kick',actorPower:Math.round((s.v.actorPower??23)*.85)},dir:Math.sign(q.ux)||p.dir,age:0,charge:1,finisher:true,origin:q.origin,hitOwners:new Set()};
+ if(!hitEnemy(source,e,{x:q.x,y:q.y,ux:q.ux,uy:q.uy,speed:1.5,contactSpeed:1.8,contactUx:q.ux,contactUy:q.uy}))return false;
+ if(e.hp>0){e.vx=q.ux*4.2;e.vy=q.uy*3.2-.45;}
+ releaseChainTraction();cool=Math.max(cool,14);
+ adventure.chainKick={room:adventure.room,start:tick,until:tick+11,ux:q.ux,uy:q.uy,reach:q.reach};
+ p.dir=source.dir;recoil=Math.max(-5,Math.min(5,recoil*.4-q.ux*2.5));vy=Math.max(-4.5*R,Math.min(4.5*R,vy*.5-q.uy*2.5*R));
+ feelNotice('節剣：追撃キック','#ffd99a',30);return true;
+}
+// Only a nearby exposed cell of the same material and owner can take over
+// a chipped anchor. The total relocation budget prevents crawling along a wall.
+function chainSupportCell(x,y,id,m){
+ return inside(x,y)&&solidAt(x,y)&&cellOwner(x+y*W)===id&&cellMaterial(x+y*W)===m;
+}
+function chainFindSupport(x,y,id,m,budget,accept){
+ const radius=Math.min(Math.ceil(3*R),budget),n=Math.ceil(radius),near=[];
+ for(let dy=-n;dy<=n;dy++)for(let dx=-n;dx<=n;dx++){
+  const d=Math.hypot(dx,dy);if(!d||d>radius||!chainSupportCell(x+dx,y+dy,id,m))continue;
+  if(![[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inside(x+dx+a,y+dy+b)&&!solidAt(x+dx+a,y+dy+b)))continue;
+  near.push({x:x+dx,y:y+dy,dx,dy,d});
+ }
+ near.sort((a,b)=>a.d-b.d);
+ for(const q of near){const result=accept(q);if(result)return {...q,result};}
+ return null;
+}
+function chainShiftParts(parts,dx,dy){
+ return parts.map(part=>({...part,start:{x:part.start.x+dx,y:part.start.y+dy},end:{x:part.end.x+dx,y:part.end.y+dy}}));
+}
 // A hit is recorded by the damaging sweep, not by an independent grapple ray.
 function chainTerrainHit(s,hit,frame,speed,ux,uy){
  if(hit.i===undefined||cellOwner(hit.i)<0)return false;
@@ -5388,42 +5443,36 @@ function chainTerrainHit(s,hit,frame,speed,ux,uy){
 function chainLatch(s,frame){
  const c=s.chainSword,q=c.pendingLatch;delete c.pendingLatch;
  if(!q||!chainCanLatch(s,q.segment,q.x,q.y,frame.spread))return false;
- if(q.enemy?!q.enemy.hp:!solidAt(q.x,q.y)||cellOwner(q.x+q.y*W)!==q.id||cellMaterial(q.x+q.y*W)!==q.m)return false;
- const joint=frame.parts[q.segment].start,b=q.enemy?null:weaponBody(q.id),center=b?bodyCenter(b):null;
- const suffix=frame.parts.slice(q.segment).map(part=>({start:part.start,end:part.end,pose:part.pose}));
+ if(q.enemy&&!q.enemy.hp)return false;
+ const b=q.enemy?null:weaponBody(q.id),center=b?bodyCenter(b):null;
+ let joint=frame.parts[q.segment].start,suffix=frame.parts.slice(q.segment).map(part=>({start:part.start,end:part.end,pose:part.pose})),reseatUsed=0;
+ if(!q.enemy&&!chainSupportCell(q.x,q.y,q.id,q.m)){
+  const prevCap=c.gapCap,prevDir=s.dir;
+  c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;
+  const end=suffix[0].end,angle=Math.atan2(end.y-joint.y,end.x-joint.x);
+  const found=chainFindSupport(q.x,q.y,q.id,q.m,3*R,at=>chainAttachmentPose(s,joint.x+at.dx,joint.y+at.dy,angle,chainShiftParts(suffix,at.dx,at.dy),q.segment));
+  if(!found){c.gapCap=prevCap;s.dir=prevDir;return false;}
+  joint={x:joint.x+found.dx,y:joint.y+found.dy};suffix=chainShiftParts(suffix,found.dx,found.dy);
+  frame=chainSwordWorld(found.result.frame,'sweep',1);q.x=found.x;q.y=found.y;reseatUsed=found.d;
+ }
  const end=suffix[0].end,worldAngle=Math.atan2(end.y-joint.y,end.x-joint.x);
  c.anchor={x:joint.x,y:joint.y,worldAngle,hitX:q.x,hitY:q.y,id:q.id,m:q.m,center,angle:b?.rigid?.angle||0,
-  enemy:q.enemy,enemyX:q.enemy?.x,enemyY:q.enemy?.y,segment:q.segment,suffix};
+  enemy:q.enemy,enemyX:q.enemy?.x,enemyY:q.enemy?.y,segment:q.segment,suffix,reseatUsed};
  c.traction=true;c.directed=true;c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;
  const d=Math.hypot(joint.x-frame.hand.x,joint.y-frame.hand.y)/R+3*c.size;
- c.length=d;c.holdLength=Math.min(d,Math.max((7+ChainSwordPhysics.lengths.slice(0,q.segment).reduce((a,b)=>a+b,0)+4)*c.size,d*.70));c.distance=d;c.phase='sweep';c.age=0;c.contact={x:q.x,y:q.y};c.frame=frame;
+ c.length=d;c.holdLength=q.enemy?Math.min(d,6*c.size):Math.min(d,Math.max((7+ChainSwordPhysics.lengths.slice(0,q.segment).reduce((a,b)=>a+b,0)+4)*c.size,d*.70));c.distance=d;c.phase='sweep';c.age=0;c.contact={x:q.x,y:q.y};c.frame=frame;
  feelNotice('節剣：先端接続（ジャンプ・攻撃で解除）','#b7e9f4',55);syncExpeditionLauncher();chargeUI();return true;
 }
-function advanceChainTraction(s){
+function chainAttachmentPose(s,x,y,worldAngle,parts,segment){
  const c=s.chainSword,P=ChainSwordPhysics,probe=f=>chainSwordObstruction(s,f,R);
- c.age++;
- if(!c.anchor){releaseChainTraction();return;}
- const a=c.anchor,e=a.enemy,b=a.center?weaponBody(a.id):null;
- if(e&&(!e.hp||!expeditionTargets(e.x,e.x+e.w).includes(e))){releaseChainTraction();return;}
- if(a.center&&!b){releaseChainTraction();return;}
- let x=a.x,y=a.y,hx=a.hitX,hy=a.hitY,worldAngle=a.worldAngle;
- let transform=(x,y)=>({x,y});
- if(e){transform=(x,y)=>({x:x+e.x-a.enemyX,y:y+e.y-a.enemyY});const joint=transform(x,y),hit=transform(hx,hy);x=joint.x;y=joint.y;hx=hit.x;hy=hit.y;}
- if(b){
-  const center=bodyCenter(b),angle=(b.rigid?.angle||0)-a.angle;
-  transform=(x,y)=>({x:center.x+(x-a.center.x)*Math.cos(angle)-(y-a.center.y)*Math.sin(angle),y:center.y+(x-a.center.x)*Math.sin(angle)+(y-a.center.y)*Math.cos(angle)});
-  const joint=transform(x,y),hit=transform(hx,hy);x=joint.x;y=joint.y;hx=hit.x;hy=hit.y;worldAngle+=angle;
- }
- if(!e){hx=Math.round(hx);hy=Math.round(hy);}
- if(!e&&(!inside(hx,hy)||!solidAt(hx,hy)||cellOwner(hx+hy*W)!==a.id||cellMaterial(hx+hy*W)!==a.m)){releaseChainTraction();return;}
  const angle=Math.atan2(y-(p.y+p.h*.5),x-(p.x+p.w*.5)),hand=chainTractionHand(s,angle);
  const dx=x/R-hand.x,dy=y/R-hand.y,span=Math.hypot(dx,dy),d=span+3*c.size;
  const joint={x:x/R,y:y/R};
- const suffix=a.suffix.map(part=>{
-  const point=v=>{const q=transform(v.x,v.y);return {x:q.x/R,y:q.y/R};},start=point(part.start),end=point(part.end);
+ const suffix=parts.map(part=>{
+  const point=v=>({x:v.x/R,y:v.y/R}),start=point(part.start),end=point(part.end);
   return {start,end,pose:{...part.pose,angle:Math.atan2(end.y-start.y,s.dir*(end.x-start.x))}};
  });
- const distal=a.segment===c.sections.length-1;
+ const distal=segment===c.sections.length-1;
  let frame=distal?P.attached(hand,s.dir,c.size,joint,worldAngle):null,obstruction=frame&&probe(frame);
  // Folding the next hinge around the anchored section avoids releasing
  // on a shallow swing. An intervening obstruction still ends the tether.
@@ -5439,11 +5488,46 @@ function advanceChainTraction(s){
  }
  if(!frame||obstruction){
   for(const side of [1,-1]){
-   const candidate=P.attachedPrefix(hand,s.dir,c.size,joint,suffix,a.segment,side);
+   const candidate=P.attachedPrefix(hand,s.dir,c.size,joint,suffix,segment,side);
    if(candidate&&!probe(candidate)){frame=candidate;obstruction=null;break;}
   }
  }
- if(!frame||obstruction||span<.01){releaseChainTraction();return;}
+ if(!frame||obstruction||span<.01)return null;
+ return {frame,dx,dy,span,d};
+}
+function advanceChainTraction(s){
+ const c=s.chainSword,P=ChainSwordPhysics;
+ c.age++;
+ if(!c.anchor){releaseChainTraction();return;}
+ const a=c.anchor,e=a.enemy,b=a.center?weaponBody(a.id):null;
+ if(e&&(!e.hp||!expeditionTargets(e.x,e.x+e.w).includes(e))){releaseChainTraction();return;}
+ if(a.center&&!b){releaseChainTraction();return;}
+ if(e){const q=chainKickTarget(e);if(q&&chainKick(s,e,q))return;}
+ let x=a.x,y=a.y,hx=a.hitX,hy=a.hitY,worldAngle=a.worldAngle;
+ let transform=(x,y)=>({x,y});
+ if(e){transform=(x,y)=>({x:x+e.x-a.enemyX,y:y+e.y-a.enemyY});const joint=transform(x,y),hit=transform(hx,hy);x=joint.x;y=joint.y;hx=hit.x;hy=hit.y;}
+ if(b){
+  const center=bodyCenter(b),angle=(b.rigid?.angle||0)-a.angle;
+  transform=(x,y)=>({x:center.x+(x-a.center.x)*Math.cos(angle)-(y-a.center.y)*Math.sin(angle),y:center.y+(x-a.center.x)*Math.sin(angle)+(y-a.center.y)*Math.cos(angle)});
+  const joint=transform(x,y),hit=transform(hx,hy);x=joint.x;y=joint.y;hx=hit.x;hy=hit.y;worldAngle+=angle;
+ }
+ if(!e){hx=Math.round(hx);hy=Math.round(hy);}
+ const worldParts=a.suffix.map(part=>({...part,start:transform(part.start.x,part.start.y),end:transform(part.end.x,part.end.y)}));
+ let pose;
+ if(!e&&!chainSupportCell(hx,hy,a.id,a.m)){
+  const found=chainFindSupport(hx,hy,a.id,a.m,5*R-(a.reseatUsed||0),q=>{
+   const shifted=chainShiftParts(worldParts,q.dx,q.dy);
+   return chainAttachmentPose(s,x+q.dx,y+q.dy,worldAngle,shifted,a.segment);
+  });
+  if(!found){releaseChainTraction();return;}
+  // Convert the shift back to the anchor body's original reference frame.
+  const turn=b?(b.rigid?.angle||0)-a.angle:0;
+  const u=found.dx*Math.cos(turn)+found.dy*Math.sin(turn),v=-found.dx*Math.sin(turn)+found.dy*Math.cos(turn);
+  a.x+=u;a.y+=v;a.hitX+=u;a.hitY+=v;a.suffix=chainShiftParts(a.suffix,u,v);a.reseatUsed=(a.reseatUsed||0)+found.d;
+  hx=found.x;hy=found.y;pose=found.result;
+ }else pose=chainAttachmentPose(s,x,y,worldAngle,worldParts,a.segment);
+ if(!pose){releaseChainTraction();return;}
+ const {frame,dx,dy,span,d}=pose;
  c.frame=chainSwordWorld(frame,'sweep',1);c.contact={x:hx,y:hy};
  const ux=dx/span,uy=dy/span,radial=d-c.distance;
  const input=(keys.right?1:0)-(keys.left?1:0);
@@ -5456,7 +5540,9 @@ function advanceChainTraction(s){
   c.manualSpool=true;
   if(-ux*input>.05)c.length=Math.max(c.length,Math.min(maxLength,d+.8*c.size,c.length+.8*c.size));
   recoil=Math.max(-5,Math.min(5,recoil+input*.42));
- }else if(!c.manualSpool)c.length=Math.max(c.holdLength,c.length-.65);
+ }
+ if(e&&(!input||ux*input>0)){c.manualSpool=false;c.length=Math.max(c.holdLength,c.length-.85);}
+ else if(!input&&!c.manualSpool)c.length=Math.max(c.holdLength,c.length-.65);
  c.distance=d;
  const force=P.tension(d,c.length,radial),shares=P.loadShares(e?Math.max(8,e.w*e.h*.25):b?(b.rigid?.weight??b.cells.length*mass[a.m]):Infinity);
  recoil=Math.max(-5,Math.min(5,recoil+ux*force*shares.player));
@@ -9030,7 +9116,7 @@ function labPreset(id){
   adventure.chainAim=null;syncFlameAim();syncExpeditionLauncher();
   labEnemy('guard',126,102);labEnemy('guard',151,102);for(const e of enemies){e.state='recover';e.timer=240;}
   snapExpeditionView();refreshExpeditionContext();
-  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すとその方向へしならせて振る。先端側が離れた敵・地形に命中すると接続。左右で伸ばして振り子、ジャンプ・再入力で解除。PCは画面クリック／Gにも対応。';
+  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すとその方向へしならせて振る。先端側が離れた敵・地形に命中すると接続。左右で伸ばして振り子、敵に近づくと追撃キック、ジャンプ・再入力で解除。PCは画面クリック／Gにも対応。';
  }
  if(id==='chain-sword'||id==='chain-sword-cover'){
   for(let x=55;x<164;x++){
