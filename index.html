@@ -10499,36 +10499,38 @@ function collectStackLoads(){
    if(bottom)b._support=shape;
   }
   if(!shape.weight)continue;
-  let weight=shape.weight,cx=shape.cx;
-  // Soil and rubble heaped on a body is part of what its supports carry.
-  if(ground&&hasLooseHint){
-   let moment=weight*cx;
-   for(const i of b.cells)for(let j=i-W,n=0;j>=0&&n<24&&cellMaterial(j)&&cellOwner(j)===-1;j-=W,n++){const w=mass[cellMaterial(j)];weight+=w;moment+=w*(j%W)}
-   cx=moment/weight;
-  }
-  bodies.push({key:b.id,indices:shape.indices,feet:new Set(b.foundation),weight,cy:shape.cy,cx,span:shape.span});
+  // Soil and rubble heaped on a body also presses on the ground under it.
+  let spoil=0,moment=0;
+  if(ground&&hasLooseHint)for(const i of b.cells)for(let j=i-W,n=0;j>=0&&n<24&&cellMaterial(j)&&cellOwner(j)===-1;j-=W,n++){const w=mass[cellMaterial(j)];spoil+=w;moment+=w*(j%W)}
+  bodies.push({key:b.id,indices:shape.indices,feet:new Set(b.foundation),weight:shape.weight,cy:shape.cy,cx:shape.cx,span:shape.span,spoil,moment});
  }
  if(assemblyMode){let seen=new Set();for(let part of freeParts){let key=freeKey(part);if(seen.has(key))continue;seen.add(key);let bundle=freeBundle(part);if(partDrag&&bundle.includes(partDrag.part))continue;add('free:'+key,bundle.flatMap(b=>worldCells(b).map(c=>({x:c.x,y:c.y,m:b.m}))))}}
  bodies.sort((a,b)=>a.cy-b.cy);let order=new Map(bodies.map((b,i)=>[b.key,i]));
  function contact(i,force,face){if(i<0||i>=N||!cellMaterial(i)||cellOwner(i)<0)return;let v=pressure.get(i)||{top:0,bottom:0};v[face]+=force;pressure.set(i,v)}
- for(let b of bodies){let incoming=loads.get(b.key),weight=b.weight+(incoming?[...incoming.values()].reduce((n,v)=>n+v,0):0),supports=[];
+ for(let b of bodies){let incoming=loads.get(b.key),weight=b.weight+(incoming?[...incoming.values()].reduce((n,v)=>n+v,0):0),supports=[],grains=[];
   for(let c of b.indices||b.cells){let u=at?c.x+c.y*W:c,i=u+W,below=at?at.get(i):order.has(cellOwner(i))?cellOwner(i):undefined;if(below===b.key)continue;
    if(b.feet.size&&!b.feet.has(u))continue;
    if(below!==undefined){if(order.get(below)>order.get(b.key))supports.push({key:below,i,u});else supports.push({key:null,i,u});}
-   else if(i>=N||solidAt(u%W,(i/W)|0)||ground&&cellMaterial(i)&&cellOwner(i)===-1&&!nativePlantAt(i))supports.push({key:null,i,u});
+   else if(i>=N||solidAt(u%W,(i/W)|0))supports.push({key:null,i,u});
+   else if(ground&&cellMaterial(i)&&cellOwner(i)===-1&&!nativePlantAt(i))grains.push({i,u});
+  }
+  // Ground contacts only: loose grains bear too, and the nearer one is to the
+  // combined center of mass, the more it takes. Body-to-body and crushing
+  // loads below are unchanged.
+  if(ground){
+   const under=supports.filter(s=>s.key===null&&s.i<N&&cellOwner(s.i)===0).concat(grains);
+   if(under.length){
+    let total=b.weight+(b.spoil||0),moment=b.weight*b.cx+(b.moment||0);
+    if(incoming)for(const [i,v] of incoming){total+=v;moment+=v*(i%W)}
+    // Supports on other bodies carry their part of the weight away.
+    const others=supports.filter(s=>s.key!==null||s.i>=N).length,part=under.length/(under.length+others);
+    const shares=GroundBearing.distribute(under.map(s=>s.u%W),total*part,moment/total);
+    ground.push({key:b.key,contacts:under.map((s,k)=>({i:s.i,load:shares[k]})),span:b.span});
+   }
   }
   if(!supports.length)continue;
-  let share=weight/supports.length,shares=null;
-  // The nearer a support is to the combined center of mass, the more it takes.
-  if(ground){
-   let total=b.weight,moment=b.weight*b.cx;
-   if(incoming)for(const [i,v] of incoming){total+=v;moment+=v*(i%W)}
-   shares=GroundBearing.distribute(supports.map(s=>s.u%W),weight,moment/total);
-   const contacts=[];
-   for(let k=0;k<supports.length;k++){const s=supports[k];if(s.key===null&&s.i<N&&cellOwner(s.i)<=0)contacts.push({i:s.i,load:shares[k]})}
-   if(contacts.length)ground.push({key:b.key,contacts,span:b.span});
-  }
-  for(let k=0;k<supports.length;k++){const s=supports[k];if(shares)share=shares[k];
+  let share=weight/supports.length;
+  for(let s of supports){
    if(typeof b.key==='number')contact(s.u,share,'bottom');
    if(typeof s.key==='number'||(s.key===null&&s.i<N&&cellOwner(s.i)===0))contact(s.i,share,'top');
    if(s.key===null)continue;let map=loads.get(s.key);if(!map)loads.set(s.key,map=new Map());map.set(s.i,(map.get(s.i)||0)+share)
