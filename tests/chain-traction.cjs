@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const P=require('../chain-sword-physics.js');
 require('../chain-sword-motion.js');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
-const functions=['chainAim','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','startChainTraction','releaseChainTraction','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
+const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','startChainTraction','releaseChainTraction','chainSwordSweepSegment','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
 const src=functions.map(name=>{
  const start=html.indexOf('\nfunction '+name+'(')+1;A.ok(start,name);
  const line=html.slice(start,html.indexOf('\n',start));
@@ -16,15 +16,17 @@ function fixture(angle,wall,owner=0,weight=8,size=1){
   mass:[0,1,2,1,1,1,5],inside:(x,y)=>x>=0&&x<256&&y>=0&&y<256,
   solidAt:(x,y)=>wall(x,y),cellMaterial:()=>2,cellOwner:()=>owner,
   expeditionPlaneBounds:()=>({lo:0,hi:256}),weaponBody:id=>id===1?body:null,bodyCenter:b=>({x:b.rigid.x,y:b.rigid.y}),
+  collectSweptTerrain(){},flushSweptTerrain(s){s.sweptTerrain?.clear()},expeditionTargets:()=>[],sweepRewardCache(){},actorSolidAt:(x,y)=>wall(x,y),actorLineClear:()=>true,hitEnemy(s,e,q){if(s.hitOwners.has(e.id))return false;s.hitOwners.add(e.id);e.hp-=10;hits.push({enemy:e.id,q});return true;},
   feelNotice(){},syncExpeditionLauncher(){},chargeUI(){},swingSound(){},impact(...q){hits.push(q)},
   expeditionBodyImpulse(b,x,y,jx,jy){hits.push({jx,jy});b.vx+=jx/weight;b.vy+=jy/weight},
   smooth01:t=>t*t*(3-2*t),adventureIdlePose:()=>({angle:-.38}),grip:()=>({x:100,y:100}),
   posePoint:(s,k,pose,o)=>o};
  vm.createContext(c);
  const palette=html.match(/const weaponPalette=([^;]+);/)[1];
- vm.runInContext('const weaponPalette='+palette+';const chainSwordCuts=[7,10,14,17,21,24],chainSwordGap=5.4,chainSwordPhases=["wind","uncoil","sweep","reseat"];'+src,c);
+ vm.runInContext('const weaponPalette='+palette+';const chainSwordCuts=[7,10,14,17,21,24],chainSwordGap=5.4,chainSwordTicks={wind:5,uncoil:6,sweep:12,reseat:6},chainSwordPhases=["wind","uncoil","sweep","reseat"];'+src,c);
  const v=c.fixedWeapon('chain','sword','edge',7,16,8,55);v.special='chain';c.customWeaponSprite(v);
- const aim=c.chainAim(),s={v,dir:aim.dir,aim:aim.aim,chainSword:{size,sections:c.chainSwordSections(v),worldAim:angle,age:0,directed:true,traction:true}};
+ Object.assign(c,{battle:{},effectiveTool:()=>v,gamePaused:false,dash:0,counterActive:()=>false,tick:0,playerStun:0,grounded:()=>true,xrem:0,document:{getElementById:()=>({})},posePoint:(s,k,pose,o)=>({x:o.x+s.dir*(k.lx*Math.cos(pose.angle)-k.ly*Math.sin(pose.angle))*(pose.scaleX??1),y:o.y+(k.lx*Math.sin(pose.angle)+k.ly*Math.cos(pose.angle))*(pose.scaleY??1)})});
+ const aim=c.chainAim(),s={v,hitOwners:new Set(),dir:aim.dir,aim:aim.aim,chainSword:{size,sections:c.chainSwordSections(v),worldAim:angle,age:0,directed:true,traction:true}};
  return {c,s,hits,body};
 }
 const walls=[(x,y)=>x>=137,(x,y)=>y>=137,(x,y)=>x<=63,(x,y)=>y<=63];
@@ -149,3 +151,36 @@ for(const size of [1,.72]){
  c.advanceChainTraction(s);A.equal(c.activeSwing,null,'new intervening wall releases');
 }
 console.log('chain traction: 48 directions/scales, four contacts, long reach, 480-tick suspension, side movement, release and movable body OK');
+
+// Both inputs strike first, then attach only to an actual surviving contact.
+for(const aimed of [false,true]){
+ const {c,hits}=fixture(0,()=>false);
+ const e={id:3,x:aimed?142:125,y:91,w:9,h:18,hp:80,vx:0,vy:0};
+ c.expeditionTargets=()=>[e];
+ A.ok(c.startChainSword(aimed,aimed?c.chainAim():null));
+ const s=c.activeSwing;
+ for(let i=0;i<35&&c.activeSwing&&!s.chainSword.anchor;i++)c.advanceChainSword(s);
+ A.ok(s.chainSword.anchor?.enemy===e,'attack directly latches live actor: '+aimed);
+ A.equal(e.hp,70,'damage applied once before attachment');
+ const contact=s.chainSword.contact.x;
+ e.x+=2;c.advanceChainSword(s);
+ A.ok(c.activeSwing,'attachment survives actor movement');
+ A.equal(s.chainSword.contact.x,contact+2);
+ A.equal(hits.filter(q=>q.enemy).length,1,'no repeated damage during hold');
+ e.hp=0;c.advanceChainSword(s);A.equal(c.activeSwing,null);
+}
+for(const aimed of [false,true]){
+ const wall=(x,y)=>x>=(aimed?146:128);
+ const {c}=fixture(0,wall);
+ let contactCount=0;
+ c.flushSweptTerrain=s=>{contactCount+=s.sweptTerrain?.size||0;s.sweptTerrain?.clear();};
+ A.ok(c.startChainSword(aimed,aimed?c.chainAim():null));
+ const s=c.activeSwing;
+ for(let i=0;i<35&&c.activeSwing&&!s.chainSword.anchor;i++)c.advanceChainSword(s);
+ A.ok(s.chainSword.anchor&&!s.chainSword.anchor.enemy,'real terrain contact latches '+aimed);
+ A.ok(contactCount>0,'material damage dispatched before attachment');
+ A.equal(c.chainSwordObstruction(s,s.chainSword.frame),null,'seated blade remains outside solid');
+ c.solidAt=()=>false;c.advanceChainSword(s);
+ A.equal(c.activeSwing,null,'destroyed material releases unified strike');
+}
+console.log('unified strike: curved and aimed attacks damage and latch living targets and surviving terrain, follow target motion, and release on target loss');

@@ -42,7 +42,7 @@ const mode=f=>f.calls.map(x=>x.mode);
 for(let deg=-180;deg<180;deg+=15){
  const f=fixture(),{c,hit,right}=f,a=deg*Math.PI/180,point=ev(5,100+35*Math.cos(a),100+35*Math.sin(a));
  right.onpointerdown(ev(2));hit.onpointerdown(ev(5));c.moveChainGesture(point);
- A.equal(c.activeSwing,null);A.equal(hit.textContent,'射出');A.equal(c.adventure.chainAim,.2,'preview does not alter other aim');
+ A.equal(c.activeSwing,null);A.equal(hit.textContent,'方向攻撃');A.equal(c.adventure.chainAim,.2,'preview does not alter other aim');
  A.ok(c.keys.right);c.finishControlPointer(5,false,point);hit.onpointerup(point);
  A.deepEqual(mode(f),['cast']);A.ok(c.keys.right,'weapon release does not release movement thumb');
  A.ok(Math.abs(Math.atan2(Math.sin(f.calls[0].aim.world-a),Math.cos(f.calls[0].aim.world-a)))<1e-8);
@@ -85,9 +85,9 @@ for(const cancel of ['pointercancel','lostcapture','layout','pause','weapon','ro
 }
 {
  const f=fixture(),{c}=f;c.pressControl('keyboard:KeyF','hit');
- A.deepEqual(mode(f),['slash'],'keyboard attack still fires on keydown');
+ A.deepEqual(mode(f),['cast'],'keyboard attack still fires on keydown using manual aim');
  c.releaseControl('keyboard:KeyF');c.activeSwing={chainSword:{traction:true}};
- c.pressControl('keyboard:KeyJ','hit');A.deepEqual(mode(f),['slash','release']);
+ c.pressControl('keyboard:KeyJ','hit');A.deepEqual(mode(f),['cast','release']);
 }
 {
  const f=fixture(),{c,hit}=f;c.weapon={special:'boost'};c.syncFlameAim();A.equal(f.panel.hidden,false);

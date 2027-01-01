@@ -36,7 +36,7 @@
   for(let i=1;i<=checks;i++){
    const t=i/checks,mid=geometry(mix(state.pin,pin,t),angles.map((a,k)=>state.angles[k]+t*delta(a,state.angles[k])),
     lerp(state.gap,gap,t),state.dir,state.size,state.gapCap),obstacle=probe(mid);
-   if(obstacle)return {contact:obstacle};
+   if(obstacle)return {contact:obstacle,safe:path.at(-1)};
    path.push(mid);
    if(i===checks)return {frame:mid,path};
   }
@@ -73,7 +73,7 @@
    if(contact){
     state.contact=contact;state.contacts++;
     const i=clamp(contact.segment??0,0,lengths.length-1);
-    onContact(contact,state.frame,geometry(pin,next.angles,gap,state.dir,state.size,state.gapCap));
+    if(onContact(contact,result.safe||state.frame,geometry(pin,next.angles,gap,state.dir,state.size,state.gapCap))===true)return result.safe||state.frame;
     // Resolve at the obstructed link by rotating its free end away along
     // the available local side; only then back off the grip/reel step.
     let found=false;
@@ -105,7 +105,7 @@
     return contact?(i===contact.segment?w*.48:i===contact.segment-1?w*.54:w):w;
    });
    state.angles=next.angles;state.pin=intended;state.gap=nextGap;state.frame=result.frame;state.moving++;
-   let from=prev;for(const to of result.path){onAccepted(from,to);from=to;}
+   let from=prev;for(const to of result.path){if(onAccepted(from,to)===true)return to;from=to;}
   }
   return state.frame;
  }
@@ -186,14 +186,33 @@
   const endAngle=Math.atan2(Math.sin(worldAngle),dir*Math.cos(worldAngle));
   return geometry({...pin,angle},[angle+turn,angle+turn,angle-turn,angle-turn,endAngle],0,dir,size,tractionGapCap*size);
  }
- function cast(pin,dir,size,from,to,probe,cap=gapCap){
+ function attachedPrefix(pin,dir,size,joint,suffix,index,side=1){
+  const span=Math.hypot(joint.x-pin.x,joint.y-pin.y),base=(7+lengths.slice(0,index).reduce((a,b)=>a+b,0))*size;
+  const angle=Math.atan2(joint.y-pin.y,dir*(joint.x-pin.x)),cap=tractionGapCap*size;
+  if(span<.01||span>base+(index+1)*cap)return null;
+  let heading=angle,prefixAngle=angle,gap=Math.max(0,(span-base)/(index+1));
+  if(span<base){
+   const hilt=7*size,metal=base-hilt;
+   if(!metal||span<Math.abs(hilt-metal))return null;
+   heading=angle+side*Math.acos(clamp((span*span+hilt*hilt-metal*metal)/(2*span*hilt),-1,1));
+   const tip=offset(pin,hilt,heading,dir);
+   prefixAngle=Math.atan2(joint.y-tip.y,dir*(joint.x-tip.x));
+  }
+  let at=offset(offset(pin,7*size,heading,dir),gap,prefixAngle,dir);
+  const parts=lengths.slice(0,index).map(len=>{
+   const start=at,end=offset(start,len*size,prefixAngle,dir);at=offset(end,gap,prefixAngle,dir);
+   return {start,end,pose:{angle:prefixAngle,reach:0,scaleX:size,scaleY:size}};
+  });
+  return {hand:{x:pin.x,y:pin.y},heading,spread:gap/cap,parts:parts.concat(suffix)};
+ }
+ function cast(pin,dir,size,from,to,probe,cap=gapCap,onAccepted=()=>false){
   let safe=null,blocked=null;
   const count=Math.max(1,Math.ceil(Math.abs(to-from)/.4));
   for(let i=0;i<=count;i++){
    const frame=straight(pin,dir,size,lerp(from,to,i/count),cap);
    if(!frame)break;
    blocked=probe(frame);if(blocked)break;
-   safe=frame;
+   const before=safe;safe=frame;if(onAccepted(before,frame))break;
   }
   return {safe,blocked};
  }
@@ -209,5 +228,5 @@
   const player=Number.isFinite(weight)?clamp(weight/(weight+36),0,1):1;
   return {player,body:1-player};
  }
- return {create,step,separate,seat,lengths,gapCap,tractionGapCap,castReach,minReach,maxReach,straight,attached,folded,cast,holdLength,tension,loadShares};
+ return {create,step,separate,seat,lengths,gapCap,tractionGapCap,castReach,minReach,maxReach,straight,attached,folded,attachedPrefix,cast,holdLength,tension,loadShares};
 });
