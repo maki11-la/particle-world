@@ -5301,9 +5301,11 @@ function chainSwordHand(s,phase,t){
   const [x,y]=drive.grip,dy=y-8;
   const handX=(p.x+p.w*.5)/R+s.dir*(x*Math.cos(a)-dy*Math.sin(a));
   const handY=p.y/R+8+x*Math.sin(a)+dy*Math.cos(a);
-  // On upward aim keep the backswing on the upper side of the body.
-  // Crossing the ±π wrap would otherwise wind through the ground.
-  const angle=a<0?Math.max(-Math.PI+.20,drive.angle+a):drive.angle+a;
+  // Near the floor, limit the backswing progressively for steep upward aim.
+  // The actual rigid blade otherwise clips the floor before reaching the ceiling.
+  const floorWind=a<-Math.PI/4&&solidAt(Math.round(p.x+p.w*.5),Math.round(p.y+p.h))
+    ?(-a-Math.PI/4)/(Math.PI/4):0;
+  const angle=a<0?Math.max(-Math.PI+.20+floorWind,drive.angle+a):drive.angle+a;
   if(phase==='wind'||phase==='reseat')return {x:hand.x/R+(handX-hand.x/R)*blend,y:hand.y/R+(handY-hand.y/R)*blend,angle:idle.angle+Math.atan2(Math.sin(angle-idle.angle),Math.cos(angle-idle.angle))*blend};
   return {x:handX,y:handY,angle};
  }
