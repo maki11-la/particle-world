@@ -10642,7 +10642,7 @@ function drawGroundDebug(){
 // Nothing here knows about foundations; the ground rules judge what is built.
 const BUILD_KINDS=[['wood','木',4],['stone','石',2],['iron','鉄',6],['gravel','砂利',GRAVEL],['erase','撤去',0]];
 const BUILD_MAX=80;
-let buildMode=null,buildDrag=null,buildNote='',buildUI=null;
+let buildMode=null,buildDrag=null,buildNote='',buildUI=null,buildFrame=0;
 const buildAllowed=()=>!!(adventure?.stream?.generation>=16&&battle&&!battle.result&&!pendingTopology);
 // Drag corners are kept in world coordinates so a raster rebase cannot move them.
 function buildCell(e){const q=coords(e);return {x:adventure.stream.x+Math.floor(q.x),y:adventure.stream.y+Math.floor(q.y)}}
@@ -10722,7 +10722,7 @@ function buildSync(){
  const allowed=buildAllowed();
  if(!allowed&&buildMode&&!pendingTopology){buildMode=null;buildDrag=null}
  buildUI.toggle.hidden=!adventure?.stream||adventure.stream.generation<16;
- buildUI.toggle.textContent=buildMode?'建築を終了':'建築';
+ const label=buildMode?'建築を終了':'建築';if(buildUI.toggle.textContent!==label)buildUI.toggle.textContent=label;
  buildUI.toggle.setAttribute('aria-pressed',String(!!buildMode));
  buildUI.bar.hidden=!buildMode;
  for(const b of buildUI.kinds)b.setAttribute('aria-pressed',String(b.dataset.build===buildMode));
@@ -10737,9 +10737,11 @@ function mountBuildMode(){
  const kinds=BUILD_KINDS.map(([key,label])=>{const b=button(label,()=>buildSelect(key));b.dataset.build=key;return b});
  row.append(...kinds);bar.append(row,note);frame.append(toggle);frame.after(bar);
  buildUI={toggle,bar,kinds,note};
- setInterval(buildSync,500);buildSync();
+ buildSync();
 }
 function drawBuildPreview(){
+ // Follow world changes from the frame loop; no timer is needed.
+ if(buildUI&&buildFrame++%30===0)buildSync();
  if(!buildDrag||!buildMode||!adventure?.stream)return;
  const r=buildRect();
  g.save();g.lineWidth=.8;
