@@ -144,30 +144,70 @@
   if(!result.frame)return false;
   Object.assign(state,create(drive,state.dir,state.size));return true;
  }
- // Straight, tensioned configuration uses exactly the same rigid sections
- // and limits as the free swing. Coordinates are in solver units.
- const minReach=size=>24*size,maxReach=size=>(24+4*gapCap)*size;
- function straight(pin,dir,size,reach){
-  if(reach<minReach(size)-1e-6||reach>maxReach(size)+1e-6)return null;
-  return geometry(pin,lengths.map(()=>pin.angle),clamp((reach-minReach(size))/4,0,gapCap*size),dir,size,gapCap*size);
+ // Only the grappling spool has longer cables. The free swing retains
+ // the original gap cap, torque and collision solver.
+ const tractionGapCap=18,tractionCastGap=15;
+ const minReach=size=>24*size,maxReach=(size,cap=gapCap)=>(24+4*cap)*size;
+ const castReach=size=>maxReach(size,tractionCastGap);
+ function straight(pin,dir,size,reach,cap=gapCap){
+  if(reach<minReach(size)-1e-6||reach>maxReach(size,cap)+1e-6)return null;
+  return geometry(pin,lengths.map(()=>pin.angle),clamp((reach-minReach(size))/4,0,cap*size),dir,size,cap*size);
  }
- function cast(pin,dir,size,from,to,probe){
+ // The last metal section remains seated at the actual contact. The
+ // other four sections and cables pivot around its proximal joint.
+ function attached(pin,dir,size,joint,worldAngle,guide=false,cap=tractionGapCap){
+  const endAngle=Math.atan2(Math.sin(worldAngle),dir*Math.cos(worldAngle));
+  let target=joint,gap;
+  if(guide){
+   // At shallow approach angles the fourth section can hit the anchor
+   // face. Align it with the seated fifth section instead, then solve
+   // the three preceding cables' common gap (monotone, bounded).
+   const point=g=>offset(joint,-(4*size+g),endAngle,dir);
+   const residual=g=>{const q=point(g);return Math.hypot(q.x-pin.x,q.y-pin.y)-17*size-3*g;};
+   let lo=0,hi=cap*size;if(residual(lo)<-1e-6||residual(hi)>1e-6)return null;
+   for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(residual(mid)>0)lo=mid;else hi=mid;}
+   gap=(lo+hi)/2;target=point(gap);
+  }else{
+   const span=Math.hypot(joint.x-pin.x,joint.y-pin.y),base=21*size;
+   if(span<base-1e-6||span>base+4*cap*size+1e-6)return null;
+   gap=clamp((span-base)/4,0,cap*size);
+  }
+  const angle=Math.atan2(target.y-pin.y,dir*(target.x-pin.x));
+  const grip={...pin,angle},angles=lengths.map((_,i)=>i>=(guide?3:4)?endAngle:angle);
+  return geometry(grip,angles,gap,dir,size,cap*size);
+ }
+ // Slack has no tension. Fold equal-length pairs of rigid links to
+ // reach a nearby joint without shortening metal or releasing the latch.
+ function folded(pin,dir,size,joint,worldAngle,side){
+  const span=Math.hypot(joint.x-pin.x,joint.y-pin.y);
+  if(span<3*size||span>21*size+1e-6)return null;
+  const angle=Math.atan2(joint.y-pin.y,dir*(joint.x-pin.x));
+  const turn=Math.acos(clamp((span-7*size)/(14*size),-1,1))*side;
+  const endAngle=Math.atan2(Math.sin(worldAngle),dir*Math.cos(worldAngle));
+  return geometry({...pin,angle},[angle+turn,angle+turn,angle-turn,angle-turn,endAngle],0,dir,size,tractionGapCap*size);
+ }
+ function cast(pin,dir,size,from,to,probe,cap=gapCap){
   let safe=null,blocked=null;
   const count=Math.max(1,Math.ceil(Math.abs(to-from)/.4));
   for(let i=0;i<=count;i++){
-   const frame=straight(pin,dir,size,lerp(from,to,i/count));
+   const frame=straight(pin,dir,size,lerp(from,to,i/count),cap);
    if(!frame)break;
    blocked=probe(frame);if(blocked)break;
    safe=frame;
   }
   return {safe,blocked};
  }
+ // Reel part of the cable, then brake and hold at a safe distance. The
+ // compact blade must not be reeled through the player or the anchor.
+ function holdLength(reach,size){
+  return Math.min(reach,Math.max(minReach(size)+4*size,reach*.70));
+ }
  function tension(distance,length,radialSpeed){
-  return distance<length?0:clamp((distance-length)*.28+radialSpeed*.12,0,1.8);
+  return distance<length?0:clamp((distance-length)*.28+radialSpeed*.30,0,1.8);
  }
  function loadShares(weight){
   const player=Number.isFinite(weight)?clamp(weight/(weight+36),0,1):1;
   return {player,body:1-player};
  }
- return {create,step,separate,seat,lengths,gapCap,minReach,maxReach,straight,cast,tension,loadShares};
+ return {create,step,separate,seat,lengths,gapCap,tractionGapCap,castReach,minReach,maxReach,straight,attached,folded,cast,holdLength,tension,loadShares};
 });
