@@ -271,3 +271,6 @@ body.expedition .expeditionTouchRow[data-touch-context-large] #journeyAction{min
 .touchLayoutRows label:first-child{grid-template-columns:minmax(0,1fr)}
 .touchLayoutRows select{width:100%;min-width:0;min-height:44px;padding:5px;font-size:14px}
 .touchLayoutSettings button{min-height:44px}
+#buildToggle{position:absolute;top:6px;left:6px;z-index:1;min-height:40px;background:#1e343de8;border-color:#92b6bd;cursor:pointer}
+#buildToggle[aria-pressed="true"],#buildBar button[aria-pressed="true"]{background:#7a6424;border-color:#ffe66c}
+#buildBar{padding:6px 0}#buildBar>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#buildBar button{min-height:44px;padding:4px}#buildBar small{display:block;margin-top:4px;min-height:1.4em;color:#f2dba5}#buildToggle[hidden],#buildBar[hidden]{display:none}

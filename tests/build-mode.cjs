@@ -1,0 +1,75 @@
+// Build mode in the real game: placing, joining, removing, saving, and the
+// ground rules applying to what was built.
+const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
+(async()=>{const h=await harness(),{page}=h,errors=[];try{
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width:390,height:844});
+ // A fixed clock keeps the time-budgeted body updates identical between runs.
+ await page.addInitScript(()=>{requestAnimationFrame=()=>0;Math.random=()=>.4;let clock=0;performance.now=()=>clock+=.10});
+ const run=c=>page.evaluate(c=>window.__test.run(c),c);
+ const ready=async()=>{await page.waitForFunction(()=>window.__test?.run('!!adventure?.stream'),null,{timeout:90000,polling:100})};
+ await page.goto(h.url+'/?scene=adventure&seed=42');await ready();
+ await run('draw(1)');
+
+ // A real drag on the canvas places one stone body.
+ await page.click('#buildToggle');await page.click('[data-build=stone]');
+ const box=await page.locator('#game').boundingBox();
+ await page.mouse.move(box.x+box.width*.25,box.y+box.height*.3);await page.mouse.down();
+ await page.mouse.move(box.x+box.width*.33,box.y+box.height*.45,{steps:4});await page.mouse.up();
+ const dragged=await run('groups.filter(b=>b.built).map(b=>({n:b.cells.length,m:[...new Set(b.materials)]}))');
+ assert.equal(dragged.length,1,'one body per drag');assert.ok(dragged[0].n>50);assert.deepEqual(dragged[0].m,[2]);
+
+ const result=await run(`(()=>{
+  const out={},built=()=>groups.filter(b=>b.built);
+  const run=n=>{for(let t=0;t<n;t++)sim()};
+  // A clear bench: flat soil with open air above it.
+  enemies=[];adventure.waterDrops=[];groups=[];
+  const X=Math.floor(W/2)+60,Y=100;
+  for(let y=20;y<H;y++)for(let x=X-40;x<X+80;x++)put(x,y,y<Y?0:1,0);
+  rebuild();groups=groups.filter(b=>b.cells.every(i=>i%W<X-40||i%W>=X+80));
+  const rect=(x,y,w,h)=>buildCells({x,y,w,h});
+
+  out.terrain=rect(X,Y-2,4,4).length;
+  out.self=buildCells({x:Math.floor(p.x),y:Math.floor(p.y),w:2,h:2}).length;
+
+  // Two touching rectangles become one piece; a third apart stays apart.
+  buildPlace(rect(X,Y-4,20,4),4);buildPlace(rect(X+4,Y-14,4,10),6);buildPlace(rect(X+40,Y-4,4,4),2);
+  out.joined=built().map(b=>b.cells.length).sort((a,b)=>a-b);
+  out.mixed=[...new Set(built().find(b=>b.cells.length===120).materials)].sort();
+
+  // Removing the middle leaves two pieces and never touches the ground.
+  buildErase({x:X+6,y:Y-20,w:6,h:24});run(60);
+  out.split=built().filter(b=>b.cells[0]%W<X+30).length;
+  out.ground=[X+6,X+11].every(x=>cellMaterial(x+Y*W)===1);
+  out.erasedGround=buildErase({x:X-30,y:Y,w:20,h:10});
+
+  // A tiny placed piece is still a piece after it has rested.
+  buildPlace(rect(X+60,Y-2,2,2),2);run(240);
+  out.tiny=built().filter(b=>b.cells.length===4).length;
+
+  buildPlace(rect(X+25,Y-1,6,1),GRAVEL);
+  out.gravel=[cellMaterial(X+26+(Y-1)*W)===GRAVEL,cellOwner(X+26+(Y-1)*W)];
+
+  // A heavy built column presses into soft soil like any other weight.
+  buildPlace(rect(X-30,Y-30,10,30),6);run(240);
+  out.sunk=Math.min(...built().find(b=>b.cells.length===300).cells.map(i=>i/W|0))-(Y-30);
+
+  run(240);persistProfile();
+  out.saved=built().map(b=>b.cells.length).sort((a,b)=>a-b);
+  return out;
+ })()`);
+ console.log(JSON.stringify(result));
+ assert.equal(result.terrain,8,'only empty cells are filled');
+ assert.equal(result.self,0,'nothing is placed inside the player');
+ assert.deepEqual(result.joined,[16,120]);assert.deepEqual(result.mixed,[4,6]);
+ assert.equal(result.split,2);assert.ok(result.ground);assert.equal(result.erasedGround,0);
+ assert.ok(result.tiny>=1,'a small placed piece is not turned into grains');
+ assert.deepEqual(result.gravel,[true,-1]);
+ assert.ok(result.sunk>0,'the built column settles into the soil');
+
+ await page.reload();await ready();
+ const after=await run('groups.filter(b=>b.built).map(b=>b.cells.length).sort((a,b)=>a-b)');
+ console.log(JSON.stringify({after}));
+ assert.deepEqual(after,result.saved,'built pieces survive a reload');
+ assert.deepEqual(errors,[]);console.log('PASS build mode');
+}finally{await h.close?.()}})().catch(e=>{console.error(e);process.exit(1)}).then(()=>process.exit());
