@@ -5289,7 +5289,9 @@ function chainSwordHand(s,phase,t){
   const [x,y]=drive.grip,dy=y-8;
   const handX=(p.x+p.w*.5)/R+s.dir*(x*Math.cos(a)-dy*Math.sin(a));
   const handY=p.y/R+8+x*Math.sin(a)+dy*Math.cos(a);
-  const angle=drive.angle+a;
+  // On upward aim keep the backswing on the upper side of the body.
+  // Crossing the ±π wrap would otherwise wind through the ground.
+  const angle=a<0?Math.max(-Math.PI+.20,drive.angle+a):drive.angle+a;
   if(phase==='wind'||phase==='reseat')return {x:hand.x/R+(handX-hand.x/R)*blend,y:hand.y/R+(handY-hand.y/R)*blend,angle:idle.angle+Math.atan2(Math.sin(angle-idle.angle),Math.cos(angle-idle.angle))*blend};
   return {x:handX,y:handY,angle};
  }
@@ -5342,16 +5344,13 @@ function chainSwordSweepSegment(s,i,before,after){
  collectSweptTerrain(s,before.pose,before.start,1);
  return !!c.pendingLatch;
 }
-function startChainSword(aimed=false,aim=chainAim()){
+function startChainSword(aim=chainAim()){
  if(!adventure||!battle||effectiveTool()?.special!=='chain'||activeSwing||cool||dash||counterActive()||
     adventure.fireUntil>tick||battle.result||gamePaused||playerStun)return false;
- if(aimed&&!aim)return false;
  const v=effectiveTool(),s={v,dir:aim?.dir??p.dir,aim:aim?.aim??0,profile:'edge',charge:1,age:0,prep:0,prepAge:0,duration:29,
-  hitOwners:new Set(),hit:false,chainSword:{room:adventure.room,foot:p.y,sections:chainSwordSections(v),phase:'wind',age:0,size:v.chainSize||1,directed:true,extension:aimed,traction:false,worldAim:aim?.world}};
+  hitOwners:new Set(),hit:false,chainSword:{room:adventure.room,foot:p.y,sections:chainSwordSections(v),phase:'wind',age:0,size:v.chainSize||1,directed:true,traction:false,worldAim:aim?.world}};
  const c=s.chainSword;
- if(aimed&&startChainTraction(s))return true;
- c.extension=false;
- c.physics=ChainSwordPhysics.create(chainSwordHand(s,'wind',0),s.dir,c.size);c.gapCap=c.physics.gapCap??chainSwordGap;
+ c.physics=ChainSwordPhysics.create(chainSwordHand(s,'wind',0),s.dir,c.size,ChainSwordPhysics.swingGapCap);c.gapCap=c.physics.gapCap??chainSwordGap;
  c.frame=chainSwordWorld(c.physics.frame,'wind',0);
  if(chainSwordObstruction(s,c.frame))return false;
  activeSwing=s;adventure.attackHold=null;pendingCharge=null;if(!c.directed)recoil=xrem=0;swingTrail=[];
@@ -5363,17 +5362,8 @@ function chainTractionHand(s,angle){
  s.dir=dir;
  return {x:(p.x+p.w*.5)/R+2*Math.cos(angle),y:(p.y+p.h*.5)/R+2*Math.sin(angle),angle:Math.atan2(Math.sin(angle),Math.abs(Math.cos(angle)))};
 }
-function startChainTraction(s){
- const c=s.chainSword,hand=chainTractionHand(s,c.worldAim);
- c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;c.reach=ChainSwordPhysics.minReach(c.size);
- const frame=ChainSwordPhysics.straight(hand,s.dir,c.size,c.reach,ChainSwordPhysics.tractionGapCap);
- if(chainSwordObstruction(s,frame,R))return false;
- c.extension=true;c.phase='uncoil';c.frame=chainSwordWorld(frame,c.phase,0);
- activeSwing=s;adventure.attackHold=null;pendingCharge=null;swingTrail=[];
- syncExpeditionLauncher();chargeUI();swingSound(s.v.power*.6,0);return true;
-}
 function releaseChainTraction(){
- if(!activeSwing?.chainSword||(!activeSwing.chainSword.traction&&!activeSwing.chainSword.extension))return;
+ if(!activeSwing?.chainSword?.traction)return;
  activeSwing=null;cool=Math.max(cool,6);syncExpeditionLauncher();chargeUI();
  feelNotice('節剣：解除','#b7e9f4',20);
 }
@@ -5395,7 +5385,7 @@ function chainLatch(s,frame){
  const end=suffix[0].end,worldAngle=Math.atan2(end.y-joint.y,end.x-joint.x);
  c.anchor={x:joint.x,y:joint.y,worldAngle,hitX:q.x,hitY:q.y,id:q.id,m:q.m,center,angle:b?.rigid?.angle||0,
   enemy:q.enemy,enemyX:q.enemy?.x,enemyY:q.enemy?.y,segment:q.segment,suffix};
- c.traction=true;c.directed=true;c.extension=false;c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;
+ c.traction=true;c.directed=true;c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;
  const d=Math.hypot(joint.x-frame.hand.x,joint.y-frame.hand.y)/R+3*c.size;
  c.length=d;c.holdLength=Math.min(d,Math.max((7+ChainSwordPhysics.lengths.slice(0,q.segment).reduce((a,b)=>a+b,0)+4)*c.size,d*.70));c.distance=d;c.phase='sweep';c.age=0;c.contact={x:q.x,y:q.y};c.frame=frame;
  feelNotice('節剣：命中・接続（再入力で解除）','#b7e9f4',55);syncExpeditionLauncher();chargeUI();return true;
@@ -5403,23 +5393,7 @@ function chainLatch(s,frame){
 function advanceChainTraction(s){
  const c=s.chainSword,P=ChainSwordPhysics,probe=f=>chainSwordObstruction(s,f,R);
  c.age++;
- if(!c.anchor){
-  const hand=chainTractionHand(s,c.worldAim),limit=P.castReach(c.size),next=Math.min(limit,c.reach+5.6);
-  let prior=c.frame;
-  const {safe,blocked}=P.cast(hand,s.dir,c.size,c.reach,next,probe,P.tractionGapCap,(_,frame)=>{
-   const after=chainSwordWorld(frame,'uncoil',frame.spread);
-   for(let k=0;k<after.parts.length;k++)if(chainSwordSweepSegment(s,k,prior.parts[k],after.parts[k]))break;
-   prior=after;return !!c.pendingLatch;
-  });
-  if(!safe){releaseChainTraction();return;}
-  c.frame=chainSwordWorld(safe,'uncoil',safe.spread);
-  c.reach=P.minReach(c.size)+safe.spread*4*c.gapCap;
-  if(blocked&&!c.pendingLatch)chainTerrainHit(s,blocked,c.frame,5.6*R,Math.cos(c.worldAim),Math.sin(c.worldAim));
-  flushSweptTerrain(s);
-  if(chainLatch(s,c.frame))return;
-  if(blocked||next>=limit-1e-6){releaseChainTraction();}
-  return;
- }
+ if(!c.anchor){releaseChainTraction();return;}
  const a=c.anchor,e=a.enemy,b=a.center?weaponBody(a.id):null;
  if(e&&(!e.hp||!expeditionTargets(e.x,e.x+e.w).includes(e))){releaseChainTraction();return;}
  if(a.center&&!b){releaseChainTraction();return;}
@@ -5477,8 +5451,8 @@ function advanceChainTraction(s){
 function advanceChainSword(s){
  const c=s.chainSword;
  if(!adventure||adventure.room!==c.room||effectiveTool()?.special!=='chain'||battle.result||playerStun||
-    (!c.directed&&(!grounded()||p.y!==c.foot))){if(c.traction||c.extension)releaseChainTraction();else activeSwing=null;return;}
- if(c.traction||c.extension){advanceChainTraction(s);return;}
+    (!c.directed&&(!grounded()||p.y!==c.foot))){if(c.traction)releaseChainTraction();else activeSwing=null;return;}
+ if(c.traction){advanceChainTraction(s);return;}
  s.age++;c.age++;
  const phase=c.phase,t=Math.min(1,c.age/chainSwordTicks[phase]),attack=phase==='uncoil'||phase==='sweep',
   mode=phase==='wind'?'locked':attack?'free':'reel',hand=chainSwordHand(s,phase,t);
@@ -5527,7 +5501,7 @@ function stepWeaponSpecials(){if(battle.result)return;stepFlameWeapon();let v=ef
 }
 function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused||playerStun)return;let v=effectiveTool();if(v?.special==='flame')return;if(isFirearm(v)){if(!fireGunblade())adventure.shotQueued=tick+12;return;}if(v?.special==='chain'){cancelChainGesture();if(activeSwing?.chainSword?.traction){releaseChainTraction();return;}}if(activeSwing||cool||counterActive()||adventure.fireUntil>tick)return;
  if(v?.special==='boost'){swing(1.5);if(activeSwing){activeSwing.boost=true;expeditionBurst(p.x+p.w/2-activeSwing.dir*5,p.y+7,'#ffbf72',12);}return;}
- if(v?.special==='chain'){startChainSword(!!chainAim());return;}
+ if(v?.special==='chain'){startChainSword();return;}
  if(v?.special==='gravity'){grabOrThrow(v);return;}
  if(v?.special==='harpoon'){
   let t=adventure.tether;
@@ -8684,11 +8658,7 @@ function drawExpeditionEffects(){
   g.strokeStyle=chainAimable()?'#b7e9f4':'#ffd08b';g.lineWidth=1;g.globalAlpha=.8;g.beginPath();
   g.moveTo(x+Math.cos(a)*10,y+Math.sin(a)*10);g.lineTo(x+Math.cos(a)*22,y+Math.sin(a)*22);g.stroke();
   g.beginPath();g.arc(x+Math.cos(a)*24,y+Math.sin(a)*24,2,0,Math.PI*2);g.stroke();
-  if(chainAimable()){
-   const reach=(2+ChainSwordPhysics.castReach(effectiveTool()?.chainSize||1))*R;
-   g.globalAlpha=.55;g.setLineDash([2,3]);g.beginPath();g.moveTo(x+Math.cos(a)*26,y+Math.sin(a)*26);g.lineTo(x+Math.cos(a)*reach,y+Math.sin(a)*reach);g.stroke();g.setLineDash([]);
-   g.strokeRect(x+Math.cos(a)*reach-1.5,y+Math.sin(a)*reach-1.5,3,3);
-  }g.globalAlpha=1;
+  g.globalAlpha=1;
  }if(counterActive()){let q=adventure.counterFX,a=(tick-q.start)/14,x=q.x-cam,y=q.y,r=4+a*31;g.globalAlpha=1-a;g.strokeStyle='#baf5ff';g.lineWidth=3*(1-a)+.5;g.beginPath();g.ellipse(x,y,r,r*.68,0,0,Math.PI*2);g.stroke();g.strokeStyle='#fff3bb';g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,r*.68,r*.46,0,0,Math.PI*2);g.stroke();for(let k=0;k<8;k++){let a0=k*Math.PI/4+.2;g.beginPath();g.moveTo(x+Math.cos(a0)*r*.42,y+Math.sin(a0)*r*.42);g.lineTo(x+Math.cos(a0)*r*1.1,y+Math.sin(a0)*r*.85);g.stroke();}if(a<.28){g.globalAlpha=(1-a/.28)*.9;g.fillStyle='#f6ffff';g.fillRect(x-3,y-12,6,24);g.fillRect(x-12,y-3,24,6);}g.globalAlpha=1;}for(let f of adventure.flameImpact||[]){g.globalAlpha=f.t/5;g.fillStyle='#ffb14b';g.fillRect(f.x-cam-1.5,f.y-1.5,3,3);g.fillStyle='#fff0a8';g.fillRect(f.x-cam-.7,f.y-.7,1.4,1.4);}drawFlamePackets();let tether=adventure.tether,hold=adventure.grab,h=hold||tether;if(h){let b=weaponBody(h.bodyId),e=h.enemy,q=b?bodyCenter(b):e?{x:e.x+e.w/2,y:e.y+e.h/2}:{x:h.x,y:h.y};if(Number.isFinite(q.x)){let o=grip();g.strokeStyle=hold?'#5ed9d1':'#a99476';g.lineWidth=hold?1.3:.7;g.beginPath();g.moveTo(o.x-cam,o.y);g.lineTo(q.x-cam,q.y);g.stroke();}}for(let m of bulletMarks){if(!sameExpeditionPlane(m.room,adventure.room))continue;let x=Math.round((m.enemy?m.enemy.x+m.ox:m.x)-cam),y=Math.round(m.enemy?m.enemy.y+m.oy:m.y);g.globalAlpha=m.enemy?Math.min(1,m.t/5):Math.min(.9,m.t/20);if(m.enemy||m.t>m.life-7){g.fillStyle='#fff1bc';g.fillRect(x-2,y-2,5,5);g.fillStyle='#f3ad55';g.fillRect(x-4,y-1,2,2);g.fillRect(x+4,y,2,2);g.fillRect(x,y-4,2,2);}else{g.fillStyle='#202a31';g.fillRect(x-1,y-1,3,3);g.fillStyle='#86959d';g.fillRect(x-1,y+2,3,1);}}if(adventure.muzzle&&isFirearm(effectiveTool())){let q=displayedPose(),m=posePoint(q.s,q.v.muzzle||gunbladeMuzzle,q.pose,q.o);g.globalAlpha=adventure.muzzle.t/4;g.save();g.translate(m.x-cam,m.y);g.scale(q.dir,1);g.rotate(q.pose.angle);g.fillStyle='#ed953f';g.beginPath();g.moveTo(0,0);g.lineTo(3,-4);g.lineTo(5,-2);g.lineTo(12,0);g.lineTo(5,2);g.lineTo(3,4);g.closePath();g.fill();g.fillStyle='#fff0ad';g.fillRect(0,-1.5,8,3);g.fillRect(2,-3,2,6);g.fillStyle='#fffdf2';g.fillRect(0,-.5,5,1);g.restore();}g.globalAlpha=1;if(adventure.parryUntil>tick){let x=p.x+p.w/2-cam,y=p.y+8;g.strokeStyle='#c1f7ff';g.lineWidth=2;g.beginPath();g.arc(x,y,13,p.dir>0?-1.25:Math.PI-1.25,p.dir>0?1.25:Math.PI+1.25);g.stroke();}ExpeditionView.drawChips(g,adventure.fx,cam);
 
  g.restore();
@@ -9035,7 +9005,7 @@ function labPreset(id){
   adventure.chainAim=null;syncFlameAim();syncExpeditionLauncher();
   labEnemy('guard',126,102);for(const e of enemies){e.state='recover';e.timer=240;}
   snapExpeditionView();refreshExpeditionContext();
-  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すと伸びる斬撃。敵・地形に命中すると接続。接続中は移動・再入力で解除。PCは画面クリック／Gにも対応。';
+  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すとその方向へしならせて振る。敵・地形に命中すると接続。接続中は移動・再入力で解除。PCは画面クリック／Gにも対応。';
  }
  if(id==='chain-sword'||id==='chain-sword-cover'){
   for(let x=55;x<164;x++){
@@ -11507,7 +11477,7 @@ function expeditionQuickAttack(){
   // Chain Blade's ordinary attack is the hinged swing, once per press.
   // Ignore an extra press during recovery instead of queuing a later cut.
   if(dir&&!activeSwing)p.dir=dir;
-  startChainSword(!!chainAim());
+  startChainSword();
   return;
  }
  adventure.attackHold=tick;if(dir&&!activeSwing)p.dir=dir;
@@ -11584,7 +11554,7 @@ function beginChainGesture(e){
 function moveChainGesture(e){
  const q=chainGesture;if(!q||q.id!==e.pointerId||q.attached)return;
  const dx=e.clientX-q.x,dy=e.clientY-q.y,d=Math.hypot(dx,dy),aiming=Number.isFinite(q.angle);
- // Dead zone avoids jitter; returning to the origin cancels an armed cast.
+ // Dead zone avoids jitter; returning to the origin cancels an aimed swing.
  if(d>=12)q.dragged=true;
  q.angle=q.dragged&&d>=8?Math.atan2(dy,dx):null;
  if(aiming!==Number.isFinite(q.angle))chargeUI();
@@ -11600,10 +11570,10 @@ function finishChainGesture(id,cancel=false,event=null){
  if(cancel||gamePaused||!chainAimable()||adventure!==q.session||adventure.room!==q.room||battle?.result||playerStun)return;
  if(q.attached){if(activeSwing===q.attached)releaseChainTraction();return;}
  if(activeSwing||cool||dash||counterActive())return;
- if(Number.isFinite(q.angle))startChainSword(true,chainAim(q.angle));
+ if(Number.isFinite(q.angle))startChainSword(chainAim(q.angle));
  else if(!q.dragged){
   const dir=(keys.right?1:0)-(keys.left?1:0);if(dir)p.dir=dir;
-  startChainSword(false,null);
+  startChainSword(null);
  }
 }
 function finishControlPointer(id,cancel=false,event=null){
@@ -11927,7 +11897,7 @@ let cutStart=null;
 function coords(e){let r=c.getBoundingClientRect(),viewH=facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H,scale=Math.min(r.width/V,r.height/viewH),v=assemblyMode?assemblyView:{x:0,y:0,scale:1};return {x:(adventure?.room?expViewPixel:cam)+v.x+(V/2+((e.clientX-r.left-(r.width-V*scale)/2)/scale-V/2)/(c.worldZoom||1))/v.scale,y:(adventure?.room?expViewYPixel:officeViewY())+v.y+(viewH/2+((e.clientY-r.top-(r.height-viewH*scale)/2)/scale-viewH/2)/(c.worldZoom||1))/v.scale}}
 function touch(e){let {x,y}=coords(e);if(!tool){aim={x,y};return}if(aim){let n=Math.min(100,Math.max(1,Math.ceil(Math.hypot(x-aim.x,y-aim.y))));for(let i=1;i<=n;i++)paint(aim.x+(x-aim.x)*i/n,aim.y+(y-aim.y)*i/n)}else paint(x,y);aim={x,y}}
 c.onpointerdown=e=>{e.preventDefault();if(gamePaused)return;
- if(chainAimable()&&e.button===0){if(e.pointerType==='touch')return;cancelChainGesture();unlockSound();if(activeSwing?.chainSword?.traction)releaseChainTraction();else{aimBoostAt(coords(e));startChainSword(true);}return;}
+ if(chainAimable()&&e.button===0){if(e.pointerType==='touch')return;cancelChainGesture();unlockSound();if(activeSwing?.chainSword?.traction)releaseChainTraction();else{aimBoostAt(coords(e));startChainSword();}return;}
  if(boostAimable()&&e.button===0){
   finishControlPointer(e.pointerId,true);trackTouchPointer(e);try{c.setPointerCapture(e.pointerId)}catch{}
   aimBoostAt(coords(e));pressControl('pointer:'+e.pointerId,'hit');return;
