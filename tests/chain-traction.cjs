@@ -90,4 +90,62 @@ A.equal(P.tension(20,24,8),0,'no push or pull while slack');
  A.ok(Math.cos(drive.angle)*aim.dir<0,'manual reversed strike drives the actual hilt left');
  A.equal(c.p.dir,1);
 }
-console.log('chain traction: 48 directions/scales, four contacts, pull, release and movable body OK');
+// Long cable is specific to casting, not free-swing gaps.
+A.equal(P.gapCap,5.4);
+A.ok(P.castReach(1)/P.maxReach(1)>1.8);
+for(const size of [1,.72]){
+ const distance=Math.round((P.maxReach(size)+P.castReach(size))/2);
+ const surfaces=[(x,y)=>x>=100+distance,(x,y)=>y>=100+distance,(x,y)=>x<=100-distance,(x,y)=>y<=100-distance];
+ for(let k=0;k<4;k++){
+  const {c,s}=fixture(k*Math.PI/2,surfaces[k],0,8,size);
+  A.ok(c.startChainTraction(s));
+  for(let i=0;i<20&&!s.chainSword.anchor&&c.activeSwing;i++)c.advanceChainTraction(s);
+  A.ok(s.chainSword.anchor&&s.chainSword.reach>P.maxReach(size),'extended range contact '+k+'/'+size);
+ }
+}
+
+for(const size of [1,.72]){
+ const oldReach=P.maxReach(size),newReach=P.castReach(size);
+ const distance=Math.round((oldReach+newReach)/2);
+ const F=fixture(-Math.PI/2,(x,y)=>y<=100-distance,0,8,size),{c,s}=F;
+ A.ok(c.startChainTraction(s));
+ for(let i=0;i<20&&!s.chainSword.anchor&&c.activeSwing;i++)c.advanceChainTraction(s);
+ A.ok(s.chainSword.anchor&&s.chainSword.reach>oldReach,'actual long-range ceiling contact');
+ const initialY=c.p.y;
+ let xrem=0,yrem=0,minY=initialY,maxX=c.p.x,minX=c.p.x;
+ // Mirror the ordinary player velocity/recoil/gravity integrator with
+ // integer cell steps. Hold at the ceiling, then move in both directions.
+ for(let i=0;i<480;i++){
+  const dir=i<80?0:i<130?1:i<230?-1:i<280?1:0;
+  xrem+=dir*1.9+c.recoil;c.recoil*=.78;if(Math.abs(c.recoil)<.04)c.recoil=0;
+  const mx=Math.trunc(xrem);c.p.x+=mx;xrem-=mx;
+  c.vy=Math.min(4.5,c.vy+.17);
+  yrem+=c.vy;const my=Math.trunc(yrem);c.p.y+=my;yrem-=my;
+  if(c.p.y<=100-distance){c.p.y=101-distance;c.vy=yrem=0;}
+  c.advanceChainTraction(s);
+  A.ok(c.activeSwing,'stays connected at tick '+i+' size '+size);
+  A.equal(c.chainSwordObstruction(s,s.chainSword.frame),null,'all visible extended links stay clear');
+  const f=s.chainSword.frame,last=f.parts.at(-1),a=s.chainSword.anchor;
+  A.ok(Math.hypot(last.start.x-a.x,last.start.y-a.y)<1e-4,'the seated section never slides off the anchor');
+  for(let k=0;k<f.parts.length;k++){
+   const part=f.parts[k];
+   A.ok(Math.abs(Math.hypot(part.end.x-part.start.x,part.end.y-part.start.y)-P.lengths[k]*size)<1e-5,'rigid section length preserved');
+   if(k)A.ok(Math.hypot(part.start.x-f.parts[k-1].end.x,part.start.y-f.parts[k-1].end.y)<=P.tractionGapCap*size+1e-5,'bounded cable gap');
+  }
+  minY=Math.min(minY,c.p.y);maxX=Math.max(maxX,c.p.x);minX=Math.min(minX,c.p.x);
+ }
+ A.ok(minY<initialY-5,'lifts off ground');A.ok(maxX-minX>15,'sideways movement while attached');
+ A.ok(Math.abs(s.chainSword.length-s.chainSword.holdLength)<1e-6,'reel stops before collapsing blade');
+ A.ok(c.p.y<initialY-5,'still suspended after 480 ticks');
+ const velocity=[c.recoil,c.vy];c.releaseChainTraction();
+ A.deepEqual([c.recoil,c.vy],velocity,'release retains momentum after prolonged hold');
+}
+{
+ const {c,s}=fixture(0,(x,y)=>x>=170);
+ A.ok(c.startChainTraction(s));
+ for(let i=0;i<20&&!s.chainSword.anchor&&c.activeSwing;i++)c.advanceChainTraction(s);
+ A.ok(s.chainSword.anchor);
+ c.solidAt=(x,y)=>x>=170||x===135;
+ c.advanceChainTraction(s);A.equal(c.activeSwing,null,'new intervening wall releases');
+}
+console.log('chain traction: 48 directions/scales, four contacts, long reach, 480-tick suspension, side movement, release and movable body OK');
