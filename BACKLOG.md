@@ -2,6 +2,8 @@
 
 ## v2.0.0 cutover (2026-12-25)
 
+- [x] PHY-17 P0 v2.0.42。地盤の支持力と荷重伝達。重量と接地面と地盤の強さから沈下・傾斜が起き、基礎の拡幅、杭、岩盤が効く。[設計と未実装](IMPLEMENTATION_REQUIREMENTS.md)、[規則の試験](tests/ground-bearing.cjs)、[実画面の試験](tests/ground-bearing-runtime.cjs)、[計測](PERFORMANCE.md)。スマホ実機は未確認。
+
 - [x] PHY-018 P2 v2.0.26。水・氷・雪で急冷した溶岩を、石ではなく黒曜石（素材ID 24）にする。反応の条件と量は変えない。[回帰試験](tests/lava-quench.cjs)。
 
 - [x] PERF-005〜010 P0 v2.0.25。沈静した水・溶岩の湖の計算休止、粘る溶岩と熱による焼け岩、開始地点周辺の地形先読み、つながり直しの固定判定省略。PR #194〜#196・#198〜#201。[計測と限界](PERFORMANCE.md)。スマホ実機は未測定。
