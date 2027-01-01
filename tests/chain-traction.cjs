@@ -25,7 +25,7 @@ function fixture(angle,wall,owner=0,weight=8,size=1){
  const palette=html.match(/const weaponPalette=([^;]+);/)[1];
  vm.runInContext('const weaponPalette='+palette+';const chainSwordCuts=[7,10,14,17,21,24],chainSwordGap=5.4,chainSwordTicks={wind:5,uncoil:6,sweep:12,reseat:6},chainSwordPhases=["wind","uncoil","sweep","reseat"];'+src,c);
  const v=c.fixedWeapon('chain','sword','edge',7,16,8,55);v.special='chain';v.chainSize=size;c.customWeaponSprite(v);
- Object.assign(c,{battle:{},effectiveTool:()=>v,gamePaused:false,dash:0,counterActive:()=>false,tick:0,playerStun:0,grounded:()=>true,xrem:0,document:{getElementById:()=>({})},posePoint:(s,k,pose,o)=>({x:o.x+s.dir*(k.lx*Math.cos(pose.angle)-k.ly*Math.sin(pose.angle))*(pose.scaleX??1),y:o.y+(k.lx*Math.sin(pose.angle)+k.ly*Math.cos(pose.angle))*(pose.scaleY??1)})});
+ Object.assign(c,{battle:{},effectiveTool:()=>v,gamePaused:false,dash:0,counterActive:()=>false,riseForAction:()=>true,tick:0,playerStun:0,grounded:()=>true,xrem:0,document:{getElementById:()=>({})},posePoint:(s,k,pose,o)=>({x:o.x+s.dir*(k.lx*Math.cos(pose.angle)-k.ly*Math.sin(pose.angle))*(pose.scaleX??1),y:o.y+(k.lx*Math.sin(pose.angle)+k.ly*Math.cos(pose.angle))*(pose.scaleY??1)})});
  return {c,hits,body};
 }
 // same production entry for every attack

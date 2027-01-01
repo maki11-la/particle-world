@@ -21,7 +21,7 @@ function fixture(){
   keys:{left:false,right:false,hit:false},controlSources:new Map(),contextSources:new Set(),touchPointerOwners:new Map(),
   dropHeld:null,gamePaused:false,facility:null,pendingCharge:null,aim:null,partDrag:null,cutStart:null,
   document:{getElementById:id=>nodes[id]},rangedAimable:()=>false,effectiveTool:()=>c.weapon,isFirearm:()=>false,
-  counterActive:()=>false,expeditionMoveTap:()=>false,unlockSound(){},resetGamepadInput(){},clearExpeditionInput(){},
+  counterActive:()=>false,riseForAction:()=>true,expeditionMoveTap:()=>false,unlockSound(){},resetGamepadInput(){},clearExpeditionInput(){},
   touchMovement:{cancel(){}},releaseCharge(){},beginCharge(){c.chargeTicks=0;calls.push({mode:'charge'});},
   setRangedAim(a){c.adventure.boostAim=a;},startChainSword(aim=c.chainAim()){
    calls.push({mode:'slash',aim,dir:c.p.dir});c.activeSwing={chainSword:{traction:false}};

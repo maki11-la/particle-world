@@ -70,6 +70,9 @@ function runSample(distance){
 function frame(s,move){
  if(!s){
   if(move.counter)return 7;
+  if(move.slide)return 16;
+  if(move.low)return 27;
+  if(move.cling)return 28;
   if(move.air)return move.rising?28:29;
   if(move.guard)return 14;
   if(move.moving)return runSample(move.distance).i;

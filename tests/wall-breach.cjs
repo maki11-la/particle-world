@@ -64,7 +64,7 @@ assert.ok(walls>30&&kinds.size===3);console.log('PASS thick wall raster, grounde
   const intact=await scan(),startCount=intact.cells.filter(Boolean).length;
   await page.keyboard.down('ArrowRight');await ticks(20);await page.keyboard.up('ArrowRight');
   const blocked=await pos();assert.ok(blocked.x+blocked.w<=wall.x,'physical solid wall blocks walking');await snap('walls-blocked');
-  await page.keyboard.down('ArrowRight');await page.keyboard.press('Space');await ticks(10);await page.keyboard.press('Space');await ticks(50);await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowRight');await page.keyboard.press('Space');await ticks(10);await page.keyboard.press('Space');await ticks(130);await page.keyboard.up('ArrowRight'); // wall slide slows the fall back
   const notJumped=await pos();assert.ok(notJumped.x+notJumped.w<=wall.x&&notJumped.grounded,'actual double jump cannot pass high wall');
   assert.deepEqual((await scan()).cells,intact.cells,'jump does not damage barrier');
   let strikes=0,maxReleased=0,passed=null;
