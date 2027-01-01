@@ -10476,7 +10476,7 @@ let stackCache=null,stackStamp=0;
 function collectStackLoads(){
  if(facility?.unified&&!assemblyMode&&stackCache&&stackCache.stamp===stackStamp&&(facility.officeFloors?stackCache.layer===facility.layer:stackCache.cam===cam)&&stackCache.groups.length===groups.length&&groups.every((b,i)=>b===stackCache.groups[i]))return stackCache.loads;
  let bodies=[],at=assemblyMode?new Map():null,loads=new Map(),pressure=new Map();
- const ground=adventure&&!assemblyMode?[]:null;
+ const ground=adventure?.stream&&!assemblyMode?[]:null;
  function add(key,cells,foundation=[]){if(!cells.length)return;
   let weight=0,cy=0;for(let c of cells){let w=mass[c.m];weight+=w;cy+=c.y*w;at?.set(c.x+c.y*W,key)}
   bodies.push({key,cells,feet:new Set(foundation),weight,cy:cy/weight});
