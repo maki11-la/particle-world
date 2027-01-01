@@ -45,7 +45,7 @@ function seed(weapon,enemy=false){
     const t=adventure.tether,held=adventure.grab,b=watch>0?groups.find(q=>q.id===watch):null,enemy=enemies.find(e=>e.hp>0);
     const watchY=[108,109,110,111].map(y=>a[tx(48)+y*W]);
     return {tick,x:p.x,y:p.y,dir:p.dir,ground:grounded(),recoil:Number(recoil.toFixed(3)),
-     swing:!!activeSwing,boost:!!activeSwing?.boost,
+     swing:!!activeSwing,directedBoost:!!activeSwing?.directedBoost,boost:!!activeSwing?.boost,
      sword:activeSwing?.chainSword?{phase:activeSwing.chainSword.phase,spread:activeSwing.chainSword.frame.spread,
       parts:activeSwing.chainSword.frame.parts.length}:null,
      target:t?{x:t.x,y:t.y,fixed:t.fixed,bodyId:t.bodyId,enemy:t.enemy?.spawnId??null}:null,
@@ -65,10 +65,15 @@ function seed(weapon,enemy=false){
   ]){
    const base=await set('boostHammer',opts);
    await press(input);const begins=await obs(),steps=await step(9),last=steps.at(-1);
+   A.ok(begins.swing&&begins.directedBoost,name+' starts the current aimed hammer swing');
    boost[name]={grounded:base.ground,initial:begins.recoil,dx:last.x-base.x,groundAtFirst:steps[0].ground,boost:begins.boost};
+   if(opts.air)A.ok(steps.every(r=>r.recoil===0)&&last.x===base.x,name+' cannot propel the player without contact');
   }
-  A.deepEqual([boost.G_ground.initial,boost.G_air.initial,boost.G_left_air.initial,boost.F_air.initial],[4.3,4.3,-4.3,0]);
-  A.ok(boost.G_air.dx>7&&boost.G_left_air.dx<-7&&boost.G_air.groundAtFirst===false&&Math.abs(boost.F_air.dx)<5);
+  // The old G-key free impulse was replaced by contact-dependent recoil.
+  // tests/boost-hammer-aim.cjs verifies actual swept contact and bounded reaction.
+  A.deepEqual(Object.values(boost).map(x=>x.initial),[0,0,0,0]);
+  A.deepEqual(Object.values(boost).map(x=>x.boost),[true,true,true,false]);
+  A.deepEqual(Object.values(boost).map(x=>x.groundAtFirst),[true,false,false,false]);
   out.boost=boost;
 
   const g0=await set('gravityGun',{test:'grab'});A.ok(g0.body);

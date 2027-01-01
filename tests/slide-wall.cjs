@@ -63,6 +63,10 @@ const {harness}=require('./harness.cjs');
   assert.equal((await state()).h,10,'downward swipe slides');
   await page.mouse.up();await step(40);assert.equal((await state()).h,16);
 
+  // The guides that actually render in game explain the moves.
+  for(const id of ['keyboardGuide','gamepadGuide'])assert.match(await page.locator('#'+id).textContent(),/スライディング.*壁ずり・崖つかまり/,id);
+  assert.match(await page.locator('#expeditionBar').textContent(),/移動中はスライディング.*壁ずり・崖つかまり/);
+
   // A dash on the ground trails dust behind the heels; walking does not.
   const puffs=()=>run('feel.dust.filter(e=>e.r).map(e=>e.x-(p.x+p.w/2))');
   await room();await run('feel.dust=[]');await page.keyboard.down('d');await step(6);
