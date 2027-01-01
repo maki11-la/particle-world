@@ -16,7 +16,7 @@ function fixture(angle,wall,owner=0,weight=8,size=1){
   mass:[0,1,2,1,1,1,5],inside:(x,y)=>x>=0&&x<256&&y>=0&&y<256,
   solidAt:(x,y)=>wall(x,y),cellMaterial:()=>2,cellOwner:()=>owner,
   expeditionPlaneBounds:()=>({lo:0,hi:256}),weaponBody:id=>id===1?body:null,bodyCenter:b=>({x:b.rigid.x,y:b.rigid.y}),
-  feelNotice(){},syncExpeditionLauncher(){},swingSound(){},impact(...q){hits.push(q)},
+  feelNotice(){},syncExpeditionLauncher(){},chargeUI(){},swingSound(){},impact(...q){hits.push(q)},
   expeditionBodyImpulse(b,x,y,jx,jy){hits.push({jx,jy});b.vx+=jx/weight;b.vy+=jy/weight},
   smooth01:t=>t*t*(3-2*t),adventureIdlePose:()=>({angle:-.38}),grip:()=>({x:100,y:100}),
   posePoint:(s,k,pose,o)=>o};
