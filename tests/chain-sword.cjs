@@ -129,9 +129,10 @@ function seed(){
     if(mode==='hold'){
      const cdp=await page.context().newCDPSession(page);
      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1}]});
-     if(!old)A.ok(await go('readSword().shape'),'physical sword swing starts while the first finger is still down');
-     // Keep holding beyond the complete swing: no repeat is allowed at rest.
+     if(!old)A.equal(await go('readSword().shape'),null,'hold is not a strike until the gesture is classified on release');
+     // Keep holding past a normal swing duration: no strike or repeat before release.
      await page.waitForFunction(()=>swordTrace.frames.at(-1)?.tick>=touches[0]?.tick+46,undefined,{timeout:9000});
+     if(!old)A.equal(await go('swordTrace.starts.length'),0);
      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }else{
      const tap=()=>page.touchscreen.tap(point.x,point.y);
@@ -156,7 +157,7 @@ function seed(){
    if(old)continue;
    A.equal(swings.length,0,'no ordinary straight swipes are queued');
    A.equal(starts.length,1,'one completed physical swing, even during hold or rapid retaps');
-   if(!manual)A.equal(starts[0],r.touches[0].tick,'pointerdown starts the physical sword, not release or hold threshold');
+   if(!manual)A.equal(starts[0],r.touches[1].tick,'the first release commits exactly one tap strike');
    const shape=frames.filter(f=>f.shape);
    A.ok(shape.length&&shape[0].shape.angles.length===5);
    if(!['cover','floor','rear'].includes(mode)){
