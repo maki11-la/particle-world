@@ -13,6 +13,17 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
 
  // A real drag on the canvas places one stone body.
  await page.click('#buildToggle');await page.click('[data-build=stone]');
+ // The clicked button keeps focus: Space still jumps and B switches the mode.
+ const mode=()=>page.getAttribute('#buildToggle','aria-pressed');
+ await run('for(let t=0;t<60;t++)sim()');
+ const floor=await run('p.y');
+ await page.keyboard.down('Space');
+ const top=await run('(()=>{let y=p.y;for(let t=0;t<30;t++){sim();y=Math.min(y,p.y)}return y})()');
+ await page.keyboard.up('Space');
+ assert.ok(top<floor-3,'jumps while building');assert.equal(await mode(),'true');
+ await page.keyboard.press('b');assert.equal(await mode(),'false');
+ await page.keyboard.press('b');assert.equal(await mode(),'true');
+ await page.click('[data-build=stone]');await run('for(let t=0;t<90;t++)sim();draw(1)');
  const box=await page.locator('#game').boundingBox();
  await page.mouse.move(box.x+box.width*.25,box.y+box.height*.3);await page.mouse.down();
  await page.mouse.move(box.x+box.width*.33,box.y+box.height*.45,{steps:4});await page.mouse.up();

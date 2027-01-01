@@ -69,4 +69,4 @@ See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop
 
 地盤の支持力と沈下の比較場面：[`index.html?scene=adventure&groundLab=1`](index.html?scene=adventure&groundLab=1)（保存されない。詳細は [実装要件](IMPLEMENTATION_REQUIREMENTS.md)）。
 
-探索中は左上の「建築」で、画面をなぞって木・石・鉄・砂利を置けます（「撤去」は自分で置いた部材だけ）。
+探索中は左上の「建築」（キーボードは B）で、画面をなぞって木・石・鉄・砂利を置けます（「撤去」は自分で置いた部材だけ）。建築中もジャンプできます。
