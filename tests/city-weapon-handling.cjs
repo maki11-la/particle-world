@@ -69,7 +69,7 @@ const fs=require('node:fs'),path=require('node:path');
    const {intended:_,...summary}=result;console.log(JSON.stringify(summary));evidence.push(result);
    assert.equal(overlap,0,'visible accepted sprite never overlaps solid');
    if(started)assert.ok(ended);
-   if(weapon==='chainBlade'&&started){assert.equal(nativeLinks[0],5);assert.ok(Math.abs(nativeLinks[1]-3*(sizeOnly?.72:1))<1e-6);assert.ok(Math.abs(nativeLinks[2]-5.4*(sizeOnly?.72:1))<1e-6);}
+   if(weapon==='chainBlade'&&started){assert.equal(nativeLinks[0],5);assert.ok(Math.abs(nativeLinks[1]-3*(sizeOnly?.72:1))<1e-6);assert.ok(Math.abs(nativeLinks[2]-15*(sizeOnly?.72:1))<1e-6,'swing gap cap scales without changing the intended motion');}
    if(weapon==='blade'&&started){assert.equal(duration,24);assert.ok(authored,'same authored whole-body motion indoors and outdoors');}
    if(place==='street')assert.ok(started&&ended&&hit&&hp<setup.hp,'live original-motion attack must affect the native actor on an open street');
   }

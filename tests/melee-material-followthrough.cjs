@@ -16,19 +16,26 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
   })()`);
   assert.equal(await run(`effectiveTool().kind`),base==='blade'?'sword':'hammer');
   await page.keyboard.press('KeyF');
-  const result=await run(`(()=>{let maxAge=0,duration=0,soft=0,bounce=0,overlap=0,ownerErrors=0,ended=false,started=false,nativeMax=0;
+  const result=await run(`(()=>{let reaction=null;const reactionTicks=new Set();let maxAge=0,duration=0,soft=0,bounce=0,overlap=0,ownerErrors=0,ended=false,started=false,nativeMax=0;
    for(let i=0;i<90;i++){
     scopeThisTick=0;const begin=performance.now();sim();nativeMax=Math.max(nativeMax,performance.now()-begin);
     const s=activeSwing;if(!s){if(started){ended=true;break;}continue;}started=true;
-    maxAge=Math.max(maxAge,s.age);duration=s.duration;soft=Math.max(soft,s.softYieldCount||0);if(s.wallRebound)bounce++;
+    maxAge=Math.max(maxAge,s.age);duration=s.duration;soft=Math.max(soft,s.softYieldCount||0);if(s.wallRebound)bounce++;if(s.boostReaction){reaction={...s.boostReaction};reactionTicks.add(reaction.tick);}
     for(const b of groups)if(b.cells.some(i=>cellOwner(i)!==b.id))ownerErrors++;
     for(const c of s.pixels){const q=posePoint(s,c,s.pose,s.origin);if(solidAt(Math.round(q.x),Math.round(q.y)))overlap++;}
    }
-   return {maxAge,duration,soft,bounce,overlap,ownerErrors,ended,directChecks,massErrors,peakScope,nativeMax};})()`);
+   return {reaction,reactionCount:reactionTicks.size,maxAge,duration,soft,bounce,overlap,ownerErrors,ended,directChecks,massErrors,peakScope,nativeMax};})()`);
   console.log({weapon:base,material:m,width:w,finish,...result});
   assert.ok(result.ended);assert.equal(result.overlap,0,'weapon never occupies solid');assert.equal(result.ownerErrors,0,'body ownership remains coherent after each tick');assert.equal(result.massErrors,0,'each soft yield preserves every material cell');assert.ok(result.peakScope<=2,'bounded scoped regroupings per tick');
   if(finish){assert.ok(result.soft>0&&result.directChecks>0);assert.equal(result.maxAge,result.duration,'soft path actually completes the authored stroke');assert.equal(result.bounce,0,'no deflection when soft path opens');}
-  else {assert.ok(result.maxAge<result.duration&&result.bounce>0,'remaining solid causes recoil');if(m===6)assert.equal(result.soft,0,'iron cannot be bypassed as soft');else assert.ok(result.soft>0,'thick softer material can still chip before it stops the stroke');}
+  else {
+   if(base==='boostHammer'){
+    // The directed hammer now transfers momentum on contact rather than
+    // triggering the ordinary blade's abbreviated wall-rebound animation.
+    assert.ok(result.reaction?.x<0&&Math.abs(result.reaction.y)<1e-8,'iron wall pushes the hammer user away');
+    assert.ok(result.reaction.strength>0&&result.reaction.strength<=5.2,'bounded contact reaction');
+    assert.equal(result.reactionCount,1,'one reaction per swing');
+   }else assert.ok(result.maxAge<result.duration&&result.bounce>0,'remaining solid causes recoil');if(m===6)assert.equal(result.soft,0,'iron cannot be bypassed as soft');else assert.ok(result.soft>0,'thick softer material can still chip before it stops the stroke');}
  }
  assert.deepEqual(errors,[]);console.log('PASS material-dependent melee completion and deflection, exact direct mass, owner consistency, bounded regrouping');
 }finally{await h.close()}})().catch(e=>{console.error(e);process.exit(1)});

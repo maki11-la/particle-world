@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.37</title><style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Particle World v2.0.39</title><style>
 *{box-sizing:border-box}body{margin:0;background:#182329;color:#e9f1f4;font:14px system-ui;user-select:none;-webkit-user-select:none;overscroll-behavior:none}main{max-width:1000px;margin:auto;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}.buttons{display:flex;gap:6px;flex-wrap:wrap}canvas{display:block;width:100%;max-height:58dvh;object-fit:contain;background:#111;border-radius:8px;image-rendering:pixelated;touch-action:none}button,select{font:inherit;color:inherit;background:#2e444e;border:1px solid #526975;border-radius:8px;min-height:40px;padding:6px 12px;touch-action:none}button[data-key]{min-height:48px;min-width:46px;font-weight:bold}.active,button:active{background:#547d8e}small{color:#b3c7ce}input{flex:1;min-width:60px}details{background:#22343d;padding:8px;border-radius:8px;margin-top:8px}summary{cursor:pointer} @media(orientation:landscape) and (max-height:500px){main{padding-top:2px}canvas{max-height:55dvh}header{font-size:11px;margin:2px 0}button[data-key]{min-height:40px}button{min-height:32px;padding:4px 10px}details{margin-top:4px}}
 body.cinematic{background:#101719}body.cinematic main{max-width:1120px}body.cinematic canvas{max-height:68dvh;border-radius:3px}body.cinematic #materialInfo,body.cinematic #fruitCount,body.cinematic #comparison,body.cinematic #dustTest,body.cinematic #targetMaterial,body.cinematic #cascadeDemo,body.cinematic #assembly,body.cinematic #waveToggle,body.cinematic .tool,body.cinematic #fireDemo,body.cinematic #wind,body.cinematic #oxygenToggle,body.cinematic details{display:none}body.cinematic button,body.cinematic select{background:#263234;border-color:#485450}body.cinematic button:active{background:#50615c}body.matte #comparison,body.matte #targetMaterial,body.matte #waveToggle,body.matte #dustTest,body.matte #cascadeDemo,body.matte #cinematicDemo,body.matte #facilityDemo,body.matte #facilitySD,body.matte #combatDemo,body.matte #worldReset,body.matte #stats,body.matte #info{display:none}body.matte main{max-width:900px}body.matte .row:has(#targetMaterial) label{display:none}body.matte .row:has(#buildingDemo){justify-content:flex-start}body.matte #toolResult{display:block;min-height:1.5em}#demoNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 8px}#demoNav button{min-height:36px;font-weight:600;text-align:center}#demoNav button[aria-pressed="true"]{background:#476a79;border-color:#9ac1ce;color:#fff}body.primary-demo #legacyDemos,body.primary-demo #comparison,body.primary-demo #settingsRow>label,body.primary-demo #dustTest,body.primary-demo #fruitCount,body.primary-demo #worldReset,body.primary-demo #fireDemo,body.primary-demo #info,body.primary-demo #materialInfo,body.primary-demo main>details{display:none}body.primary-demo:not(.demo-building) #terrainTools{display:none}body.primary-demo:not(.demo-building) #waveToggle{display:none}body.primary-demo #stats{display:none}body.primary-demo #settingsRow{justify-content:flex-start}body.primary-demo #demoActions{justify-content:flex-start}body.primary-demo #toolResult{display:block}body.primary-demo #demoActions button{min-height:32px}body.demo-matte #heldTool,body.demo-matte #feelToggle{display:none}@media(orientation:landscape) and (max-height:500px){#demoNav{margin:2px 0 4px}#demoNav button{min-height:28px}}body.demo-building main{max-width:1400px}body.demo-building #stats,body.demo-adventure #stats{display:block}body.demo-building canvas{max-height:78dvh;border-radius:3px;background:#25323a}body.demo-building #terrainTools{gap:3px}body.demo-building #terrainTools button{min-height:28px;padding:3px 8px}body.demo-building #demoNav{margin:2px 0 4px}body.demo-building #demoNav button{min-height:28px}body.demo-building header{margin:1px 0} @media(orientation:landscape) and (max-height:500px){body.demo-building canvas{max-height:73dvh}body.demo-building main>.row{margin:2px 0}body.demo-building button[data-key]{min-height:34px}}#floorControls[hidden]{display:none}#floorControls{justify-content:flex-start;flex-wrap:wrap}#floorControls select{max-width:55%;min-height:32px}#floorControls button{min-height:32px}body.demo-building canvas{max-height:72dvh}body.demo-building #heldTool,body.demo-building #comparison,body.demo-building #dustTest{display:none}#demoNav{grid-template-columns:repeat(4,minmax(0,1fr))}body.demo-character main{max-width:940px}body.demo-character main>*:not(header):not(#demoNav):not(#characterScreen){display:none!important}body.demo-character #stats,body.demo-character #fruitCount{display:none!important}body.expedition #portrait{display:none!important}body.demo-character{overscroll-behavior:auto;user-select:auto;-webkit-user-select:auto}@media(max-width:550px){#demoNav{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Keep touch targets stationary. Opening the existing map recalls status even in safety. */
@@ -18,7 +18,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
 }
 #settingsRow{flex-wrap:wrap}#shakeSetting{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .playLabPanel{margin:8px 0;background:#172b31;border:1px solid #3e6468;border-radius:10px;padding:9px;color:#d9ebe9}.playLabPanel h1{font-size:17px;margin:0}.playLabPanel p,.playLabPanel output{font-size:12px;margin:5px 0}.playLabPanel output{display:block;color:#a8e7dc;min-height:1.25em}.playLabPanel small{font-size:11px;color:#bad2cb}.playLabControls,.playLabActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin:6px 0}.playLabControls label{min-width:0;display:grid;gap:2px;font-size:11px}.playLabControls label[hidden]{display:none}.playLabControls select,.playLabActions button{width:100%;min-width:0;min-height:44px;font-size:12px}.playLabPanel summary{cursor:pointer;font-size:12px}.labPlacement{cursor:crosshair;touch-action:none}body.play-lab #pauseToggle{display:none}
-</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.37</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
+</style></head><body><main><header><b><span id="buildTitle">Particle World v2.0.39</span></b><small id="stats">計測中</small><b id="fruitCount" style="color:#ffb5a3">リンゴ 0</b></header><nav id="demoNav" aria-label="メインメニュー"><button id="adventureDemo" aria-pressed="false">戦闘・探索</button><button id="characterDemo" aria-pressed="false">キャラクリ</button><button id="playLabDemo" aria-pressed="false">現象ラボ</button></nav><canvas id="game" width="264" height="132"></canvas><div id="combatHUD" hidden style="margin:5px 0"><div class="row"><b id="playerHP">HP 100/100</b><b id="battleStatus">WAVE 1/3</b><small id="dodgeStatus">回避可能</small><small id="worldClockHUD" hidden></small></div><div style="position:relative;height:7px;background:#39444c;border-radius:4px;overflow:hidden"><div id="hpTrail" style="position:absolute;inset:0 auto 0 0;background:#e6a05c;width:100%"></div><div id="hpBar" style="position:absolute;inset:0 auto 0 0;background:#6ac99a;width:100%;height:100%"></div></div><div id="parryHUD" role="group" aria-label="パリィのタイミング" hidden>
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
@@ -746,6 +746,20 @@ function terrainAnchor(j,solidWest){if(adventure?.stream){
 // the air. Look around each removed cell and drop whatever no longer reaches a
 // large mass or the edge of the streamed window.
 const floatingLimit=4000;
+// Caves are a cut through the rock: a mass generated without visible support is
+// held by the rock behind it. It stays up when chipped; only what has been cut
+// off a larger generated mass falls.
+function nativeIsland(cells){
+ const first=adventure.stream.initial,seen=new Set();
+ for(const j of cells)if(first[j])seen.add(j);
+ if(seen.size*2<cells.length)return false;
+ for(const j of seen){
+  if(seen.size>=cells.length*2)return false;
+  const x=j%W;
+  for(const n of [j-W,x?j-1:-1,x<W-1?j+1:-1,j+W])if(n>=0&&n<N&&first[n])seen.add(n);
+ }
+ return true;
+}
 let floatingSeen=null,floatingStamp=0;
 function dropFloating(){
  if(!(adventure?.stream?.generation>=16)){loosened.clear();return}
@@ -764,14 +778,16 @@ function dropFloating(){
     floatingSeen[n]=stamp;queue.push(n);
    }
   }
-  if(!held)for(const j of queue)floatingCells.add(j);
+  if(!held&&!nativeIsland(queue))for(const j of queue)floatingCells.add(j);
  }
  loosened.clear();
  if(floatingCells.size){dirty=true;rebuild();floatingCells.clear()}
 }
 // Terrain features are carved after plants are placed (a swamp clears the foot
-// of a tall tree, a pool the ground under one). A small generated clump with a
-// plant on it that reaches no larger mass or window edge is such a leftover.
+// of a tall tree, a pool the ground under one). A small generated clump above
+// ground, more plant than soil, that reaches no larger mass or window edge is
+// such a leftover. Overgrown rock hanging in a cave is not: removing it made
+// whole ledges come and go as the window moved.
 let removedFlora=0;
 function pruneFloatingFlora(cells,tint){
  if(!tint)return 0;
@@ -790,6 +806,9 @@ function pruneFloatingFlora(cells,tint){
    }
   }
   if(held)continue;
+  let plants=0,top=queue[0];for(const j of queue){if(cells[j]===4||cells[j]===5)plants++;if(j<top)top=j}
+  const s=adventure.stream;
+  if(plants*2<queue.length||s.y+((top/W)|0)>=WorldStream.naturalSurface(profile.world.seed,s.x+top%W))continue;
   for(const j of queue){cells[j]=0;tint[j]=0}
   removed+=queue.length;
  }
@@ -5301,9 +5320,11 @@ function chainSwordHand(s,phase,t){
   const [x,y]=drive.grip,dy=y-8;
   const handX=(p.x+p.w*.5)/R+s.dir*(x*Math.cos(a)-dy*Math.sin(a));
   const handY=p.y/R+8+x*Math.sin(a)+dy*Math.cos(a);
-  // On upward aim keep the backswing on the upper side of the body.
-  // Crossing the ±π wrap would otherwise wind through the ground.
-  const angle=a<0?Math.max(-Math.PI+.20,drive.angle+a):drive.angle+a;
+  // Near the floor, limit the backswing progressively for steep upward aim.
+  // The actual rigid blade otherwise clips the floor before reaching the ceiling.
+  const floorWind=a<-Math.PI/4&&solidAt(Math.round(p.x+p.w*.5),Math.round(p.y+p.h))
+    ?(-a-Math.PI/4)/(Math.PI/4):0;
+  const angle=a<0?Math.max(-Math.PI+.20+floorWind,drive.angle+a):drive.angle+a;
   if(phase==='wind'||phase==='reseat')return {x:hand.x/R+(handX-hand.x/R)*blend,y:hand.y/R+(handY-hand.y/R)*blend,angle:idle.angle+Math.atan2(Math.sin(angle-idle.angle),Math.cos(angle-idle.angle))*blend};
   return {x:handX,y:handY,angle};
  }
@@ -5401,12 +5422,40 @@ function chainKickTarget(e){
  const ux=d>.01?dx/d:Math.sign(e.x+e.w*.5-origin.x)||p.dir,uy=d>.01?dy/d:0;
  return {origin,x,y,ux,uy,reach:d/R};
 }
+// Keep a short, per-enemy follow-up window independently of the chain latch.
+function chainArmKick(s,e){
+ if(!e.hp)return;
+ const marks=adventure.chainKickReady??=new Map();
+ marks.set(e,{room:adventure.room,until:tick+180,start:tick,v:s.v});
+}
+function chainKickMark(e){
+ const mark=adventure.chainKickReady?.get(e);
+ return mark&&mark.room===adventure.room&&tick<mark.until&&e.hp>0?mark:null;
+}
+function stepChainKick(){
+ const marks=adventure.chainKickReady;
+ if(!marks?.size)return;
+ if(battle.result||effectiveTool()?.special!=='chain'){marks.clear();return;}
+ for(const [e] of marks)if(!chainKickMark(e)||!expeditionTargets(e.x,e.x+e.w).includes(e))marks.delete(e);
+ if(!marks.size||playerStun||counterActive()||grounded()||activeSwing?.chainSword?.traction||(activeSwing&&!activeSwing.chainSword)||adventure.chainKick?.until>tick)return;
+ let best=null;
+ for(const [e,mark] of marks){
+  if(tick<=mark.start)continue;
+  const q=chainKickTarget(e);
+  if(q&&(!best||q.reach<best.q.reach))best={e,q};
+ }
+ if(best)chainKick(null,best.e,best.q);
+}
 function chainKick(s,e,q){
- if(activeSwing!==s||!s.chainSword?.traction)return false;
- const source={v:{...s.v,name:'節剣・追撃キック',kind:'fist',special:'chain-kick',actorPower:Math.round((s.v.actorPower??23)*.85)},dir:Math.sign(q.ux)||p.dir,age:0,charge:1,finisher:true,origin:q.origin,hitOwners:new Set()};
+ const attached=!!(s&&activeSwing===s&&s.chainSword?.traction&&s.chainSword.anchor?.enemy===e),mark=chainKickMark(e);
+ if(!attached&&(s!==null||!mark||tick<=mark.start))return false;
+ const v=attached?s.v:mark.v;
+ const source={v:{...v,name:'節剣・追撃キック',kind:'fist',special:'chain-kick',actorPower:Math.round((v.actorPower??23)*.85)},dir:Math.sign(q.ux)||p.dir,age:0,charge:1,finisher:true,origin:q.origin,hitOwners:new Set()};
  if(!hitEnemy(source,e,{x:q.x,y:q.y,ux:q.ux,uy:q.uy,speed:1.5,contactSpeed:1.8,contactUx:q.ux,contactUy:q.uy}))return false;
  if(e.hp>0){e.vx=q.ux*4.2;e.vy=q.uy*3.2-.45;}
- releaseChainTraction();cool=Math.max(cool,14);
+ adventure.chainKickReady?.delete(e);
+ if(attached)releaseChainTraction();else if(activeSwing?.chainSword){activeSwing=null;syncExpeditionLauncher();chargeUI();}
+ cool=Math.max(cool,14);
  adventure.chainKick={room:adventure.room,start:tick,until:tick+11,ux:q.ux,uy:q.uy,reach:q.reach};
  p.dir=source.dir;recoil=Math.max(-5,Math.min(5,recoil*.4-q.ux*2.5));vy=Math.max(-4.5*R,Math.min(4.5*R,vy*.5-q.uy*2.5*R));
  feelNotice('節剣：追撃キック','#ffd99a',30);return true;
@@ -5605,7 +5654,7 @@ function advanceChainSword(s){
  c.phase=chainSwordPhases[chainSwordPhases.indexOf(phase)+1];c.age=0;
  if(c.phase==='uncoil')feelNotice('節剣：展開','#b7e9f4',18);
 }
-function stepWeaponSpecials(){if(battle.result)return;stepFlameWeapon();let v=effectiveTool(),o=grip(),h=adventure.grab;
+function stepWeaponSpecials(){stepChainKick();if(battle.result)return;stepFlameWeapon();let v=effectiveTool(),o=grip(),h=adventure.grab;
  if(h){let b=weaponBody(h.bodyId),e=h.enemy;if(tick>=h.until||(!b&&!e?.hp)){adventure.grab=null;syncExpeditionLauncher();}else{let q=b?bodyCenter(b):{x:e.x+e.w/2,y:e.y+e.h/2},dx=o.x+p.dir*13-q.x,dy=o.y-q.y,clamp=(x)=>Math.max(-2.6,Math.min(2.6,x));if(b)pushWeaponBody(b,clamp(dx*.18),clamp(dy*.18-.1));else{e.vx=clamp(dx*.18);e.vy=clamp(dy*.18-.15);e.state='stun';e.stun=8;}}}
  let t=adventure.tether;if(t&&(tick>=t.until||(t.enemy&&!t.enemy.hp)||(t.bodyId&&!weaponBody(t.bodyId))||(t.fixed&&!solidAt(t.x,t.y)))){adventure.tether=null;syncExpeditionLauncher();}
  let thrown=adventure.thrown;if(thrown){let b=weaponBody(thrown.bodyId),e=thrown.enemy;if(tick>=thrown.until||(!b&&!e?.hp)){adventure.thrown=null;}else{let q=b?bodyCenter(b):{x:e.x+e.w/2,y:e.y+e.h/2};for(let target of enemies){if(target===e||!target.hp||thrown.seen.has(target.id))continue;let x=target.x+target.w/2,y=target.y+target.h/2;if(Math.hypot(x-q.x,y-q.y)<8){let source={v:{name:'投擲',kind:'hammer',actorPower:22},dir:Math.sign(b?.vx||e?.vx||p.dir),origin:q,hitOwners:thrown.seen,charge:1};hitEnemy(source,target,{x,y,speed:1.4,ux:source.dir,uy:0});}}}}
@@ -8548,6 +8597,19 @@ function streamStart(gx,gy){
  for(const [id,rec] of Object.entries(profile.world.ecology?.sites||{}))ecoIndex(s,id,rec);
  enemies=[];adventure.drops=[];adventure.phase='explore';shownContext=null;
  streamLoad(s,gx,gy);
+ leaveRock();
+}
+// A save can lie where rock was missing when it was written. Step out to the
+// nearest free spot instead of starting walled in.
+function leaveRock(){
+ if(!rectOccupied(p.x,p.y))return;
+ const x0=p.x,y0=p.y;let best=null,near=Infinity;
+ for(let r=1;r<=90&&r*r<near;r++)for(let k=-r;k<=r;k++)for(const [dx,dy] of [[k,-r],[-r,k],[r,k],[k,r]]){
+  const x=x0+dx,y=y0+dy,far=dx*dx+dy*dy;
+  if(far<near&&x>1&&x+p.w<W-1&&y>1&&y+p.h<H-1&&!rectOccupied(x,y)){near=far;best=[x,y]}
+ }
+ if(!best)return;
+ [p.x,p.y]=best;vy=xrem=yrem=0;cam=Math.round(expViewTarget());snapExpeditionView();
 }
 function streamRecord(s){
  cityServiceRefresh(s);ecoStore();streamFlush(s);
@@ -9594,7 +9656,7 @@ function combatSweep(s,previous,prior,steps=1){
    let vx=pos.x-old.x,vy=pos.y-old.y;
    let speed=Math.hypot(vx,vy),q={x:cx,y:cy,ux:s.dir,uy:Math.sign(vy),speed:Math.max(.9,speed*2.4),contactSpeed:speed*steps,contactUx:speed>.001?vx/speed:s.dir,contactUy:speed>.001?vy/speed:0};
    const priorHit=s.hitOwners?.has(e.id),hit=!priorHit&&hitEnemy(s,e,q);
-   if(hit)s.hit=true;
+   if(hit){s.hit=true;if(s.chainSword&&e.hp>0)chainArmKick(s,e);}
    if((hit||priorHit)&&e.hp>0&&canCatch&&chainCanLatch(s,s.segmentIndex,cx,cy,s.chainSword.strikeSpread)){
     s.chainSword.pendingLatch={segment:s.segmentIndex,x:cx,y:cy,enemy:e};return;
    }
@@ -11606,7 +11668,7 @@ function expeditionQuickAttack(){
  adventure.attackHold=tick;if(dir&&!activeSwing)p.dir=dir;
  if(adventure.fireUntil>tick||counterActive()||dash||activeSwing||cool)pendingCharge=1;else swing(1);
 }
-function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword&&!activeSwing.chainSword.directed)return;if(activeSwing?.chainSword?.traction){releaseChainTraction();if(!grounded())return;}if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
+function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword&&!activeSwing.chainSword.directed)return;if(activeSwing?.chainSword?.traction){const enemy=activeSwing.chainSword.anchor?.enemy;releaseChainTraction();if(!enemy&&!grounded())return;}if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
 // Dash belongs to movement, without invincibility or an attack cancel.
 function expeditionMoveTap(dir,source=null){
  const prev=adventure.moveTap;
