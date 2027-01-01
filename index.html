@@ -22,7 +22,7 @@ body.expedition:not(:has(#expeditionMap[open])) #combatHUD.hudQuiet{visibility:h
  <b data-hud="phase"></b>
  <small aria-hidden="true">受付時間<span class="parryTrack"><span class="parryFill parryWindowFill"></span></span></small>
  <small aria-hidden="true">再使用<span class="parryTrack"><span class="parryFill parryRecoveryFill"></span></span></small>
-</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=62771eca9a51d8de"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=3e571adf3fdcd3ad"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=c8cff6bb90b584fd"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=d783ed8b8ff8b5e4"></script><script src="expedition-combat.js?v=eb7daf2010405ad3"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=231ebcae82a59a6c"></script><script src="world-city.js?v=c7c5dbc800b407d0"></script><script src="natural-materials.js?v=26007d85dfca3faf"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=cf032703d2ecaaf8"></script><script src="expedition.js?v=1326a095647e2024"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=1f46ff8546c41f98"></script><script src="elen-motion.js?v=04c3ef77c6c3de38"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
+</div></div><div class="row"><div class="buttons"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="buttons"><button data-key="jump">跳ぶ</button><button data-key="dash" id="dashButton">ダッシュ</button><button data-key="hit" id="hitButton">殴る</button></div></div><small id="keyboardGuide">キーボード：A/D・←/→ 移動｜W/Space 跳ぶ｜Shift/K ダッシュ｜F/J 攻撃｜1～4 武器・0 素手・[ ] 武器切替｜Q 攻撃角度｜R リセット｜破壊テスト Z/X 階・C 前後層｜遠征 E 調べる・I 所持品</small><div id="gamepadGuide" hidden><small>ゲームパッド（ブラウザーの標準配列・遠征／戦闘）：左スティック・十字キーの左右 移動｜A / × 跳ぶ｜X / □ 攻撃｜LB / L1 防御・回避｜Y / △ 遠征で調べる。接続後はボタンを離してスティックを中央へ。メニューはタッチ・マウス・キーボードで操作。</small></div><div class="row"><select id="heldTool" aria-label="武器"><option value="0">素手</option><option value="1">ウォーハンマー</option><option value="2">バトルアックス</option><option value="3">槍</option><option value="4">大剣</option><option value="6" hidden>木の棒</option><option value="7" hidden>ロケットランチャー</option></select><button id="comparison">比較場を初期化</button><select id="strikeAngle" aria-label="振り方"><option value="auto">地形に合わせる</option><option value="0">横振り</option><option value="-0.58">振り上げ</option><option value="0.58">振り下ろし</option></select></div><div class="row" id="demoActions"><button id="reset">初期化</button><button id="sectionView" hidden>流路表示</button><button id="detailToggle" hidden>粒子 2倍</button></div><div id="floorControls" class="row" hidden><select id="officeFloor" aria-label="フロア"><option value="0">1F 受付・執務</option><option value="1">2F 水回り・複合機</option><option value="2">3F 執務室</option><option value="3">4F 会議・休憩</option><option value="4">部材テスト</option></select><button id="layerToggle" aria-pressed="false">外装側へ</button><button id="ceilingToggle" aria-pressed="false">天井裏を表示</button></div><div class="row" id="settingsRow"><label>比較対象 <select id="targetMaterial"><option value="4">木</option><option value="2">石</option><option value="6">鉄</option><option value="7">ゴム</option><option value="3">砂</option><option value="1">土</option></select></label><button id="waveToggle">局所変形 ON</button><button id="soundToggle">効果音 ON</button><button id="feelToggle">打撃演出 強</button><span id="shakeSetting"><label for="shakeStrength">画面揺れ</label><select id="shakeStrength"><option value="off">なし</option><option value="low">弱</option><option value="normal" selected>標準</option><option value="high">強</option></select></span><button id="dustTest">破片越しに打撃</button></div><div class="row" id="legacyDemos"><button id="assembly" hidden style="display:none" disabled>組立場（停止中）</button><button id="cascadeDemo">連鎖破壊テスト</button><button id="cinematicDemo">全粒子施設</button><button id="depthSwitch" hidden>奥の層へ</button><button id="facilityDemo">施設 HD</button><button id="facilitySD">施設 標準</button><small id="assemblyHint" hidden style="display:none"></small></div><div class="buttons" id="assemblyControls" hidden style="display:none"><button id="pickPart">拾う／置く</button><button id="rotatePart">回転</button><button id="joinPart">接続</button><button id="detachPart">分離</button></div><small id="materialInfo"></small><div style="height:4px"></div><small id="toolResult">道具を選び、同じ対象を叩いて比較。</small><div class="buttons" id="terrainTools"><button class="tool active" data-tool="0">切断</button><button class="tool" data-tool="1">土</button><button class="tool" data-tool="2">石</button><button class="tool" data-tool="3">砂</button><button class="tool" data-tool="4">木</button><button class="tool" data-tool="6">鉄</button><button class="tool" data-tool="7">ゴム</button><button class="tool" data-tool="8">着火</button><button class="tool" data-tool="9">爆発</button><button class="tool" data-tool="10">消火</button><button class="tool" data-tool="11">加熱</button><button id="fireDemo">燃焼・爆発デモ</button><label>風 <select id="wind"><option value="-1">← 強</option><option value="-.5">← 弱</option><option value="0" selected>無風</option><option value=".5">弱 →</option><option value="1">強 →</option></select></label><button id="oxygenToggle">酸素表示 OFF</button><button id="worldReset">通常マップ</button></div><details><summary>重量・テスト設定</summary><div class="row"><select id="material"><option value="3">砂</option><option value="1">土</option><option value="2">石</option><option value="4">木</option><option value="6">鉄</option><option value="7">ゴム</option></select><input id="weight" type="range" min="0.2" max="8" step="0.1" value="0.7"><b id="weightValue">0.7</b></div><small id="masses">砂 0.7 / 土 1.6 / 石 4.5 / 木 0.9</small><div class="row"><button id="bury">砂で囲む実験</button><button id="power">押す力：100</button></div></details><small id="info">拳が届いた場所から衝撃が伝わる。材質や接続によって反応が変化します。</small></main><script src="particle-render.js?v=f653c3e6b215d746"></script><script src="particle-worker.js?v=74d69d8a35167282"></script><script src="particle-physics.js?v=62771eca9a51d8de"></script><script src="expedition-environment.js?v=4f2da99291c00348"></script><script src="expedition-sprites.js?v=88e3389da88e954c"></script><script src="expedition-play-lab.js?v=1c76bbb0fed851c3"></script><script src="expedition-view.js?v=e951202cc596458a"></script><script src="chain-sword-motion.js?v=422543f61062add3"></script><script src="chain-sword-physics.js?v=3eb826539388ad56"></script><script src="parkour-vault-motion.js?v=929c82f8394b1673"></script><script src="burst-arm-motion.js?v=e853c32fe89d0f67"></script><script src="expedition-combat-poses.js?v=d783ed8b8ff8b5e4"></script><script src="expedition-combat.js?v=eb7daf2010405ad3"></script><script src="facility-art.js?v=270a56ccb14dfa2e"></script><script src="world-ecology.js?v=c29bb74f110c12ec"></script><script src="natural-regions.js?v=a15d2b0ba8456c7e"></script><script src="natural-forest.js?v=7d075596222be4e9"></script><script src="natural-wetlands.js?v=a709d1956f65a7fc"></script><script src="natural-karst.js?v=115771099a458fb1"></script><script src="natural-cave-garden.js?v=b8c647850c0fce12"></script><script src="natural-mine.js?v=e8c2b1b24bfdaa93"></script><script src="world-stream.js?v=231ebcae82a59a6c"></script><script src="world-city.js?v=c7c5dbc800b407d0"></script><script src="natural-materials.js?v=26007d85dfca3faf"></script><script src="volcanic-surface.js?v=0cd70e1eb7a93878"></script><script src="world-prefetch.js?v=cf032703d2ecaaf8"></script><script src="expedition.js?v=1326a095647e2024"></script><script src="world-layout.js?v=b182fa15b28feea5"></script><script src="assets/characters/catalog.js?v=944fd701cf4cd75e"></script><script src="character-portrait.js?v=68d9df9347f5602f"></script><script src="expedition-ui.js?v=1f46ff8546c41f98"></script><script src="elen-motion.js?v=04c3ef77c6c3de38"></script><script src="gunblade-body-motion.js?v=36cdda3a5700da53"></script><script>
 (()=>{
 const c=document.getElementById('game'),g=c.getContext('2d');
 const playLab=new URLSearchParams(location.search).get('scene')==='play-lab';
@@ -2252,6 +2252,13 @@ function weaponMotion(v,aim,variant=0){
  return {wind,drive,end,prep};
 }
 // World-space aim is independent of the player's movement and is captured once per swing.
+function chainAimable(v=effectiveTool()){return !!adventure&&v?.special==='chain'}
+function chainAim(){
+ const a=adventure?.chainAim;
+ if(!Number.isFinite(a))return null;
+ const x=Math.cos(a),y=Math.sin(a),dir=Math.abs(x)<.00001?p.dir:Math.sign(x);
+ return {dir,aim:Math.atan2(y,Math.abs(x)),world:a};
+}
 function boostAimable(v=effectiveTool()){return !!adventure&&v?.special==='boost'}
 function boostAim(){
  const angle=adventure?.boostAim;
@@ -3434,6 +3441,7 @@ function characterJoints(){
    if(pose)return mantleRenderJoints(q,mantle,pose);
   }
  }
+ if(chain?.directed)return q;
  if(chain&&typeof ChainSwordMotion!=='undefined'&&!reducedMotion?.matches){
   const t=Math.min(1,chain.age/chainSwordTicks[chain.phase]);
   const pose=ChainSwordMotion.sample(chain.phase,t);
@@ -5174,6 +5182,10 @@ function manualRangedAim(){
  return adventure&&adventure.aimWeapon===heldTool&&Number.isFinite(adventure.aimAngle)?adventure.aimAngle:null;
 }
 function setRangedAim(angle){
+ if(chainAimable()){
+  adventure.chainAim=Number.isFinite(angle)?Math.atan2(Math.sin(angle),Math.cos(angle)):null;
+  syncFlameAim();syncExpeditionLauncher();return;
+ }
  if(boostAimable()){
   adventure.boostAim=Number.isFinite(angle)?Math.atan2(Math.sin(angle),Math.cos(angle)):null;
   syncFlameAim();return;
@@ -5186,15 +5198,15 @@ function setRangedAim(angle){
 }
 function syncFlameAim(){
  const panel=document.getElementById('flameAimPanel');if(!panel)return;
- const v=effectiveTool(),active=!!adventure&&(rangedAimable(v)||boostAimable(v));
+ const v=effectiveTool(),active=!!adventure&&(rangedAimable(v)||boostAimable(v)||chainAimable(v));
  panel.hidden=!active;if(!active)return;
- const boost=boostAimable(v),flame=v.special==='flame',angle=boost?(adventure.boostAim??(p.dir<0?Math.PI:0)):flame?flameAngle():gunbladeAim();
- const manual=boost?Number.isFinite(adventure.boostAim):flame?adventure.flameAngle!=null:manualRangedAim()!==null,deg=Math.round(angle*180/Math.PI);
+ const chain=chainAimable(v),boost=boostAimable(v),flame=v.special==='flame',angle=chain?(adventure.chainAim??(p.dir<0?Math.PI:0)):boost?(adventure.boostAim??(p.dir<0?Math.PI:0)):flame?flameAngle():gunbladeAim();
+ const manual=chain?Number.isFinite(adventure.chainAim):boost?Number.isFinite(adventure.boostAim):flame?adventure.flameAngle!=null:manualRangedAim()!==null,deg=Math.round(angle*180/Math.PI);
  const slider=document.getElementById('flameAngleInput');
- slider.min=boost?-180:-90;slider.max=boost?180:90;
- slider.value=deg;slider.setAttribute('aria-label',boost?'ハンマーの照準':flame?'火炎放射の照準':'射撃の照準');
+ slider.min=boost||chain?-180:-90;slider.max=boost||chain?180:90;
+ slider.value=deg;slider.setAttribute('aria-label',chain?'チェーンブレードの照準':boost?'ハンマーの照準':flame?'火炎放射の照準':'射撃の照準');
  document.getElementById('flameAngleValue').textContent=(manual?'手動 ':'自動 ')+(deg>0?'+':'')+deg+'°';
- document.getElementById('aimHelp').textContent=boost?'攻撃ボタンをドラッグ・離す／画面クリック・長押し／Z・X：回転、Q：自動':(flame?'画面ドラッグでも放射。':'スライダーで角度を固定。')+' Z/X：上下　Q：自動';
+ document.getElementById('aimHelp').textContent=chain?'F/J・攻撃：斬る／画面タップ・G：射出・解除（手動照準）／Z/X：回転、Q：自動':boost?'攻撃ボタンをドラッグ・離す／画面クリック・長押し／Z・X：回転、Q：自動':(flame?'画面ドラッグでも放射。':'スライダーで角度を固定。')+' Z/X：上下　Q：自動';
 }
 function aimBoostAt(q){
  const dx=q.x-(p.x+p.w/2),dy=q.y-(p.y+p.h/2);
@@ -5272,6 +5284,15 @@ function chainSwordHand(s,phase,t){
  const drive=typeof ChainSwordMotion!=='undefined'?ChainSwordMotion.driver?.(phase,t):null;
  // Only the hilt is animated. Feed its authored translation AND rotation
  // to the same solver which owns every distal section and its contacts.
+ if(s.chainSword.directed&&drive){
+  const a=s.aim,blend=phase==='wind'?u:phase==='reseat'?1-u:1;
+  const [x,y]=drive.grip,dy=y-8;
+  const handX=(p.x+p.w*.5)/R+s.dir*(x*Math.cos(a)-dy*Math.sin(a));
+  const handY=p.y/R+8+x*Math.sin(a)+dy*Math.cos(a);
+  const angle=drive.angle+a;
+  if(phase==='wind'||phase==='reseat')return {x:hand.x/R+(handX-hand.x/R)*blend,y:hand.y/R+(handY-hand.y/R)*blend,angle:idle.angle+Math.atan2(Math.sin(angle-idle.angle),Math.cos(angle-idle.angle))*blend};
+  return {x:handX,y:handY,angle};
+ }
  if(drive){
   if(phase==='wind'&&t<=0||phase==='reseat'&&t>=1)return {x:hand.x/R,y:hand.y/R,angle:idle.angle};
   const [x,y]=drive.grip;
@@ -5317,23 +5338,89 @@ function chainSwordSweepSegment(s,i,before,after){
  combatSweep(s,before.pose,before.start,1);
  collectSweptTerrain(s,before.pose,before.start,1);
 }
-function startChainSword(){
+function startChainSword(traction=false){
+ const aim=chainAim();
  if(!adventure||!battle||effectiveTool()?.special!=='chain'||activeSwing||cool||dash||counterActive()||
-    adventure.fireUntil>tick||battle.result||gamePaused||playerStun||!grounded()||vy<0)return false;
- const v=effectiveTool(),s={v,dir:p.dir,profile:'edge',charge:1,age:0,prep:0,prepAge:0,duration:29,
-  hitOwners:new Set(),hit:false,chainSword:{room:adventure.room,foot:p.y,sections:chainSwordSections(v),phase:'wind',age:0,size:v.chainSize||1}};
+    adventure.fireUntil>tick||battle.result||gamePaused||playerStun||(!aim&&(!grounded()||vy<0)))return false;
+ if(traction&&!aim)return false;
+ const v=effectiveTool(),s={v,dir:aim?.dir??p.dir,aim:aim?.aim??0,profile:'edge',charge:1,age:0,prep:0,prepAge:0,duration:29,
+  hitOwners:new Set(),hit:false,chainSword:{room:adventure.room,foot:p.y,sections:chainSwordSections(v),phase:'wind',age:0,size:v.chainSize||1,directed:!!aim,traction,worldAim:aim?.world}};
  const c=s.chainSword;
+ if(traction)return startChainTraction(s);
  c.physics=ChainSwordPhysics.create(chainSwordHand(s,'wind',0),s.dir,c.size);c.gapCap=c.physics.gapCap??chainSwordGap;
  c.frame=chainSwordWorld(c.physics.frame,'wind',0);
  if(chainSwordObstruction(s,c.frame))return false;
- activeSwing=s;adventure.attackHold=null;pendingCharge=null;recoil=xrem=0;swingTrail=[];
+ activeSwing=s;adventure.attackHold=null;pendingCharge=null;if(!c.directed)recoil=xrem=0;swingTrail=[];
  document.getElementById('toolResult').textContent='節剣：展開 → しなり斬り → 収納';
  swingSound(v.power*.6,0);return true;
+}
+function chainTractionHand(s,angle){
+ const dir=Math.abs(Math.cos(angle))<.00001?s.dir:Math.sign(Math.cos(angle));
+ s.dir=dir;
+ return {x:(p.x+p.w*.5)/R+2*Math.cos(angle),y:(p.y+p.h*.5)/R+2*Math.sin(angle),angle:Math.atan2(Math.sin(angle),Math.abs(Math.cos(angle)))};
+}
+function startChainTraction(s){
+ const c=s.chainSword,hand=chainTractionHand(s,c.worldAim);
+ c.gapCap=ChainSwordPhysics.gapCap*c.size;c.reach=ChainSwordPhysics.minReach(c.size);
+ const frame=ChainSwordPhysics.straight(hand,s.dir,c.size,c.reach);
+ if(chainSwordObstruction(s,frame,R)){feelNotice('節剣：射出する空間がない','#ffd99a',28);return false;}
+ c.phase='uncoil';c.frame=chainSwordWorld(frame,c.phase,0);
+ activeSwing=s;adventure.attackHold=null;pendingCharge=null;swingTrail=[];
+ syncExpeditionLauncher();swingSound(s.v.power*.6,0);return true;
+}
+function releaseChainTraction(){
+ if(!activeSwing?.chainSword?.traction)return;
+ activeSwing=null;cool=Math.max(cool,6);syncExpeditionLauncher();
+ feelNotice('節剣：解除','#b7e9f4',20);
+}
+function advanceChainTraction(s){
+ const c=s.chainSword,P=ChainSwordPhysics,probe=f=>chainSwordObstruction(s,f,R);
+ if(++c.age>180){releaseChainTraction();return;}
+ if(!c.anchor){
+  const hand=chainTractionHand(s,c.worldAim),next=Math.min(P.maxReach(c.size),c.reach+2.8);
+  const {safe,blocked}=P.cast(hand,s.dir,c.size,c.reach,next,probe);
+  if(!safe){releaseChainTraction();return;}
+  c.frame=chainSwordWorld(safe,'uncoil',safe.spread);
+  c.reach=P.minReach(c.size)+safe.spread*4*c.gapCap;
+  if(blocked){
+   // Only a real distal blade pixel, not an occluded hinge or empty ray.
+   if(blocked.segment!==c.sections.length-1||blocked.i===undefined||cellOwner(blocked.i)<0){releaseChainTraction();return;}
+   const tip=c.frame.parts.at(-1).end,id=cellOwner(blocked.i),b=weaponBody(id),center=b?bodyCenter(b):null;
+   c.anchor={x:tip.x,y:tip.y,hitX:blocked.x,hitY:blocked.y,id,m:cellMaterial(blocked.i),center,angle:b?.rigid?.angle||0};
+   c.length=c.reach;c.phase='sweep';c.age=0;c.contact={x:blocked.x,y:blocked.y};
+   feelNotice('節剣：接続・巻き取り','#b7e9f4',35);syncExpeditionLauncher();
+  }else if(next>=P.maxReach(c.size)-1e-6){releaseChainTraction();}
+  return;
+ }
+ const a=c.anchor,b=a.center?weaponBody(a.id):null;
+ if(a.center&&!b){releaseChainTraction();return;}
+ let x=a.x,y=a.y,hx=a.hitX,hy=a.hitY;
+ if(b){
+  const center=bodyCenter(b),angle=(b.rigid?.angle||0)-a.angle;
+  const transform=(x,y)=>({x:center.x+(x-a.center.x)*Math.cos(angle)-(y-a.center.y)*Math.sin(angle),y:center.y+(x-a.center.x)*Math.sin(angle)+(y-a.center.y)*Math.cos(angle)});
+  const tip=transform(x,y),hit=transform(hx,hy);x=tip.x;y=tip.y;hx=hit.x;hy=hit.y;
+ }
+ hx=Math.round(hx);hy=Math.round(hy);
+ if(!inside(hx,hy)||!solidAt(hx,hy)||cellOwner(hx+hy*W)!==a.id||cellMaterial(hx+hy*W)!==a.m){releaseChainTraction();return;}
+ const angle=Math.atan2(y-(p.y+p.h*.5),x-(p.x+p.w*.5)),hand=chainTractionHand(s,angle);
+ const dx=x/R-hand.x,dy=y/R-hand.y,d=Math.hypot(dx,dy),frame=P.straight(hand,s.dir,c.size,d);
+ if(!frame||probe(frame)){releaseChainTraction();return;}
+ c.frame=chainSwordWorld(frame,'sweep',1);c.contact={x:hx,y:hy};
+ c.length=Math.max(P.minReach(c.size),c.length-.43);
+ const ux=dx/d,uy=dy/d,radial=-(recoil*ux+vy/R*uy)+(b?((b.vx||0)*ux+(b.vy||0)*uy)/R:0);
+ const force=P.tension(d,c.length,radial),shares=P.loadShares(b?(b.rigid?.weight??b.cells.length*mass[a.m]):Infinity);
+ recoil=Math.max(-5,Math.min(5,recoil+ux*force*shares.player));
+ vy=Math.max(-4.5*R,Math.min(4.5*R,vy+uy*force*shares.player*R));
+ if(b&&force>0)expeditionBodyImpulse(b,hx,hy,-ux*force*36*shares.player*R,-uy*force*36*shares.player*R);
+ // Fixed structures receive the same contact-local material damage as a strike.
+ // No off-contact digging: the bond yields only under sustained tension.
+ if(!b&&force>1.15&&c.age%10===0)impact(hx,hy,force*9,-Math.sign(ux),{ux:-ux,uy:-uy,mode:'point',charge:1,worldActor:'player'});
 }
 function advanceChainSword(s){
  const c=s.chainSword;
  if(!adventure||adventure.room!==c.room||effectiveTool()?.special!=='chain'||battle.result||playerStun||
-    !grounded()||p.y!==c.foot){activeSwing=null;return;}
+    (!c.directed&&(!grounded()||p.y!==c.foot))){if(c.traction)releaseChainTraction();else activeSwing=null;return;}
+ if(c.traction){advanceChainTraction(s);return;}
  s.age++;c.age++;
  const phase=c.phase,t=Math.min(1,c.age/chainSwordTicks[phase]),attack=phase==='uncoil'||phase==='sweep',
   mode=phase==='wind'?'locked':attack?'free':'reel',hand=chainSwordHand(s,phase,t);
@@ -5383,9 +5470,9 @@ function stepWeaponSpecials(){if(battle.result)return;stepFlameWeapon();let v=ef
  let t=adventure.tether;if(t&&(tick>=t.until||(t.enemy&&!t.enemy.hp)||(t.bodyId&&!weaponBody(t.bodyId))||(t.fixed&&!solidAt(t.x,t.y)))){adventure.tether=null;syncExpeditionLauncher();}
  let thrown=adventure.thrown;if(thrown){let b=weaponBody(thrown.bodyId),e=thrown.enemy;if(tick>=thrown.until||(!b&&!e?.hp)){adventure.thrown=null;}else{let q=b?bodyCenter(b):{x:e.x+e.w/2,y:e.y+e.h/2};for(let target of enemies){if(target===e||!target.hp||thrown.seen.has(target.id))continue;let x=target.x+target.w/2,y=target.y+target.h/2;if(Math.hypot(x-q.x,y-q.y)<8){let source={v:{name:'投擲',kind:'hammer',actorPower:22},dir:Math.sign(b?.vx||e?.vx||p.dir),origin:q,hitOwners:thrown.seen,charge:1};hitEnemy(source,target,{x,y,speed:1.4,ux:source.dir,uy:0});}}}}
 }
-function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused||playerStun)return;let v=effectiveTool();if(v?.special==='flame')return;if(isFirearm(v)){if(!fireGunblade())adventure.shotQueued=tick+12;return;}if(activeSwing||cool||counterActive()||adventure.fireUntil>tick)return;
+function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused||playerStun)return;let v=effectiveTool();if(v?.special==='flame')return;if(isFirearm(v)){if(!fireGunblade())adventure.shotQueued=tick+12;return;}if(v?.special==='chain'&&activeSwing?.chainSword?.traction){releaseChainTraction();return;}if(activeSwing||cool||counterActive()||adventure.fireUntil>tick)return;
  if(v?.special==='boost'){swing(1.5);if(activeSwing){activeSwing.boost=true;expeditionBurst(p.x+p.w/2-activeSwing.dir*5,p.y+7,'#ffbf72',12);}return;}
- if(v?.special==='chain'){startChainSword();return;}
+ if(v?.special==='chain'){startChainSword(!!chainAim());return;}
  if(v?.special==='gravity'){grabOrThrow(v);return;}
  if(v?.special==='harpoon'){
   let t=adventure.tether;
@@ -5400,7 +5487,7 @@ function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused||pl
   dispatchProjectile(projectileSpecs.harpoon,o,tip,p.dir*Math.cos(angle),Math.sin(angle));cool=18;recoil=-p.dir*.8;expeditionBurst(o.x+p.dir*8,o.y,'#d4edf1',7);return;
  }
  swing(2);}
-function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;let v=effectiveTool();b.textContent=(v?.gunblade?'ガンブレード射撃':v?.special==='harpoon'&&adventure?.tether?(adventure.tether.fixed?'アンカー移動':'引き寄せ'):adventure?.grab?'投げる / 射出':v?.special==='flame'?'放射 [G長押し]':v?.action||'攻撃')+(v?.special==='flame'?'':' [G]');}
+function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;let v=effectiveTool();b.textContent=(v?.special==='chain'?(activeSwing?.chainSword?.traction?'解除':chainAim()?'射出':v.action):v?.gunblade?'ガンブレード射撃':v?.special==='harpoon'&&adventure?.tether?(adventure.tether.fixed?'アンカー移動':'引き寄せ'):adventure?.grab?'投げる / 射出':v?.special==='flame'?'放射 [G長押し]':v?.action||'攻撃')+(v?.special==='flame'?'':' [G]');}
 function expRoom(){return Expedition.map.allRooms.find(r=>r.id===adventure.room)}
 // Stage C: one plane covers the whole generated world. The four
 // frame slots are storage segments of a single continuous terrain,
@@ -8533,9 +8620,10 @@ function drawFlamePackets(){
 }
 function drawExpeditionEffects(){
  if(!adventure)return;g.save();
- if(boostAimable()&&!activeSwing&&Number.isFinite(adventure.boostAim)){
-  const a=adventure.boostAim,x=p.x+p.w/2-cam,y=p.y+p.h/2;
-  g.strokeStyle='#ffd08b';g.lineWidth=1;g.globalAlpha=.8;g.beginPath();
+ const chainContact=activeSwing?.chainSword?.contact;if(chainContact){g.strokeStyle='#b7e9f4';g.lineWidth=.85;g.beginPath();g.arc(chainContact.x-cam,chainContact.y,2.5,0,Math.PI*2);g.stroke();}
+ if(!activeSwing&&(boostAimable()&&Number.isFinite(adventure.boostAim)||chainAimable()&&Number.isFinite(adventure.chainAim))){
+  const a=chainAimable()?adventure.chainAim:adventure.boostAim,x=p.x+p.w/2-cam,y=p.y+p.h/2;
+  g.strokeStyle=chainAimable()?'#b7e9f4':'#ffd08b';g.lineWidth=1;g.globalAlpha=.8;g.beginPath();
   g.moveTo(x+Math.cos(a)*10,y+Math.sin(a)*10);g.lineTo(x+Math.cos(a)*22,y+Math.sin(a)*22);g.stroke();
   g.beginPath();g.arc(x+Math.cos(a)*24,y+Math.sin(a)*24,2,0,Math.PI*2);g.stroke();g.globalAlpha=1;
  }if(counterActive()){let q=adventure.counterFX,a=(tick-q.start)/14,x=q.x-cam,y=q.y,r=4+a*31;g.globalAlpha=1-a;g.strokeStyle='#baf5ff';g.lineWidth=3*(1-a)+.5;g.beginPath();g.ellipse(x,y,r,r*.68,0,0,Math.PI*2);g.stroke();g.strokeStyle='#fff3bb';g.lineWidth=1.4;g.beginPath();g.ellipse(x,y,r*.68,r*.46,0,0,Math.PI*2);g.stroke();for(let k=0;k<8;k++){let a0=k*Math.PI/4+.2;g.beginPath();g.moveTo(x+Math.cos(a0)*r*.42,y+Math.sin(a0)*r*.42);g.lineTo(x+Math.cos(a0)*r*1.1,y+Math.sin(a0)*r*.85);g.stroke();}if(a<.28){g.globalAlpha=(1-a/.28)*.9;g.fillStyle='#f6ffff';g.fillRect(x-3,y-12,6,24);g.fillRect(x-12,y-3,24,6);}g.globalAlpha=1;}for(let f of adventure.flameImpact||[]){g.globalAlpha=f.t/5;g.fillStyle='#ffb14b';g.fillRect(f.x-cam-1.5,f.y-1.5,3,3);g.fillStyle='#fff0a8';g.fillRect(f.x-cam-.7,f.y-.7,1.4,1.4);}drawFlamePackets();let tether=adventure.tether,hold=adventure.grab,h=hold||tether;if(h){let b=weaponBody(h.bodyId),e=h.enemy,q=b?bodyCenter(b):e?{x:e.x+e.w/2,y:e.y+e.h/2}:{x:h.x,y:h.y};if(Number.isFinite(q.x)){let o=grip();g.strokeStyle=hold?'#5ed9d1':'#a99476';g.lineWidth=hold?1.3:.7;g.beginPath();g.moveTo(o.x-cam,o.y);g.lineTo(q.x-cam,q.y);g.stroke();}}for(let m of bulletMarks){if(!sameExpeditionPlane(m.room,adventure.room))continue;let x=Math.round((m.enemy?m.enemy.x+m.ox:m.x)-cam),y=Math.round(m.enemy?m.enemy.y+m.oy:m.y);g.globalAlpha=m.enemy?Math.min(1,m.t/5):Math.min(.9,m.t/20);if(m.enemy||m.t>m.life-7){g.fillStyle='#fff1bc';g.fillRect(x-2,y-2,5,5);g.fillStyle='#f3ad55';g.fillRect(x-4,y-1,2,2);g.fillRect(x+4,y,2,2);g.fillRect(x,y-4,2,2);}else{g.fillStyle='#202a31';g.fillRect(x-1,y-1,3,3);g.fillStyle='#86959d';g.fillRect(x-1,y+2,3,1);}}if(adventure.muzzle&&isFirearm(effectiveTool())){let q=displayedPose(),m=posePoint(q.s,q.v.muzzle||gunbladeMuzzle,q.pose,q.o);g.globalAlpha=adventure.muzzle.t/4;g.save();g.translate(m.x-cam,m.y);g.scale(q.dir,1);g.rotate(q.pose.angle);g.fillStyle='#ed953f';g.beginPath();g.moveTo(0,0);g.lineTo(3,-4);g.lineTo(5,-2);g.lineTo(12,0);g.lineTo(5,2);g.lineTo(3,4);g.closePath();g.fill();g.fillStyle='#fff0ad';g.fillRect(0,-1.5,8,3);g.fillRect(2,-3,2,6);g.fillStyle='#fffdf2';g.fillRect(0,-.5,5,1);g.restore();}g.globalAlpha=1;if(adventure.parryUntil>tick){let x=p.x+p.w/2-cam,y=p.y+8;g.strokeStyle='#c1f7ff';g.lineWidth=2;g.beginPath();g.arc(x,y,13,p.dir>0?-1.25:Math.PI-1.25,p.dir>0?1.25:Math.PI+1.25);g.stroke();}ExpeditionView.drawChips(g,adventure.fx,cam);
@@ -8874,6 +8962,17 @@ function labPreset(id){
   snapExpeditionView();refreshExpeditionContext();
   return '左は土、中央は石、右は鉄の床。下を狙って反力を比較し、石壁・鉄壁や足場でも試せます。長押しで溜め、離して攻撃。';
  }
+ if(id==='chain-sword-traction'){
+  for(let x=46;x<174;x++){for(let y=36;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}
+  for(let x=110;x<116;x++)for(let y=53;y<112;y++)put(x,y,6,0);
+  for(let x=71;x<114;x++)for(let y=72;y<76;y++)put(x,y,2,0);
+  for(let x=48;x<54;x++)for(let y=96;y<110;y++)put(x,y,4,0);
+  rebuild();p.x=76;p.y=96;p.dir=1;
+  profile.equipped.weapon='lab-chainBlade';applyEquipment();
+  adventure.chainAim=null;syncFlameAim();syncExpeditionLauncher();
+  snapExpeditionView();refreshExpeditionContext();
+  return '天井・鉄壁をタップして節を射出。再タップで解除。左側の木でも試せます。照準を合わせて攻撃すると斬撃。';
+ }
  if(id==='chain-sword'||id==='chain-sword-cover'){
   for(let x=55;x<164;x++){
    for(let y=40;y<112;y++)put(x,y,0);
@@ -8971,11 +9070,11 @@ function drawFeelHUD(viewY=0){
  g.restore();
 }
 function cancelPlayerAttack(){
- const wasAiming=adventure?.aiming;
+ const wasAiming=adventure?.aiming,wasChain=activeSwing?.chainSword?.traction;
  if(adventure){adventure.attackHold=null;adventure.aiming=false;adventure.shotQueued=0;adventure.fireUntil=0;adventure.muzzle=null;adventure.counterFX=null;adventure.flameF=adventure.flameG=adventure.flameP=false;}
  activeSwing=null;pendingCharge=null;releaseCharge(true);chargePreview=null;comboUntil=0;swingTrail=[];
  // A shot can be waiting for release without a melee charge to refresh its label.
- if(wasAiming)chargeUI();
+ if(wasAiming)chargeUI();if(wasChain)syncExpeditionLauncher();
 }
 function combatDodge(){
  if(adventure)return expeditionParry();
@@ -11345,7 +11444,7 @@ function expeditionQuickAttack(){
  adventure.attackHold=tick;if(dir&&!activeSwing)p.dir=dir;
  if(adventure.fireUntil>tick||counterActive()||dash||activeSwing||cool)pendingCharge=1;else swing(1);
 }
-function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword)return;if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
+function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword&&!activeSwing.chainSword.directed)return;if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
 // Dash belongs to movement, without invincibility or an attack cancel.
 function expeditionMoveTap(dir,source=null){
  const prev=adventure.moveTap;
@@ -11699,7 +11798,7 @@ window.addEventListener('keydown',e=>{
   return;
  }
  let code=e.code;
- if(adventure&&(rangedAimable()||boostAimable())&&(code==='KeyZ'||code==='KeyX'||code==='KeyQ')){e.preventDefault();if(code==='KeyQ'){if(!e.repeat)setRangedAim(null);}else setRangedAim((boostAimable()?(adventure.boostAim??(p.dir<0?Math.PI:0)):effectiveTool()?.special==='flame'?flameAngle():gunbladeAim())+(code==='KeyZ'?-1:1)*Math.PI/36);return;}
+ if(adventure&&(rangedAimable()||boostAimable()||chainAimable())&&(code==='KeyZ'||code==='KeyX'||code==='KeyQ')){e.preventDefault();if(code==='KeyQ'){if(!e.repeat)setRangedAim(null);}else setRangedAim((chainAimable()?(adventure.chainAim??(p.dir<0?Math.PI:0)):boostAimable()?(adventure.boostAim??(p.dir<0?Math.PI:0)):effectiveTool()?.special==='flame'?flameAngle():gunbladeAim())+(code==='KeyZ'?-1:1)*Math.PI/36);return;}
  if(!fixedKeys.has(code))return;
  e.preventDefault();if(e.repeat)return;
  if(/^Digit[0-4]$/.test(code))keyboardWeapon(Number(code.slice(-1)));
@@ -11724,11 +11823,13 @@ let cutStart=null;
 function coords(e){let r=c.getBoundingClientRect(),viewH=facility?.officeFloors?60*R:adventure?.room?expeditionViewHeight:H,scale=Math.min(r.width/V,r.height/viewH),v=assemblyMode?assemblyView:{x:0,y:0,scale:1};return {x:(adventure?.room?expViewPixel:cam)+v.x+(V/2+((e.clientX-r.left-(r.width-V*scale)/2)/scale-V/2)/(c.worldZoom||1))/v.scale,y:(adventure?.room?expViewYPixel:officeViewY())+v.y+(viewH/2+((e.clientY-r.top-(r.height-viewH*scale)/2)/scale-viewH/2)/(c.worldZoom||1))/v.scale}}
 function touch(e){let {x,y}=coords(e);if(!tool){aim={x,y};return}if(aim){let n=Math.min(100,Math.max(1,Math.ceil(Math.hypot(x-aim.x,y-aim.y))));for(let i=1;i<=n;i++)paint(aim.x+(x-aim.x)*i/n,aim.y+(y-aim.y)*i/n)}else paint(x,y);aim={x,y}}
 c.onpointerdown=e=>{e.preventDefault();if(gamePaused)return;
+ if(chainAimable()&&e.button===0){unlockSound();if(activeSwing?.chainSword?.traction)releaseChainTraction();else{aimBoostAt(coords(e));startChainSword(true);}return;}
  if(boostAimable()&&e.button===0){
   finishControlPointer(e.pointerId,true);trackTouchPointer(e);try{c.setPointerCapture(e.pointerId)}catch{}
   aimBoostAt(coords(e));pressControl('pointer:'+e.pointerId,'hit');return;
  }if(adventure&&effectiveTool()?.special==='flame'){c.setPointerCapture(e.pointerId);adventure.flamePointer=e.pointerId;aimFlameAt(coords(e));setFlameInput('P',true);return;}if(facility){unlockSound();if(!facility.unified)return}if(battle)return;c.setPointerCapture(e.pointerId);if(tool>=8){let q=coords(e);if(tool===8)igniteAt(q.x,q.y);else if(tool===9)blastAt(q.x,q.y);else if(tool===10)extinguishAt(q.x,q.y);else {aim=q;heatAt(q.x,q.y)}return}if(assemblyMode){beginPartDrag(coords(e));return;}if(!tool)cutStart=coords(e);touch(e)};
 c.onpointermove=e=>{if(gamePaused)return;
+ if(chainAimable()&&e.pointerType==='mouse'){aimBoostAt(coords(e));return;}
  if(boostAimable()&&(e.pointerType==='mouse'||controlSources.get('pointer:'+e.pointerId)==='hit')){
   aimBoostAt(coords(e));return;
  }if(adventure&&effectiveTool()?.special==='flame'&&adventure.flamePointer===e.pointerId){aimFlameAt(coords(e));return;}if((facility&&!facility.unified)||battle)return;if(tool>=8){if(tool===11&&aim)aim=coords(e);return}if(assemblyMode){movePartDrag(coords(e));return}if(aim)touch(e)};
@@ -11741,7 +11842,7 @@ function sim(){if(pendingTopology)return;tick++;streamStep();mass[5]=coherentWoo
 
 
 
- }let startX=p.x,startY=p.y,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&boostAimable()&&!Number.isFinite(adventure.boostAim))syncFlameAim();if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit||effectiveTool()?.special==='chain')adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&(!activeSwing||activeSwing.directedBoost)&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod||activeSwing?.chainSword){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing){
+ }let startX=p.x,startY=p.y,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&(boostAimable()&&!Number.isFinite(adventure.boostAim)||chainAimable()&&!Number.isFinite(adventure.chainAim)))syncFlameAim();if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit||effectiveTool()?.special==='chain')adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&(!activeSwing||activeSwing.directedBoost||activeSwing.chainSword?.directed)&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod||activeSwing?.chainSword&&!activeSwing.chainSword.directed){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing){
  if(boostAimable())chargeMotion=boostMotion(boostAim().aim);
  chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));
  }if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();

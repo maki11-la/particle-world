@@ -144,5 +144,30 @@
   if(!result.frame)return false;
   Object.assign(state,create(drive,state.dir,state.size));return true;
  }
- return {create,step,separate,seat,lengths,gapCap};
+ // Straight, tensioned configuration uses exactly the same rigid sections
+ // and limits as the free swing. Coordinates are in solver units.
+ const minReach=size=>24*size,maxReach=size=>(24+4*gapCap)*size;
+ function straight(pin,dir,size,reach){
+  if(reach<minReach(size)-1e-6||reach>maxReach(size)+1e-6)return null;
+  return geometry(pin,lengths.map(()=>pin.angle),clamp((reach-minReach(size))/4,0,gapCap*size),dir,size,gapCap*size);
+ }
+ function cast(pin,dir,size,from,to,probe){
+  let safe=null,blocked=null;
+  const count=Math.max(1,Math.ceil(Math.abs(to-from)/.4));
+  for(let i=0;i<=count;i++){
+   const frame=straight(pin,dir,size,lerp(from,to,i/count));
+   if(!frame)break;
+   blocked=probe(frame);if(blocked)break;
+   safe=frame;
+  }
+  return {safe,blocked};
+ }
+ function tension(distance,length,radialSpeed){
+  return distance<length?0:clamp((distance-length)*.28+radialSpeed*.12,0,1.8);
+ }
+ function loadShares(weight){
+  const player=Number.isFinite(weight)?clamp(weight/(weight+36),0,1):1;
+  return {player,body:1-player};
+ }
+ return {create,step,separate,seat,lengths,gapCap,minReach,maxReach,straight,cast,tension,loadShares};
 });
