@@ -5336,9 +5336,17 @@ function chainSwordObstruction(s,frame,scale=1){
  }
  return null;
 }
-function chainSwordSweepSegment(s,i,before,after){
+// Only the outer 7 of 24 weapon units (the last two rigid sections)
+// can latch, and only after the blade has opened away from the fighter.
+function chainCanLatch(s,segment,x,y,spread){
  const c=s.chainSword;
- s.segmentIndex=i;s.pixels=c.sections[i].pixels;s.actorCells=null;
+ return !!c&&!c.traction&&segment>=c.sections.length-2&&
+  (c.phase==='uncoil'||c.phase==='sweep')&&spread>=.22&&
+  Math.hypot(x-p.x-p.w*.5,y-p.y-p.h*.5)>=Math.max(20,30*c.size)*R;
+}
+function chainSwordSweepSegment(s,i,before,after,spread){
+ const c=s.chainSword;
+ c.strikeSpread=spread;s.segmentIndex=i;s.pixels=c.sections[i].pixels;s.actorCells=null;
  s.origin=after.start;s.pose=after.pose;
  combatSweep(s,before.pose,before.start,1);
  collectSweptTerrain(s,before.pose,before.start,1);
@@ -5373,12 +5381,13 @@ function chainTerrainHit(s,hit,frame,speed,ux,uy){
  if(!s.sweptTerrain)s.sweptTerrain=new Map();
  if(!s.sweptTerrainSeen)s.sweptTerrainSeen=new Set();
  if(!s.sweptTerrainSeen.has(hit.i))s.sweptTerrain.set(hit.i,{...hit,speed,ux,uy,mode:s.profile});
+ if(!chainCanLatch(s,hit.segment,hit.x,hit.y,frame.spread))return false;
  s.chainSword.pendingLatch={segment:hit.segment,x:hit.x,y:hit.y,id:cellOwner(hit.i),m:cellMaterial(hit.i)};
  return true;
 }
 function chainLatch(s,frame){
  const c=s.chainSword,q=c.pendingLatch;delete c.pendingLatch;
- if(!q)return false;
+ if(!q||!chainCanLatch(s,q.segment,q.x,q.y,frame.spread))return false;
  if(q.enemy?!q.enemy.hp:!solidAt(q.x,q.y)||cellOwner(q.x+q.y*W)!==q.id||cellMaterial(q.x+q.y*W)!==q.m)return false;
  const joint=frame.parts[q.segment].start,b=q.enemy?null:weaponBody(q.id),center=b?bodyCenter(b):null;
  const suffix=frame.parts.slice(q.segment).map(part=>({start:part.start,end:part.end,pose:part.pose}));
@@ -5388,7 +5397,7 @@ function chainLatch(s,frame){
  c.traction=true;c.directed=true;c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;
  const d=Math.hypot(joint.x-frame.hand.x,joint.y-frame.hand.y)/R+3*c.size;
  c.length=d;c.holdLength=Math.min(d,Math.max((7+ChainSwordPhysics.lengths.slice(0,q.segment).reduce((a,b)=>a+b,0)+4)*c.size,d*.70));c.distance=d;c.phase='sweep';c.age=0;c.contact={x:q.x,y:q.y};c.frame=frame;
- feelNotice('節剣：命中・接続（再入力で解除）','#b7e9f4',55);syncExpeditionLauncher();chargeUI();return true;
+ feelNotice('節剣：先端接続（ジャンプ・攻撃で解除）','#b7e9f4',55);syncExpeditionLauncher();chargeUI();return true;
 }
 function advanceChainTraction(s){
  const c=s.chainSword,P=ChainSwordPhysics,probe=f=>chainSwordObstruction(s,f,R);
@@ -5436,12 +5445,28 @@ function advanceChainTraction(s){
  }
  if(!frame||obstruction||span<.01){releaseChainTraction();return;}
  c.frame=chainSwordWorld(frame,'sweep',1);c.contact={x:hx,y:hy};
- c.length=Math.max(c.holdLength,c.length-.65);
  const ux=dx/span,uy=dy/span,radial=d-c.distance;
+ const input=(keys.right?1:0)-(keys.left?1:0);
+ // Initial reel still lifts the fighter. Once the player swings, the
+ // spool pays out under outward movement and then holds the new length.
+ // Leave elastic headroom before the actual rigid-link limit.
+ const capacity=(7+P.lengths.slice(0,a.segment).reduce((sum,n)=>sum+n,0)+a.segment*P.tractionGapCap+3)*c.size;
+ const maxLength=capacity-10*c.size;
+ if(input){
+  c.manualSpool=true;
+  if(-ux*input>.05)c.length=Math.max(c.length,Math.min(maxLength,d+.8*c.size,c.length+.8*c.size));
+  recoil=Math.max(-5,Math.min(5,recoil+input*.42));
+ }else if(!c.manualSpool)c.length=Math.max(c.holdLength,c.length-.65);
  c.distance=d;
  const force=P.tension(d,c.length,radial),shares=P.loadShares(e?Math.max(8,e.w*e.h*.25):b?(b.rigid?.weight??b.cells.length*mass[a.m]):Infinity);
  recoil=Math.max(-5,Math.min(5,recoil+ux*force*shares.player));
  vy=Math.max(-4.5*R,Math.min(4.5*R,vy+uy*force*shares.player*R));
+ // At the cable's physical limit remove only outward radial momentum,
+ // never the tangential velocity that produces the pendulum swing.
+ if(!e&&!b&&d>=capacity-6*c.size){
+  const outward=Math.max(0,-(recoil*ux+vy/R*uy));
+  recoil+=ux*outward;vy+=uy*outward*R;
+ }
  if(b&&force>0)expeditionBodyImpulse(b,hx,hy,-ux*force*36*shares.player*R,-uy*force*36*shares.player*R);
  // Fixed structures receive the same contact-local material damage as a strike.
  // No off-contact digging: the bond yields only under sustained tension.
@@ -5470,7 +5495,7 @@ function advanceChainSword(s){
  const frame=ChainSwordPhysics.step(c.physics,hand,mode,probe,(before,next)=>{
   if(!attack)return;
   const a=chainSwordWorld(before,phase,t),b=chainSwordWorld(next,phase,t);
-  for(let k=0;k<b.parts.length;k++)if(chainSwordSweepSegment(s,k,a.parts[k],b.parts[k]))return true;
+  for(let k=0;k<b.parts.length;k++)if(chainSwordSweepSegment(s,k,a.parts[k],b.parts[k],next.spread))return true;
  },(hit,before,intended)=>{
   if(!attack||hit.i===undefined)return;
   const part=hit.segment,a=before.parts[part],b=intended.parts[part];
@@ -8997,15 +9022,15 @@ function labPreset(id){
  }
  if(id==='chain-sword-traction'){
   for(let x=18;x<190;x++){for(let y=20;y<112;y++)put(x,y,0);for(let y=112;y<H;y++)put(x,y,2,0);}
-  for(let x=146;x<156;x++)for(let y=44;y<112;y++)put(x,y,6,0);
-  for(let x=58;x<156;x++)for(let y=48;y<54;y++)put(x,y,2,0);
+  for(let x=170;x<180;x++)for(let y=44;y<112;y++)put(x,y,6,0);
+  for(let x=58;x<180;x++)for(let y=48;y<54;y++)put(x,y,2,0);
   for(let x=32;x<40;x++)for(let y=96;y<110;y++)put(x,y,4,0);
   rebuild();p.x=92;p.y=96;p.dir=1;
   profile.equipped.weapon='lab-chainBlade';applyEquipment();
   adventure.chainAim=null;syncFlameAim();syncExpeditionLauncher();
-  labEnemy('guard',126,102);for(const e of enemies){e.state='recover';e.timer=240;}
+  labEnemy('guard',126,102);labEnemy('guard',151,102);for(const e of enemies){e.state='recover';e.timer=240;}
   snapExpeditionView();refreshExpeditionContext();
-  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すとその方向へしならせて振る。敵・地形に命中すると接続。接続中は移動・再入力で解除。PCは画面クリック／Gにも対応。';
+  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すとその方向へしならせて振る。先端側が離れた敵・地形に命中すると接続。左右で伸ばして振り子、ジャンプ・再入力で解除。PCは画面クリック／Gにも対応。';
  }
  if(id==='chain-sword'||id==='chain-sword-cover'){
   for(let x=55;x<164;x++){
@@ -9463,21 +9488,27 @@ function sweptActorContact(old,pos,e){
 function combatSweep(s,previous,prior,steps=1){
  let cells=actorStrikeCells(s),o=s.origin,range=((s.v?.radius||4)+Math.max(Math.abs(s.pose.reach||0),Math.abs(previous.reach||0))+Math.max(Math.hypot(s.pose.hx||0,s.pose.hy||0),Math.hypot(previous.hx||0,previous.hy||0))+2)*R;
  if(adventure)sweepRewardCache(s,previous,prior,range);
- let targets=expeditionTargets(Math.min(o.x,prior.x)-range,Math.max(o.x,prior.x)+range).filter(e=>e.hp>0&&!s.hitOwners?.has(e.id)&&e.x<=Math.max(o.x,prior.x)+range&&e.x+e.w>=Math.min(o.x,prior.x)-range&&e.y<=Math.max(o.y,prior.y)+range&&e.y+e.h>=Math.min(o.y,prior.y)-range);
+ const canCatch=!!s.chainSword&&s.segmentIndex>=s.chainSword.sections.length-2&&s.chainSword.strikeSpread>=.22;
+ let targets=expeditionTargets(Math.min(o.x,prior.x)-range,Math.max(o.x,prior.x)+range).filter(e=>e.hp>0&&(canCatch||!s.hitOwners?.has(e.id))&&e.x<=Math.max(o.x,prior.x)+range&&e.x+e.w>=Math.min(o.x,prior.x)-range&&e.y<=Math.max(o.y,prior.y)+range&&e.y+e.h>=Math.min(o.y,prior.y)-range);
  if(!targets.length)return;
  // Use a single pose transform per cell, and only check line of sight for a matching actor.
  for(let c of cells){
   let pos=posePoint(s,c,s.pose,o),old=posePoint(s,c,previous,prior);
   for(let e of targets){
-   if(e.hp<=0||s.hitOwners?.has(e.id))continue;
+   if(e.hp<=0||(!canCatch&&s.hitOwners?.has(e.id)))continue;
    let contact=sweptActorContact(old,pos,e);if(!contact)continue;
    let cx=Math.max(e.x+.5,Math.min(e.x+e.w-.5,contact.x)),cy=Math.max(e.y+.5,Math.min(e.y+e.h-.5,contact.y));
    if(actorSolidAt(Math.round(contact.x),Math.round(contact.y))||!actorLineClear(o.x,o.y,cx,cy)){s.actorBlocked=true;continue}
    let vx=pos.x-old.x,vy=pos.y-old.y;
    let speed=Math.hypot(vx,vy),q={x:cx,y:cy,ux:s.dir,uy:Math.sign(vy),speed:Math.max(.9,speed*2.4),contactSpeed:speed*steps,contactUx:speed>.001?vx/speed:s.dir,contactUy:speed>.001?vy/speed:0};
-   if(hitEnemy(s,e,q)){s.hit=true;if(s.chainSword&&e.hp>0){s.chainSword.pendingLatch={segment:s.segmentIndex,x:cx,y:cy,enemy:e};return;}break}
+   const priorHit=s.hitOwners?.has(e.id),hit=!priorHit&&hitEnemy(s,e,q);
+   if(hit)s.hit=true;
+   if((hit||priorHit)&&e.hp>0&&canCatch&&chainCanLatch(s,s.segmentIndex,cx,cy,s.chainSword.strikeSpread)){
+    s.chainSword.pendingLatch={segment:s.segmentIndex,x:cx,y:cy,enemy:e};return;
+   }
+   if(hit&&!canCatch)break;
   }
-  if(targets.every(e=>e.hp<=0||s.hitOwners?.has(e.id)))break;
+  if(targets.every(e=>e.hp<=0||(!canCatch&&s.hitOwners?.has(e.id))))break;
  }
 }
 // Draw the actual striking cells only in the active attack phase.
@@ -11458,7 +11489,7 @@ function chargeUI(){
  let b=document.getElementById('hitButton'),pct=Math.round(100*Math.max(0,chargeTicks)/chargeMax);
  b.style.background=chargeTicks>=0?'linear-gradient(90deg,#b98739 '+pct+'%,#2e444e '+pct+'%)':'';
  b.textContent=adventure&&effectiveTool()?.special==='flame'?(flameActive()?'放射中':'火炎放射（長押し）'):effectiveTool()?.kind==='launcher'?'発射':chargeTicks>=0?'溜め '+pct+'%':adventure?(effectiveTool()?.special==='chain'?(activeSwing?.chainSword?.traction?'解除':Number.isFinite(chainGesture?.angle)?'方向攻撃':'攻撃'):boostAimable()?'攻撃（ドラッグ可）':isFirearm(effectiveTool())?'近接 / 長押し射撃':'攻撃 / 長押し特殊'):effectiveTool()?'振る':'殴る';
- if(chainAimable())b.setAttribute('aria-label',activeSwing?.chainSword?.traction?'チェーン解除':'攻撃：タップまたはドラッグして離す、命中で接続');
+ if(chainAimable())b.setAttribute('aria-label',activeSwing?.chainSword?.traction?'チェーン解除':'攻撃：タップまたはドラッグして離す、先端で接続');
  else b.removeAttribute('aria-label');
 }
 function beginCharge(){unlockSound();if(effectiveTool()?.kind==='launcher'){launchGameRocket();return}if(facility?.matte&&effectiveTool()?.kind==='rod'){if(chargeTicks<0){chargeTicks=0;pendingCharge=null;chargeMotion=null;chargePreview=null;chargeUI()}return}if(chargeTicks>=0||(battle&&(battle.result||playerStun||dash)))return;chargeTicks=0;pendingCharge=null;let v=effectiveTool();chargeMotion=boostAimable(v)?boostMotion(boostAim().aim):weaponMotion(v,selectSwing(v).aim,comboKind===heldTool&&tick<=comboUntil?comboIndex%2:0);chargePreview=readyPose(v);chargeUI()}
@@ -11483,7 +11514,7 @@ function expeditionQuickAttack(){
  adventure.attackHold=tick;if(dir&&!activeSwing)p.dir=dir;
  if(adventure.fireUntil>tick||counterActive()||dash||activeSwing||cool)pendingCharge=1;else swing(1);
 }
-function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword&&!activeSwing.chainSword.directed)return;if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
+function expeditionJump(){if(playerStun||battle.result||counterActive()||activeSwing?.chainSword&&!activeSwing.chainSword.directed)return;if(activeSwing?.chainSword?.traction){releaseChainTraction();if(!grounded())return;}if(grounded()){startJump();return;}if(adventure.airJump)return;adventure.airJump=true;vy=-3.45*R;yrem=0;expeditionBurst(p.x+p.w/2,p.y+p.h,'#a3e5dc',10);}
 // Dash belongs to movement, without invincibility or an attack cancel.
 function expeditionMoveTap(dir,source=null){
  const prev=adventure.moveTap;
@@ -11919,9 +11950,9 @@ function sim(){if(pendingTopology)return;tick++;streamStep();mass[5]=coherentWoo
  }let startX=p.x,startY=p.y,wasGrounded=grounded(),fallSpeed=vy,wasDash=dash>0;if(noticeTime)noticeTime--;if(cool)cool--;if(slash&&--slash.t<=0)slash=null;p.on=wasGrounded;if(adventure){if(tick%12===0&&boostAimable()&&!Number.isFinite(adventure.boostAim))syncFlameAim();if(tick%12===0&&rangedAimable()&&(effectiveTool()?.special==='flame'?adventure.flameAngle==null:manualRangedAim()===null))syncFlameAim();if(wasGrounded&&vy>=0)adventure.airJump=false;if(adventure.fireUntil>tick&&!adventure.fireDone&&tick-adventure.fireStart>=2)dischargeGunblade();if(adventure.shotQueued&&tick<=adventure.shotQueued&&fireGunblade())adventure.shotQueued=0;if(adventure.shotQueued<tick)adventure.shotQueued=0;if(adventure.attackHold!=null){if(!keys.hit||effectiveTool()?.special==='chain')adventure.attackHold=null;else if(tick-adventure.attackHold>=15&&!activeSwing&&!cool&&!dash&&pendingCharge===null&&chargeTicks<0&&!battle.result&&!playerStun){adventure.attackHold=null;if(isFirearm(effectiveTool())){adventure.aiming=true;document.getElementById('hitButton').textContent='離して射撃';}else beginCharge();}}}let d=(keys.right?1:0)-(keys.left?1:0);if(d&&(!activeSwing||activeSwing.directedBoost||activeSwing.chainSword?.directed)&&!(adventure?.fireUntil>tick)&&!counterActive())p.dir=d;if(activeSwing?.rod||activeSwing?.chainSword&&!activeSwing.chainSword.directed){d=0;dash=0;xrem=0;}if(chargeTicks>=0&&chargeTicks<chargeMax){chargeTicks++;if(chargeMotion&&!activeSwing){
  if(boostAimable())chargeMotion=boostMotion(boostAim().aim);
  chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));
- }if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result))startJump();
+ }if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(keys.jump&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result)){if(activeSwing?.chainSword?.traction)releaseChainTraction();startJump();}
 
- let sw=activeSwing,driving=sw?.motion&&!sw.recover&&!sw.boostReaction&&!sw.softStepHold&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=sw?.authored&&!sw.recover&&!sw.wallWait&&!sw.softStepHold?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(sw.directedBoost?Math.cos(sw.aim):1)*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3):d*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
+ let sw=activeSwing,chainHeld=!!sw?.chainSword?.traction,driving=sw?.motion&&!sw.recover&&!sw.boostReaction&&!sw.softStepHold&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=sw?.authored&&!sw.recover&&!sw.wallWait&&!sw.softStepHold?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(sw.directedBoost?Math.cos(sw.aim):1)*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;if(chainHeld||!stepExpeditionTraverse(d)){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3): (chainHeld?0:d)*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=chainHeld?.985:.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem);if(!horizontal(s)){xrem=0;break}xrem-=s}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  // High-resolution running is a presentation state driven by realized
  // horizontal displacement, after stream rebasing and collision checks.
  if(adventure&&heldTool===23&&!activeSwing&&!counterActive()&&!playerStun&&!(adventure.parryUntil>tick))

@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const P=require('../chain-sword-physics.js');
 require('../chain-sword-motion.js');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
-const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','releaseChainTraction','chainSwordSweepSegment','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
+const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','releaseChainTraction','chainCanLatch','chainSwordSweepSegment','expeditionJump','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
 const src=functions.map(name=>{
  const start=html.indexOf('\nfunction '+name+'(')+1;A.ok(start,name);
  const line=html.slice(start,html.indexOf('\n',start));
@@ -12,12 +12,12 @@ const src=functions.map(name=>{
 function fixture(angle,wall,owner=0,weight=8,size=1){
  const hits=[],body={id:1,cells:[1],rigid:{x:0,y:0,angle:0,weight},vx:0,vy:0};
  const c={ChainSwordPhysics:P,ChainSwordMotion:global.ChainSwordMotion,p:{x:96,y:92,w:8,h:16,dir:1},
-  R:1,W:256,adventure:{chainAim:angle},cool:0,recoil:0,vy:0,pendingCharge:null,swingTrail:[],activeSwing:null,
+  keys:{left:false,right:false},R:1,W:256,adventure:{chainAim:angle},cool:0,recoil:0,vy:0,pendingCharge:null,swingTrail:[],activeSwing:null,
   mass:[0,1,2,1,1,1,5],inside:(x,y)=>x>=0&&x<256&&y>=0&&y<256,
   solidAt:(x,y)=>wall(x,y),cellMaterial:()=>2,cellOwner:()=>owner,
   expeditionPlaneBounds:()=>({lo:0,hi:256}),weaponBody:id=>id===1?body:null,bodyCenter:b=>({x:b.rigid.x,y:b.rigid.y}),
   collectSweptTerrain(){},flushSweptTerrain(s){s.sweptTerrain?.clear()},expeditionTargets:()=>[],sweepRewardCache(){},actorSolidAt:(x,y)=>wall(x,y),actorLineClear:()=>true,hitEnemy(s,e,q){if(s.hitOwners.has(e.id))return false;s.hitOwners.add(e.id);e.hp-=10;hits.push({enemy:e.id,q});return true;},
-  feelNotice(){},syncExpeditionLauncher(){},chargeUI(){},swingSound(){},impact(...q){hits.push(q)},
+  startJump(){c.vy=-3.8},expeditionBurst(){},feelNotice(){},syncExpeditionLauncher(){},chargeUI(){},swingSound(){},impact(...q){hits.push(q)},
   expeditionBodyImpulse(b,x,y,jx,jy){hits.push({jx,jy});b.vx+=jx/weight;b.vy+=jy/weight},
   smooth01:t=>t*t*(3-2*t),adventureIdlePose:()=>({angle:-.38}),grip:()=>({x:100,y:100}),
   posePoint:(s,k,pose,o)=>o};
@@ -33,6 +33,24 @@ function strike(F,aim=true){const {c}=F;A.ok(c.startChainSword(aim?c.chainAim():
 function tick(F,s,n=70){const {c}=F;for(let i=0;i<n&&c.activeSwing&&!s.chainSword.anchor;i++)c.advanceChainSword(s);}
 
 
+{
+ const F=fixture(0,()=>false),{c}=F,s=strike(F);
+ s.chainSword.phase='uncoil';
+ A.equal(c.chainCanLatch(s,2,160,100,.8),false,'inner section cannot latch');
+ A.equal(c.chainCanLatch(s,3,160,100,.1),false,'early compact swing cannot latch');
+ A.equal(c.chainCanLatch(s,4,117,100,.8),false,'near body cannot latch even with the tip');
+ A.equal(c.chainCanLatch(s,3,160,100,.8),true,'outer two sections can latch');
+ A.equal(c.chainCanLatch(s,4,160,100,.8),true);
+ A.equal(c.chainTerrainHit(s,{segment:1,x:160,y:100,i:25760},{spread:.8},2,1,0),false,'inner terrain impact does not capture');
+ A.equal(s.sweptTerrain.size,1,'inner hit still forwarded to material damage');
+}
+{
+ const F=fixture(0,()=>false),{c,hits}=F,e={id:9,x:120,y:92,w:8,h:16,hp:100,vx:0,vy:0};
+ c.expeditionTargets=()=>[e];const s=strike(F);tick(F,s);
+ A.equal(s.chainSword.anchor,undefined,'near enemy does not capture');
+ A.ok(e.hp<100,'near enemy still takes swing damage');
+ A.equal(hits.filter(q=>q.enemy===9).length,1);
+}
 A.equal(typeof P.cast,'undefined','there is no straight cast solver');
 for(const size of [1,.72])for(let deg=-180;deg<180;deg+=15){
  const a=deg*Math.PI/180,F=fixture(a,()=>false,0,8,size),{c}=F,s=strike(F);
@@ -88,15 +106,16 @@ for(const size of [1,.72])for(let k=0;k<4;k++){
 A.equal(P.tension(20,24,8),0,'no push or pull while slack');
 for(const size of [1,.72]){
  const distance=Math.round(59*size);
- const F=fixture(-Math.PI/2,(x,y)=>y<=100-distance,0,8,size),{c}=F,s=strike(F);tick(F,s);
+ const F=fixture(-Math.PI/2,(x,y)=>y<=100-distance,0,8,size),{c}=F;c.p.x=146;const s=strike(F);tick(F,s);
  A.ok(s.chainSword.anchor,'actual long-range ceiling contact');
  const initialY=c.p.y;
- let xrem=0,yrem=0,minY=initialY,maxX=c.p.x,minX=c.p.x;
+ let xrem=0,yrem=0,minY=initialY,maxX=c.p.x,minX=c.p.x,reeledGap=0,maxGap=0,freeMinX=Infinity,freeMaxX=-Infinity,freeMinY=Infinity,freeMaxY=-Infinity;
  // Mirror the ordinary player velocity/recoil/gravity integrator with
  // integer cell steps. Hold at the ceiling, then move in both directions.
  for(let i=0;i<480;i++){
   const dir=i<80?0:i<130?1:i<230?-1:i<280?1:0;
-  xrem+=dir*1.9+c.recoil;c.recoil*=.78;if(Math.abs(c.recoil)<.04)c.recoil=0;
+  c.keys.left=dir<0;c.keys.right=dir>0;
+  xrem+=c.recoil;c.recoil*=.985;if(Math.abs(c.recoil)<.04)c.recoil=0;
   const mx=Math.trunc(xrem);c.p.x+=mx;xrem-=mx;
   c.vy=Math.min(4.5,c.vy+.17);
   yrem+=c.vy;const my=Math.trunc(yrem);c.p.y+=my;yrem-=my;
@@ -105,6 +124,9 @@ for(const size of [1,.72]){
   A.ok(c.activeSwing,'stays connected at tick '+i+' size '+size);
   A.equal(c.chainSwordObstruction(s,s.chainSword.frame),null,'all visible extended links stay clear');
   const f=s.chainSword.frame,last=f.parts.at(-1),a=s.chainSword.anchor;
+  if(i===79)reeledGap=f.spread;
+  if(i>=80)maxGap=Math.max(maxGap,f.spread);
+  if(i>=280){freeMinX=Math.min(freeMinX,c.p.x);freeMaxX=Math.max(freeMaxX,c.p.x);freeMinY=Math.min(freeMinY,c.p.y);freeMaxY=Math.max(freeMaxY,c.p.y);}
   A.ok(Math.hypot(last.start.x-a.x,last.start.y-a.y)<1e-4,'the seated section never slides off the anchor');
   for(let k=0;k<f.parts.length;k++){
    const part=f.parts[k];
@@ -114,15 +136,17 @@ for(const size of [1,.72]){
   minY=Math.min(minY,c.p.y);maxX=Math.max(maxX,c.p.x);minX=Math.min(minX,c.p.x);
  }
  A.ok(minY<initialY-5,'lifts off ground');A.ok(maxX-minX>15,'sideways movement while attached');
- A.ok(Math.abs(s.chainSword.length-s.chainSword.holdLength)<1e-6,'reel stops before collapsing blade');
- A.ok(c.p.y<=initialY-5,'still suspended after 480 ticks');
- const velocity=[c.recoil,c.vy];c.releaseChainTraction();
- A.deepEqual([c.recoil,c.vy],velocity,'release retains momentum after prolonged hold');
+ A.ok(s.chainSword.length>s.chainSword.holdLength&&maxGap>reeledGap+.1,'movement pays out chain and visibly opens the gaps');
+ A.ok(freeMaxX-freeMinX>10&&freeMaxY-freeMinY>3,'pendulum continues horizontally and vertically after input ends');
+ A.ok(c.activeSwing,'still attached after 480 ticks');
+ const velocity=[c.recoil,c.vy];c.grounded=()=>false;c.adventure.airJump=true;c.expeditionJump();
+ A.equal(c.activeSwing,null,'jump detaches even after using air jump');
+ A.deepEqual([c.recoil,c.vy],velocity,'jump release retains swing momentum');
 }
 // Both inputs strike first, then attach only to an actual surviving contact.
 for(const aimed of [false,true]){
  const {c,hits}=fixture(0,()=>false);
- const e={id:3,x:125,y:91,w:9,h:18,hp:80,vx:0,vy:0};
+ const e={id:3,x:166,y:85,w:10,h:22,hp:80,vx:0,vy:0};
  c.expeditionTargets=()=>[e];
  A.ok(c.startChainSword(aimed?c.chainAim():null));
  const s=c.activeSwing;
@@ -137,7 +161,7 @@ for(const aimed of [false,true]){
  e.hp=0;c.advanceChainSword(s);A.equal(c.activeSwing,null);
 }
 for(const aimed of [false,true]){
- const wall=(x,y)=>x>=(128);
+ const wall=(x,y)=>x>=137;
  const {c}=fixture(0,wall);
  let contactCount=0;
  c.flushSweptTerrain=s=>{contactCount+=s.sweptTerrain?.size||0;s.sweptTerrain?.clear();};
@@ -150,4 +174,4 @@ for(const aimed of [false,true]){
  c.solidAt=()=>false;c.advanceChainSword(s);
  A.equal(c.activeSwing,null,'destroyed material releases unified strike');
 }
-console.log('PASS swing-only: 48 direction/scale curves, long reach, four surfaces, 480-tick hold, movable target, damage and latch, release on loss');
+console.log('PASS tip-only: 48 direction/scale curves, near and inner damage without latch, long reach, four surfaces, 480-tick payout and free pendulum, jump release, movable target');

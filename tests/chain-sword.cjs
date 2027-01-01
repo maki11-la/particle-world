@@ -77,7 +77,7 @@ function seed(){
       visibleMax=Math.max(visibleMax,x);visibleMin=Math.min(visibleMin,x);// Test intact fixed foundation, not cells already excavated by the blade.
       throughFloor||=x>=101&&x<W&&y>=112&&y<H&&cellMaterial(x+y*W)===2&&cellOwner(x+y*W)===0;
      }
-     return {anchored:!!c.anchor,phase:f.phase,t:f.t,hand:[f.hand.x,f.hand.y],spread:f.spread,angles:f.parts.map(p=>p.pose.angle),
+     return {anchored:!!c.anchor,anchorSegment:c.anchor?.segment,phase:f.phase,t:f.t,hand:[f.hand.x,f.hand.y],spread:f.spread,angles:f.parts.map(p=>p.pose.angle),
       starts:f.parts.map(p=>[p.start.x,p.start.y]),ends:f.parts.map(p=>[p.end.x,p.end.y]),gaps,visibleMax,visibleMin,throughFloor,blocked:c.block??null};
     };
     hitEnemy=(s,e,q)=>{
@@ -175,7 +175,7 @@ function seed(){
    if(!anchored.length&&final){
     A.ok(final.gaps.every(v=>v<1e-6)&&final.angles.every(v=>Math.abs(v-final.angles[0])<1e-6),'unattached swing reassembles');
    }
-   if(anchored.length)A.ok(hits.length||surfaces.length,'attachment follows actual contact');
+   if(anchored.length){A.ok(hits.length||surfaces.length,'attachment follows actual contact');A.ok(anchored.every(f=>f.shape.anchorSegment>=3),'only outer two sections capture');}
    A.equal(new Set(hits.map(h=>h.id)).size,hits.length,'one owned real hit per target, not one per segment');
    if(mode==='cover'){
     A.ok(shape.some(f=>f.shape.gaps.filter(g=>g>1).length>=2));
@@ -193,7 +193,7 @@ function seed(){
    }else{
 
     A.ok(hits.length,'a physically swept blade makes a real hit');
-    if(hits[0].hp>0)A.ok(anchored.length,'a surviving enemy hit enters attachment');
+    // Near and inner-link hits still deal damage without capturing.
     if(['tap','hold','rapid'].includes(mode)&&!anchored.length){
      const wind=shape.find(f=>f.shape.phase==='wind'&&f.shape.t===1).shape;
      const drive=shape.find(f=>f.shape.phase==='sweep'&&f.shape.t===1).shape;
