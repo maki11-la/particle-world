@@ -63,6 +63,14 @@ const {harness}=require('./harness.cjs');
   assert.equal((await state()).h,10,'downward swipe slides');
   await page.mouse.up();await step(40);assert.equal((await state()).h,16);
 
+  // A dash on the ground trails dust behind the heels; walking does not.
+  const puffs=()=>run('feel.dust.filter(e=>e.r).map(e=>e.x-(p.x+p.w/2))');
+  await room();await run('feel.dust=[]');await page.keyboard.down('d');await step(6);
+  assert.deepEqual(await puffs(),[]);
+  await page.keyboard.up('d');await page.keyboard.press('d');await step(6);
+  const trail=await puffs();assert.ok(trail.length>=12&&trail.every(dx=>dx<0),'dash dust trails behind: '+trail);
+  await step(40);assert.deepEqual(await puffs(),[],'dust clears');
+
   // Tall wall: holding into it while falling slows the fall; jump kicks away.
   const air=(x,y)=>run(`p.x=${x};p.y=${y};vy=yrem=xrem=0;adventure.airJump=false`);
   await room('box(100,120,10,112);');await air(93,40);await page.keyboard.down('d');await step(12);

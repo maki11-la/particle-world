@@ -9116,6 +9116,15 @@ function feelHit(enemy,oldHP,critical,charge,heavy=critical||charge>1.8){
  feel.combo=tick<=feel.until?feel.combo+1:1;feel.until=tick+110;
  if(strongFeel){hitPause=Math.max(hitPause,adventure?(heavy?1:0):(critical||charge>1.8?3:2));if(!enemy.hp&&!enemies.some(e=>e.hp>0))feel.slow=adventure?90:220}
 }
+// Puffs kicked up behind the heels make a dash readable at a glance.
+function dashDust(){
+ const dir=battle?dodgeDir:p.dir,x=p.x+p.w*.5-dir*p.w*.5,y=p.y+p.h;
+ const m=get(Math.floor(p.x+p.w*.5),Math.floor(y)),rgb=(m?colors[m]:[150,140,125]).map((v,i)=>Math.round(v*.35+[218,188,145][i]*.65));
+ for(let k=0;k<3&&feel.dust.length<64;k++){
+  const f=grainVariation(tick*73+k*31),life=18+Math.round(f*9);
+  feel.dust.push({x:x-dir*(k*1.2+f),y:y-1-k*.6-f,vx:-dir*(.12+f*.4),vy:-.06-k*.05-f*.1,t:life,life,r:1+f*.8,rgb});
+ }
+}
 function feelStep(wasGrounded,fallSpeed,wasDash){
  if(!battle)return;
  if(tick>feel.until)feel.combo=0;
@@ -9128,13 +9137,20 @@ function feelStep(wasGrounded,fallSpeed,wasDash){
  if(wasDash&&tick%2===0){feel.ghosts.push({q:characterJoints(),t:8});if(feel.ghosts.length>3)feel.ghosts.shift()}
  for(let e of feel.ghosts)e.t--;feel.ghosts=feel.ghosts.filter(e=>e.t>0);
  if(!wasGrounded&&grounded()&&fallSpeed>1.1){feel.land=7;let x=p.x+p.w*.5,y=p.y+p.h,m=get(Math.floor(x),Math.floor(y));if(m){let rgb=colors[m];for(let k=0;k<8&&feel.dust.length<32;k++){let f=grainVariation(tick*73+k*31),dir=k%2?1:-1;feel.dust.push({x:x+dir*p.w*.35,y:y-.5,vx:dir*(.2+f*.65),vy:-.18-f*.4,t:13+Math.round(f*7),rgb})}}}
- for(let e of feel.dust){e.x+=e.vx;e.y+=e.vy;e.vy+=.045;e.vx*=.92;e.t--}feel.dust=feel.dust.filter(e=>e.t>0);
+ if(wasDash&&wasGrounded&&grounded()&&!blocked)dashDust();
+ for(let e of feel.dust){e.x+=e.vx;e.y+=e.vy;if(!e.r)e.vy+=.045;e.vx*=.92;e.t--}feel.dust=feel.dust.filter(e=>e.t>0);
 }
 function drawFeelMotion(){
  if(!battle||!strongFeel)return;
  g.save();
  if(!adventure||heldTool!==23)for(let e of feel.ghosts){g.globalAlpha=e.t/8*.16;drawCharacter(e.q)}
- for(let e of feel.dust){g.globalAlpha=e.t/20*.7;g.fillStyle='rgb('+e.rgb.join(',')+')';g.fillRect(e.x-cam,e.y,1,1)}g.restore();
+ for(let e of feel.dust){
+  g.fillStyle='rgb('+e.rgb.join(',')+')';
+  if(!e.r){g.globalAlpha=e.t/20*.7;g.fillRect(e.x-cam,e.y,1,1);continue;}
+  // A dash puff swells as it thins: two crossed blocks read as a round cloud.
+  const age=1-e.t/e.life,r=Math.round(e.r*(1+age*1.3)),x=Math.round(e.x-cam),y=Math.round(e.y);
+  g.globalAlpha=(1-age)*.8;g.fillRect(x-r,y-r+1,r*2,Math.max(1,r*2-2));g.fillRect(x-r+1,y-r,Math.max(1,r*2-2),r*2);
+ }g.restore();
 }
 function useScreenTransform(){if((c.worldZoom||1)>1){const z=c.worldDetail||1;g.setTransform(z,0,0,z,0,0)}}
 function drawFeelHUD(viewY=0){
