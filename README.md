@@ -66,3 +66,5 @@ See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop
 - Combat retains ordinary melee motion and full recovery; hit links, aerial launch/juggle/slam and air recoil boosts are removed. Timed parry automatically performs a short counter pose, damage and knockback, with visible shock rings and impact flashes. Enemy collision damage from v1.28 remains.
 
 - Flame pressure uses five bounded directional rays against the same occupied grid, pushes enemies and loose or detached fragments, and deflects nearby existing dust, embers and smoke. Walls stop the pressure; no global wind or additional simulated particles are added.
+
+地盤の支持力と沈下の比較場面：[`index.html?scene=adventure&groundLab=1`](index.html?scene=adventure&groundLab=1)（保存されない。詳細は [実装要件](IMPLEMENTATION_REQUIREMENTS.md)）。
