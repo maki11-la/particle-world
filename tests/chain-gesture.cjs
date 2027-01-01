@@ -23,8 +23,8 @@ function fixture(){
   document:{getElementById:id=>nodes[id]},rangedAimable:()=>false,effectiveTool:()=>c.weapon,isFirearm:()=>false,
   counterActive:()=>false,expeditionMoveTap:()=>false,unlockSound(){},resetGamepadInput(){},clearExpeditionInput(){},
   touchMovement:{cancel(){}},releaseCharge(){},beginCharge(){c.chargeTicks=0;calls.push({mode:'charge'});},
-  setRangedAim(a){c.adventure.boostAim=a;},startChainSword(traction,aim){
-   calls.push({mode:traction?'cast':'slash',aim,dir:c.p.dir});c.activeSwing={chainSword:{traction:!!traction}};
+  setRangedAim(a){c.adventure.boostAim=a;},startChainSword(aim=c.chainAim()){
+   calls.push({mode:'slash',aim,dir:c.p.dir});c.activeSwing={chainSword:{traction:false}};
    return true;
   },releaseChainTraction(){calls.push({mode:'release'});c.activeSwing=null;},flameActive:()=>false};
  vm.createContext(c);vm.runInContext(src,c);c.bindInputButton(hit);c.bindInputButton(right);
@@ -44,11 +44,12 @@ for(let deg=-180;deg<180;deg+=15){
  right.onpointerdown(ev(2));hit.onpointerdown(ev(5));c.moveChainGesture(point);
  A.equal(c.activeSwing,null);A.equal(hit.textContent,'方向攻撃');A.equal(c.adventure.chainAim,.2,'preview does not alter other aim');
  A.ok(c.keys.right);c.finishControlPointer(5,false,point);hit.onpointerup(point);
- A.deepEqual(mode(f),['cast']);A.ok(c.keys.right,'weapon release does not release movement thumb');
+ A.deepEqual(mode(f),['slash']);A.ok(c.keys.right,'weapon release does not release movement thumb');
  A.ok(Math.abs(Math.atan2(Math.sin(f.calls[0].aim.world-a),Math.cos(f.calls[0].aim.world-a)))<1e-8);
  A.equal(c.p.dir,1);
+ c.activeSwing.chainSword.traction=true; // Only a successful physical hit enters attachment.
  c.chargeUI();A.equal(hit.textContent,'解除');
- hit.onpointerdown(ev(5));hit.onpointerup(ev(5));A.deepEqual(mode(f),['cast','release']);
+ hit.onpointerdown(ev(5));hit.onpointerup(ev(5));A.deepEqual(mode(f),['slash','release']);
  A.ok(c.keys.right);right.onpointerup(ev(2));A.equal(c.keys.right,false);
 }
 {
@@ -85,9 +86,9 @@ for(const cancel of ['pointercancel','lostcapture','layout','pause','weapon','ro
 }
 {
  const f=fixture(),{c}=f;c.pressControl('keyboard:KeyF','hit');
- A.deepEqual(mode(f),['cast'],'keyboard attack still fires on keydown using manual aim');
+ A.deepEqual(mode(f),['slash'],'keyboard attack still fires on keydown using manual aim');
  c.releaseControl('keyboard:KeyF');c.activeSwing={chainSword:{traction:true}};
- c.pressControl('keyboard:KeyJ','hit');A.deepEqual(mode(f),['cast','release']);
+ c.pressControl('keyboard:KeyJ','hit');A.deepEqual(mode(f),['slash','release']);
 }
 {
  const f=fixture(),{c,hit}=f;c.weapon={special:'boost'};c.syncFlameAim();A.equal(f.panel.hidden,false);

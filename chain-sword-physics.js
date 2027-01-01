@@ -16,8 +16,8 @@
    return {start,end,pose:{angle,reach:0,...(size===1?{}:{scaleX:size,scaleY:size})}};
   })};
  }
- function create(pin,dir,size=1){
-  const cap=gapCap*size,angles=lengths.map(()=>pin.angle),frame=geometry(pin,angles,0,dir,size,cap);
+ function create(pin,dir,size=1,maxGap=gapCap){
+  const cap=maxGap*size,angles=lengths.map(()=>pin.angle),frame=geometry(pin,angles,0,dir,size,cap);
   return {dir,size,gapCap:cap,pin:{...pin},drive:{...pin},angles,gap:0,frame,omega:angles.map(()=>0),pivotVel:angles.map(()=>[0,0]),contact:null,contacts:0,moving:0};
  }
  function configure(state,pin,angles,gap,probe){
@@ -142,17 +142,11 @@
     state.angles.some(a=>Math.abs(delta(a,drive.angle))>.085))return false;
   const angles=lengths.map(()=>drive.angle),result=configure(state,drive,angles,0,probe);
   if(!result.frame)return false;
-  Object.assign(state,create(drive,state.dir,state.size));return true;
+  Object.assign(state,create(drive,state.dir,state.size,state.gapCap/state.size));return true;
  }
- // Only the grappling spool has longer cables. The free swing retains
- // the original gap cap, torque and collision solver.
- const tractionGapCap=18,tractionCastGap=15;
- const minReach=size=>24*size,maxReach=(size,cap=gapCap)=>(24+4*cap)*size;
- const castReach=size=>maxReach(size,tractionCastGap);
- function straight(pin,dir,size,reach,cap=gapCap){
-  if(reach<minReach(size)-1e-6||reach>maxReach(size,cap)+1e-6)return null;
-  return geometry(pin,lengths.map(()=>pin.angle),clamp((reach-minReach(size))/4,0,cap*size),dir,size,cap*size);
- }
+ // Free swings can pay out the long cable, but only the moving hilt and
+ // rigid-link solver drive the attack. Attachment keeps its own slack cap.
+ const tractionGapCap=18,swingGapCap=15;
  // The last metal section remains seated at the actual contact. The
  // other four sections and cables pivot around its proximal joint.
  function attached(pin,dir,size,joint,worldAngle,guide=false,cap=tractionGapCap){
@@ -205,22 +199,6 @@
   });
   return {hand:{x:pin.x,y:pin.y},heading,spread:gap/cap,parts:parts.concat(suffix)};
  }
- function cast(pin,dir,size,from,to,probe,cap=gapCap,onAccepted=()=>false){
-  let safe=null,blocked=null;
-  const count=Math.max(1,Math.ceil(Math.abs(to-from)/.4));
-  for(let i=0;i<=count;i++){
-   const frame=straight(pin,dir,size,lerp(from,to,i/count),cap);
-   if(!frame)break;
-   blocked=probe(frame);if(blocked)break;
-   const before=safe;safe=frame;if(onAccepted(before,frame))break;
-  }
-  return {safe,blocked};
- }
- // Reel part of the cable, then brake and hold at a safe distance. The
- // compact blade must not be reeled through the player or the anchor.
- function holdLength(reach,size){
-  return Math.min(reach,Math.max(minReach(size)+4*size,reach*.70));
- }
  function tension(distance,length,radialSpeed){
   return distance<length?0:clamp((distance-length)*.28+radialSpeed*.30,0,1.8);
  }
@@ -228,5 +206,5 @@
   const player=Number.isFinite(weight)?clamp(weight/(weight+36),0,1):1;
   return {player,body:1-player};
  }
- return {create,step,separate,seat,lengths,gapCap,tractionGapCap,castReach,minReach,maxReach,straight,attached,folded,attachedPrefix,cast,holdLength,tension,loadShares};
+ return {create,step,separate,seat,lengths,gapCap,tractionGapCap,swingGapCap,attached,folded,attachedPrefix,tension,loadShares};
 });

@@ -167,7 +167,7 @@ function seed(){
    }
    A.ok(shape[0].shape.gaps.every(v=>v<1e-6),'the native first frame is straight and closed');
    for(const {shape:q} of shape){
-    A.ok(q.gaps.every(g=>g>=0&&g<=(q.anchored?18:5.4)+1e-5),'links never exceed the existing deployment cap');
+    A.ok(q.gaps.every(g=>g>=0&&g<=(q.anchored?18:15)+1e-5),'links never exceed the swing deployment cap');
     for(const [i,len] of [3,4,3,4,3].entries())
      A.ok(Math.abs(Math.hypot(q.starts[i][0]-q.ends[i][0],q.starts[i][1]-q.ends[i][1])-len)<1e-6,'steel does not stretch or compress');
    }
