@@ -3584,10 +3584,10 @@ function drawChainSword(q){
  const s=q.s,c=s.chainSword,frame=c.frame;
  if(c.concealed||chainSwordObstruction(s,frame))return;
  const norm=w=>({x:w.x/R,y:w.y/R}),hand=q.hand;
- let from=hand;
+ let from={x:hand.x+q.dir*7*(c.size||1)*Math.cos(frame.heading),y:hand.y+7*(c.size||1)*Math.sin(frame.heading)};
  for(let i=0;i<frame.parts.length;i++){
   const part=frame.parts[i],start=norm(part.start);
-  if(i&&Math.hypot(start.x-from.x,start.y-from.y)>.06){
+  if(Math.hypot(start.x-from.x,start.y-from.y)>.06){
    limb(from,start,'#263948',.95);limb(from,start,'#a2becb',.40);
   }
   from=norm(part.end);
@@ -5315,9 +5315,12 @@ function chainSwordWorld(frame,phase,t){
 function chainSwordObstruction(s,frame,scale=1){
  const bound=expeditionPlaneBounds(),c=s.chainSword;
  let fromX=frame.hand.x*scale,fromY=frame.hand.y*scale;
+ const tipX=fromX+s.dir*7*(c.size||1)*R*Math.cos(frame.heading),tipY=fromY+7*(c.size||1)*R*Math.sin(frame.heading);
+ if(!lineClear(fromX,fromY,tipX,tipY))return {segment:0,link:true};
+ fromX=tipX;fromY=tipY;
  for(let i=0;i<frame.parts.length;i++){
   const part=frame.parts[i],startX=part.start.x*scale,startY=part.start.y*scale;
-  if(i&&Math.hypot(startX-fromX,startY-fromY)>((c.gapCap??chainSwordGap)+1e-6)*R)return {segment:i,link:true};
+  if(Math.hypot(startX-fromX,startY-fromY)>((c.gapCap??chainSwordGap)+1e-6)*R)return {segment:i,link:true};
   if(!lineClear(fromX,fromY,startX,startY))return {segment:i,link:true};
   // Solver poses have fixed per-item scale and zero reach. Cache their rotation
   // per section without allocating a world frame or a point per pixel.
@@ -5337,15 +5340,17 @@ function chainSwordSweepSegment(s,i,before,after){
  s.origin=after.start;s.pose=after.pose;
  combatSweep(s,before.pose,before.start,1);
  collectSweptTerrain(s,before.pose,before.start,1);
+ return !!c.pendingLatch;
 }
-function startChainSword(traction=false,aim=chainAim()){
+function startChainSword(aimed=false,aim=chainAim()){
  if(!adventure||!battle||effectiveTool()?.special!=='chain'||activeSwing||cool||dash||counterActive()||
-    adventure.fireUntil>tick||battle.result||gamePaused||playerStun||(!aim&&(!grounded()||vy<0)))return false;
- if(traction&&!aim)return false;
+    adventure.fireUntil>tick||battle.result||gamePaused||playerStun)return false;
+ if(aimed&&!aim)return false;
  const v=effectiveTool(),s={v,dir:aim?.dir??p.dir,aim:aim?.aim??0,profile:'edge',charge:1,age:0,prep:0,prepAge:0,duration:29,
-  hitOwners:new Set(),hit:false,chainSword:{room:adventure.room,foot:p.y,sections:chainSwordSections(v),phase:'wind',age:0,size:v.chainSize||1,directed:!!aim,traction,worldAim:aim?.world}};
+  hitOwners:new Set(),hit:false,chainSword:{room:adventure.room,foot:p.y,sections:chainSwordSections(v),phase:'wind',age:0,size:v.chainSize||1,directed:true,extension:aimed,traction:false,worldAim:aim?.world}};
  const c=s.chainSword;
- if(traction)return startChainTraction(s);
+ if(aimed&&startChainTraction(s))return true;
+ c.extension=false;
  c.physics=ChainSwordPhysics.create(chainSwordHand(s,'wind',0),s.dir,c.size);c.gapCap=c.physics.gapCap??chainSwordGap;
  c.frame=chainSwordWorld(c.physics.frame,'wind',0);
  if(chainSwordObstruction(s,c.frame))return false;
@@ -5362,80 +5367,118 @@ function startChainTraction(s){
  const c=s.chainSword,hand=chainTractionHand(s,c.worldAim);
  c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;c.reach=ChainSwordPhysics.minReach(c.size);
  const frame=ChainSwordPhysics.straight(hand,s.dir,c.size,c.reach,ChainSwordPhysics.tractionGapCap);
- if(chainSwordObstruction(s,frame,R)){feelNotice('節剣：射出する空間がない','#ffd99a',28);return false;}
- c.phase='uncoil';c.frame=chainSwordWorld(frame,c.phase,0);
+ if(chainSwordObstruction(s,frame,R))return false;
+ c.extension=true;c.phase='uncoil';c.frame=chainSwordWorld(frame,c.phase,0);
  activeSwing=s;adventure.attackHold=null;pendingCharge=null;swingTrail=[];
  syncExpeditionLauncher();chargeUI();swingSound(s.v.power*.6,0);return true;
 }
 function releaseChainTraction(){
- if(!activeSwing?.chainSword?.traction)return;
+ if(!activeSwing?.chainSword||(!activeSwing.chainSword.traction&&!activeSwing.chainSword.extension))return;
  activeSwing=null;cool=Math.max(cool,6);syncExpeditionLauncher();chargeUI();
  feelNotice('節剣：解除','#b7e9f4',20);
 }
+// A hit is recorded by the damaging sweep, not by an independent grapple ray.
+function chainTerrainHit(s,hit,frame,speed,ux,uy){
+ if(hit.i===undefined||cellOwner(hit.i)<0)return false;
+ if(!s.sweptTerrain)s.sweptTerrain=new Map();
+ if(!s.sweptTerrainSeen)s.sweptTerrainSeen=new Set();
+ if(!s.sweptTerrainSeen.has(hit.i))s.sweptTerrain.set(hit.i,{...hit,speed,ux,uy,mode:s.profile});
+ s.chainSword.pendingLatch={segment:hit.segment,x:hit.x,y:hit.y,id:cellOwner(hit.i),m:cellMaterial(hit.i)};
+ return true;
+}
+function chainLatch(s,frame){
+ const c=s.chainSword,q=c.pendingLatch;delete c.pendingLatch;
+ if(!q)return false;
+ if(q.enemy?!q.enemy.hp:!solidAt(q.x,q.y)||cellOwner(q.x+q.y*W)!==q.id||cellMaterial(q.x+q.y*W)!==q.m)return false;
+ const joint=frame.parts[q.segment].start,b=q.enemy?null:weaponBody(q.id),center=b?bodyCenter(b):null;
+ const suffix=frame.parts.slice(q.segment).map(part=>({start:part.start,end:part.end,pose:part.pose}));
+ const end=suffix[0].end,worldAngle=Math.atan2(end.y-joint.y,end.x-joint.x);
+ c.anchor={x:joint.x,y:joint.y,worldAngle,hitX:q.x,hitY:q.y,id:q.id,m:q.m,center,angle:b?.rigid?.angle||0,
+  enemy:q.enemy,enemyX:q.enemy?.x,enemyY:q.enemy?.y,segment:q.segment,suffix};
+ c.traction=true;c.directed=true;c.extension=false;c.gapCap=ChainSwordPhysics.tractionGapCap*c.size;
+ const d=Math.hypot(joint.x-frame.hand.x,joint.y-frame.hand.y)/R+3*c.size;
+ c.length=d;c.holdLength=Math.min(d,Math.max((7+ChainSwordPhysics.lengths.slice(0,q.segment).reduce((a,b)=>a+b,0)+4)*c.size,d*.70));c.distance=d;c.phase='sweep';c.age=0;c.contact={x:q.x,y:q.y};c.frame=frame;
+ feelNotice('節剣：命中・接続（再入力で解除）','#b7e9f4',55);syncExpeditionLauncher();chargeUI();return true;
+}
 function advanceChainTraction(s){
  const c=s.chainSword,P=ChainSwordPhysics,probe=f=>chainSwordObstruction(s,f,R);
- // Cast has bounded range; a valid attachment does not have a timer.
  c.age++;
  if(!c.anchor){
   const hand=chainTractionHand(s,c.worldAim),limit=P.castReach(c.size),next=Math.min(limit,c.reach+5.6);
-  const {safe,blocked}=P.cast(hand,s.dir,c.size,c.reach,next,probe,P.tractionGapCap);
+  let prior=c.frame;
+  const {safe,blocked}=P.cast(hand,s.dir,c.size,c.reach,next,probe,P.tractionGapCap,(_,frame)=>{
+   const after=chainSwordWorld(frame,'uncoil',frame.spread);
+   for(let k=0;k<after.parts.length;k++)if(chainSwordSweepSegment(s,k,prior.parts[k],after.parts[k]))break;
+   prior=after;return !!c.pendingLatch;
+  });
   if(!safe){releaseChainTraction();return;}
   c.frame=chainSwordWorld(safe,'uncoil',safe.spread);
   c.reach=P.minReach(c.size)+safe.spread*4*c.gapCap;
-  if(blocked){
-   // Only a real distal blade pixel, not an occluded hinge or empty ray.
-   if(blocked.segment!==c.sections.length-1||blocked.i===undefined||cellOwner(blocked.i)<0){releaseChainTraction();return;}
-   const last=c.frame.parts.at(-1),joint=last.start,id=cellOwner(blocked.i),b=weaponBody(id),center=b?bodyCenter(b):null;
-   c.anchor={x:joint.x,y:joint.y,worldAngle:c.worldAim,hitX:blocked.x,hitY:blocked.y,id,m:cellMaterial(blocked.i),center,angle:b?.rigid?.angle||0};
-   c.length=c.reach;c.holdLength=P.holdLength(c.reach,c.size);c.distance=c.reach;c.phase='sweep';c.age=0;c.contact={x:blocked.x,y:blocked.y};
-   feelNotice('節剣：接続・保持（再入力で解除）','#b7e9f4',55);syncExpeditionLauncher();
-  }else if(next>=limit-1e-6){releaseChainTraction();}
+  if(blocked&&!c.pendingLatch)chainTerrainHit(s,blocked,c.frame,5.6*R,Math.cos(c.worldAim),Math.sin(c.worldAim));
+  flushSweptTerrain(s);
+  if(chainLatch(s,c.frame))return;
+  if(blocked||next>=limit-1e-6){releaseChainTraction();}
   return;
  }
- const a=c.anchor,b=a.center?weaponBody(a.id):null;
+ const a=c.anchor,e=a.enemy,b=a.center?weaponBody(a.id):null;
+ if(e&&(!e.hp||!expeditionTargets(e.x,e.x+e.w).includes(e))){releaseChainTraction();return;}
  if(a.center&&!b){releaseChainTraction();return;}
  let x=a.x,y=a.y,hx=a.hitX,hy=a.hitY,worldAngle=a.worldAngle;
+ let transform=(x,y)=>({x,y});
+ if(e){transform=(x,y)=>({x:x+e.x-a.enemyX,y:y+e.y-a.enemyY});const joint=transform(x,y),hit=transform(hx,hy);x=joint.x;y=joint.y;hx=hit.x;hy=hit.y;}
  if(b){
   const center=bodyCenter(b),angle=(b.rigid?.angle||0)-a.angle;
-  const transform=(x,y)=>({x:center.x+(x-a.center.x)*Math.cos(angle)-(y-a.center.y)*Math.sin(angle),y:center.y+(x-a.center.x)*Math.sin(angle)+(y-a.center.y)*Math.cos(angle)});
+  transform=(x,y)=>({x:center.x+(x-a.center.x)*Math.cos(angle)-(y-a.center.y)*Math.sin(angle),y:center.y+(x-a.center.x)*Math.sin(angle)+(y-a.center.y)*Math.cos(angle)});
   const joint=transform(x,y),hit=transform(hx,hy);x=joint.x;y=joint.y;hx=hit.x;hy=hit.y;worldAngle+=angle;
  }
- hx=Math.round(hx);hy=Math.round(hy);
- if(!inside(hx,hy)||!solidAt(hx,hy)||cellOwner(hx+hy*W)!==a.id||cellMaterial(hx+hy*W)!==a.m){releaseChainTraction();return;}
+ if(!e){hx=Math.round(hx);hy=Math.round(hy);}
+ if(!e&&(!inside(hx,hy)||!solidAt(hx,hy)||cellOwner(hx+hy*W)!==a.id||cellMaterial(hx+hy*W)!==a.m)){releaseChainTraction();return;}
  const angle=Math.atan2(y-(p.y+p.h*.5),x-(p.x+p.w*.5)),hand=chainTractionHand(s,angle);
  const dx=x/R-hand.x,dy=y/R-hand.y,span=Math.hypot(dx,dy),d=span+3*c.size;
  const joint={x:x/R,y:y/R};
- let frame=P.attached(hand,s.dir,c.size,joint,worldAngle),obstruction=frame&&probe(frame);
+ const suffix=a.suffix.map(part=>{
+  const point=v=>{const q=transform(v.x,v.y);return {x:q.x/R,y:q.y/R};},start=point(part.start),end=point(part.end);
+  return {start,end,pose:{...part.pose,angle:Math.atan2(end.y-start.y,s.dir*(end.x-start.x))}};
+ });
+ const distal=a.segment===c.sections.length-1;
+ let frame=distal?P.attached(hand,s.dir,c.size,joint,worldAngle):null,obstruction=frame&&probe(frame);
  // Folding the next hinge around the anchored section avoids releasing
  // on a shallow swing. An intervening obstruction still ends the tether.
- if(obstruction?.segment===3){
+ if(distal&&obstruction?.segment===3){
   const guided=P.attached(hand,s.dir,c.size,joint,worldAngle,true);
   if(guided&&!probe(guided)){frame=guided;obstruction=null;}
  }
- if(!frame&&span<21*c.size){
+ if(distal&&!frame&&span<21*c.size){
   for(const side of [c.foldSide??1,-(c.foldSide??1)]){
    const folded=P.folded(hand,s.dir,c.size,joint,worldAngle,side);
    if(folded&&!probe(folded)){frame=folded;c.foldSide=side;break;}
   }
  }
- if(!frame||obstruction){releaseChainTraction();return;}
+ if(!frame||obstruction){
+  for(const side of [1,-1]){
+   const candidate=P.attachedPrefix(hand,s.dir,c.size,joint,suffix,a.segment,side);
+   if(candidate&&!probe(candidate)){frame=candidate;obstruction=null;break;}
+  }
+ }
+ if(!frame||obstruction||span<.01){releaseChainTraction();return;}
  c.frame=chainSwordWorld(frame,'sweep',1);c.contact={x:hx,y:hy};
  c.length=Math.max(c.holdLength,c.length-.65);
  const ux=dx/span,uy=dy/span,radial=d-c.distance;
  c.distance=d;
- const force=P.tension(d,c.length,radial),shares=P.loadShares(b?(b.rigid?.weight??b.cells.length*mass[a.m]):Infinity);
+ const force=P.tension(d,c.length,radial),shares=P.loadShares(e?Math.max(8,e.w*e.h*.25):b?(b.rigid?.weight??b.cells.length*mass[a.m]):Infinity);
  recoil=Math.max(-5,Math.min(5,recoil+ux*force*shares.player));
  vy=Math.max(-4.5*R,Math.min(4.5*R,vy+uy*force*shares.player*R));
  if(b&&force>0)expeditionBodyImpulse(b,hx,hy,-ux*force*36*shares.player*R,-uy*force*36*shares.player*R);
  // Fixed structures receive the same contact-local material damage as a strike.
  // No off-contact digging: the bond yields only under sustained tension.
- if(!b&&force>1.15&&c.age%10===0)impact(hx,hy,force*9,-Math.sign(ux),{ux:-ux,uy:-uy,mode:'point',charge:1,worldActor:'player'});
+ if(e&&force>0){e.vx=Math.max(-5,Math.min(5,(e.vx||0)-ux*force*shares.body));e.vy=Math.max(-4.5*R,Math.min(4.5*R,(e.vy||0)-uy*force*shares.body*R));}
+ if(!e&&!b&&force>1.15&&c.age%10===0)impact(hx,hy,force*9,-Math.sign(ux),{ux:-ux,uy:-uy,mode:'point',charge:1,worldActor:'player'});
 }
 function advanceChainSword(s){
  const c=s.chainSword;
  if(!adventure||adventure.room!==c.room||effectiveTool()?.special!=='chain'||battle.result||playerStun||
-    (!c.directed&&(!grounded()||p.y!==c.foot))){if(c.traction)releaseChainTraction();else activeSwing=null;return;}
- if(c.traction){advanceChainTraction(s);return;}
+    (!c.directed&&(!grounded()||p.y!==c.foot))){if(c.traction||c.extension)releaseChainTraction();else activeSwing=null;return;}
+ if(c.traction||c.extension){advanceChainTraction(s);return;}
  s.age++;c.age++;
  const phase=c.phase,t=Math.min(1,c.age/chainSwordTicks[phase]),attack=phase==='uncoil'||phase==='sweep',
   mode=phase==='wind'?'locked':attack?'free':'reel',hand=chainSwordHand(s,phase,t);
@@ -5453,22 +5496,19 @@ function advanceChainSword(s){
  const frame=ChainSwordPhysics.step(c.physics,hand,mode,probe,(before,next)=>{
   if(!attack)return;
   const a=chainSwordWorld(before,phase,t),b=chainSwordWorld(next,phase,t);
-  for(let k=0;k<b.parts.length;k++)chainSwordSweepSegment(s,k,a.parts[k],b.parts[k]);
+  for(let k=0;k<b.parts.length;k++)if(chainSwordSweepSegment(s,k,a.parts[k],b.parts[k]))return true;
  },(hit,before,intended)=>{
-  if(!attack||hit.i===undefined||s.sweptTerrainSeen?.has(hit.i))return;
+  if(!attack||hit.i===undefined)return;
   const part=hit.segment,a=before.parts[part],b=intended.parts[part];
-  const vx=(b.end.x+b.start.x-a.end.x-a.start.x)*.5*s.dir,vy=(b.end.y+b.start.y-a.end.y-a.start.y)*.5;
+  const vx=(b.end.x+b.start.x-a.end.x-a.start.x)*.5,vy=(b.end.y+b.start.y-a.end.y-a.start.y)*.5;
   const speed=Math.hypot(vx,vy);if(speed<.025)return;
-  if(!s.sweptTerrain)s.sweptTerrain=new Map();
-  if(!s.sweptTerrainSeen)s.sweptTerrainSeen=new Set();
-  // Only the obstructing material is contacted; never sweep the rejected
-  // geometry into matter or actors behind it.
-  if((s.sweptTerrain.get(hit.i)?.speed??0)<speed*R)s.sweptTerrain.set(hit.i,{x:hit.x,y:hit.y,i:hit.i,
-   speed:speed*R,ux:vx*s.dir/speed,uy:vy/speed,mode:s.profile});
+  return chainTerrainHit(s,hit,before,speed*R,vx/speed,vy/speed);
  });
  c.block=c.physics.contact;c.frame=chainSwordWorld(frame,phase,t);
  if(c.block&&!c.noticed){c.noticed=true;feelNotice('節剣：刃が遮蔽物に接触','#ffd99a',26);}
  flushSweptTerrain(s);
+ if(chainLatch(s,c.frame))return;
+ c.frame=chainSwordWorld(c.physics.frame,phase,t);
  if(t<1)return;
  if(phase==='reseat'){
   if(ChainSwordPhysics.seat(c.physics,hand,probe)){c.frame=chainSwordWorld(c.physics.frame,phase,1);activeSwing=null;return;}
@@ -5502,7 +5542,7 @@ function toggleExpeditionLauncher(){if(!adventure||battle.result||gamePaused||pl
   dispatchProjectile(projectileSpecs.harpoon,o,tip,p.dir*Math.cos(angle),Math.sin(angle));cool=18;recoil=-p.dir*.8;expeditionBurst(o.x+p.dir*8,o.y,'#d4edf1',7);return;
  }
  swing(2);}
-function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;let v=effectiveTool();const assist=b.parentElement;assist.hidden=chainAimable(v)&&window.matchMedia?.('(pointer: coarse)')?.matches===true;const help=document.getElementById('chainControlHelp');if(help)help.hidden=!chainAimable(v);b.textContent=(v?.special==='chain'?(activeSwing?.chainSword?.traction?'解除':chainAim()?'射出':v.action):v?.gunblade?'ガンブレード射撃':v?.special==='harpoon'&&adventure?.tether?(adventure.tether.fixed?'アンカー移動':'引き寄せ'):adventure?.grab?'投げる / 射出':v?.special==='flame'?'放射 [G長押し]':v?.action||'攻撃')+(v?.special==='flame'?'':' [G]');}
+function syncExpeditionLauncher(){let b=document.getElementById('expeditionLauncher');if(!b)return;let v=effectiveTool();const assist=b.parentElement;assist.hidden=chainAimable(v)&&window.matchMedia?.('(pointer: coarse)')?.matches===true;const help=document.getElementById('chainControlHelp');if(help)help.hidden=!chainAimable(v);b.textContent=(v?.special==='chain'?(activeSwing?.chainSword?.traction?'解除':chainAim()?'方向攻撃':v.action):v?.gunblade?'ガンブレード射撃':v?.special==='harpoon'&&adventure?.tether?(adventure.tether.fixed?'アンカー移動':'引き寄せ'):adventure?.grab?'投げる / 射出':v?.special==='flame'?'放射 [G長押し]':v?.action||'攻撃')+(v?.special==='flame'?'':' [G]');}
 function expRoom(){return Expedition.map.allRooms.find(r=>r.id===adventure.room)}
 // Stage C: one plane covers the whole generated world. The four
 // frame slots are storage segments of a single continuous terrain,
@@ -8993,8 +9033,9 @@ function labPreset(id){
   rebuild();p.x=92;p.y=96;p.dir=1;
   profile.equipped.weapon='lab-chainBlade';applyEquipment();
   adventure.chainAim=null;syncFlameAim();syncExpeditionLauncher();
+  labEnemy('guard',126,102);for(const e of enemies){e.state='recover';e.timer=240;}
   snapExpeditionView();refreshExpeditionContext();
-  return '攻撃ボタンを狙う方向へドラッグして離すと射出。接続中は左右移動、攻撃ボタンを再タップして解除。短押しは斬撃。PCは画面クリック／Gにも対応。';
+  return '攻撃ボタンを短押しで斬撃、狙う方向へドラッグして離すと伸びる斬撃。敵・地形に命中すると接続。接続中は移動・再入力で解除。PCは画面クリック／Gにも対応。';
  }
  if(id==='chain-sword'||id==='chain-sword-cover'){
   for(let x=55;x<164;x++){
@@ -9464,7 +9505,7 @@ function combatSweep(s,previous,prior,steps=1){
    if(actorSolidAt(Math.round(contact.x),Math.round(contact.y))||!actorLineClear(o.x,o.y,cx,cy)){s.actorBlocked=true;continue}
    let vx=pos.x-old.x,vy=pos.y-old.y;
    let speed=Math.hypot(vx,vy),q={x:cx,y:cy,ux:s.dir,uy:Math.sign(vy),speed:Math.max(.9,speed*2.4),contactSpeed:speed*steps,contactUx:speed>.001?vx/speed:s.dir,contactUy:speed>.001?vy/speed:0};
-   if(hitEnemy(s,e,q)){s.hit=true;break}
+   if(hitEnemy(s,e,q)){s.hit=true;if(s.chainSword&&e.hp>0){s.chainSword.pendingLatch={segment:s.segmentIndex,x:cx,y:cy,enemy:e};return;}break}
   }
   if(targets.every(e=>e.hp<=0||s.hitOwners?.has(e.id)))break;
  }
@@ -11446,8 +11487,8 @@ function chargeMultiplier(t){return 1+2*Math.min(1,Math.max(0,t-5)/(chargeMax-5)
 function chargeUI(){
  let b=document.getElementById('hitButton'),pct=Math.round(100*Math.max(0,chargeTicks)/chargeMax);
  b.style.background=chargeTicks>=0?'linear-gradient(90deg,#b98739 '+pct+'%,#2e444e '+pct+'%)':'';
- b.textContent=adventure&&effectiveTool()?.special==='flame'?(flameActive()?'放射中':'火炎放射（長押し）'):effectiveTool()?.kind==='launcher'?'発射':chargeTicks>=0?'溜め '+pct+'%':adventure?(effectiveTool()?.special==='chain'?(activeSwing?.chainSword?.traction?'解除':Number.isFinite(chainGesture?.angle)?'射出':'攻撃'):boostAimable()?'攻撃（ドラッグ可）':isFirearm(effectiveTool())?'近接 / 長押し射撃':'攻撃 / 長押し特殊'):effectiveTool()?'振る':'殴る';
- if(chainAimable())b.setAttribute('aria-label',activeSwing?.chainSword?.traction?'チェーン解除':'攻撃：タップで斬る、ドラッグして離すと射出');
+ b.textContent=adventure&&effectiveTool()?.special==='flame'?(flameActive()?'放射中':'火炎放射（長押し）'):effectiveTool()?.kind==='launcher'?'発射':chargeTicks>=0?'溜め '+pct+'%':adventure?(effectiveTool()?.special==='chain'?(activeSwing?.chainSword?.traction?'解除':Number.isFinite(chainGesture?.angle)?'方向攻撃':'攻撃'):boostAimable()?'攻撃（ドラッグ可）':isFirearm(effectiveTool())?'近接 / 長押し射撃':'攻撃 / 長押し特殊'):effectiveTool()?'振る':'殴る';
+ if(chainAimable())b.setAttribute('aria-label',activeSwing?.chainSword?.traction?'チェーン解除':'攻撃：タップまたはドラッグして離す、命中で接続');
  else b.removeAttribute('aria-label');
 }
 function beginCharge(){unlockSound();if(effectiveTool()?.kind==='launcher'){launchGameRocket();return}if(facility?.matte&&effectiveTool()?.kind==='rod'){if(chargeTicks<0){chargeTicks=0;pendingCharge=null;chargeMotion=null;chargePreview=null;chargeUI()}return}if(chargeTicks>=0||(battle&&(battle.result||playerStun||dash)))return;chargeTicks=0;pendingCharge=null;let v=effectiveTool();chargeMotion=boostAimable(v)?boostMotion(boostAim().aim):weaponMotion(v,selectSwing(v).aim,comboKind===heldTool&&tick<=comboUntil?comboIndex%2:0);chargePreview=readyPose(v);chargeUI()}
@@ -11466,7 +11507,7 @@ function expeditionQuickAttack(){
   // Chain Blade's ordinary attack is the hinged swing, once per press.
   // Ignore an extra press during recovery instead of queuing a later cut.
   if(dir&&!activeSwing)p.dir=dir;
-  startChainSword();
+  startChainSword(!!chainAim());
   return;
  }
  adventure.attackHold=tick;if(dir&&!activeSwing)p.dir=dir;

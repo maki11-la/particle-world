@@ -27,7 +27,7 @@ const A=require('node:assert/strict'),{harness}=require('./harness.cjs');
   A.ok(await run('keys.left&&!activeSwing&&Math.abs(chainGesture.angle+Math.PI/2)<.1'),'movement and aiming coexist');
   await run('sim();sim()');
   await send('touchEnd');
-  A.ok(await run('activeSwing?.chainSword?.traction&&Math.abs(activeSwing.chainSword.worldAim+Math.PI/2)<.1'),'release casts up');
+  A.ok(await run('activeSwing?.chainSword?.extension&&Math.abs(activeSwing.chainSword.worldAim+Math.PI/2)<.1'),'release casts up');
   await run('for(let i=0;i<18&&activeSwing&&!activeSwing.chainSword.anchor;i++)sim()');
   A.ok(await run('activeSwing?.chainSword?.anchor'),'actual ceiling attachment from touch');
   A.equal(await hit.textContent(),'解除');
