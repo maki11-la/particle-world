@@ -190,16 +190,47 @@ console.log('PASS tip-only: 48 direction/scale curves, near and inner damage wit
  const prev={...s.chainSword.contact};holes.add(prev.x+":"+prev.y);
  c.advanceChainSword(s);
  A.ok(c.activeSwing,'small additional collapse keeps the latch');
- A.ok(s.chainSword.anchor.reseatUsed<=5,'relocation cannot creep indefinitely');
+ A.equal(s.chainSword.anchor.reseatUsed,0,'fixed terrain regrips only after a real support loss');
  A.ok(c.solidAt(s.chainSword.contact.x,s.chainSword.contact.y));
  c.solidAt=()=>false;c.advanceChainSword(s);A.equal(c.activeSwing,null,'loss of nearby support releases');
 }
 {
  let face=137;const F=fixture(0,(x,y)=>x>=face),{c}=F,s=strike(F);tick(F,s);
- A.ok(s.chainSword.anchor);face+=2;c.advanceChainSword(s);
- A.ok(c.activeSwing,'shallow surface recession keeps attachment');
- A.equal(s.chainSword.contact.x,face);face+=6;c.advanceChainSword(s);
- A.equal(c.activeSwing,null,'large recession exceeds allowed reach');
+ A.ok(s.chainSword.anchor);
+ for(const depth of [2,6,6]){
+  const previous={...s.chainSword.contact};face+=depth;c.advanceChainSword(s);
+  A.ok(c.activeSwing,'repeated nearby recession keeps attachment');
+  A.equal(s.chainSword.contact.x,face);
+  A.ok(Math.hypot(s.chainSword.contact.x-previous.x,s.chainSword.contact.y-previous.y)<=10);
+  A.equal(c.chainSwordObstruction(s,s.chainSword.frame),null,'regripped blade never penetrates terrain');
+ }
+ face+=11;c.advanceChainSword(s);
+ A.equal(c.activeSwing,null,'recession outside the local radius releases');
+}
+// The impact itself may destroy a thick surface and expose other material.
+{
+ let face=137,broken=false;
+ const F=fixture(0,(x,y)=>x>=face),{c}=F;
+ c.cellMaterial=i=>i%256>=143?6:2;
+ c.flushSweptTerrain=s=>{
+  if(!broken&&s.chainSword.pendingLatch){broken=true;face=143;}
+  s.sweptTerrain?.clear();
+ };
+ const s=strike(F);tick(F,s);
+ A.ok(broken&&s.chainSword.anchor,'impact erosion regrips remaining different material');
+ A.equal(s.chainSword.contact.x,143);A.equal(s.chainSword.anchor.m,6);
+ A.equal(c.chainSwordObstruction(s,s.chainSword.frame),null);
+ const prev={...s.chainSword.contact};
+ c.advanceChainSword(s);A.deepEqual({...s.chainSword.contact},prev,'no relocation while support survives');
+}
+// Nearby free debris is not a fixed anchor, and blocked poses cannot regrip.
+{
+ const F=fixture(0,()=>false),{c}=F;
+ c.solidAt=(x,y)=>y===100&&x>=104&&x<=108;
+ c.cellOwner=i=>i%256===104?1:0;
+ const picked=c.chainFindSupport(100,100,0,2,0,q=>q.x===105?null:{ok:true},true);
+ A.equal(picked.x,106,'skip moving debris and rejected poses, use nearest valid support');
+ A.equal(c.chainFindSupport(100,100,0,2,0,()=>null,true),null,'no valid physical pose releases');
 }
 {
  const F=fixture(0,(x,y)=>x>=137),{c}=F,s=strike(F);tick(F,s);
@@ -234,7 +265,7 @@ console.log('PASS tip-only: 48 direction/scale curves, near and inner damage wit
  c.expeditionTargets=()=>[e];A.ok(c.chainKickTarget(e),'within foot reach');
  c.actorLineClear=()=>false;A.equal(c.chainKickTarget(e),null,'wall blocks kick');
 }
-console.log('PASS partial collapse: original hole, second chip, shallow recession, full break, material mismatch; one real close-range kick with release and cooldown');
+console.log('PASS partial collapse: repeated local regrips, mixed material, blocked poses, full break, material mismatch; one real close-range kick with release and cooldown');
 
 // A real hit arms a window that outlives detaching and ordinary jump movement.
 for(const elapsed of [90,180]){
