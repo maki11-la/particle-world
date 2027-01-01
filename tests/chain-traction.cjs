@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const P=require('../chain-sword-physics.js');
 require('../chain-sword-motion.js');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
-const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','releaseChainTraction','chainCanLatch','chainSwordSweepSegment','expeditionJump','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
+const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','releaseChainTraction','chainCanLatch','chainSwordSweepSegment','expeditionJump','chainKickTarget','chainKick','chainKickRenderJoints','joint','chainSupportCell','chainFindSupport','chainShiftParts','chainAttachmentPose','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
 const src=functions.map(name=>{
  const start=html.indexOf('\nfunction '+name+'(')+1;A.ok(start,name);
  const line=html.slice(start,html.indexOf('\n',start));
@@ -16,7 +16,7 @@ function fixture(angle,wall,owner=0,weight=8,size=1){
   mass:[0,1,2,1,1,1,5],inside:(x,y)=>x>=0&&x<256&&y>=0&&y<256,
   solidAt:(x,y)=>wall(x,y),cellMaterial:()=>2,cellOwner:()=>owner,
   expeditionPlaneBounds:()=>({lo:0,hi:256}),weaponBody:id=>id===1?body:null,bodyCenter:b=>({x:b.rigid.x,y:b.rigid.y}),
-  collectSweptTerrain(){},flushSweptTerrain(s){s.sweptTerrain?.clear()},expeditionTargets:()=>[],sweepRewardCache(){},actorSolidAt:(x,y)=>wall(x,y),actorLineClear:()=>true,hitEnemy(s,e,q){if(s.hitOwners.has(e.id))return false;s.hitOwners.add(e.id);e.hp-=10;hits.push({enemy:e.id,q});return true;},
+  collectSweptTerrain(){},flushSweptTerrain(s){s.sweptTerrain?.clear()},expeditionTargets:()=>[],sweepRewardCache(){},actorSolidAt:(x,y)=>wall(x,y),actorLineClear:()=>true,hitEnemy(s,e,q){if(s.hitOwners.has(e.id))return false;s.hitOwners.add(e.id);e.hp-=10;hits.push({enemy:e.id,q,name:s.v?.name});return true;},
   startJump(){c.vy=-3.8},expeditionBurst(){},feelNotice(){},syncExpeditionLauncher(){},chargeUI(){},swingSound(){},impact(...q){hits.push(q)},
   expeditionBodyImpulse(b,x,y,jx,jy){hits.push({jx,jy});b.vx+=jx/weight;b.vy+=jy/weight},
   smooth01:t=>t*t*(3-2*t),adventureIdlePose:()=>({angle:-.38}),grip:()=>({x:100,y:100}),
@@ -175,3 +175,63 @@ for(const aimed of [false,true]){
  A.equal(c.activeSwing,null,'destroyed material releases unified strike');
 }
 console.log('PASS tip-only: 48 direction/scale curves, near and inner damage without latch, long reach, four surfaces, 480-tick payout and free pendulum, jump release, movable target');
+
+// A real attack can latch after its damage has chipped away the first cell.
+{
+ const holes=new Set(),wall=(x,y)=>x>=137&&!holes.has(x+":"+y),F=fixture(0,wall),{c}=F;
+ let broken;
+ c.flushSweptTerrain=s=>{if(!broken&&s.chainSword.pendingLatch){const {x,y}=s.chainSword.pendingLatch;broken={x,y};holes.add(x+":"+y);}s.sweptTerrain?.clear();};
+ const s=strike(F);tick(F,s);
+ A.ok(broken&&s.chainSword.anchor,'small chip on the impact tick retains real support');
+ A.ok(Math.hypot(s.chainSword.contact.x-broken.x,s.chainSword.contact.y-broken.y)<=3);
+ A.ok(c.solidAt(s.chainSword.contact.x,s.chainSword.contact.y));
+ A.equal(c.chainSwordObstruction(s,s.chainSword.frame),null,'reseated sections never pierce solid');
+ // Break the replacement contact while held.
+ const prev={...s.chainSword.contact};holes.add(prev.x+":"+prev.y);
+ c.advanceChainSword(s);
+ A.ok(c.activeSwing,'small additional collapse keeps the latch');
+ A.ok(s.chainSword.anchor.reseatUsed<=5,'relocation cannot creep indefinitely');
+ A.ok(c.solidAt(s.chainSword.contact.x,s.chainSword.contact.y));
+ c.solidAt=()=>false;c.advanceChainSword(s);A.equal(c.activeSwing,null,'loss of nearby support releases');
+}
+{
+ let face=137;const F=fixture(0,(x,y)=>x>=face),{c}=F,s=strike(F);tick(F,s);
+ A.ok(s.chainSword.anchor);face+=2;c.advanceChainSword(s);
+ A.ok(c.activeSwing,'shallow surface recession keeps attachment');
+ A.equal(s.chainSword.contact.x,face);face+=6;c.advanceChainSword(s);
+ A.equal(c.activeSwing,null,'large recession exceeds allowed reach');
+}
+{
+ const F=fixture(0,(x,y)=>x>=137),{c}=F,s=strike(F);tick(F,s);
+ c.cellMaterial=()=>6;c.advanceChainSword(s);
+ A.equal(c.activeSwing,null,'unrelated material cannot replace the bond');
+}
+{
+ const F=fixture(0,()=>false),{c,hits}=F,e={id:40,x:166,y:85,w:10,h:22,hp:100,vx:0,vy:0};
+ c.expeditionTargets=()=>[e];const s=strike(F);tick(F,s);
+ A.ok(s.chainSword.anchor?.enemy===e);A.equal(e.hp,90);
+ A.equal(c.chainKickTarget(e),null,'no kick from long range');
+ let px=0,ex=0;
+ for(let i=0;i<120&&c.activeSwing;i++){
+  px+=c.recoil;c.recoil*=.985;c.p.x+=Math.trunc(px);px-=Math.trunc(px);
+  ex+=e.vx||0;e.vx*=.8;e.x+=Math.trunc(ex);ex-=Math.trunc(ex);
+  c.advanceChainSword(s);
+ }
+ A.equal(e.hp,80,'only one additional kick hit when reeling close');
+ A.equal(c.activeSwing,null,'kick releases enemy after hit');
+ A.ok(c.adventure.chainKick,'follow-up kick has a body pose');
+ const k=c.adventure.chainKick,pose=()=>({hip:{x:c.p.x+4,y:c.p.y+11},front:{x:c.p.x+7,y:c.p.y+15},dir:c.p.dir});
+ const q=c.chainKickRenderJoints(pose(),k),h=hits.find(q=>q.name==='節剣・追撃キック');
+ A.ok(Math.hypot(q.frontToe.x-h.q.x,q.frontToe.y-h.q.y)<1e-6,'actual foot endpoint coincides with kick contact');
+ c.tick=k.until;const resting=pose(),rest=c.chainKickRenderJoints(pose(),k);
+ A.equal(rest.front.x,resting.front.x,'kick leg returns to ordinary pose');A.equal(rest.front.y,resting.front.y);
+ A.equal(hits.filter(q=>q.name==='節剣・追撃キック').length,1);
+ A.ok(c.cool>=14);
+ A.equal(c.chainKick(s,e,{origin:{x:c.p.x,y:c.p.y},x:e.x,y:e.y,ux:1,uy:0,reach:2}),false,'no repeated stale kick');
+}
+{
+ const F=fixture(0,()=>false),{c}=F,e={id:41,x:104,y:95,w:8,h:16,hp:100};
+ c.expeditionTargets=()=>[e];A.ok(c.chainKickTarget(e),'within foot reach');
+ c.actorLineClear=()=>false;A.equal(c.chainKickTarget(e),null,'wall blocks kick');
+}
+console.log('PASS partial collapse: original hole, second chip, shallow recession, full break, material mismatch; one real close-range kick with release and cooldown');

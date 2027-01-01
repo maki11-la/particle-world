@@ -82,7 +82,7 @@ function seed(){
     };
     hitEnemy=(s,e,q)=>{
      const hp=e.hp,r=hit(s,e,q);
-     if(r)swordTrace.hits.push({tick,id:e.spawnId,hp:e.hp,before:hp,phase:s.chainSword?.phase??'close',
+     if(r)swordTrace.hits.push({tick,id:e.spawnId,hp:e.hp,before:hp,phase:s.chainSword?.phase??'close',kick:s.v?.special==='chain-kick',
       segment:s.segmentIndex??null,actor:[e.x,e.y],hit:[q.x,q.y],player:[p.x,p.y]});
      return r;
     };
@@ -176,7 +176,9 @@ function seed(){
     A.ok(final.gaps.every(v=>v<1e-6)&&final.angles.every(v=>Math.abs(v-final.angles[0])<1e-6),'unattached swing reassembles');
    }
    if(anchored.length){A.ok(hits.length||surfaces.length,'attachment follows actual contact');A.ok(anchored.every(f=>f.shape.anchorSegment>=3),'only outer two sections capture');}
-   A.equal(new Set(hits.map(h=>h.id)).size,hits.length,'one owned real hit per target, not one per segment');
+   const cuts=hits.filter(h=>!h.kick),kicks=hits.filter(h=>h.kick);
+   A.equal(new Set(cuts.map(h=>h.id)).size,cuts.length,'one owned cut per target, not one per segment');
+   A.ok(kicks.length<=1&&kicks.every(k=>cuts.some(h=>h.id===k.id&&h.tick<k.tick)),'one follow-up kick only after a real cut');
    if(mode==='cover'){
     A.ok(shape.some(f=>f.shape.gaps.filter(g=>g>1).length>=2));
     A.ok(shape.some(f=>f.shape.blocked?.i!==undefined));
