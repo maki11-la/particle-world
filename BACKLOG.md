@@ -3,6 +3,7 @@
 ## v2.0.0 cutover (2026-12-25)
 
 - [x] PHY-17 P0 v2.0.42。地盤の支持力と荷重伝達。重量と接地面と地盤の強さから沈下・傾斜が起き、基礎の拡幅、杭、岩盤が効く。[設計と未実装](IMPLEMENTATION_REQUIREMENTS.md)、[規則の試験](tests/ground-bearing.cjs)、[実画面の試験](tests/ground-bearing-runtime.cjs)、[計測](PERFORMANCE.md)。スマホ実機は未確認。
+- [x] BLD-16　建築モード：なぞった範囲に木・石・鉄・砂利を置き、自分の部材を撤去する。材料消費なし。仕様と未実装は IMPLEMENTATION_REQUIREMENTS.md、確認は [実操作試験](tests/build-mode.cjs)。HOME-007 の所有・大型部材の見直しは対象外。
 
 - [x] PHY-018 P2 v2.0.26。水・氷・雪で急冷した溶岩を、石ではなく黒曜石（素材ID 24）にする。反応の条件と量は変えない。[回帰試験](tests/lava-quench.cjs)。
 

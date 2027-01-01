@@ -68,3 +68,5 @@ See `TASKS.md` and `PERFORMANCE.md` for measured performance and limits. Desktop
 - Flame pressure uses five bounded directional rays against the same occupied grid, pushes enemies and loose or detached fragments, and deflects nearby existing dust, embers and smoke. Walls stop the pressure; no global wind or additional simulated particles are added.
 
 地盤の支持力と沈下の比較場面：[`index.html?scene=adventure&groundLab=1`](index.html?scene=adventure&groundLab=1)（保存されない。詳細は [実装要件](IMPLEMENTATION_REQUIREMENTS.md)）。
+
+探索中は左上の「建築」で、画面をなぞって木・石・鉄・砂利を置けます（「撤去」は自分で置いた部材だけ）。
