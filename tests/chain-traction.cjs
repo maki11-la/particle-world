@@ -3,7 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'
 const P=require('../chain-sword-physics.js');
 require('../chain-sword-motion.js');
 const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
-const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','releaseChainTraction','chainCanLatch','chainSwordSweepSegment','expeditionJump','chainKickTarget','chainKick','chainKickRenderJoints','joint','chainSupportCell','chainFindSupport','chainShiftParts','chainAttachmentPose','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
+const functions=['chainAim','startChainSword','advanceChainSword','actorStrikeCells','sweptActorContact','combatSweep','chainSwordHand','chainSwordSections','chainSwordWorld','chainSwordObstruction','chainTractionHand','releaseChainTraction','chainCanLatch','chainSwordSweepSegment','expeditionJump','chainKickTarget','chainArmKick','chainKickMark','stepChainKick','chainKick','chainKickRenderJoints','joint','chainSupportCell','chainFindSupport','chainShiftParts','chainAttachmentPose','chainTerrainHit','chainLatch','advanceChainTraction','lineClear','weaponPixels','fixedWeapon','customWeaponSprite'];
 const src=functions.map(name=>{
  const start=html.indexOf('\nfunction '+name+'(')+1;A.ok(start,name);
  const line=html.slice(start,html.indexOf('\n',start));
@@ -235,3 +235,29 @@ console.log('PASS tip-only: 48 direction/scale curves, near and inner damage wit
  c.actorLineClear=()=>false;A.equal(c.chainKickTarget(e),null,'wall blocks kick');
 }
 console.log('PASS partial collapse: original hole, second chip, shallow recession, full break, material mismatch; one real close-range kick with release and cooldown');
+
+// A real hit arms a window that outlives detaching and ordinary jump movement.
+for(const elapsed of [90,180]){
+ const F=fixture(0,()=>false),{c,hits}=F,e={id:42,x:166,y:85,w:10,h:22,hp:100};
+ c.expeditionTargets=()=>[e];const s=strike(F);tick(F,s);
+ A.ok(s.chainSword.anchor?.enemy===e);
+ A.ok(c.chainKickMark(e),'real swing marks enemy');
+ c.grounded=()=>false;c.expeditionJump();
+ A.equal(c.activeSwing,null,'jump detaches');
+ A.ok(c.adventure.airJump,'enemy detachment allows air jump');
+ A.equal(c.vy,-3.45);
+ c.tick=elapsed;c.stepChainKick();A.equal(e.hp,90,'no remote kick');
+ c.p.x=e.x-10;c.actorLineClear=()=>false;c.stepChainKick();A.equal(e.hp,90,'wall blocks follow-up');
+ c.actorLineClear=()=>true;c.stepChainKick();
+ A.equal(e.hp,elapsed<180?80:90,'only close airborne contact within window hits');
+ c.stepChainKick();A.equal(hits.filter(q=>q.name==='節剣・追撃キック').length,elapsed<180?1:0,'consumed or expired mark cannot repeat');
+}
+{
+ const F=fixture(0,()=>false),{c}=F,e={id:43,x:120,y:92,w:8,h:16,hp:100};
+ c.expeditionTargets=()=>[e];const s=strike(F);tick(F,s);
+ A.ok(c.chainKickMark(e),'non-latching chain hit also arms kick');
+ c.tick=50;c.p.x=e.x-10;c.stepChainKick();A.equal(e.hp,90,'grounded detached approach does not consume aerial kick');
+ c.grounded=()=>false;c.stepChainKick();A.equal(e.hp,80);
+ A.equal(c.adventure.chainKickReady.size,0);
+}
+console.log('PASS chain hit: three-second aerial kick window, jump detach and boost, non-latch hit, no remote/wall/repeat/expired kick');

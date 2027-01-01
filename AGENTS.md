@@ -11,6 +11,13 @@ When the user asks for pstack or poteto-mode, use the [project-local pstack guid
 - For hardware-optimization experiments, keep the existing isolated worktree, local-only commit/patch and OPTIMIZATION.md rules; do not push those experiments without explicit approval. Explicit narrower user constraints always take priority.
 - If repository identity, credentials, permissions, branch ownership, or test results prevent safe completion, stop only the affected operation and report the concrete blocker. Do not weaken safety settings or use alternate credentials.
 
+## Visible game version (required for every game update)
+
+- Every integrated change that affects game behavior, visuals, UI, controls, assets or bug fixes must increase the player-visible version. For ordinary updates, increment the patch number (e.g. 2.0.36 → 2.0.37) once per integrated PR, based on the latest origin/main. Documentation-only or non-shipping test changes do not need a new game version. Do not bump repeatedly for trial commits.
+- The canonical displayed version is the `<title>Particle World vX.Y.Z</title>` in `index.html`. Update that value and keep the root package version metadata (`package.json` and both root version entries in `package-lock.json`) aligned. Do not change save-format or world-generation revisions just to bump the display.
+- After all shipped JS/CSS changes, run `node tools/release-consistency.mjs --sync --expect-version X.Y.Z`, then `node tools/release-consistency.mjs --expect-version X.Y.Z`. Commit the generated first-paint header (`#buildTitle`) and content-hashed asset URLs together with the update. A version bump alone must not leave stale cache keys.
+- In parallel work, reserve the version update for the designated integrator; re-evaluate the latest main version and regenerate the cache keys in the final tested change. Before requesting approval, report the old → new displayed version. Before merging, verify the release check and that the version differs from current main; do not integrate a game update that leaves the same displayed number.
+
 ## Parallel workers (required for ordinary implementation tasks)
 
 - Register one stable task ID in BACKLOG.md (referencing TASKS.md/IMPLEMENTATION_REQUIREMENTS.md if relevant). A coordinator assigns distinct tasks and checks dependency order and likely files/symbols. Do not dispatch overlapping edits or a dependent task until its prerequisite is integrated. Do not assign the same file to concurrent workers; defer shared glue to the integrator or a later task. The Markdown remains the task catalogue; GitHub task branches/PRs are the live claim/status, not a second issue tracker.
