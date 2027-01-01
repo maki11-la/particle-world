@@ -24,7 +24,7 @@ function fixture(angle,obstacle){
  battle:{},scene:'combat',heldTool:16,chargePreview:null,activeSwing:null,cool:0,tick:1,dash:0,playerStun:0,
  R:1,W:256,facility:null,comboKind:-1,comboIndex:0,swingTrail:[],swingStyles:[{aim:0,start:0,end:0}],
  enemies:[],expeditionTargets:()=>c.enemies,hitEnemy(s,e,q){s.hitOwners.add(e.id);hits.push(q);return true},
- effectiveTool:()=>c.weapon,counterActive:()=>false,actorSolidAt:obstacle||(()=>false),
+ effectiveTool:()=>c.weapon,counterActive:()=>false,riseForAction:()=>true,actorSolidAt:obstacle||(()=>false),
  actorLineClear:()=>true,inside:()=>true,cellMaterial:()=>2,meleeSoftYield:()=>false,collectSweptTerrain:noop,
  flushSweptTerrain(){if(c.activeSwing.wallSample)contacts.push(c.activeSwing.wallSample)},
  combatTerrainContact:noop,sweepRewardCache:noop,document:{getElementById:()=>({})},

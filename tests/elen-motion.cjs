@@ -35,7 +35,7 @@ function fixture(dir,mode){
   heldTool:23,chargePreview:null,activeSwing:null,cool:0,tick:1,dash:0,playerStun:0,
   R:1,W:256,facility:null,comboKind:-1,comboIndex:0,swingTrail:[],swingStyles:[{aim:0}],
   enemies:mode==='miss'?[]:[enemy],expeditionTargets:()=>c.enemies,hitEnemy(s,e){s.hitOwners.add(e.id);hits++;return true},
-  effectiveTool:()=>ElenMotion.tool,counterActive:()=>false,actorSolidAt:(x,y)=>y>=112||wall&&(dir>0?x>=113:x<=93),
+  effectiveTool:()=>ElenMotion.tool,counterActive:()=>false,riseForAction:()=>true,actorSolidAt:(x,y)=>y>=112||wall&&(dir>0?x>=113:x<=93),
   actorLineClear:()=>true,inside:()=>true,cellMaterial:()=>2,meleeSoftYield:()=>false,collectSweptTerrain:noop,
   flushSweptTerrain(){if(c.activeSwing.wallSample&&mode==='break')wall=false},
   combatTerrainContact:noop,sweepRewardCache:noop,document:{getElementById:()=>({})},

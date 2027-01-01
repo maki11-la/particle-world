@@ -1,0 +1,128 @@
+const assert=require('node:assert/strict');
+const {harness}=require('./harness.cjs');
+(async()=>{
+ const h=await harness(),page=h.page,errors=[];
+ const run=code=>page.evaluate(code=>window.__test.run(code),code);
+ const step=(n=1)=>run(`for(let i=0;i<${n};i++)sim()`);
+ const state=()=>run('({x:p.x,y:p.y,h:p.h,foot:p.y+p.h,vy,ground:grounded(),slide:p.slide&&p.slide.t,wall:p.wall&&{dir:p.wall.dir,hang:p.wall.hang},jump:adventure.airJump})');
+ // A flat room: floor at y=112, then whatever the case adds.
+ const room=(build='')=>run(`(()=>{
+  resetControlInputs();resetParkour();enemies=[];adventure.drops=[];adventure.traverse=null;adventure.moveTap=null;
+  for(let x=0;x<310;x++)for(let y=0;y<H;y++)put(x,y,y>=112?2:0,y>=112?0:undefined);
+  const box=(x0,x1,y0,y1)=>{for(let x=x0;x<x1;x++)for(let y=y0;y<y1;y++)put(x,y,6,0)};
+  ${build}
+  p.x=60;p.y=96;p.dir=1;p.slideReady=0;p.wallCool=0;vy=xrem=yrem=recoil=dash=dodgeCooldown=0;activeSwing=null;pendingCharge=null;cool=0;rebuild();gamePaused=false;
+ })()`);
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;});
+  await page.goto(h.url+'/?scene=adventure&terrain=classic');
+
+  // Slide: down while moving. Down while standing does nothing.
+  await room();await step(2);
+  await page.keyboard.press('s');
+  assert.equal((await state()).h,16,'standing still never slides');
+  await page.keyboard.down('d');await step(4);
+  const before=await state();
+  await page.keyboard.down('s');
+  let s=await state();
+  assert.deepEqual([s.h,s.foot,s.slide],[10,before.foot,22],'low body keeps the feet');
+  await step(10);
+  assert.ok((await state()).x-s.x>20,'faster than the 20 cells walked in ten ticks');
+  await step(20);await page.keyboard.up('s');await page.keyboard.up('d');
+  s=await state();assert.deepEqual([s.h,s.slide,s.foot],[16,null,112],'stands up by itself');
+
+  // A 12 cell gap stops a walk but not a slide, and the roof keeps the body low.
+  await room('box(0,4,26,112);box(0,160,20,26);box(90,160,26,100);');await page.keyboard.down('d');await step(40);
+  s=await state();assert.equal(s.x,83,'standing body is stopped by the beam');
+  await run('p.x=70;p.slideReady=0');await page.keyboard.press('s');await step(30);
+  await page.keyboard.up('d');await step(5);
+  s=await state();assert.equal(s.h,10,'no room to stand under the beam');
+  assert.ok(s.x>83&&s.x<153,JSON.stringify(s));
+  assert.deepEqual(await run('streamSpot({x:1000,y:200})'),[70,96],'a save under the roof returns to where the body last stood');
+  await page.keyboard.press('Space');await page.keyboard.press('f');await page.keyboard.press('Shift');await step(3);
+  assert.deepEqual(await run('[p.h,p.y+p.h,!!activeSwing,adventure.parryUntil>tick,rectOccupied(p.x,p.y)]'),[10,112,false,false,false],'no jump, attack or parry into the roof');
+  await page.keyboard.down('d');await step(100);await page.keyboard.up('d');
+  s=await state();assert.ok(s.h===16&&s.x>=160&&s.foot===112,'crawls out and stands: '+JSON.stringify(s));
+
+  // Jump cancels a slide in the open.
+  await room();await page.keyboard.down('d');await step(2);await page.keyboard.press('s');await step(3);
+  await page.keyboard.down('Space');await step(2);
+  s=await state();assert.ok(s.h===16&&s.vy<0&&!s.ground,'slide jump: '+JSON.stringify(s));
+  await page.keyboard.up('Space');await page.keyboard.up('d');
+
+  // Double tap dash followed by down also slides.
+  await room();await step(2);await page.keyboard.press('d');await page.keyboard.down('d');await page.keyboard.press('s');
+  assert.deepEqual(await run('[p.h,dash,p.slide.speed]'),[10,0,3.4]);
+  await page.keyboard.up('d');
+
+  // Screen controls: swipe down on a held movement button.
+  await room();await step(2);
+  const right=await page.locator('[data-key="right"]').boundingBox(),cx=right.x+right.width/2,cy=right.y+right.height/2;
+  await page.mouse.move(cx,cy);await page.mouse.down();await step(3);await page.mouse.move(cx,cy+30);
+  assert.equal((await state()).h,10,'downward swipe slides');
+  await page.mouse.up();await step(40);assert.equal((await state()).h,16);
+
+  // The guides that actually render in game explain the moves.
+  for(const id of ['keyboardGuide','gamepadGuide'])assert.match(await page.locator('#'+id).textContent(),/スライディング.*壁ずり・崖つかまり/,id);
+  assert.match(await page.locator('#expeditionBar').textContent(),/移動中はスライディング.*壁ずり・崖つかまり/);
+
+  // A dash on the ground trails dust behind the heels; walking does not.
+  const puffs=()=>run('feel.dust.filter(e=>e.r).map(e=>e.x-(p.x+p.w/2))');
+  await room();await run('feel.dust=[]');await page.keyboard.down('d');await step(6);
+  assert.deepEqual(await puffs(),[]);
+  await page.keyboard.up('d');await page.keyboard.press('d');await step(6);
+  const trail=await puffs();assert.ok(trail.length>=12&&trail.every(dx=>dx<0),'dash dust trails behind: '+trail);
+  await step(40);assert.deepEqual(await puffs(),[],'dust clears');
+
+  // Tall wall: holding into it while falling slows the fall; jump kicks away.
+  const air=(x,y)=>run(`p.x=${x};p.y=${y};vy=yrem=xrem=0;adventure.airJump=false`);
+  await room('box(100,120,10,112);');await air(93,40);await page.keyboard.down('d');await step(12);
+  s=await state();assert.deepEqual(s.wall,{dir:1,hang:false});
+  assert.ok(s.vy<=1&&s.y-40<10,'wall slide is slow: '+JSON.stringify(s));
+  const held=s;
+  await page.keyboard.press('Space');await step(6);
+  s=await state();assert.ok(s.x<=held.x-10&&s.y<held.y&&!s.wall,'kicked up and away: '+JSON.stringify(s));
+  await step(40);s=await state();
+  assert.ok(!s.wall&&s.y>held.y-4,'the same side cannot be climbed by repeating the kick: '+JSON.stringify(s));
+  await page.keyboard.up('d');await step(60);
+  // Kicking, then steering straight back with a second jump gains no height.
+  await air(93,60);await page.keyboard.down('d');await step(4);const from=(await state()).y;
+  await page.keyboard.press('Space');await step(3);await page.keyboard.press('Space');
+  let top=999;for(let i=0;i<60;i++){await step();const q=await state();if(q.x+7>=99)top=Math.min(top,q.y);}
+  assert.ok(top>=from,'returned to the kicked wall no higher than before: '+top+' from '+from);
+  await page.keyboard.up('d');await step(60);
+  await air(93,40);await page.keyboard.down('d');await step(4);assert.ok((await state()).wall,'landing restores the grab');
+  await page.keyboard.up('d');await step(2);assert.equal((await state()).wall,null,'letting go of the direction releases');
+
+  // Ledge: catch the lip, hang, then climb with jump.
+  await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);
+  s=await state();assert.deepEqual(s.wall,{dir:1,hang:true});assert.equal(s.y,58);
+  await step(20);assert.equal((await state()).y,58,'hanging holds still');
+  await page.keyboard.up('d');await step(5);assert.ok((await state()).wall,'hang stays without a direction');
+  await page.keyboard.down('Space');await step(20);
+  s=await state();assert.deepEqual([s.x,s.foot,s.wall,s.ground],[100,60,null,true],'climbed onto the ledge');
+  assert.equal(s.y,44,'a held jump does not immediately hop again');
+  await page.keyboard.up('Space');
+
+  // Down releases a hang; holding away plus jump kicks off it.
+  await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');
+  await page.keyboard.press('s');await step(8);
+  s=await state();assert.ok(!s.wall&&s.y>58,'released: '+JSON.stringify(s));
+  await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');
+  await page.keyboard.down('a');await step(2);assert.ok((await state()).wall?.hang);
+  await page.keyboard.press('Space');await step(5);await page.keyboard.up('a');
+  s=await state();assert.ok(!s.wall&&s.x<85,'kick off the ledge: '+JSON.stringify(s));
+
+  // The ledge can break: hands let go.
+  await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');
+  await run('for(let x=100;x<140;x++)for(let y=58;y<70;y++)put(x,y,0);rebuild()');await step(3);
+  assert.equal((await state()).wall,null);
+
+  // Attacking lets go.
+  await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');
+  await page.keyboard.press('f');assert.equal((await state()).wall,null);
+  assert.deepEqual(errors,[]);
+  console.log('PASS slide and wall actions: low gap, forced crawl, slide jump, dash slide, wall slide/kick, ledge hang/climb/release/break');
+ }finally{await h.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
