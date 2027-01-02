@@ -1,6 +1,6 @@
 {
   "name": "particle-world",
-  "version": "2.0.49",
+  "version": "2.0.50",
   "description": "ブラウザだけで動く、自己完結型のパーティクルゲームです。外部アセットは使いません。",
   "directories": {
     "test": "tests"
