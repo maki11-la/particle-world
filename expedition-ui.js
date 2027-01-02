@@ -7,36 +7,43 @@ function mountGameFullscreen(){
  status.id='fullscreenStatus';status.setAttribute('role','status');
  document.querySelector('main > header').append(status,button);
  const current=()=>document.fullscreenElement||document.webkitFullscreenElement;
- let expanded=false,busy=false;
+ let expanded=false,busy=false,wasNative=false,leaving=false;
  function display(message=''){
   const native=current()===root,active=native||expanded;
   root.classList.toggle('gameExpanded',active);
   button.textContent=native?'全画面を終了':expanded?'元に戻す':'全画面';
   button.setAttribute('aria-pressed',String(active));
+  // Chromium only: while locked, Escape reaches the game (hold it to leave
+  // fullscreen). Elsewhere the browser keeps Escape for leaving fullscreen.
+  try{
+   if(native&&!wasNative)navigator.keyboard?.lock?.(['Escape'])?.catch(()=>{});
+   else if(!native&&wasNative)navigator.keyboard?.unlock?.();
+  }catch{}
   status.textContent=message||(expanded?'全画面を使えないため、画面内で簡易表示中':'');
  }
  function changed(){
-  expanded=false;busy=false;display();
+  expanded=false;busy=false;display();wasNative=current()===root;
+ }
+ // Leaving without the button means the system took Escape: show the menu.
+ function fullscreenChanged(){
+  const left=wasNative&&current()!==root,asked=leaving;
+  leaving=false;changed();
+  if(left&&!asked)document.dispatchEvent(new Event('gamefullscreenexit'));
  }
  function failed(){
   if(!busy)return;
-  busy=false;expanded=!current();
+  busy=false;leaving=false;expanded=!current();
   display(expanded?'':'全画面を終了できません。端末の戻る操作か Esc をお試しください。');
  }
- for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,changed);
+ for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,fullscreenChanged);
  for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,failed);
- document.addEventListener('keydown',e=>{
-  if(expanded&&e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&!e.repeat&&!document.querySelector('dialog[open]')){
-   e.preventDefault();changed(); // Only the top layer responds to this Escape.
-  }
- });
  button.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  button.addEventListener('click',async e=>{
   if(e.detail)button.blur(); // Space after a pointer click should jump, not toggle again.
   if(busy)return;
   if(expanded){changed();return}
   if(current()&&current()!==root)return;
-  busy=true;
+  busy=true;leaving=!!current();
   try{
    const standard=root.requestFullscreen&&document.exitFullscreen;
    const enter=standard?root.requestFullscreen:root.webkitRequestFullscreen;
@@ -88,7 +95,7 @@ function mountFirstExpeditionGuide(parent,profile,storage){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=042f89bf3943d2f0';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=10e534f4a179965f';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -112,6 +119,12 @@ window.createExpeditionUI=function(api){
  actions.append(context);api.bindContext(context);
  touchRow.classList.add('expeditionTouchRow');
  document.getElementById('combatHUD').after(bar);bar.before(touchRow);
+ // Keep the long control text folded away until someone asks for it.
+ const touchHelp=bar.querySelector(':scope>small');
+ touchHelp.id='touchHelp';
+ document.getElementById('controlsGuide').querySelector('summary').after(touchHelp);
+ const statsKey='particle-world:show-stats';
+ try{document.body.classList.toggle('show-stats',storage().getItem(statsKey)==='1');}catch{}
  const touchLayoutKey='particle-world:touch-layout-v1';
  const touchOrders=new Map([
   ['standard',['標準：移動・攻撃・アクション',false,false]],
@@ -349,11 +362,42 @@ window.createExpeditionUI=function(api){
   if(pause){
    const touch=api.touchMode&&api.setTouchMode?[touchSettings()]:[];
    const layout=bar.hidden?[]:[touchLayoutSettings()];
-   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,...layout,keyboardSettings());
+   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,...layout,keyboardSettings(),displaySettings(),screenLinks());
   }else{
    packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();
   }
   modal.showModal();
+ }
+ function displaySettings(){
+  const section=node('section','displaySettings'),status=node('small','touchSettingsStatus');
+  status.setAttribute('role','status');
+  const quality=node('label'),select=node('select');select.id='qualitySetting';
+  for(const [value,text] of [['auto','自動'],['high','高'],['low','低']]){
+   const option=node('option','',text);option.value=value;select.append(option);
+  }
+  select.value=api.qualityMode();
+  select.onchange=()=>{status.textContent=api.setQualityMode(select.value)?'':'このタブ内でのみ有効です。'};
+  quality.append(node('span','','画質'),select);
+  const stats=node('label'),toggle=node('input');toggle.type='checkbox';toggle.id='statsSetting';
+  toggle.checked=document.body.classList.contains('show-stats');
+  toggle.onchange=()=>{
+   document.body.classList.toggle('show-stats',toggle.checked);
+   try{storage().setItem(statsKey,toggle.checked?'1':'0');status.textContent='';}
+   catch{status.textContent='このタブ内でのみ有効です。';}
+  };
+  stats.append(toggle,node('span','','性能情報（FPSなど）を表示'));
+  section.append(quality,node('small','touchSettingsNote','自動は描画が重い時だけ地形の描き込みを下げます。物理と当たり判定は変わりません。'),stats,status);
+  return section;
+ }
+ // The main menu is hidden in fullscreen, so the pause menu links the screens too.
+ function screenLinks(){
+  const section=node('nav','screenLinks');section.setAttribute('aria-label','画面の移動');
+  for(const [id,text] of [['characterDemo','キャラクリへ'],['playLabDemo','現象ラボへ（実験用）']]){
+   const button=node('button','',text);button.type='button';button.dataset.screen=id;
+   button.onclick=()=>{close();document.getElementById(id).click()};
+   section.append(button);
+  }
+  return section;
  }
  function touchSettings(){
   const section=node('section','touchSettings'),label=node('label');
@@ -440,12 +484,14 @@ window.createExpeditionUI=function(api){
  }
  pauseButton.onclick=e=>{if(e.detail)pauseButton.blur();open('pause')};
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
-     document.fullscreenElement||document.webkitFullscreenElement)return;
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.repeat){e.preventDefault();return}
   if(modal.open||document.querySelector('dialog[open]')||document.body.classList.contains('demo-character'))return;
   e.preventDefault();
   open('pause');
+ });
+ document.addEventListener('gamefullscreenexit',()=>{
+  if(!document.querySelector('dialog[open]')&&!document.body.classList.contains('demo-character'))open('pause');
  });
  $('packOpen').onclick=()=>open('pack');$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',head:'頭',neck:'首',armor:'胴',back:'背',arms:'腕',waist:'腰',feet:'脚',ring:'指輪',ring2:'指輪2',charm:'護符',charm2:'護符2'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];

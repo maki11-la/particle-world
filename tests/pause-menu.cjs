@@ -81,9 +81,6 @@ const {harness}=require('./harness.cjs');
   await esc();
   assert.equal(await modal.isVisible(),false);
   assert.equal(await fullscreen.getAttribute('aria-pressed'),'true','inventory closes without changing fullscreen');
-  await esc();
-  assert.equal(await fullscreen.getAttribute('aria-pressed'),'false');
-  assert.equal(await run('gamePaused'),false,'same Escape must not then open pause');
   await page.keyboard.down('Escape');
   assert.equal(await page.getByRole('dialog',{name:'一時停止'}).isVisible(),true);
   await page.keyboard.down('Escape');
@@ -91,6 +88,7 @@ const {harness}=require('./harness.cjs');
   assert.equal(await run('gamePaused'),true,'holding Escape does not close the pause it just opened');
   await esc();
   assert.equal(await modal.isVisible(),false);
+  assert.equal(await fullscreen.getAttribute('aria-pressed'),'true','the Escape menu keeps fullscreen');
 
   await page.goto(h.url+'/?scene=building');
   await toggle.click();
