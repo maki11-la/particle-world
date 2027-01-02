@@ -274,3 +274,30 @@ body.expedition .expeditionTouchRow[data-touch-context-large] #journeyAction{min
 #buildToggle{position:absolute;top:6px;left:6px;z-index:1;min-height:40px;background:#1e343de8;border-color:#92b6bd;cursor:pointer}
 #buildToggle[aria-pressed="true"],#buildBar button[aria-pressed="true"]{background:#7a6424;border-color:#ffe66c}
 #buildBar{padding:6px 0}#buildBar>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#buildBar button{min-height:44px;padding:4px}#buildBar small{display:block;margin-top:4px;min-height:1.4em;color:#f2dba5}#buildToggle[hidden],#buildBar[hidden]{display:none}
+
+/* Side margins of the contained game image blend into the page. */
+body.expedition canvas{background:transparent;border-color:transparent}
+/* Daily screens first; the lab is an experiment bench. */
+#demoNav{grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.3fr)}
+#playLabDemo{padding-inline:4px;background:transparent;border-style:dashed;font-weight:400}
+.guideWrap{margin-top:8px}#controlsGuide{margin:0}#controlsGuide summary{min-height:32px;align-content:center}
+#controlsGuide small{display:block;margin-top:6px;line-height:1.6}
+body:not(.expedition) #touchHelp{display:none}
+.displaySettings label{display:flex;align-items:center;gap:8px;min-height:44px}
+.displaySettings input{flex:none;width:18px;height:18px;min-width:0;margin:0}
+.displaySettings select{min-height:40px;min-width:96px}
+.displaySettings small{display:block;color:#c8dadd}
+.screenLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.screenLinks button{min-height:44px}
+/* Short landscape: header and menu share a row so the touch row stays on screen.
+   Fullscreen has its own rules above. */
+@media(orientation:landscape) and (max-height:500px) and (min-width:550px){
+ html:not(.gameExpanded) body.expedition main{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-content:start}
+ html:not(.gameExpanded) body.expedition main>*{grid-column:1/-1;min-width:0}
+ html:not(.gameExpanded) body.expedition main>header{grid-area:1/1;margin:0;white-space:nowrap}
+ html:not(.gameExpanded) body.expedition #demoNav{grid-area:1/2;margin:0 0 4px;align-self:center}
+ html:not(.gameExpanded) body.expedition #combatHUD:not([hidden]){margin:2px 0!important}
+ html:not(.gameExpanded) body.expedition .expeditionTouchRow{margin:2px 0}
+ /* The parry row is part of the HUD during an expedition, so it is budgeted. */
+ html:not(.gameExpanded) body.expedition #game{max-height:max(130px,calc(100dvh - 146px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+}
