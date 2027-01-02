@@ -67,7 +67,7 @@ const active=s=>m.gearSetReport(s).filter(set=>set.active).map(set=>set.id);
   assert.match(await summary.innerText(),/未発動/);
   assert.ok((await summary.boundingBox()).height>=40);
   assert.match(await panelFor('遠征隊シリーズ').innerText(),/未発動 0\/2/);
-  await slot('防具').click();
+  await slot('胴').click();
   await equip('探索者のコート Lv.1');
   assert.match(await panelFor('遠征隊シリーズ').innerText(),/未発動 1\/2/);
   assert.match(await panelFor('遠征隊シリーズ').innerText(),/探索者のコート：装備中/);

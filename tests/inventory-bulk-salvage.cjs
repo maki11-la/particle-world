@@ -63,7 +63,7 @@ const starterSave=()=>{
   await page.goto(h.url+'/?scene=adventure&terrain=classic');
   const before=await read();
   await page.locator('#packOpen').click();
-  await page.getByRole('button',{name:'防具',exact:true}).click();
+  await page.getByRole('button',{name:'胴',exact:true}).click();
   await page.getByLabel('所持品のレアリティ絞り込み',{exact:true}).selectOption('0');
   assert.equal(await page.locator('.gearCard').count(),1);
   assert.match(await scope.innerText(),/タブや絞り込みに関係なく、所持装備全体/);
