@@ -107,22 +107,34 @@ function sheet(name){
  return sheets[name];
 }
 function load(){
- if(!atlas){atlas=new Image();atlas.src='assets/elen/ram-v1.png';sheet('wall-slide');sheet('slide-to-kick');}
+ if(!atlas){atlas=new Image();atlas.src='assets/elen/ram-v1.png';sheet('wall-slide');sheet('slide-to-kick');sheet('wall-climb');}
  return atlas;
 }
-// Wall slide and kick sheets: six 192x96 cells authored against a wall on the
-// right, without the staff. side is that wall for the whole sequence, because
-// the kick art turns around by itself. px is the art column at the body center.
+// The art pixel in each climb cell that belongs on the ledge corner: the
+// gripping hands first, then the top surface under the knee and the feet.
+const climbGrip=[[108,7],[112,17],[114,26],[88,58],[78,75],[79,87]];
+// Wall sheets: six 192x96 cells authored against a wall on the right, without
+// the staff. side is that wall for the whole sequence, because the kick art
+// turns around by itself. x,y is the cell's corner in art pixels from the feet,
+// x measured towards side.
 function parkour(move){
  if(move.counter)return null;
+ if(move.ledge){
+  // across and up are the cells left to climb, so they also locate the corner
+  // from the body while it moves; the art stays put on the ledge.
+  const {side,up,across,pulled,half}=move.ledge;
+  const i=pulled<3?0:pulled<8?1:up>0?2:across>4?3:across>2?4:5;
+  const [gx,gy]=climbGrip[i];
+  return {sheet:'wall-climb',i,side,x:(across-half)/unit-gx,y:-up/unit-gy};
+ }
  if(move.kick){
   const {age,vy,side}=move.kick;
   const i=age<1?0:age<3?1:age<5?2:age<8?3:vy<-1?4:5;
-  return {sheet:'slide-to-kick',i,side,px:i<4?102:96};
+  return {sheet:'slide-to-kick',i,side,x:i<4?-102:-96,y:-93};
  }
  if(move.wallSlide){
   const {age,side}=move.wallSlide;
-  return {sheet:'wall-slide',i:age<9?Math.floor(age/3):3+Math.floor((age-9)/6)%3,side,px:102};
+  return {sheet:'wall-slide',i:age<9?Math.floor(age/3):3+Math.floor((age-9)/6)%3,side,x:-102,y:-93};
  }
  return null;
 }
@@ -189,7 +201,7 @@ function draw(g,player,cam,s,move){
  const render=ctx=>{
   if(!ready)return paint(ctx,image,i,rod,move.fx);
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(art,wall.i*192,0,192,96,-wall.px,-93,192,96);
+  ctx.drawImage(art,wall.i*192,0,192,96,wall.x,wall.y,192,96);
  };
  const run=!s&&i>=19&&i<=26?runSample(move.distance):null;
  const active=s&&!s.recover&&s.prepAge>=s.prep;
