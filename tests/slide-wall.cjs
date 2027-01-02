@@ -38,6 +38,26 @@ const {harness}=require('./harness.cjs');
   await page.keyboard.up('s');await step();await page.keyboard.up('d');
   assert.deepEqual([(await state()).h,(await state()).slide],[16,null]);
 
+  // Letting go keeps the momentum: the standing body skids on and slows.
+  const skid=async(after)=>{
+   await room();await run('p.x=160');await step(2);await page.keyboard.down('d');await step(4);await page.keyboard.down('s');await step(3);
+   await page.keyboard.up('s');await after?.();
+   const xs=[(await state()).x];for(let i=0;i<50;i++){await step();xs.push((await state()).x);}
+   await page.keyboard.up('d');await page.keyboard.up('a');await step(60);
+   return {first:xs[10]-xs[0],total:xs[50]-xs[0],late:xs[50]-xs[40]};
+  };
+  const free=await skid(()=>page.keyboard.up('d')),onward=await skid(),back=await skid(async()=>{await page.keyboard.up('d');await page.keyboard.down('a');});
+  assert.ok(free.first>=20&&free.total>=35&&free.total<=70&&free.late===0,'skids to rest: '+JSON.stringify(free));
+  assert.ok(onward.first>22&&onward.late===20,'faster than a walk, then walking: '+JSON.stringify(onward));
+  assert.ok(back.first<=-16&&back.late===-20,'the other way turns at once: '+JSON.stringify(back));
+  // A jump or a wall ends it.
+  await room();await step(2);await page.keyboard.down('d');await step(4);await page.keyboard.down('s');await step(3);
+  await page.keyboard.up('s');await page.keyboard.up('d');await step(2);await page.keyboard.press('Space');await step(2);
+  assert.equal(await run('p.coast'),null,'jump');
+  await step(60);await room('box(90,96,60,112);');await step(2);await page.keyboard.down('d');await step(4);await page.keyboard.down('s');await step(3);
+  await page.keyboard.up('s');await page.keyboard.up('d');await step(30);
+  assert.deepEqual([(await state()).x,await run('p.coast')],[83,null],'wall');
+
   // A 12 cell gap stops a walk but not a slide, and the roof keeps the body low.
   await room('box(0,4,26,112);box(0,160,20,26);box(90,160,26,100);');await page.keyboard.down('d');await step(40);
   s=await state();assert.equal(s.x,83,'standing body is stopped by the beam');
