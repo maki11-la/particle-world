@@ -88,14 +88,14 @@ function mountFirstExpeditionGuide(parent,profile,storage){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=1fa7b7b75870018d';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=042f89bf3943d2f0';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
  pauseButton.setAttribute('aria-haspopup','dialog');pauseButton.setAttribute('aria-controls','expeditionDialog');
  pauseButton.setAttribute('aria-keyshortcuts','Escape');frame.append(pauseButton);
  pauseButton.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
- const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button type="button" id="journeyAction">アクション</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。移動の操作を下へ滑らせる（キーは S・↓）と、移動中はスライディング（下り坂は加速）、足場の上では降りる。空中で壁の方向を押すと壁ずり・崖つかまり（崖はジャンプでジャンプ上がり、押さなければその場上がり。壁ずり中のジャンプは壁蹴り、下で離す）。アクションでジャンプ・防御・調べる。パリィ成功で自動反撃、防御中は押したままでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
+ const bar=document.createElement('section');bar.id='expeditionBar';bar.hidden=true;bar.innerHTML='<div class="row"><b id="journey">遠征</b><span id="progression"></span></div><p id="objective" aria-live="polite"></p><div class="buttons"><button id="packOpen">装備・所持品</button><button type="button" id="journeyAction">アクション</button><button id="replay">新しい遠征</button></div><small>同じ方向を2回でダッシュ。移動の操作を下へ滑らせる（キーは S・↓）と、移動中は押している間スライディング（下り坂は加速）、足場の上では降りる。空中で壁の方向を押すと壁ずり・崖つかまり（崖はジャンプでジャンプ上がり、押さなければその場上がり。壁ずり中のジャンプは壁蹴り、下で離す）。アクションでジャンプ・防御・調べる。パリィ成功で自動反撃、防御中は押したままでガード。火炎放射器は攻撃・射撃の長押し、または画面ドラッグ。光る装備へ近づくと回収。</small>';
  const directJump=document.querySelector('[data-key="jump"]'),directDash=document.querySelector('[data-key="dash"]');
  const context=bar.querySelector('#journeyAction');context.hidden=true;context.dataset.key='context';
  const contextHint=document.createElement('span');
@@ -448,7 +448,7 @@ window.createExpeditionUI=function(api){
   open('pause');
  });
  $('packOpen').onclick=()=>open('pack');$('replay').onclick=()=>api.start();
- const slots={weapon:'武器',head:'頭',armor:'胴',arms:'腕',feet:'脚',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];
+ const slots={weapon:'武器',head:'頭',neck:'首',armor:'胴',back:'背',arms:'腕',waist:'腰',feet:'脚',ring:'指輪',ring2:'指輪2',charm:'護符',charm2:'護符2'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];
  const starter={id:null,base:'blade',rarity:0,level:1,affixes:[],starter:true};
  function node(tag,cls='',str=''){let el=document.createElement(tag);if(cls)el.className=cls;if(str)el.textContent=str;return el}
  function name(item){return item?.starter?(item.base==='blade'?'初期ガンブレード':'初期'+M.defs[item.base].name):item?M.defs[item.base].name:'未装備'}
@@ -496,7 +496,7 @@ window.createExpeditionUI=function(api){
  }
  function values(item){return !item||item.starter?{}:M.itemStats(item)}
  function action(item){if(item?.base==='ramStaff')return '羊角の冒険者に切替 / 横振り・強打';return item?.base==='blade'?'斬撃 / 即着射撃':M.weaponVariants.find(w=>w.key===item?.base)?.action||''}
- function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else if(key==='helm'){g.fillRect(45,16,30,14);g.fillRect(40,30,40,8);g.fillRect(45,38,7,14);g.fillRect(68,38,7,14);g.fillStyle='#cee0e4';g.fillRect(57,10,6,20);}else if(key==='gloves'){for(const x of [34,66]){g.fillRect(x,14,20,14);g.fillRect(x+3,28,14,20);}g.fillStyle='#cee0e4';g.fillRect(34,26,20,4);g.fillRect(66,26,20,4);}else if(key==='boots'){g.fillRect(42,12,13,34);g.fillRect(65,12,13,34);g.fillRect(34,42,21,11);g.fillRect(65,42,21,11);g.fillStyle='#cee0e4';g.fillRect(42,20,13,4);g.fillRect(65,20,13,4);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
+ function weaponIcon(item){let key=item?.base||'none';if(!iconCache.has(key)){let c=document.createElement('canvas');c.width=120;c.height=64;let g=c.getContext('2d'),v=item&&api.weaponVisual?.(key);g.imageSmoothingEnabled=false;if(v?.pixels?.length){let minX=Math.min(...v.pixels.map(p=>p.lx)),maxX=Math.max(...v.pixels.map(p=>p.lx)),minY=Math.min(...v.pixels.map(p=>p.ly)),maxY=Math.max(...v.pixels.map(p=>p.ly)),z=Math.min(4,Math.floor(Math.min(104/(maxX-minX+1),48/(maxY-minY+1)))),ox=Math.round((120-(maxX-minX+1)*z)/2),oy=Math.round((64-(maxY-minY+1)*z)/2);for(let p of v.pixels){g.fillStyle=p.color||'#aebdc5';g.fillRect(ox+(p.lx-minX)*z,oy+(p.ly-minY)*z,z,z);}}else if(item){g.fillStyle='#7d9da8';if(key==='coat'){g.fillRect(45,13,30,41);g.fillRect(30,17,15,22);g.fillRect(75,17,15,22);g.fillStyle='#cee0e4';g.fillRect(57,14,5,39);}else if(key==='helm'){g.fillRect(45,16,30,14);g.fillRect(40,30,40,8);g.fillRect(45,38,7,14);g.fillRect(68,38,7,14);g.fillStyle='#cee0e4';g.fillRect(57,10,6,20);}else if(key==='gloves'){for(const x of [34,66]){g.fillRect(x,14,20,14);g.fillRect(x+3,28,14,20);}g.fillStyle='#cee0e4';g.fillRect(34,26,20,4);g.fillRect(66,26,20,4);}else if(key==='pendant'){g.strokeStyle='#cee0e4';g.lineWidth=3;g.beginPath();g.moveTo(40,8);g.lineTo(60,38);g.lineTo(80,8);g.stroke();g.fillRect(53,36,14,16);}else if(key==='cloak'){g.beginPath();g.moveTo(48,10);g.lineTo(72,10);g.lineTo(86,54);g.lineTo(34,54);g.fill();g.fillStyle='#cee0e4';g.fillRect(48,10,24,5);}else if(key==='belt'){g.fillRect(28,25,64,14);g.fillStyle='#cee0e4';g.fillRect(52,21,16,22);}else if(key==='ring'){g.strokeStyle='#d5aa70';g.lineWidth=6;g.beginPath();g.arc(60,37,14,0,Math.PI*2);g.stroke();g.fillStyle='#cee0e4';g.fillRect(54,13,12,11);}else if(key==='boots'){g.fillRect(42,12,13,34);g.fillRect(65,12,13,34);g.fillRect(34,42,21,11);g.fillRect(65,42,21,11);g.fillStyle='#cee0e4';g.fillRect(42,20,13,4);g.fillRect(65,20,13,4);}else{g.strokeStyle='#d5aa70';g.lineWidth=4;g.beginPath();g.arc(60,25,14,0,Math.PI*2);g.stroke();g.fillStyle='#e5cc91';g.fillRect(53,37,14,16);}}iconCache.set(key,c.toDataURL());}let img=node('img','gearIcon');img.src=iconCache.get(key);img.alt='';return img;}
  function currentItem(slot){return s.inventory.find(i=>i.id===s.equipped[slot])||(slot==='weapon'?starter:null)}
  // Sorting and filtering build a separate view array. The owned inventory itself is never sorted or spliced here.
  const packSorters={
@@ -507,7 +507,7 @@ window.createExpeditionUI=function(api){
   name:(a,b)=>M.defs[a.base].name.localeCompare(M.defs[b.base].name,'ja')||b.level-a.level
  };
  function packItems(){
-  const owned=s.inventory.filter(i=>M.defs[i.base].slot===packSlot),visible=packFilter==='all'?owned.slice():owned.filter(i=>i.rarity===Number(packFilter));
+  const owned=s.inventory.filter(i=>M.defs[i.base].slot===M.slotKind(packSlot)),visible=packFilter==='all'?owned.slice():owned.filter(i=>i.rarity===Number(packFilter));
   const equipped=owned.find(i=>i.id===s.equipped[packSlot]);
   if(equipped&&!visible.includes(equipped))visible.push(equipped);
   const showStarter=packSlot==='weapon'&&(packFilter==='all'||s.equipped.weapon===null);
@@ -887,7 +887,7 @@ window.createExpeditionUI=function(api){
 
 
   const sets=M.gearSetReport(s);el.append(gearSetPanel(sets));
-  const tabs=node('div','gearTabs');for(let slot of Object.keys(slots)){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs,bulkSalvagePanel(bulkResult));
+  const tabs=node('div','gearTabs');for(let slot of M.equipSlots){let b=node('button','',slots[slot]);b.type='button';b.setAttribute('aria-pressed',String(packSlot===slot));b.onclick=()=>{packSlot=slot;packSelected=s.equipped[slot];pack()};tabs.append(b);}el.append(tabs,bulkSalvagePanel(bulkResult));
   const current=currentItem(packSlot),items=packItems();let selected=items.find(i=>i.id===packSelected)||current||items[0];packSelected=selected?.id??null;
   const worn=node('section','gearCurrent');worn.append(weaponIcon(current));let wornText=node('div','gearInfo');wornText.append(node('small','','現在の装備'),node('b','',name(current)),node('span','gearHint',action(current)||Object.entries(values(current)).map(([k,v])=>(labels[k]||k)+' +'+v).join('　')||'なし'));worn.append(wornText);el.append(worn);
   if(packSlot==='weapon'&&!api.demoLab){
@@ -923,7 +923,8 @@ window.createExpeditionUI=function(api){
    b.setAttribute('aria-label',name(item)+' Lv.'+item.level+(equipped?' 装備中':'')+(marks?' '+marks:''));
    b.style.setProperty('--rarity',M.rarities[item.rarity].color);
    b.append(weaponIcon(item),node('b','',name(item)),node('small','gearHint',action(item)||slots[packSlot]),node('span','gearMeta',item.starter?'初期装備':rarityNames[item.rarity]+' Lv.'+item.level+(M.defs[item.base].unique?' / ユニーク':'')));
-   if(equipped)b.append(node('span','gearEquipped','装備中'));
+   const elsewhere=!equipped&&item.id!=null&&M.equipSlots.find(p=>s.equipped[p]===item.id);
+   if(equipped||elsewhere)b.append(node('span','gearEquipped',equipped?'装備中':slots[elsewhere]+'に装備中'));
    if(marks)b.append(node('span','gearMarks',marks));
    b.onclick=()=>{packSelected=item.id;pack()};
    grid.append(b);
@@ -936,9 +937,9 @@ window.createExpeditionUI=function(api){
    const set=!selected.starter&&sets.find(set=>set.pieces.some(piece=>piece.base===selected.base));
    if(set)detail.append(node('p','gearHint',set.name+'：'+(set.active?'発動中':'未発動')+'（'+setEffects(set)+'）'));
    const a=values(selected),b=values(current),keys=[...new Set([...Object.keys(a),...Object.keys(b)])];if(keys.length){let table=node('div','gearStats');for(let k of keys){let diff=(a[k]||0)-(b[k]||0),row=node('div','gearStat');row.append(node('span','',labels[k]||k),node('b','',String(a[k]||0)),node('span',diff>0?'gearPlus':diff<0?'gearMinus':'gearHint',diff===0?'±0':(diff>0?'+':'')+diff));table.append(row);}detail.append(table);}else detail.append(node('p','gearHint','基本性能の武器'));
-   let equipped=selected.id===s.equipped[packSlot],equip=node('button','gearEquip',equipped?'装備中':selected.starter?name(selected)+'を装備':'装備する');equip.disabled=equipped;equip.onclick=()=>{if(selected.starter)M.selectStarterWeapon(s,selected.base);else M.equip(s,selected.id);api.equipment();persist();pack()};detail.append(equip);
+   let equipped=selected.id===s.equipped[packSlot],elsewhere=!equipped&&selected.id!=null&&M.equipSlots.find(p=>s.equipped[p]===selected.id),equip=node('button','gearEquip',equipped?'装備中':selected.starter?name(selected)+'を装備':elsewhere?slots[packSlot]+'に移す':'装備する');equip.disabled=equipped;equip.onclick=()=>{if(selected.starter)M.selectStarterWeapon(s,selected.base);else M.equip(s,selected.id,packSlot);api.equipment();persist();pack()};detail.append(equip);
    if(!selected.starter)detail.append(flagControls(selected));
-   if(!selected.starter&&!equipped){
+   if(!selected.starter&&!equipped&&!elsewhere){
     const salvage=node('button','gearSalvage',selected.locked?'分解ロック中':'分解 +'+(2+selected.rarity*3)+'破片');
     salvage.disabled=!!selected.locked;
     salvage.onclick=()=>{if(M.salvage(s,selected.id)){packSelected=s.equipped[packSlot];persist();pack()}};

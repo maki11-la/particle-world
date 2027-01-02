@@ -39,7 +39,7 @@ const bases=s=>m.catalogReport(s).entries.map(i=>i.base);
   await page.setViewportSize({width:390,height:844});
   await page.goto(h.url+'/?scene=adventure&terrain=classic&seed=10');
   const catalogTotal=Object.values(m.defs).filter(def=>!def.starterOnly).length;
-  assert.equal(catalogTotal,14,'existing collectible gear catalog has not changed');
+  assert.equal(catalogTotal,18,'existing collectible gear catalog has not changed');
   await open();
   assert.equal(await summary.innerText(),'装備図鑑 0 / '+catalogTotal);
   await summary.click();

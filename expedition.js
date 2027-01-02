@@ -9,6 +9,10 @@ const defs={
  helm:{name:'探索者の兜',slot:'head',armor:1,health:6},
  gloves:{name:'探索者の手甲',slot:'arms',damage:2,armor:1},
  boots:{name:'探索者の脚甲',slot:'feet',armor:2,health:4},
+ pendant:{name:'探索者の首飾り',slot:'neck',damage:1,health:4},
+ cloak:{name:'探索者の外套',slot:'back',armor:1,health:4},
+ belt:{name:'探索者の帯',slot:'waist',armor:1,health:6},
+ ring:{name:'探索者の指輪',slot:'ring',damage:1},
  [archiveRelic]:{name:'残響の護符',slot:'charm',health:3,
   unique:Object.freeze({name:'残響の守り',parryHeal:3,source:'旧遺失物庫の保管箱（1回限り）'})}
 };
@@ -24,6 +28,12 @@ const weaponVariants=[
 ];
 for(const w of weaponVariants)defs[w.key]={name:w.name,slot:'weapon',tool:w.tool,damage:w.damage};
 const gearKeys=Object.keys(defs);
+// Saved positions. A trailing 2 is a second position for the same kind of gear.
+const equipSlots=Object.freeze(['weapon','head','neck','armor','back','arms','waist','feet','ring','ring2','charm','charm2']);
+const slotKind=position=>position.replace(/2$/,'');
+const wornAt=(s,id)=>Object.keys(s.equipped).find(position=>s.equipped[position]===id);
+// The first unused position for this kind of gear, if any.
+function freeSlot(s,base){return equipSlots.find(p=>slotKind(p)===defs[base].slot&&!s.equipped[p])||null}
 const weaponKeys=gearKeys.filter(k=>defs[k].slot==='weapon');
 // A starter-only motion set: keep the eight loot rolls and catalog unchanged.
 defs.ramStaff={name:'羊角の鉄棍',slot:'weapon',tool:23,damage:0,starterOnly:true};
@@ -1356,7 +1366,7 @@ function skillTreeReport(s){
   })
  }))};
 }
-function fresh(){return {version:2,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,head:null,armor:null,arms:null,feet:null,charm:null},appearance:{...appearance}}}
+function fresh(){return {version:2,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:Object.fromEntries(equipSlots.map(slot=>[slot,null])),appearance:{...appearance}}}
 function readGearCatalog(keys){
  return Array.isArray(keys)&&keys.length<=gearKeys.length&&new Set(keys).size===keys.length&&
   keys.every(key=>gearKeys.includes(key))?keys.slice():null;
@@ -1388,10 +1398,12 @@ function roll(level=1,rng=Math.random,known=[],forceWeapon=false){
  return {id:Date.now().toString(36)+'-'+(++sequence).toString(36),base,rarity,level,affixes:mods};
 }
 function itemStats(item){let result={};if(!item)return result;let def=defs[item.base];for(let key of ['damage','armor','health'])if(def[key])result[key]=Math.round(def[key]*rarities[item.rarity].scale+item.level-1);for(let a of item.affixes)result[a.key]=(result[a.key]||0)+a.value;return result}
-function compareGear(s,item){
+// Compares against an unused position when there is one, as equipping would fill it.
+function compareGear(s,item,position){
  if(!item||!Object.hasOwn(defs,item.base)||!rarities[item.rarity])return null;
- const slot=defs[item.base].slot,wornId=s.equipped[slot];
- const worn=wornId==null?null:s.inventory.find(i=>i.id===wornId&&defs[i.base]?.slot===slot);
+ const kind=defs[item.base].slot;
+ const slot=position&&slotKind(position)===kind?position:freeSlot(s,item.base)||kind,wornId=s.equipped[slot];
+ const worn=wornId==null?null:s.inventory.find(i=>i.id===wornId&&defs[i.base]?.slot===kind);
  const before=itemStats(worn),after=itemStats(item);
  const rows=Object.keys({...after,...before}).map(key=>{
   const from=before[key]??0,to=after[key]??0;
@@ -1404,15 +1416,12 @@ function wornGear(s){
  for(const [slot,id] of Object.entries(s.equipped)){
   if(id==null)continue; // The virtual starter occupies no set slot.
   const item=s.inventory.find(i=>i.id===id);
-  if(item&&defs[item.base]?.slot===slot)items.push(item);
+  if(item&&defs[item.base]?.slot===slotKind(slot))items.push(item);
  }
  return items;
 }
 function uniqueParryHeal(s){
- const id=s.equipped.charm;
- if(id==null)return 0;
- const item=s.inventory.find(i=>i.id===id);
- return item?.base===archiveRelic?defs[archiveRelic].unique.parryHeal:0;
+ return wornGear(s).some(item=>item.base===archiveRelic)?defs[archiveRelic].unique.parryHeal:0;
 }
 function equippedBase(items,base){return items.some(item=>item.base===base)}
 function gearSetReport(s){
@@ -1447,7 +1456,16 @@ function selectStarterWeapon(s,base){
  if(base==='blade')delete s.starterWeapon;else s.starterWeapon=base;
  s.equipped.weapon=null;return true;
 }
-function equip(s,id){let i=s.inventory.find(i=>i.id===id);if(!i)return false;s.equipped[defs[i.base].slot]=id;return true}
+// Without a position the item keeps its place, else takes a free one, else replaces the first.
+function equip(s,id,position){
+ const item=s.inventory.find(i=>i.id===id);
+ if(!item)return false;
+ const kind=defs[item.base].slot,current=wornAt(s,id);
+ const target=position??current??freeSlot(s,item.base)??kind;
+ if(!equipSlots.includes(target)||slotKind(target)!==kind)return false;
+ if(current)s.equipped[current]=null;
+ s.equipped[target]=id;return true;
+}
 const salvageReward=item=>2+item.rarity*3;
 function salvage(s,id){
  const at=s.inventory.findIndex(i=>i.id===id);
@@ -1482,7 +1500,7 @@ function transfer(s,id,deposit){
  return true;
 }
 // Fixed recipes reuse the existing item schema and stats; material costs are atomic.
-const recipeCosts={weapon:{wood:1,metal:3},head:{wood:1,metal:2},armor:{wood:3,metal:1},arms:{wood:2,metal:2},feet:{wood:2,metal:1},charm:{wood:1,metal:2}};
+const recipeCosts={weapon:{wood:1,metal:3},head:{wood:1,metal:2},armor:{wood:3,metal:1},arms:{wood:2,metal:2},feet:{wood:2,metal:1},charm:{wood:1,metal:2},neck:{wood:1,metal:2},back:{wood:2,metal:1},waist:{wood:2,metal:1},ring:{wood:1,metal:2}};
 function recipe(s,base){
  if(!Object.hasOwn(defs,base)||defs[base].starterOnly||defs[base].unique)return null;
  return {...recipeCosts[defs[base].slot]};
@@ -1567,7 +1585,7 @@ function restoreParsed(v,verifiedWorld=null){
  const catalog=readGearCatalog(v.gearCatalog);
  // Legacy profiles reveal only carried gear and player-owned storage.
  s.gearCatalog=catalog??[...new Set([...s.inventory,...allBases(s.world).filter(ownedBase).flatMap(b=>b.storage)].map(i=>i.base))];
- for(let slot of Object.keys(s.equipped))if(s.inventory.some(i=>i.id===v.equipped?.[slot]&&defs[i.base].slot===slot))s.equipped[slot]=v.equipped[slot];
+ for(let slot of equipSlots){const id=v.equipped?.[slot];if(!wornAt(s,id)&&s.inventory.some(i=>i.id===id&&defs[i.base].slot===slotKind(slot)))s.equipped[slot]=id}
  if(starterKeys.includes(v.starterWeapon)&&v.starterWeapon!=='blade')s.starterWeapon=v.starterWeapon;
  }catch{}return s;
 }
@@ -1657,5 +1675,5 @@ function readSave(raw){
  }catch{return null}
 }
 
-const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,starterKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,starterWeapon,selectStarterWeapon,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
+const api={freshProcgenPipeState,procgenSupplyCapacity,procgenPumpCost,readPipeState,pipeFlow,worldTicksPerMinute,advanceClock,worldTime,clockReport,terrainWidth,terrainHeight,maxOutposts,playerOwner,allBases,ownedBase,homeParts,homeFurniture,utilities,placedShapes,waterCapacity,furnitureCells,partRect,recipe,canPay,craft,upgradeCost,upgrade,rerollQuote,rerollAffix,inventoryLimit,runLootLimit,freshRunLoot,defs,weaponVariants,weaponKeys,starterKeys,map,mapSurveyColumns,frontierRooms,generateProcgenWorld,buildProcgenWorld,validateProcgenWorld,procgenTunnelStructure,procgenRoomEntries,furniture,rarities,legendaryRarity,affixes,presets,fresh,discoverGear,catalogReport,claimArchiveRelic,uniqueParryHeal,roll,itemStats,compareGear,stats,gearSetReport,skillTreeReport,learnSkill,incomingDamage,starterWeapon,selectStarterWeapon,equipSlots,slotKind,freeSlot,equip,salvage,bulkSalvageQuote,bulkSalvage,transfer,restore,readSave};if(typeof module!=='undefined')module.exports=api;else root.Expedition=api;
 })(typeof window==='undefined'?globalThis:window);
