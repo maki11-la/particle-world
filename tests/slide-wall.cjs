@@ -4,7 +4,7 @@ const {harness}=require('./harness.cjs');
  const h=await harness(),page=h.page,errors=[];
  const run=code=>page.evaluate(code=>window.__test.run(code),code);
  const step=(n=1)=>run(`for(let i=0;i<${n};i++)sim()`);
- const state=()=>run('({x:p.x,y:p.y,h:p.h,foot:p.y+p.h,vy,ground:grounded(),slide:p.slide&&p.slide.t,wall:p.wall&&{dir:p.wall.dir,hang:p.wall.hang},jump:adventure.airJump})');
+ const state=()=>run('({x:p.x,y:p.y,h:p.h,foot:p.y+p.h,vy,ground:grounded(),slide:p.slide&&p.slide.speed,wall:p.wall&&{dir:p.wall.dir,hang:p.wall.hang},jump:adventure.airJump})');
  // A flat room: floor at y=112, then whatever the case adds.
  const room=(build='')=>run(`(()=>{
   resetControlInputs();resetParkour();enemies=[];adventure.drops=[];adventure.traverse=null;adventure.moveTap=null;
@@ -26,7 +26,7 @@ const {harness}=require('./harness.cjs');
   const before=await state();
   await page.keyboard.down('s');
   let s=await state();
-  assert.deepEqual([s.h,s.foot,s.slide],[10,before.foot,22],'low body keeps the feet');
+  assert.deepEqual([s.h,s.foot,s.slide],[10,before.foot,3],'low body keeps the feet');
   await step(10);
   assert.ok((await state()).x-s.x>20,'faster than the 20 cells walked in ten ticks');
   await step(20);await page.keyboard.up('s');await page.keyboard.up('d');
@@ -55,6 +55,20 @@ const {harness}=require('./harness.cjs');
   await room();await step(2);await page.keyboard.press('d');await page.keyboard.down('d');await page.keyboard.press('s');
   assert.deepEqual(await run('[p.h,dash,p.slide.speed]'),[10,0,3.4]);
   await page.keyboard.up('d');
+
+  // Slopes: downhill keeps a slide alive and speeds it up, uphill cuts it short.
+  const ride=async(build,y)=>{
+   await room(build);await run(`p.x=40;p.y=${y}`);await step(2);
+   await page.keyboard.down('d');await step(4);await page.keyboard.press('s');await page.keyboard.up('d');
+   let ticks=0,top=0;for(;ticks<120;ticks++){await step();const q=await state();if(!q.slide)break;top=Math.max(top,q.slide);}
+   return {ticks,top,...await state()};
+  };
+  const flat=await ride('',96);
+  const down=await ride('box(0,60,60,112);for(let x=60;x<164;x++)box(x,x+1,60+Math.floor((x-60)/2),112);',44);
+  const up=await ride('for(let x=60;x<220;x++)box(x,x+1,112-Math.floor((x-60)/3),112);',96);
+  assert.ok(flat.ticks>=18&&flat.ticks<=24&&flat.top<3,'flat: '+JSON.stringify(flat));
+  assert.ok(down.ticks>flat.ticks+10&&down.top>4,'downhill: '+JSON.stringify(down));
+  assert.ok(up.ticks<flat.ticks-4,'uphill: '+JSON.stringify(up));
 
   // Screen controls: swipe down on a held movement button.
   await room();await step(2);
@@ -95,15 +109,31 @@ const {harness}=require('./harness.cjs');
   await air(93,40);await page.keyboard.down('d');await step(4);assert.ok((await state()).wall,'landing restores the grab');
   await page.keyboard.up('d');await step(2);assert.equal((await state()).wall,null,'letting go of the direction releases');
 
-  // Ledge: catch the lip, hang, then climb with jump.
-  await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);
+  // Ledge without a jump: hang for a beat, then climb in place.
+  const lip=async()=>{await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');};
+  await lip();
   s=await state();assert.deepEqual(s.wall,{dir:1,hang:true});assert.equal(s.y,58);
-  await step(20);assert.equal((await state()).y,58,'hanging holds still');
-  await page.keyboard.up('d');await step(5);assert.ok((await state()).wall,'hang stays without a direction');
-  await page.keyboard.down('Space');await step(20);
-  s=await state();assert.deepEqual([s.x,s.foot,s.wall,s.ground],[100,60,null,true],'climbed onto the ledge');
-  assert.equal(s.y,44,'a held jump does not immediately hop again');
-  await page.keyboard.up('Space');
+  await step(6);assert.equal((await state()).y,58,'still choosing');
+  let highest=999;for(let i=0;i<40;i++){await step();highest=Math.min(highest,(await state()).y);}
+  s=await state();assert.deepEqual([s.x,s.foot,s.wall,s.ground],[100,60,null,true],'climbed in place: '+JSON.stringify(s));
+  assert.equal(highest,44,'an in-place climb never rises above the ledge');
+
+  // Jump: leap up over the lip and land on it. A held jump does not hop again.
+  const leap=async()=>{
+   let top=999;await page.keyboard.down('Space');
+   for(let i=0;i<60;i++){await step();top=Math.min(top,(await state()).y);}
+   const q=await state();await page.keyboard.up('Space');
+   assert.ok(top<30,'jumped well above the ledge: '+top);
+   assert.deepEqual([q.foot,q.ground,q.wall],[60,true,null],JSON.stringify(q));
+   assert.ok(q.x>=100,'landed on the ledge: '+q.x);
+  };
+  await lip();await leap();
+  // Jump still counts while the in-place climb is going up.
+  await lip();for(let i=0;i<40&&(await state()).y===58;i++)await step();
+  assert.ok((await state()).y<58);await leap();
+  // Holding away keeps the hang.
+  await lip();await page.keyboard.down('a');await step(60);
+  assert.deepEqual([(await state()).y,(await state()).wall?.hang],[58,true]);await page.keyboard.up('a');
 
   // Down releases a hang; holding away plus jump kicks off it.
   await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');
