@@ -129,5 +129,17 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  console.log(JSON.stringify(trees));
  assert.ok(trees.natural);assert.equal(trees.light,54,'a light weight leaves the tree standing');
  assert.ok(trees.heavy<30,'a heavy weight breaks the trunk');
+ // Chips broken off a dropped piece become rubble; they do not pile up as
+ // bodies that are tested and drawn for ever.
+ const chips=await run(`(()=>{
+  enemies=[];groups=[];adventure.waterDrops=[];const X=Math.floor(W/2)+60;
+  for(let y=0;y<H;y++)for(let x=X-60;x<X+110;x++)put(x,y,y<104?0:2,0);
+  rebuild();groups=[];
+  buildPlace(buildCells({x:X,y:20,w:60,h:40}),2);buildPlace(buildCells({x:X+8,y:64,w:30,h:16}),2);
+  for(let t=0;t<600;t++)sim();
+  return groups.filter(b=>b.cells.length>=5&&b.cells.length<16&&b.materials[0]===2).length;
+ })()`);
+ console.log(JSON.stringify({chips}));
+ assert.equal(chips,0,'no chips are left behind as bodies');
  assert.deepEqual(errors,[]);console.log('PASS build mode');
 }finally{await h.close?.()}})().catch(e=>{console.error(e);process.exit(1)}).then(()=>process.exit());

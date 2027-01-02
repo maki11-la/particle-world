@@ -964,7 +964,7 @@ function rebuild(changedIds=null,plan=null,fromSwing=false){
   {
   const hasFlora=!!adventure?.stream?.floraTint&&cells.some(nativePlantAt);
   const b={id,cells,materials,hasFlora,flora:hasFlora&&cells.every(nativePlantAt),construction:prior?.construction,fixture:prior?.fixture,cityFurniture:prior?.cityFurniture,cityFurnitureParked:prior?.cityFurnitureParked,frontierDormant:prior?.cityFurnitureParked?true:undefined,lastWave:prior?.lastWave,
-   debris:newDebris.has(old)||!!prior?.debris||(old===0),built:prior?.built,rest:prior?.rigid?.rest||prior?.rest||0,
+   debris:newDebris.has(old)||!!prior?.debris||(old===0),built:prior?.built&&!chipOf(prior,tail),chip:chipOf(prior,tail),rest:prior?.rigid?.rest||prior?.rest||0,
    vx:prior?.vx||0,vy:prior?.vy||0,omega:prior?.omega||0};
   // Freed ground does not fall as a rigid block. Very large slides stay
   // whole at first and crumble as they split.
@@ -10820,11 +10820,16 @@ function snapTrees(loads){
   for(const j of plant){const y=Math.floor(j/W);if(y>top&&cellMaterial(j)===4&&Math.abs(j%W-at)<=14)(rows.get(y)??rows.set(y,[]).get(y)).push(j)}
   let weak=null;
   for(const row of rows.values())if(!weak||row.length<weak.length)weak=row;
-  if(!weak||load<=weak.length*loadStrength[4].compression*1.30)continue;
+  // A stump is not a trunk: without this the weight grinds it down row by row,
+  // regrouping the whole world each time.
+  if(!weak||rows.size<6||load<=weak.length*loadStrength[4].compression*1.30)continue;
   graph??=worldBondGraph();
   // The part above the break comes free: also from ground and grass it leans on.
   const cut=Math.floor(weak[0]/W),above=j=>Math.floor(j/W)<=cut&&Math.abs(j%W-at)<=14;
-  for(const j of plant)if(above(j))for(const e of graph.edges(j))if(!above(e.to)||!nativePlantAt(e.to))graph.set(e,1);
+  let broke=false;
+  for(const j of plant)if(above(j))for(const e of graph.edges(j))if((!above(e.to)||!nativePlantAt(e.to))&&graph.damage(e)<1){graph.set(e,1);broke=true}
+  // Already severed: nothing new to regroup.
+  if(!broke)continue;
   // It goes over toward the weight instead of balancing on the fresh break.
   const trunk=weak.reduce((n,j)=>n+j%W,0)/weak.length,lean=at<trunk?-1:1;
   for(const j of plant)if(above(j))strikeMotion.set(j,lean*.08);
@@ -11754,7 +11759,7 @@ function groupStep(stackLoads=new Map()){
    // bodies still falling around it and ground away, while a resting
    // pile is only ever disturbed by the yields that relocate grains.
    // Authored construction and fixtures keep their solid small parts.
-   if(adventure&&b.debris&&b.cells.length<=4&&!b.built&&!b.construction&&!b.fixture&&!b.flora){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
+   if(adventure&&b.debris&&b.cells.length<=rubbleSize(b)&&!b.built&&!b.construction&&!b.fixture&&!b.flora){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
    if(s.sleepSource!==s.current){let own=new Set(b.cells);s.sleepSource=s.current;s.sleepVersion=s._bondVersion||0;s.sleepFeet=s.current.map(c=>c.x+(c.y+1)*W).filter(i=>i<N&&!own.has(i)&&cellMaterial(i)&&cellOwner(i)>=0).map(i=>[i,cellOwner(i)])}
    // Sleeping is safe only after a detached body's own load has been
    // checked or the stress has matured. Pending bearing cracks must not
@@ -11793,7 +11798,7 @@ function groupStep(stackLoads=new Map()){
   // residual spin keeps its rest counter from ever starting (a one-cell
   // body rasterises to the same cell at any angle). Settled fine rubble
   // becomes loose grains, as in the sleeping-body path above.
-  if(adventure&&b.debris&&b.cells.length<=4&&!b.built&&!b.construction&&!b.fixture&&!b.foundation?.length&&!b.flora){
+  if(adventure&&b.debris&&b.cells.length<=rubbleSize(b)&&!b.built&&!b.construction&&!b.fixture&&!b.foundation?.length&&!b.flora){
    b._stillSteps=(b._stillSteps||0)+1;
    if(b._stillSteps>=4&&s.current.some(c=>c.y+1>=H||cellMaterial(c.x+(c.y+1)*W)&&cellOwner(c.x+(c.y+1)*W)!==b.id)){for(let i of b.cells){burning.delete(i);setCellOwner(i,-1);setCellDamage(i,0);clearBondCell(i);kicks.delete(i)}continue}
   }
@@ -11815,12 +11820,16 @@ function groupStep(stackLoads=new Map()){
     if(!adventure&&scene!=='building'&&!facility?.matte&&!foundation.length&&cells.length<=4){for(let c of cells){let i=c.x+c.y*W;emitDust(c.x+.5,c.y+.5,c.m,vx,vy);burning.delete(i);heat.delete(i);setCellMaterial(i,0);setCellOwner(i,0);setCellDamage(i,0);clearBondCell(i)}continue}
     let state=fragmentState(s,f.cells,vx,vy,omega);state.logBroken=s.logBroken;writeGridScars(state);
     const hasFlora=!!flora&&indices.some(nativePlantAt);
-    next.push({id,cells:indices,materials,hasFlora,flora:hasFlora&&indices.every(nativePlantAt),construction:b.construction,fixture:b.fixture,cityFurniture:b.cityFurniture,built:b.built,lastWave:b.lastWave,debris:true,foundation,vx,vy,omega,rigid:state});
+    next.push({id,cells:indices,materials,hasFlora,flora:hasFlora&&indices.every(nativePlantAt),construction:b.construction,fixture:b.fixture,cityFurniture:b.cityFurniture,built:b.built&&!chipOf(b,indices.length),chip:chipOf(b,indices.length),lastWave:b.lastWave,debris:true,foundation,vx,vy,omega,rigid:state});
    }
   }
  }
  const rank=indexById;next.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));groups=next;
 }
+// A small chip broken off something the player built is ordinary rubble. Kept
+// as bodies, dozens of them are tested and drawn every frame for ever.
+const chipOf=(from,cells)=>!!(from?.chip||from?.built)&&cells<16&&(from.chip||cells<from.cells.length);
+const rubbleSize=b=>b.chip?15:4;
 function freeKey(b){return b.bundle?'b'+b.bundle:'p'+b.id}
 function freePhysics(stackLoads=new Map()){
  if(!assemblyMode)return;
