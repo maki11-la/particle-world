@@ -82,5 +82,33 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  const after=await run('groups.filter(b=>b.built).map(b=>b.cells.length).sort((a,b)=>a-b)');
  console.log(JSON.stringify({after}));
  assert.deepEqual(after,result.saved,'built pieces survive a reload');
+ // Heavy iron dropped onto uneven ground and onto iron stays in one piece:
+ // raster points of contact must not crack it into slabs.
+ const iron=await run(`(()=>{
+  enemies=[];groups=[];adventure.waterDrops=[];const X=Math.floor(W/2)+60;
+  for(let y=0;y<H;y++)for(let x=X-40;x<X+100;x++)put(x,y,y<100+((x-X)/9|0)?0:1,0);
+  rebuild();groups=[];
+  buildPlace(buildCells({x:X,y:30,w:60,h:40}),6);buildPlace(buildCells({x:X+5,y:72,w:34,h:22}),6);
+  for(let t=0;t<600;t++)sim();
+  return groups.filter(b=>b.built).map(b=>b.cells.length).sort((a,b)=>b-a);
+ })()`);
+ console.log(JSON.stringify({iron}));
+ assert.ok(iron[0]===2400&&iron[1]>=740,'iron resting and landing does not split into slabs');
+
+ // A deep pool must stay on the stored-pair path: overflowing it made a woken
+ // lake several times slower.
+ const pool=await run(`(()=>{
+  groups=[];adventure.waterDrops=[];const X=Math.floor(W/2)+60;
+  for(let y=20;y<H;y++)for(let x=X-4;x<X+84;x++)put(x,y,x<X||x>=X+80||y>=110?2:0,0);
+  rebuild();groups=[];
+  for(let y=60;y<110;y++)for(let x=X;x<X+80;x++)adventure.waterDrops.push(liquidDrop(WATER,x,y));
+  const solve=waterPairsDensityDense;let calls=0,overflow=0;
+  waterPairsDensityDense=(...x)=>{const q=solve(...x);calls++;if(q.overflow)overflow++;return q};
+  for(let t=0;t<120;t++)sim();waterPairsDensityDense=solve;
+  return {calls,overflow};
+ })()`);
+ console.log(JSON.stringify(pool));
+ assert.ok(pool.calls>100,'the deep pool uses the dense solver');assert.equal(pool.overflow,0);
+
  assert.deepEqual(errors,[]);console.log('PASS build mode');
 }finally{await h.close?.()}})().catch(e=>{console.error(e);process.exit(1)}).then(()=>process.exit());
