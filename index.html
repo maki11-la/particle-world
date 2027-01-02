@@ -9790,7 +9790,7 @@ function detonateBomber(e){
   if(Math.hypot(dx,dy)<e.blast&&actorLineClear(x,y,x+dx,y+dy))actorImpactDamage(other,26,{vx:Math.sign(dx)*3,vy:-2,dirX:Math.sign(dx)||1});
  }
  expeditionBurst(x,y,'#ffb26b',30);shake=Math.max(shake,3);
- gameShock(Math.round(x),Math.round(y));
+ blastAt(x,y);
 }
 function addEnemyPressure(e,amount,pellet=false){
  if(adventure&&!battle.result&&ExpeditionCombat.applyPosturePressure(e,amount,tick,pellet))feelNotice('体勢ブレイク','#ffd38e',36);
