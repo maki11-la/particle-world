@@ -27,3 +27,7 @@ ffmpeg -framerate 30 -i ../motion-output/rig-frames/%04d.png -c:v libx264 \
 ```
 
 編集した .blend では最後の `--verify-roundtrip` を外す。書き出されるのはリポジトリ外の確認用JSONで、本編ゲームは自動では読み込まない。オリジナルのゲームトレースは .blend のテキスト `GAME_CAPTURE.json` に保持。参照動画導入後も、動画から転記する対象は身体の造形を決める観察のみとし、第三者動画の転載は行わない。
+
+## 3Dキャラクターの96px投影試作
+
+[elen-projection](../elen-projection/README.md) に、共通18ボーンと既存攻撃モーションを使用した非出荷の3D投影試作・現行素材との比較・再生成手順を追加。本編描画や物理は変更しない。
