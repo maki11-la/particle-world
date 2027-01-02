@@ -23,7 +23,7 @@ const {harness}=require('./harness.cjs');
     let e;
     if(adventure.stream){
      const s=adventure.stream,id='-2400,200',site={id,x:-2400,f:200,kind:'water'};
-     const rec=ecoState(site);Object.assign(rec,{x:s.x+ex,y:s.y+ey,hp:15});
+     const rec=ecoState(site);Object.assign(rec,{x:s.x+ex,y:s.y+ey,hp:15,enemyKind:'scout'});
      ecoEnemy(site,rec);e=enemies.find(q=>q.ecoId===id);
     }else {
      e={...k,id:++enemySeq,kind:'scout',regionId:adventure.room,owner:'security',hp:15,max:k.hp,x:ex,y:ey,vx:0,vy:0,remX:0,remY:0,state:'stun',dir:-1,timer:0,stun:200,flash:0,death:0};enemies.push(e);

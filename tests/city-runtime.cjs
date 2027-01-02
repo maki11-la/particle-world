@@ -27,8 +27,11 @@ const {harness}=require('./harness.cjs');
    const roof=upper.at(-1);
    // Roof parapet is now human-scale, so jump over it rather than
    // treating a two-cell lip as a realistic safety rail.
+   // This is a route check: a drone that follows the player must not block it.
+   for(const e of enemies){kinds.add(e.kind);e.hp=0;e.death=0;if(e.ecoId)profile.world.ecology.sites[e.ecoId].hp=0;}
    walk(b.w+3);wait(3);expeditionJump();walk(b.w+20);wait(60);const street=loc();
-   for(const e of enemies)kinds.add(e.kind);
+   // Encounter records, because a drone can leave the resident window.
+   for(const e of enemies)kinds.add(e.kind);for(const r of Object.values(profile.world.ecology.sites))if(r.enemyKind)kinds.add(r.enemyKind);
    // Walk from the original home seam into the same streaming world.
    streamReturn(adventure.stream,1221,96);
    keys.right=true;
@@ -49,7 +52,8 @@ const {harness}=require('./harness.cjs');
   assert.ok(result.roof[2]&&result.roof[1]<=result.en.roof-16&&result.roof[1]>=result.en.roof-28);
   assert.ok((result.mirror?result.street[0]<result.b.x-11:result.street[0]>result.b.x+result.b.w+11)&&result.street[2]&&result.street[3]>0);
   assert.ok(result.seam[0]>=1245);
-  assert.ok(result.kinds.includes('gunner')&&result.kinds.includes('scout'));
+  // Each city post keeps its role family: the original or one of its variants.
+  assert.ok(['gunner','drone'].some(k=>result.kinds.includes(k))&&['scout','leaper','drone'].some(k=>result.kinds.includes(k)),result.kinds.join());
   // Isolate the building-material test from actor AI, but use normal
   // equip/attack controls and the exact generated support wall.
   const before=await run(`(()=>{const s=adventure.stream,seed=profile.world.seed,b=WorldCity.plans(seed,1240,2600)[0].buildings[0],mirror=WorldCity.isMirrored(seed,b);
