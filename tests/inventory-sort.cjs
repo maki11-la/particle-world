@@ -24,7 +24,7 @@ const {harness}=require('./harness.cjs');
    return {inventory:JSON.stringify(profile.inventory),saved:localStorage.getItem(saveKey)};
   })()`);
   await h.page.locator('#packOpen').click();
-  await h.page.getByRole('button',{name:'防具',exact:true}).click();
+  await h.page.getByRole('button',{name:'胴',exact:true}).click();
   assert.deepEqual(await labels(),[
    '探索者のコート Lv.3 装備中','探索者のコート Lv.5','探索者のコート Lv.9','探索者のコート Lv.2'
   ],'default order keeps the equipped item first');
@@ -66,7 +66,7 @@ const {harness}=require('./harness.cjs');
 
   await h.page.getByRole('button',{name:'護符',exact:true}).click();
   assert.equal(await pressed(),'炉心の護符 Lv.4','tab switch selects the equipped item of that slot');
-  await h.page.getByRole('button',{name:'防具',exact:true}).click();
+  await h.page.getByRole('button',{name:'胴',exact:true}).click();
   assert.equal(await pressed(),'探索者のコート Lv.3 装備中','returning to a tab keeps equipped selection');
 
   await h.page.getByLabel('所持品のレアリティ絞り込み',{exact:true}).selectOption('2');
