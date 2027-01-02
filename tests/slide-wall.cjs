@@ -29,7 +29,7 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual([s.h,s.foot,s.slide],[10,before.foot,3],'low body keeps the feet');
   await step(10);
   assert.ok((await state()).x-s.x>20,'faster than the 20 cells walked in ten ticks');
-  await step(30);s=await state();assert.deepEqual([s.h,s.slide],[10,0],'stays low while down is held');
+  await step(60);s=await state();assert.deepEqual([s.h,s.slide],[10,0],'stays low while down is held');
   await page.keyboard.up('s');await step();await page.keyboard.up('d');
   s=await state();assert.deepEqual([s.h,s.slide,s.foot],[16,null,112],'stands when down is released');
 
@@ -48,7 +48,7 @@ const {harness}=require('./harness.cjs');
   assert.deepEqual(await run('streamSpot({x:1000,y:200})'),[70,96],'a save under the roof returns to where the body last stood');
   await page.keyboard.press('Space');await page.keyboard.press('f');await page.keyboard.press('Shift');await step(3);
   assert.deepEqual(await run('[p.h,p.y+p.h,!!activeSwing,adventure.parryUntil>tick,rectOccupied(p.x,p.y)]'),[10,112,false,false,false],'no jump, attack or parry into the roof');
-  await page.keyboard.down('d');await step(100);await page.keyboard.up('d');
+  await page.keyboard.down('d');await step(70);await page.keyboard.up('d');
   s=await state();assert.ok(s.h===16&&s.x>=160&&s.foot===112,'crawls out and stands: '+JSON.stringify(s));
 
   // Jump cancels a slide in the open.
@@ -66,15 +66,19 @@ const {harness}=require('./harness.cjs');
   const ride=async(build,y)=>{
    await room(build);await run(`p.x=40;p.y=${y}`);await step(2);
    await page.keyboard.down('d');await step(4);await page.keyboard.down('s');await page.keyboard.up('d');
-   let ticks=0,top=0;for(;ticks<120;ticks++){await step();const q=await state();if(!q.slide)break;top=Math.max(top,q.slide);}
+   let ticks=0,top=0,last=0,drop=0;for(;ticks<300;ticks++){await step();const q=await state();if(!q.slide)break;top=Math.max(top,q.slide);drop=Math.max(drop,last-q.slide);last=q.slide;}
    await page.keyboard.up('s');
-   return {ticks,top,...await state()};
+   return {ticks,top,last,drop,...await state()};
   };
   const flat=await ride('',96);
-  const down=await ride('box(0,60,60,112);for(let x=60;x<164;x++)box(x,x+1,60+Math.floor((x-60)/2),112);',44);
+  const down=await ride('box(0,60,92,112);for(let x=60;x<100;x++)box(x,x+1,92+Math.floor((x-60)/2),112);',76);
   const up=await ride('for(let x=60;x<220;x++)box(x,x+1,112-Math.floor((x-60)/3),112);',96);
-  assert.ok(flat.ticks>=18&&flat.ticks<=24&&flat.top<3,'flat: '+JSON.stringify(flat));
-  assert.ok(down.ticks>flat.ticks+10&&down.top>4,'downhill: '+JSON.stringify(down));
+  assert.ok(flat.ticks>=52&&flat.ticks<=66&&flat.top<3,'flat: '+JSON.stringify(flat));
+  // Momentum runs out gently: no sudden stop from speed.
+  assert.ok(flat.drop<.08&&flat.last<.4,'coasts to rest: '+JSON.stringify(flat));
+  assert.ok(down.ticks>flat.ticks+10&&down.top>3.8,'downhill: '+JSON.stringify(down));
+  // The speed the slope gave carries on across the flat after it.
+  assert.ok(down.x>100+flat.x-40&&down.foot===112&&down.drop<.08&&down.last<.4,'carries past the slope: '+JSON.stringify(down));
   assert.ok(up.ticks<flat.ticks-4,'uphill: '+JSON.stringify(up));
 
   // Screen controls: swipe down on a held movement button.
