@@ -77,7 +77,7 @@
   function drawRagdoll(g,e,cam){
     const r=e.ragdoll;if(!r)return;
     const n=r.nodes,h=e.h,w=e.w,scale=h/15;
-    const col=e.kind==='boss'?'#697d83':e.kind==='elite'?'#9563ad':e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':'#c45e35';
+    const col=e.kind==='boss'?'#697d83':e.kind==='elite'?'#9563ad':e.kind==='gunner'?'#d2b75e':e.kind==='charger'?'#b36d42':e.kind==='shield'?'#548ba9':e.kind==='guard'?'#a44935':e.kind==='leaper'?'#5fae5a':e.kind==='drone'?'#8fb8c8':e.kind==='bomber'?'#d24b4b':'#c45e35';
     g.save();g.globalAlpha=Math.min(1,e.death/ragdollFade);g.lineCap='round';g.lineJoin='round';
     function limb(a,b,width,color){g.strokeStyle=color;g.lineWidth=width*scale;g.beginPath();g.moveTo(n[a].x-cam,n[a].y);g.lineTo(n[b].x-cam,n[b].y);g.stroke();}
     limb(2,9,2.7,'#25323b');limb(9,10,2.4,'#202b33');
@@ -111,8 +111,28 @@
     e.driveDamage=Math.min(driveIntegrity,(e.driveDamage||0)+damage);
     return driveBroken(e);
   }
+  // Newer roles share spawn posts with the older ones. The choice is a pure
+  // function of the post's identity, so a revisit always finds the same enemy.
+  const variants=Object.freeze({scout:['scout','scout','leaper','drone'],guard:['guard','guard','bomber','leaper'],gunner:['gunner','gunner','drone','drone']});
+  function variantKind(kind,key){
+    const list=variants[kind];if(!list)return kind;
+    let h=2166136261;for(const c of String(key))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
+    return list[((h^(h>>>15))>>>0)%list.length];
+  }
+  // Leap and dive are airborne strikes: the body itself is the weapon.
+  const bodyStrike=e=>e.state==='leap'||e.state==='dive';
+  const leapTicks=40;
+  const strikeContact=(e,p)=>p.x<e.x+e.w+2&&p.x+p.w>e.x-2&&p.y<e.y+e.h+2&&p.y+p.h>e.y-2;
+  const flying=(e,tick)=>e.kind==='drone'&&e.state!=='stun'&&e.state!=='broken'&&!(e.impactUntil>tick);
   function enemyAttackBox(e) {
     const cx=e.x+e.w*.5;
+    if(bodyStrike(e))return {x:e.x-2,y:e.y-2,w:e.w+4,h:e.h+4};
+    if(e.kind==='bomber')return {x:cx-e.blast,y:e.y+e.h*.5-e.blast,w:e.blast*2,h:e.blast*2};
+    if(e.kind==='leaper')return {x:e.attackDir>0?cx:cx-e.range,y:e.y,w:e.range,h:e.h};
+    if(e.kind==='drone'){
+      const cy=e.y+e.h*.5,tx=cx+(e.lockX||0),ty=cy+(e.lockY||0);
+      return {x:Math.min(cx,tx)-4,y:Math.min(cy,ty)-4,w:Math.abs(tx-cx)+8,h:Math.abs(ty-cy)+8};
+    }
     if(e.kind==='boss'){
       return e.bossAttack==='stomp'?{x:cx-e.bossReach,y:e.y+e.h-7,w:e.bossReach*2,h:7}:
         {x:e.attackDir>0?cx-3:cx-e.bossReach,y:e.y+8,w:e.bossReach+3,h:e.h-8};
@@ -127,7 +147,10 @@
   // not advance wind-up, deal damage, or choose an enemy's next attack.
   function attackReachesPlayer(e,p,lineClear,enemyTerrain){
     const z=enemyAttackBox(e),cx=e.x+e.w*.5,px=p.x+p.w*.5,py=p.y+p.h*.5;
+    // A leap or dive cannot hurt until it is airborne.
+    if(e.kind==='leaper'||e.kind==='drone')return bodyStrike(e)&&strikeContact(e,p)&&lineClear(cx,e.y+e.h*.5,px,py);
     if(!(p.x<z.x+z.w&&p.x+p.w>z.x&&p.y<z.y+z.h&&p.y+p.h>z.y))return false;
+    if(e.kind==='bomber')return lineClear(cx,e.y+e.h*.5,px,py);
     const low=e.kind==='elite'&&e.usePulse||e.kind==='boss'&&e.bossAttack==='stomp',y=z.y+(low?3:1);
     if(low)return enemyTerrain(e.x,e.y+1,e.w,e.h)&&lineClear(cx,y,px,y);
     return e.kind==='gunner'?lineClear(cx,y,px,y):lineClear(cx,e.y+e.h*.55,px,py);
@@ -137,6 +160,11 @@
     return gap>=0&&gap<=e.w*.5+p.w*.5+e.chargeSpeed+1&&Math.abs(d)<e.h*.7&&lineClear(cx,e.y+e.h*.55,px,py);
   }
   function imminentAttack(e,p,ticks,lineClear,enemyTerrain){
+    if(bodyStrike(e)){
+      const ax=e.x+e.w*.5,ay=e.y+e.h*.5,bx=p.x+p.w*.5,by=p.y+p.h*.5;
+      const reach=(e.state==='dive'?e.diveSpeed:Math.abs(e.leapSpeed)+1.5)*ticks+(e.w+p.w)*.5+2;
+      return e.hp>0&&Math.hypot(bx-ax,by-ay)<=reach&&lineClear(ax,ay,bx,by);
+    }
     return e.hp>0&&(e.state==='charge'?chargeReachesPlayer(e,p,lineClear):
       e.state==='wind'&&e.timer>0&&e.timer<ticks&&attackReachesPlayer(e,p,lineClear,enemyTerrain));
   }
@@ -151,7 +179,10 @@
     shield:Object.freeze({fill:'rgba(127,227,255,.24)',edge:'#7fe3ff',bar:'#a9efff',mark:'#dcfaff',lean:1,crouch:1,arm:-.32,glyph:'brace'}),
     pulse:Object.freeze({fill:'rgba(207,138,255,.30)',edge:'#cc90ff',bar:'#dcacff',mark:'#f3dcff',lean:0,crouch:2,arm:1.20,glyph:'pulse'}),
     sweep:Object.freeze({fill:'rgba(250,166,94,.28)',edge:'#ffaa68',bar:'#ffd1a6',mark:'#fff0dc',lean:2,crouch:1,arm:-1.85,glyph:'bossSweep'}),
-    stomp:Object.freeze({fill:'rgba(108,219,180,.32)',edge:'#6cdbb4',bar:'#9af5cf',mark:'#d8ffed',lean:0,crouch:2,arm:1.10,glyph:'bossStomp'})
+    stomp:Object.freeze({fill:'rgba(108,219,180,.32)',edge:'#6cdbb4',bar:'#9af5cf',mark:'#d8ffed',lean:0,crouch:2,arm:1.10,glyph:'bossStomp'}),
+    leaper:Object.freeze({fill:'rgba(140,230,110,.24)',edge:'#8ce66e',bar:'#bdf5a8',mark:'#e6ffdc',lean:1,crouch:4,arm:.90,glyph:'charge'}),
+    drone:Object.freeze({fill:'rgba(120,190,255,.22)',edge:'#78beff',bar:'#b4dbff',mark:'#e2f2ff',lean:0,crouch:0,arm:0,glyph:'aim'}),
+    bomber:Object.freeze({fill:'rgba(255,60,40,.22)',edge:'#ff3c28',bar:'#ff8a70',mark:'#ffe0d6',lean:0,crouch:1,arm:1.20,glyph:'bomb'})
   });
   function attackTell(e){
     if(e&&driveBroken(e))return attackTells.damagedCharger;
@@ -160,7 +191,7 @@
   }
   // Pressure and breaks are expedition-only, runtime state. The checkpoint
   // continues to carry the existing HP/spawn identity, not temporary combat timers.
-  const postureLimits=Object.freeze({scout:42,gunner:40,charger:60,guard:56,shield:54,boss:72});
+  const postureLimits=Object.freeze({scout:42,gunner:40,charger:60,guard:56,shield:54,boss:72,leaper:36,drone:30,bomber:32});
   const postureBreakTicks=54,postureGraceTicks=48,postureDecayDelay=84;
   const postureLimit=e=>postureLimits[e.kind]||postureLimits.scout;
   const postureBroken=(e,tick)=>e.postureBreakUntil>tick;
@@ -195,6 +226,7 @@
   // Pair coordination is expedition-only and never admits special actors
   // such as elites/bosses. Role/turn state is transient, like windup timers.
   const ordinaryKinds=new Set(['scout','guard','gunner','charger','shield']);
+  const groundKinds=new Set([...ordinaryKinds,'leaper','bomber']);
   const coverLimit=54,enemyGravity=.22;
   const hopSpeed=1.3,hopLift=2.6,hopTicks=27,safeDrop=4,probeDelay=18;
 
@@ -296,7 +328,7 @@
     battle,
     adventure,
     tick,
-    { lineClear, hurtPlayer, actorBodyImpact, enemyTerrain, actorTerrainImpact, enemyMove, ragdollSolid },
+    { lineClear, hurtPlayer, actorBodyImpact, enemyTerrain, actorTerrainImpact, enemyMove, ragdollSolid, detonate },
   ) {
     const covers=adventure&&!battle.result?coordinationPlan(enemies,p,tick,lineClear):null;
     for (let e of enemies) {
@@ -313,7 +345,7 @@
         continue;
       }
       if (battle.result) continue;
-      const navigation=adventure&&ordinaryKinds.has(e.kind)&&e.state==='approach'&&
+      const navigation=adventure&&groundKinds.has(e.kind)&&e.state==='approach'&&
         !postureBroken(e,tick)&&!(e.impactUntil>tick)&&Math.abs(e.vx)<.20;
       if(e.terrainHop&&(!navigation||tick-e.terrainHop.start>=hopTicks))e.terrainHop=null;
       let dx = p.x + p.w * 0.5 - (e.x + e.w * 0.5),
@@ -328,6 +360,14 @@
         }
       } else if (e.state === 'recover') {
         if (--e.timer <= 0) e.state = 'approach';
+      } else if(bodyStrike(e)){
+        walk=e.state==='leap'?e.leapSpeed:e.diveX;
+        const landed=e.state==='leap'&&e.timer<leapTicks-6&&e.vy>=0&&enemyTerrain(e.x,e.y+e.h,e.w,1);
+        if(strikeContact(e,p)&&lineClear(e.x+e.w*.5,e.y+e.h*.5,p.x+p.w*.5,p.y+p.h*.5)){
+          hurtPlayer(e);
+          if(bodyStrike(e)){e.state='recover';e.timer=e.recover;e.attackFlash=5;}
+          walk=0;
+        }else if(--e.timer<=0||landed){e.state='recover';e.timer=e.recover;walk=0;}
       } else if(e.state==='charge'){
         walk=e.attackDir*e.chargeSpeed;
         if(chargeReachesPlayer(e,p,lineClear)){
@@ -337,7 +377,20 @@
         }else if(--e.timer<=0){e.state='recover';e.timer=e.recover;walk=0;}
       } else if (e.state === 'wind') {
         if (--e.timer <= 0) {
-          if(e.kind==='charger'&&!driveBroken(e)){
+          if(e.kind==='leaper'){
+            e.state='leap';e.timer=leapTicks;e.vy=-e.leapLift;e.remY=0;
+            // Aim at where the player stands now; moving away dodges it.
+            const air=2*e.leapLift/enemyGravity;
+            e.leapSpeed=e.attackDir*Math.max(.4,Math.min(e.range,Math.abs(dx))/air);
+          }else if(e.kind==='drone'){
+            const len=Math.max(1,Math.hypot(e.lockX,e.lockY));
+            e.state='dive';e.diveX=e.lockX/len*e.diveSpeed;e.diveY=e.lockY/len*e.diveSpeed;
+            e.timer=Math.ceil(len/e.diveSpeed)+4;e.attackFlash=5;
+          }else if(e.kind==='bomber'){
+            if(attackReachesPlayer(e,p,lineClear,enemyTerrain)){e.attackDir=dx>=0?1:-1;hurtPlayer(e);}
+            // A parry changes the state and disarms the fuse.
+            if(e.state==='wind'){if(detonate)detonate(e);else e.hp=0;}
+          }else if(e.kind==='charger'&&!driveBroken(e)){
             e.state='charge';e.timer=15;e.attackFlash=5;
           }else{
             const pulse=e.kind==='elite'&&e.usePulse,stomp=e.kind==='boss'&&e.bossAttack==='stomp';
@@ -376,7 +429,8 @@
           const pulse=e.kind==='elite'&&!(e.pulseReady>tick)&&Math.abs(dx)<=e.pulseRange-5&&
             Math.abs(p.y+p.h-e.y-e.h)<6&&enemyTerrain(e.x,e.y+1,e.w,e.h)&&
             lineClear(e.x+e.w*.5,e.y+e.h-3,p.x+p.w*.5,e.y+e.h-3);
-          const melee=Math.abs(dx)<=enemyAttackRange(e)+e.w*.5-2&&Math.abs(dy)<e.h*.75&&
+          const tall=e.kind==='drone'?e.hover+14:e.kind==='leaper'?e.h:e.h*.75;
+          const melee=Math.abs(dx)<=enemyAttackRange(e)+e.w*.5-2&&Math.abs(dy)<tall&&
             lineClear(e.x+e.w*.5,e.y+e.h*.55,p.x+p.w*.5,p.y+p.h*.5);
           if(pulse||melee){
             if(e.kind==='elite'){e.usePulse=pulse;if(pulse)e.pulseReady=tick+e.pulseCooldown;}
@@ -384,6 +438,7 @@
             if(adventure&&ordinaryKinds.has(e.kind))e.teamAttackAt=tick;
             e.timer=Math.max(1,(pulse?e.pulseWind:e.wind)+(e.factionStance==='friendly'?6:e.factionStance==='wary'?-3:0));
             e.attackDir=e.dir;
+            if(e.kind==='drone'){e.lockX=dx;e.lockY=dy;}
           }else if(Math.abs(dx)>e.w*.5+p.w*.5+1)walk=e.dir*e.speed;
         }
       }
@@ -424,7 +479,11 @@
         e.remX -= step;
       }
       if (!e.hp) continue;
-      e.vy = Math.min(adventure ? 5 : 3, e.vy + enemyGravity);
+      if(flying(e,tick)){
+        // A drone holds station above the player, and only its dive descends.
+        const lift=p.y+p.h*.5-e.hover+Math.sin((tick+e.id*17)*.09)*3-(e.y+e.h*.5);
+        e.vy=e.state==='dive'?e.diveY:e.state==='wind'?0:Math.max(-.7,Math.min(.7,lift*.08));
+      }else e.vy = Math.min(adventure ? 5 : 3, e.vy + enemyGravity);
       e.remY += e.vy;
       while (Math.abs(e.remY) >= 1) {
         let dy = Math.sign(e.remY);
@@ -434,6 +493,7 @@
         }
         if (!enemyMove(e, 0, dy)) {
           if(e.terrainHop)e.terrainHop=null;
+          if(e.state==='dive'){e.state='recover';e.timer=e.recover;}
           let bounced = actorTerrainImpact(e, 0, dy, Math.abs(e.vy));
           if (!bounced) e.vy = 0;
           e.remY = 0;
@@ -467,5 +527,5 @@
       damage(enemy, pinned ? enemy.hp : amount, pinned, state);
     }
   }
-  root.ExpeditionCombat = { DEBRIS_HURT_CELLS, imminentAttack, hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta };
+  root.ExpeditionCombat = { DEBRIS_HURT_CELLS, imminentAttack, hitChargerDrive, driveBroken, bossPhase, applyPosturePressure, postureBroken, postureGauge, enemyAttackBox, attackTell, updateEnemies, debrisContacts, createRagdoll, stepRagdoll, drawRagdoll, ragdollLife, ragdollFade, impulseDelta, variantKind };
 })(window);
