@@ -6,6 +6,9 @@ const defs={
  blade:{name:'残光のガンブレード',slot:'weapon',tool:4,damage:5},
  coat:{name:'探索者のコート',slot:'armor',armor:3,health:10},
  charm:{name:'炉心の護符',slot:'charm',health:8},
+ helm:{name:'探索者の兜',slot:'head',armor:1,health:6},
+ gloves:{name:'探索者の手甲',slot:'arms',damage:2,armor:1},
+ boots:{name:'探索者の脚甲',slot:'feet',armor:2,health:4},
  [archiveRelic]:{name:'残響の護符',slot:'charm',health:3,
   unique:Object.freeze({name:'残響の守り',parryHeal:3,source:'旧遺失物庫の保管箱（1回限り）'})}
 };
@@ -1353,7 +1356,7 @@ function skillTreeReport(s){
   })
  }))};
 }
-function fresh(){return {version:2,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,armor:null,charm:null},appearance:{...appearance}}}
+function fresh(){return {version:2,world:freshWorld(),level:1,xp:0,shards:0,runs:0,inventory:[],gearCatalog:[],learnedSkills:[],equipped:{weapon:null,head:null,armor:null,arms:null,feet:null,charm:null},appearance:{...appearance}}}
 function readGearCatalog(keys){
  return Array.isArray(keys)&&keys.length<=gearKeys.length&&new Set(keys).size===keys.length&&
   keys.every(key=>gearKeys.includes(key))?keys.slice():null;
@@ -1479,10 +1482,10 @@ function transfer(s,id,deposit){
  return true;
 }
 // Fixed recipes reuse the existing item schema and stats; material costs are atomic.
+const recipeCosts={weapon:{wood:1,metal:3},head:{wood:1,metal:2},armor:{wood:3,metal:1},arms:{wood:2,metal:2},feet:{wood:2,metal:1},charm:{wood:1,metal:2}};
 function recipe(s,base){
  if(!Object.hasOwn(defs,base)||defs[base].starterOnly||defs[base].unique)return null;
- const slot=defs[base].slot;
- return slot==='weapon'?{wood:1,metal:3}:slot==='armor'?{wood:3,metal:1}:{wood:1,metal:2};
+ return {...recipeCosts[defs[base].slot]};
 }
 function canPay(s,cost){return !!cost&&Object.keys(cost).every(k=>s.world.materials[k]>=cost[k]);}
 function pay(s,cost){for(const k of Object.keys(cost))s.world.materials[k]-=cost[k];}

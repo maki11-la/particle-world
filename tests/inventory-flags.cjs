@@ -46,7 +46,7 @@ assert.deepEqual(traded.inventory,[{...gear,id:'twin'}]);
  const open=async()=>{
   await page.locator('#packOpen').click();
   assert.equal(await controls.count(),0,'no flags on the virtual starter');
-  await button('防具').click();
+  await button('胴').click();
  };
  page.on('pageerror',e=>errors.push(e.message));
  try{
