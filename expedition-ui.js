@@ -88,7 +88,7 @@ function mountFirstExpeditionGuide(parent,profile,storage){
 window.createExpeditionUI=function(api){
  mountGameFullscreen();
  const M=Expedition,s=api.save,storage=api.storage||(()=>window.localStorage);
- const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=1fa7b7b75870018d';document.head.append(style);
+ const style=document.createElement('link');style.rel='stylesheet';style.href='expedition.css?v=c763908db7548863';document.head.append(style);
  const frame=document.createElement('div');frame.id='playfield';document.getElementById('game').before(frame);frame.append(document.getElementById('game'));
  const pauseButton=document.createElement('button');
  pauseButton.id='pauseToggle';pauseButton.type='button';pauseButton.textContent='一時停止';
@@ -112,6 +112,12 @@ window.createExpeditionUI=function(api){
  actions.append(context);api.bindContext(context);
  touchRow.classList.add('expeditionTouchRow');
  document.getElementById('combatHUD').after(bar);bar.before(touchRow);
+ // Keep the long control text folded away until someone asks for it.
+ const touchHelp=bar.querySelector(':scope>small');
+ touchHelp.id='touchHelp';
+ document.getElementById('controlsGuide').querySelector('summary').after(touchHelp);
+ const statsKey='particle-world:show-stats';
+ try{document.body.classList.toggle('show-stats',storage().getItem(statsKey)==='1');}catch{}
  const touchLayoutKey='particle-world:touch-layout-v1';
  const touchOrders=new Map([
   ['standard',['標準：移動・攻撃・アクション',false,false]],
@@ -349,11 +355,42 @@ window.createExpeditionUI=function(api){
   if(pause){
    const touch=api.touchMode&&api.setTouchMode?[touchSettings()]:[];
    const layout=bar.hidden?[]:[touchLayoutSettings()];
-   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,...layout,keyboardSettings());
+   $('panelContent').replaceChildren(node('p','','ゲームは一時停止中です。「再開」または Esc で続けられます。'),...touch,...layout,keyboardSettings(),displaySettings(),screenLinks());
   }else{
    packSlot='weapon';packSelected=s.equipped.weapon;packSort='default';packFilter='all';marketMessage='';lifestyleMessage='';pack();
   }
   modal.showModal();
+ }
+ function displaySettings(){
+  const section=node('section','displaySettings'),status=node('small','touchSettingsStatus');
+  status.setAttribute('role','status');
+  const quality=node('label'),select=node('select');select.id='qualitySetting';
+  for(const [value,text] of [['auto','自動'],['high','高'],['low','低']]){
+   const option=node('option','',text);option.value=value;select.append(option);
+  }
+  select.value=api.qualityMode();
+  select.onchange=()=>{status.textContent=api.setQualityMode(select.value)?'':'このタブ内でのみ有効です。'};
+  quality.append(node('span','','画質'),select);
+  const stats=node('label'),toggle=node('input');toggle.type='checkbox';toggle.id='statsSetting';
+  toggle.checked=document.body.classList.contains('show-stats');
+  toggle.onchange=()=>{
+   document.body.classList.toggle('show-stats',toggle.checked);
+   try{storage().setItem(statsKey,toggle.checked?'1':'0');status.textContent='';}
+   catch{status.textContent='このタブ内でのみ有効です。';}
+  };
+  stats.append(toggle,node('span','','性能情報（FPSなど）を表示'));
+  section.append(quality,node('small','touchSettingsNote','自動は描画が重い時だけ地形の描き込みを下げます。物理と当たり判定は変わりません。'),stats,status);
+  return section;
+ }
+ // The main menu is hidden in fullscreen, so the pause menu links the screens too.
+ function screenLinks(){
+  const section=node('nav','screenLinks');section.setAttribute('aria-label','画面の移動');
+  for(const [id,text] of [['characterDemo','キャラクリへ'],['playLabDemo','現象ラボへ（実験用）']]){
+   const button=node('button','',text);button.type='button';button.dataset.screen=id;
+   button.onclick=()=>{close();document.getElementById(id).click()};
+   section.append(button);
+  }
+  return section;
  }
  function touchSettings(){
   const section=node('section','touchSettings'),label=node('label');
