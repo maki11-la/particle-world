@@ -12010,6 +12010,8 @@ const slideRows=10,crawlSpeed=.9;
 // is drop per cell travelled: downhill feeds speed, uphill drains it.
 const slideStop=.3,slideFriction=.045,slideMax=5,slideSlope=.08,slideGain=.2;
 const ledgeWait=18,hopSpeed=1.6;
+// Standing momentum left when down is let go, and the walk it hands over to.
+const coastFriction=.08,walkSpeed=2;
 function standClear(){
  const s=p.slide;if(!s)return true;
  const top=p.y+p.h-s.full;if(top<0)return false;
@@ -12027,16 +12029,17 @@ function riseForAction(){p.wall=null;return standUp();}
 function resetParkour(){
  if(!p)return;
  if(p.slide){p.y+=p.h-p.slide.full;p.h=p.slide.full;p.slide=null;}
- p.wall=p.kick=p.hop=null;p.wallUsed=0;
+ p.wall=p.kick=p.hop=p.coast=null;p.wallUsed=0;
 }
+const slideBusy=()=>!!(activeSwing||chargeTicks>=0||keys.hit||keys.dash||adventure.aiming||adventure.fireUntil>tick||adventure.parryUntil>tick||counterActive()||flameActive());
 function beginSlide(){
- const dir=(keys.right?1:0)-(keys.left?1:0)||(dash?dodgeDir:0);
- if(!adventure||!dir||p.slide||gamePaused||battle.result||playerStun||!grounded()||vy<0||tick<(p.slideReady||0)||
-    activeSwing||chargeTicks>=0||keys.hit||keys.dash||adventure.aiming||adventure.fireUntil>tick||adventure.parryUntil>tick||counterActive()||flameActive())return false;
- const full=p.h,low=Math.round(full*slideRows/16),speed=dash?3.4:3;
+ const dir=(keys.right?1:0)-(keys.left?1:0)||(dash?dodgeDir:p.coast?.dir||0);
+ if(!adventure||!dir||p.slide||gamePaused||battle.result||playerStun||!grounded()||vy<0||tick<(p.slideReady||0)||slideBusy())return false;
+ // Sliding again keeps whatever momentum is still left.
+ const full=p.h,low=Math.round(full*slideRows/16),speed=Math.max(dash?3.4:3,p.coast?.dir===dir?p.coast.speed:0);
  // Where the body last stood, for a save made under a low roof.
  const from=[(adventure.stream?.x||0)+p.x,(adventure.stream?.y||0)+p.y];
- p.y+=full-low;p.h=low;p.dir=dir;p.slide={dir,full,from,speed,air:0,trail:[]};
+ p.y+=full-low;p.h=low;p.dir=dir;p.slide={dir,full,from,speed,air:0,trail:[]};p.coast=null;
  p.slideReady=tick+34;
  dash=0;xrem=0;adventure.moveDashSource=null;adventure.moveTap=null;adventure.traverse=null;
  expeditionBurst(p.x+p.w/2-dir*3,p.y+p.h,'#c9b79a',6);
@@ -12052,11 +12055,20 @@ function stepSlide(d){
   s.air=grounded()?0:s.air+1;
   const slope=s.trail.reduce((sum,dy)=>sum+dy,0)/Math.max(8,s.trail.length);
   if(!s.air)s.speed=slope>=slideSlope?Math.min(slideMax,s.speed+slope*slideGain):s.speed-slideFriction-Math.max(0,-slope)*slideGain;
-  if(!held||s.speed<(d===s.dir?crawlSpeed:slideStop)||s.air>6||playerStun||battle.result||d===-s.dir||vy<0)s.speed=0;
+  if(s.speed<(d===s.dir?crawlSpeed:slideStop)||s.air>6||playerStun||battle.result||d===-s.dir||vy<0)s.speed=0;
  }
- if(!s.speed&&!held&&standUp())return null;
+ // Letting go stands the body as soon as there is room; the momentum goes with it.
+ if(!held&&standUp()){p.coast=s.speed?{dir:s.dir,speed:s.speed,air:0}:null;return p.coast?s.dir*s.speed:null;}
  if(!s.speed)return d*crawlSpeed;
  p.dir=s.dir;return s.dir*s.speed;
+}
+// It only sheds speed. Holding the same way takes over once walking is as fast.
+function stepCoast(d){
+ const c=p.coast;if(!c)return null;
+ c.air=grounded()?0:c.air+1;
+ if(!c.air)c.speed-=coastFriction;
+ if(c.speed<(d===c.dir?walkSpeed:slideStop)||c.air>6||d===-c.dir||vy<0||dash||p.wall||adventure.traverse||playerStun||battle.result||slideBusy()){p.coast=null;return null;}
+ p.dir=c.dir;return c.dir*c.speed;
 }
 // One entry per cell travelled: how far that step went down (negative is up).
 function slideStep(dy){const t=p.slide.trail;t.push(dy);if(t.length>12)t.shift();}
@@ -12621,7 +12633,7 @@ function sim(){if(pendingTopology)return;tick++;streamStep();mass[5]=coherentWoo
  chargePreview=mixPose(readyPose(effectiveTool()),chargeMotion.wind,smooth01(chargeTicks/Math.min(12,chargeMax)));
  }if(chargeTicks%3===0)chargeUI()}if(pendingCharge!==null&&!cool&&!activeSwing&&!(adventure?.fireUntil>tick)&&!counterActive()&&(!battle||(!battle.result&&!playerStun&&!dash))){let mult=pendingCharge;pendingCharge=null;swing(mult)}if(dirty)rebuild();if(!keys.jump)p.jumpLatch=false;if(keys.jump&&!p.jumpLatch&&p.on&&vy>=0&&!activeSwing?.rod&&!counterActive()&&(!battle||!playerStun&&!battle.result)){if(activeSwing?.chainSword?.traction)releaseChainTraction();startJump();}
 
- let sw=activeSwing,chainHeld=!!sw?.chainSword?.traction,driving=sw?.motion&&!sw.recover&&!sw.boostReaction&&!sw.softStepHold&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=sw?.authored&&!sw.recover&&!sw.wallWait&&!sw.softStepHold?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(sw.directedBoost?Math.cos(sw.aim):1)*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;const held=!!adventure&&!chainHeld&&stepWall(d),glide=adventure?stepSlide(d):null;if(p.kick&&(p.wall||grounded()||vy>=0))p.kick=null;if(p.kick)p.dir=p.kick.dir;if(p.hop&&(p.wall||playerStun||d===-p.hop.dir||vy>=0&&grounded()))p.hop=null;if(p.hop)p.dir=p.hop.dir;if(!held&&(chainHeld||!stepExpeditionTraverse(d))){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3): p.kick?p.kick.dir*2.2: p.hop?p.hop.dir*hopSpeed: glide??(chainHeld?0:d)*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=chainHeld?.985:.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem),wasY=p.y;if(!horizontal(s)){xrem=0;if(p.slide)p.slide.speed=0;break}xrem-=s;if(p.slide)slideStep(p.y-wasY);if(p.hop&&--p.hop.across<=0)p.hop=null}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
+ let sw=activeSwing,chainHeld=!!sw?.chainSword?.traction,driving=sw?.motion&&!sw.recover&&!sw.boostReaction&&!sw.softStepHold&&sw.prepAge>=sw.prep&&sw.age<3&&p.on;let stepDrive=sw?.authored&&!sw.recover&&!sw.wallWait&&!sw.softStepHold?GunbladeBodyMotion.rootDelta(sw)*sw.dir:driving?(sw.v?.kind==='spear'?.85:sw.v?.kind==='hammer'?.55:.42)*sw.dir*(sw.directedBoost?Math.cos(sw.aim):1)*(adventure?1.6:1):0;let mobility=sw&&!sw.recover?(adventure?.95:sw.v?.kind==='hammer'?.48:sw.v?.kind==='spear'?.8:.65):1;if(battle&&(playerStun||battle.result)||counterActive())d=0;const held=!!adventure&&!chainHeld&&stepWall(d),glide=adventure?stepSlide(d)??stepCoast(d):null;if(p.kick&&(p.wall||grounded()||vy>=0))p.kick=null;if(p.kick)p.dir=p.kick.dir;if(p.hop&&(p.wall||playerStun||d===-p.hop.dir||vy>=0&&grounded()))p.hop=null;if(p.hop)p.dir=p.hop.dir;if(!held&&(chainHeld||!stepExpeditionTraverse(d))){xrem+=R*((dash?(battle?dodgeDir*(adventure?3.1:2.1):p.dir*3): p.kick?p.kick.dir*2.2: p.hop?p.hop.dir*hopSpeed: glide??(chainHeld?0:d)*(adventure?(keys.dash?.65:adventure.fireUntil>tick?.35:flameActive()?.95:adventure.aiming?1.25:2.0):1.25)*mobility)+recoil+stepDrive);recoil*=chainHeld?.985:.78;if(Math.abs(recoil)<.04)recoil=0;if(dash)dash--;while(Math.abs(xrem)>=1){let s=Math.sign(xrem),wasY=p.y;if(!horizontal(s)){xrem=0;p.coast=null;if(p.slide)p.slide.speed=0;break}xrem-=s;if(p.slide)slideStep(p.y-wasY);if(p.hop&&--p.hop.across<=0)p.hop=null}if(grounded()&&vy>=0){vy=0;yrem=0;jumpLoad=0}else vy=Math.min(4.5*R,vy+.17*R);yrem+=vy;while(Math.abs(yrem)>=1){let s=Math.sign(yrem);if(s>0&&grounded()){vy=0;yrem=0;break}if(!tryMove(0,s)){vy=0;yrem=0;break}yrem-=s}}if(grounded()&&wasGrounded&&d)traveled+=Math.abs(p.x-startX)/R;
  // High-resolution running is a presentation state driven by realized
  // horizontal displacement, after stream rebasing and collision checks.
  if(adventure&&heldTool===23&&!activeSwing&&!p.slide&&!p.wall&&!counterActive()&&!playerStun&&!(adventure.parryUntil>tick))
