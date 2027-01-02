@@ -109,6 +109,19 @@ const {harness}=require('./harness.cjs');
   await air(93,40);await page.keyboard.down('d');await step(4);assert.ok((await state()).wall,'landing restores the grab');
   await page.keyboard.up('d');await step(2);assert.equal((await state()).wall,null,'letting go of the direction releases');
 
+  // The wall slide and kick art follow the actual move, facing the wall side.
+  const art=()=>run('(()=>{const real=ElenMotion.draw;let move;ElenMotion.draw=(...a)=>{move=a[4];return real(...a)};draw();ElenMotion.draw=real;const q=ElenMotion.parkour(move);return q&&[q.sheet,q.i,q.side]})()');
+  assert.deepEqual(await page.evaluate(()=>Promise.all(['wall-slide','slide-to-kick'].map(name=>new Promise(done=>{const i=new Image();i.onload=()=>done([i.naturalWidth,i.naturalHeight]);i.onerror=()=>done(null);i.src='assets/elen/parkour/elen-'+name+'.png'})))),[[1152,96],[1152,96]]);
+  for(const [side,key,x] of [[1,'d',93],[-1,'a',120]]){
+   await room('box(100,120,10,112);');await run('heldTool=23');await air(x,40);
+   await page.keyboard.down(key);await step(14);
+   let q=await art();assert.deepEqual([q[0],q[2]],['wall-slide',side]);assert.ok(q[1]>=3,'loops the held frames: '+q);
+   await page.keyboard.press('Space');assert.deepEqual(await art(),['slide-to-kick',0,side]);
+   const shown=[];for(let n=0;n<14;n++){await step();q=await art();if(!q)break;assert.equal(q[2],side,'the art turns by itself');shown.push(q[1]);}
+   assert.deepEqual([...new Set(shown)],[1,2,3,4,5],'tuck, push, fly, recover: '+shown);
+   await page.keyboard.up(key);await step(60);assert.equal(await art(),null,'landed');
+  }
+
   // Ledge without a jump: hang for a beat, then climb in place.
   const lip=async()=>{await room('box(100,140,60,112);');await air(93,50);await page.keyboard.down('d');await step(12);await page.keyboard.up('d');};
   await lip();

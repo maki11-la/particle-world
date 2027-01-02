@@ -101,9 +101,30 @@ function pose(i){
   scaleX:Math.hypot(dx,dy)*unit*multiplier/length,scaleY:striking?1:0};
 }
 let atlas;
+const sheets={};
+function sheet(name){
+ if(!sheets[name]){sheets[name]=new Image();sheets[name].src='assets/elen/parkour/elen-'+name+'.png';}
+ return sheets[name];
+}
 function load(){
- if(!atlas){atlas=new Image();atlas.src='assets/elen/ram-v1.png';}
+ if(!atlas){atlas=new Image();atlas.src='assets/elen/ram-v1.png';sheet('wall-slide');sheet('slide-to-kick');}
  return atlas;
+}
+// Wall slide and kick sheets: six 192x96 cells authored against a wall on the
+// right, without the staff. side is that wall for the whole sequence, because
+// the kick art turns around by itself. px is the art column at the body center.
+function parkour(move){
+ if(move.counter)return null;
+ if(move.kick){
+  const {age,vy,side}=move.kick;
+  const i=age<1?0:age<3?1:age<5?2:age<8?3:vy<-1?4:5;
+  return {sheet:'slide-to-kick',i,side,px:i<4?102:96};
+ }
+ if(move.wallSlide){
+  const {age,side}=move.wallSlide;
+  return {sheet:'wall-slide',i:age<9?Math.floor(age/3):3+Math.floor((age-9)/6)%3,side,px:102};
+ }
+ return null;
 }
 // Keep the small logical world canvas. Only this transparent sprite needs
 // the 96-pixel art resolution. Account for object-fit:contain letterboxing.
@@ -162,7 +183,14 @@ function paint(g,image,i,rod,fx){
 function draw(g,player,cam,s,move){
  const image=load();
  if(!image.naturalWidth)return false;
- const i=frame(s,move),dir=s?.dir??player.dir;
+ const i=frame(s,move);
+ const wall=!s&&parkour(move),art=wall&&sheet(wall.sheet),ready=!!art?.naturalWidth;
+ const dir=ready?wall.side:s?.dir??player.dir;
+ const render=ctx=>{
+  if(!ready)return paint(ctx,image,i,rod,move.fx);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(art,wall.i*192,0,192,96,-wall.px,-93,192,96);
+ };
  const run=!s&&i>=19&&i<=26?runSample(move.distance):null;
  const active=s&&!s.recover&&s.prepAge>=s.prep;
  const rod=active?s.pose:pose(i);
@@ -181,16 +209,16 @@ function draw(g,player,cam,s,move){
   surface.save();surface.globalAlpha=g.globalAlpha;
   surface.translate(120,110);surface.scale(dir,1);
   if(run)surface.translate(run.x/unit,run.y/unit);
-  paint(surface,image,i,rod,move.fx);
+  render(surface);
   surface.restore();
  }else{
   g.save();g.translate(x,y);g.scale(dir*unit,unit);
   if(run)g.translate(run.x/unit,run.y/unit);
-  paint(g,image,i,rod,move.fx);g.restore();
+  render(g);g.restore();
  }
  return true;
 }
-const api={tool,load,hide,frame,pose,draw,forward,prep,duration,recover,rebound,frames,runCycle,runSample,createGait,resetGait,stepGait};
+const api={tool,load,hide,parkour,frame,pose,draw,forward,prep,duration,recover,rebound,frames,runCycle,runSample,createGait,resetGait,stepGait};
 if(typeof module!=='undefined')module.exports=api;
 else root.ElenMotion=api;
 })(globalThis);
