@@ -110,5 +110,24 @@ const assert=require('node:assert/strict'),{harness}=require('./harness.cjs');
  console.log(JSON.stringify(pool));
  assert.ok(pool.calls>100,'the deep pool uses the dense solver');assert.equal(pool.overflow,0);
 
+ // A standing tree carries a light weight, and snaps under a heavy one.
+ await page.reload();await ready();
+ const trees=await run(`(()=>{
+  enemies=[];groups=[];
+  const X=Math.floor(p.x)+120,Y=100;
+  for(let y=20;y<H;y++)for(let x=X-40;x<X+40;x++)put(x,y,y<Y?0:1,0);
+  const grow=()=>{for(let y=Y-18;y<Y;y++)for(let x=X-1;x<=X+1;x++)put(x,y,4,0);
+   adventure.stream.floraTint??=new Uint8Array(N);
+   for(let y=Y-18;y<Y;y++)for(let x=X-1;x<=X+1;x++)setFloraTag(x+y*W,129);rebuild()};
+  const standing=()=>{let n=0;for(let y=Y-18;y<Y;y++)for(let x=X-1;x<=X+1;x++)if(cellMaterial(x+y*W)===4&&cellOwner(x+y*W)===0)n++;return n};
+  const load=(w,h,m)=>{buildPlace(buildCells({x:X-Math.floor(w/2),y:Y-18-h,w,h}),m);for(let t=0;t<240;t++)sim();return standing()};
+  grow();const natural=nativePlantAt(X+(Y-2)*W),light=load(5,4,4);
+  groups=[];for(let y=20;y<Y;y++)for(let x=X-40;x<X+40;x++)put(x,y,0,0);grow();
+  const heavy=load(30,22,6);
+  return {natural,light,heavy};
+ })()`);
+ console.log(JSON.stringify(trees));
+ assert.ok(trees.natural);assert.equal(trees.light,54,'a light weight leaves the tree standing');
+ assert.ok(trees.heavy<30,'a heavy weight breaks the trunk');
  assert.deepEqual(errors,[]);console.log('PASS build mode');
 }finally{await h.close?.()}})().catch(e=>{console.error(e);process.exit(1)}).then(()=>process.exit());

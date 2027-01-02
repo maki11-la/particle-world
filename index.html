@@ -10797,6 +10797,40 @@ function yieldsFirst(m,j){
  const other=cellMaterial(j);
  return !!other&&(loadStrength[other]?.compression??Infinity)<loadStrength[m].compression;
 }
+// Weight resting on a standing tree goes down its trunk. Beyond what the
+// narrowest wood section carries, the trunk snaps there and the top falls.
+function snapTrees(loads){
+ if(!adventure?.stream)return;
+ const seen=new Set();let graph=null;
+ for(const [start,first] of loads.pressure||[]){
+  if(seen.has(start)||!(first.top>0)||cellOwner(start)!==0||!nativePlantAt(start))continue;
+  const plant=[start];seen.add(start);
+  for(let k=0;k<plant.length&&plant.length<3000;k++){
+   const j=plant[k],x=j%W;
+   for(const n of [x>0?j-1:-1,x<W-1?j+1:-1,j-W,j+W])if(n>=0&&n<N&&!seen.has(n)&&cellOwner(n)===0&&nativePlantAt(n)&&gridBond(j,n)<1){seen.add(n);plant.push(n)}
+  }
+  let load=0,top=H,at=0;
+  for(const j of plant){
+   const q=loads.pressure.get(j);
+   if(q?.top>0&&j>=W&&cellOwner(j-W)>0){load+=q.top;at+=q.top*(j%W);top=Math.min(top,Math.floor(j/W))}
+  }
+  if(!load)continue;
+  at/=load;
+  const rows=new Map();
+  for(const j of plant){const y=Math.floor(j/W);if(y>top&&cellMaterial(j)===4&&Math.abs(j%W-at)<=14)(rows.get(y)??rows.set(y,[]).get(y)).push(j)}
+  let weak=null;
+  for(const row of rows.values())if(!weak||row.length<weak.length)weak=row;
+  if(!weak||load<=weak.length*loadStrength[4].compression*1.30)continue;
+  graph??=worldBondGraph();
+  // The part above the break comes free: also from ground and grass it leans on.
+  const cut=Math.floor(weak[0]/W),above=j=>Math.floor(j/W)<=cut&&Math.abs(j%W-at)<=14;
+  for(const j of plant)if(above(j))for(const e of graph.edges(j))if(!above(e.to)||!nativePlantAt(e.to))graph.set(e,1);
+  // It goes over toward the weight instead of balancing on the fresh break.
+  const trunk=weak.reduce((n,j)=>n+j%W,0)/weak.length,lean=at<trunk?-1:1;
+  for(const j of plant)if(above(j))strikeMotion.set(j,lean*.08);
+  dirty=true;cutNotice='重みで幹が折れた';noticeTime=140;
+ }
+}
 function crushContacts(loads){
  let next=new Map(),failed=[];compressionTargets.clear();
  for(let [i,p] of loads.pressure||[]){
@@ -12586,7 +12620,7 @@ function finishContacts(wasGrounded,fallSpeed,wasDash,swung=false){
  finishPhysics();
 }
 function finishPhysics(){
- if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);if(dirty){rebuild();loads=collectStackLoads()}groundStep(loads)}brushFells();groupStep(loads);groundImpacts();freePhysics(loads)}slumpStep();collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(meleeGuard(activeSwing)&&!meleeClear(activeSwing,activeSwing.pose,activeSwing.origin))meleeReseat(activeSwing);}
+ if(adventure?.room)cam=Math.round(Math.max(0,Math.min(W-V,cam+(p.x+p.w/2-V/2-cam)*.12)));else{let bounds=officeBounds();cam=Math.round(Math.max(bounds.lo,Math.min(bounds.hi-V,cam+(p.x-V*.42-cam)*.12)))}if(tick%8===0)heldWeightStep();if(tick%2===0){cascadeBudget=6;let loads=tick%8===0?collectStackLoads():new Map();if(tick%8===0){crushContacts(loads);snapTrees(loads);if(dirty){rebuild();loads=collectStackLoads()}groundStep(loads)}brushFells();groupStep(loads);groundImpacts();freePhysics(loads)}slumpStep();collisionBursts=collisionBursts.filter(b=>--b.t>0);kickStep();looseStep();dustStep();if(collapseDust.length)collapseDustStep();reactionStep();if(meleeGuard(activeSwing)&&!meleeClear(activeSwing,activeSwing.pose,activeSwing.origin))meleeReseat(activeSwing);}
 // Render moving bodies from continuous local coordinates, while the collision grid
 // remains integer-indexed. Interpolate between physics snapshots, not raster cells.
 function drawContinuousBodies(bodies,alpha,batch=null){
