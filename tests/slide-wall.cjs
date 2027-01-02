@@ -79,7 +79,7 @@ const {harness}=require('./harness.cjs');
 
   // The guides that actually render in game explain the moves.
   for(const id of ['keyboardGuide','gamepadGuide'])assert.match(await page.locator('#'+id).textContent(),/スライディング.*壁ずり・崖つかまり/,id);
-  assert.match(await page.locator('#expeditionBar').textContent(),/移動中はスライディング.*壁ずり・崖つかまり/);
+  assert.match(await page.locator('#controlsGuide #touchHelp').textContent(),/移動中はスライディング.*壁ずり・崖つかまり/);
 
   // A dash on the ground trails dust behind the heels; walking does not.
   const puffs=()=>run('feel.dust.filter(e=>e.r).map(e=>e.x-(p.x+p.w/2))');
