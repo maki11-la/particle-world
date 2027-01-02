@@ -7,36 +7,43 @@ function mountGameFullscreen(){
  status.id='fullscreenStatus';status.setAttribute('role','status');
  document.querySelector('main > header').append(status,button);
  const current=()=>document.fullscreenElement||document.webkitFullscreenElement;
- let expanded=false,busy=false;
+ let expanded=false,busy=false,wasNative=false,leaving=false;
  function display(message=''){
   const native=current()===root,active=native||expanded;
   root.classList.toggle('gameExpanded',active);
   button.textContent=native?'全画面を終了':expanded?'元に戻す':'全画面';
   button.setAttribute('aria-pressed',String(active));
+  // Chromium only: while locked, Escape reaches the game (hold it to leave
+  // fullscreen). Elsewhere the browser keeps Escape for leaving fullscreen.
+  try{
+   if(native&&!wasNative)navigator.keyboard?.lock?.(['Escape'])?.catch(()=>{});
+   else if(!native&&wasNative)navigator.keyboard?.unlock?.();
+  }catch{}
   status.textContent=message||(expanded?'全画面を使えないため、画面内で簡易表示中':'');
  }
  function changed(){
-  expanded=false;busy=false;display();
+  expanded=false;busy=false;display();wasNative=current()===root;
+ }
+ // Leaving without the button means the system took Escape: show the menu.
+ function fullscreenChanged(){
+  const left=wasNative&&current()!==root,asked=leaving;
+  leaving=false;changed();
+  if(left&&!asked)document.dispatchEvent(new Event('gamefullscreenexit'));
  }
  function failed(){
   if(!busy)return;
-  busy=false;expanded=!current();
+  busy=false;leaving=false;expanded=!current();
   display(expanded?'':'全画面を終了できません。端末の戻る操作か Esc をお試しください。');
  }
- for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,changed);
+ for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,fullscreenChanged);
  for(const name of ['fullscreenerror','webkitfullscreenerror'])document.addEventListener(name,failed);
- document.addEventListener('keydown',e=>{
-  if(expanded&&e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&!e.repeat&&!document.querySelector('dialog[open]')){
-   e.preventDefault();changed(); // Only the top layer responds to this Escape.
-  }
- });
  button.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()});
  button.addEventListener('click',async e=>{
   if(e.detail)button.blur(); // Space after a pointer click should jump, not toggle again.
   if(busy)return;
   if(expanded){changed();return}
   if(current()&&current()!==root)return;
-  busy=true;
+  busy=true;leaving=!!current();
   try{
    const standard=root.requestFullscreen&&document.exitFullscreen;
    const enter=standard?root.requestFullscreen:root.webkitRequestFullscreen;
@@ -477,12 +484,14 @@ window.createExpeditionUI=function(api){
  }
  pauseButton.onclick=e=>{if(e.detail)pauseButton.blur();open('pause')};
  document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
-     document.fullscreenElement||document.webkitFullscreenElement)return;
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.repeat){e.preventDefault();return}
   if(modal.open||document.querySelector('dialog[open]')||document.body.classList.contains('demo-character'))return;
   e.preventDefault();
   open('pause');
+ });
+ document.addEventListener('gamefullscreenexit',()=>{
+  if(!document.querySelector('dialog[open]')&&!document.body.classList.contains('demo-character'))open('pause');
  });
  $('packOpen').onclick=()=>open('pack');$('replay').onclick=()=>api.start();
  const slots={weapon:'武器',armor:'防具',charm:'護符'},labels={damage:'攻撃',armor:'防御',health:'HP',crit:'会心',leech:'命中回復',fire:'熱'},rarityNames=['通常','レア','エピック','レジェンダリー'];
